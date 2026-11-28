@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { parseChartPalette, type ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
+import "@/styles/dialogue-chart-palettes.css";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import ChartBarList from "@/components/dialogue/product/chart/ChartBarList";
 import ChartDotPlot from "@/components/dialogue/product/chart/ChartDotPlot";
@@ -211,6 +213,8 @@ type Template = {
   foil?: ReactNode;
   /** What a tap opens under the card (By group opens its people). Shown only while open. */
   more?: (onOpen: (b: boolean) => void) => ReactNode;
+  /** One measure across its rows (ranked bars), so under ?pal every row takes series 1. */
+  series?: "single";
 };
 const pctOf = (n: number, of: number) => `${Math.round((n / of) * 100)}%`;
 const FIRST = SEGMENTS[0];
@@ -291,6 +295,7 @@ const TEMPLATES: Template[] = [
     ask: "Ranks what people asked for",
     question: "What did shoppers ask for after checkout?",
     name: "Ranked",
+    series: "single",
     carbon: "simple bar chart, sorted",
     note: "Asks in rank order",
     target: ".dp-chart-rank__row:first-child",
@@ -342,7 +347,7 @@ function Reason({ t }: { t: Template }) {
 }
 function TemplatePanel({ t, open, setOpen }: { t: Template; open: boolean; setOpen: (b: boolean) => void }) {
   return (
-    <div className={`dialogue-product-root dp-chat-panel-typography dp-study-chat dlg-templates__panel ${dialogueProductFontClassName}`} data-template={t.id}>
+    <div className={`dialogue-product-root dp-chat-panel-typography dp-study-chat dlg-templates__panel ${dialogueProductFontClassName}`} data-template={t.id} data-chart-series={t.series}>
       {t.card(open, setOpen)}
       {open && t.more ? t.more(setOpen) : null}
     </div>
@@ -352,12 +357,12 @@ function TemplatePanel({ t, open, setOpen }: { t: Template; open: boolean; setOp
 /** P16 (Mudit: "why?", cycling is mid): a direct picker. Every question type the AI matches is listed at once, each
  *  with its template name, and the chosen one shows its chart, Carbon source, pro and con. Explored and not kept: a 2x2
  *  grid of small multiples (cards clipped below their real width) and a full-size stack (four screens tall). */
-function ChartTemplatesPicker() {
+function ChartTemplatesPicker({ pal }: { pal?: ChartPalette }) {
   const [sel, setSel] = useState(TEMPLATES[0].id);
   const [open, setOpen] = useState(false);
   const t = TEMPLATES.find((x) => x.id === sel) ?? TEMPLATES[0];
   return (
-    <div className="dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--picker">
+    <div className="dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--picker" data-pal={pal}>
       <div className="dlg-templates__list" role="radiogroup" aria-label="Question types">
         {TEMPLATES.map((x) => (
           <button key={x.id} type="button" role="radio" aria-checked={x.id === sel} className="dlg-templates__row" onClick={() => { setSel(x.id); setOpen(false); }}>
@@ -382,9 +387,9 @@ function ChartTemplatesPicker() {
 /* Round 17 (Mudit's call on item 9): three rows, each one question and the chart it gets, one line under each chart. The split
    chart spends the figure's one cherry, so the ranked card is neutral, as every frame that is not the 225 is. Counts are the
    page's own Hearthside numbers. */
-function MatchPanel({ children, neutral = false }: { children: ReactNode; neutral?: boolean }) {
+function MatchPanel({ children, neutral = false, series }: { children: ReactNode; neutral?: boolean; series?: "single" }) {
   return (
-    <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-match__panel ${dialogueProductFontClassName}`} data-neutral={neutral ? "" : undefined}>
+    <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-match__panel ${dialogueProductFontClassName}`} data-neutral={neutral ? "" : undefined} data-chart-series={series}>
       {children}
     </div>
   );
@@ -405,9 +410,9 @@ function MatchRow({ ask, name, line, children }: { ask: string; name: string; li
   );
 }
 
-function ChartTemplatesPairs({ layout }: { layout: "grid" | "stack" }) {
+function ChartTemplatesPairs({ layout, pal }: { layout: "grid" | "stack"; pal?: ChartPalette }) {
   return (
-    <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`}>
+    <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`} data-pal={pal}>
       <p className="dlg-flow">The shape of the question picks the chart. Fewer than 3 people gets a flag instead.</p>
       <div className="dlg-matches" role="list">
         <MatchRow ask="How many read it which way?" name="Split" line={`Each side shows its count out of ${FRIDAY_TOTAL}. Hover for the percent.`}>
@@ -418,7 +423,7 @@ function ChartTemplatesPairs({ layout }: { layout: "grid" | "stack" }) {
           </MatchPanel>
         </MatchRow>
         <MatchRow ask="What did people ask for?" name="Ranked" line={`Longest bar first, each count out of ${FRIDAY_TOTAL}. Hover a row for its percent.`}>
-          <MatchPanel neutral>
+          <MatchPanel neutral series="single">
             <ChartVizCard title="What shoppers asked for after checkout, top five">
               <div className="dlg-answer--rows">
                 <ChartBarList max={TOP_ASKS[0].value} rows={TOP_ASKS.map((r, i) => ({ label: r.label, value: r.value, display: `${r.value} of ${FRIDAY_TOTAL}`, pct: pctOf(r.value, FRIDAY_TOTAL), focal: i === 0 }))} />
@@ -511,9 +516,51 @@ function CountsExplored() {
   );
 }
 
+/* ?pal=1|2|3 on the page. Read on the client so /dialogue stays statically rendered: the server and the first paint have
+   no palette, which is the default page. Off in production. */
+const subscribeToUrl = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+};
+const readUrlPalette = () =>
+  process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? undefined : parseChartPalette(new URLSearchParams(window.location.search).get("pal"));
+const noPalette = () => undefined;
+
 export type TemplatesLayout = "picker" | "grid" | "stack";
 export function ChartTemplates({ layout = "stack" }: { layout?: TemplatesLayout }) {
-  return layout === "picker" ? <ChartTemplatesPicker /> : <ChartTemplatesPairs layout={layout} />;
+  const pal = useSyncExternalStore(subscribeToUrl, readUrlPalette, noPalette);
+  return layout === "picker" ? <ChartTemplatesPicker pal={pal} /> : <ChartTemplatesPairs layout={layout} pal={pal} />;
+}
+
+/** One picker template on its own, with its own open state, under its existing name. */
+function SheetTemplate({ t }: { t: Template }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="dlg-chart-sheet__item">
+      <h3 className="dlg-chart-sheet__name">{t.name}</h3>
+      <div className="dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates">
+        <div className="dlg-templates__side">
+          <TemplatePanel t={t} open={open} setOpen={setOpen} />
+          <p className="dlg-templates__carbon"><span>Adapted from IBM Carbon</span> {t.carbon}</p>
+          <Reason t={t} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Dev sheet (/dev/dialogue-charts): both template sets at once, the three rows /dialogue shows and the four the picker holds. */
+export function ChartTemplateSheet({ pal }: { pal: ChartPalette }) {
+  return (
+    <div className="dlg-chart-sheet" data-pal={pal}>
+      <h2 className="dlg-chart-sheet__set">Rows layout, as on /dialogue</h2>
+      <ChartTemplatesPairs layout="stack" pal={pal} />
+      <h2 className="dlg-chart-sheet__set">Picker layout templates</h2>
+      <div className="dlg-chart-sheet__grid">
+        {TEMPLATES.map((t) => <SheetTemplate key={t.id} t={t} />)}
+      </div>
+    </div>
+  );
 }
 
 export default function DialogueChartLibrary({

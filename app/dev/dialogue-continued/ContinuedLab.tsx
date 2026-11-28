@@ -22,6 +22,7 @@ import { HYBRID_LABELS, HYBRID_OPTS, HYBRID_STATES, isHybrid, type HybridCase, t
 import PaletteCheck from "./PaletteCheck";
 import DecisionFrames from "./DecisionFrames";
 import "./continued.css";
+import "@/styles/dialogue-chart-palettes.css";
 import "./palettes.css";
 
 const FRIDAY_REMAINDER = FRIDAY - 1; // 225 minus Ana is 224

@@ -156,3 +156,11 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 **Open.** All three options change the hard rule "cherry #B43F7F is the one focal". It needs Mudit's explicit OK before any option leaves ?pal. When he picks, the follow-up change moves the six hex values into layer 3 of dialogue-tokens.css and deletes the Round 9 `.dlgh-muted` rules and `cherryAt` in HybridPanel.
 **Measured.** [PLACEHOLDER] Nothing was measured in a browser in this build, because starting the dev server needed an approval the session did not have. The frame heights, screenshots and computed colors are still to be checked.
 **Revert.** Delete palettes.css, PaletteCheck.tsx and DecisionFrames.tsx, the param wiring in page.tsx and ContinuedLab.tsx, and the three HybridPanel edits (series fallbacks and `data-series`).
+
+### Chart templates (2026-11-28): the equal-weight palettes reach the template library at ?pal
+
+**Decision.** `/dialogue?pal=1|2|3` draws the chart templates in the three trial palettes, and `/dev/dialogue-charts` shows every template in `ChartTemplates` at once (pal 1 by default). The series values moved unchanged to `styles/dialogue-chart-palettes.css`, shared with `/dev/dialogue-continued`. Two-part charts take series 1 and 2, including the 75 and the repeat shoppers. Ranked bars take series 1 on every row. With By group open under ?pal, the other row turns Dialogue stone at full opacity (it fades to 0.35 by default) and an ink underline marks the open row. Without ?pal no new rule applies, and production ignores the param.
+**Why.** Mudit's 27 Nov rule asks for an equal-weight set where no segment carries color weight, selection is marked by the ink underline, and receded states use stone. The param is read on the client so `/dialogue` stays statically rendered.
+**Open.** Which palette ships is Mudit's call. The 1 to 5 scale was cut on 9 Nov but is still in the picker templates, so the sheet shows it.
+**Measured.** [PLACEHOLDER] Nothing was checked in a browser. No dev server was reachable on 3117 and starting one needed an approval the session did not have.
+**Revert.** Delete `app/dev/dialogue-charts/`, `chartPalette.ts` and `styles/dialogue-chart-palettes.css`, and restore `DialogueChartLibrary.tsx`, `ContinuedLab.tsx` and `palettes.css` from ce93c21.
