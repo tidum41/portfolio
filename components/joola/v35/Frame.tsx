@@ -3,7 +3,6 @@
 import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
-import { VerdictIcon } from "@/components/joola/v30/Verdict";
 
 /*
  * v36 frame system (Rachel Chen / Caleb Wu study, V36-ANNOTATION-STUDY.md): layout only.
@@ -19,21 +18,17 @@ export type Rect = readonly [number, number, number, number];
 export type GroundMark = { readonly x: number; readonly text: string };
 /** One way to show the shot: an optional crop (zoom) and an optional ground mark. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark };
-export type FrameHead = { readonly pill?: string; readonly ok?: boolean; readonly verdict?: string };
+/** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
+export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
 function Head({ head }: { head?: FrameHead }) {
-  if (!head || (!head.pill && !head.verdict)) return null;
+  if (!head || (!head.step && !head.verdict)) return null;
   return (
-    <div className="jf-head">
-      {head.pill ? <span className="jf-pill">{head.pill}</span> : null}
-      {head.verdict ? (
-        <span className="jf-verdict">
-          {head.ok === undefined ? null : <VerdictIcon ok={head.ok} />}
-          <span>{head.verdict}</span>
-        </span>
-      ) : null}
+    <div className={`jf-head${head.final ? " is-final" : ""}`}>
+      {head.step ? <span className="jf-step">{head.step}</span> : null}
+      {head.verdict ? <span className="jf-verdict">{head.verdict}</span> : null}
     </div>
   );
 }
@@ -77,7 +72,7 @@ function Ui({ shot, d, m, eager }: { shot: Shot; d: View; m?: View; eager?: bool
 }
 
 export function Frame({ shot, head, d = {}, m, eager }: { shot: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean }) {
-  const hasHead = Boolean(head && (head.pill || head.verdict));
+  const hasHead = Boolean(head && (head.step || head.verdict));
   return (
     <figure className={`jf-frame${hasHead ? " jf-frame--head" : ""}`}>
       <Head head={head} />
@@ -88,20 +83,20 @@ export function Frame({ shot, head, d = {}, m, eager }: { shot: Shot; head?: Fra
   );
 }
 
-export type IterationStep = { readonly id: string; readonly pill: string; readonly ok: boolean; readonly verdict: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
+export type IterationStep = { readonly id: string; readonly step: string; readonly final?: boolean; readonly verdict: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
 
-/** Three versions of one design problem, each in the same frame. */
-export function IterationSet({ label, steps }: { label: string; steps: readonly [IterationStep, IterationStep, IterationStep] }) {
+/** Versions of one design problem in order, each in the same frame. */
+export function IterationSet({ label, steps }: { label: string; steps: readonly IterationStep[] }) {
   return (
     <div className="jf-set" role="group" aria-label={label}>
       {steps.map((s) => (
-        <Frame key={s.id} shot={s.shot} head={{ pill: s.pill, ok: s.ok, verdict: s.verdict }} d={s.d} m={s.m} />
+        <Frame key={s.id} shot={s.shot} head={{ step: s.step, final: s.final, verdict: s.verdict }} d={s.d} m={s.m} />
       ))}
     </div>
   );
 }
 
-export type PairCell = { readonly ok?: boolean; readonly verdict?: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
+export type PairCell = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
 
 /** Two captures in one frame. */
 export function FramePair({ cols, cells }: { cols?: string; cells: readonly [PairCell, PairCell] }) {
@@ -110,7 +105,7 @@ export function FramePair({ cols, cells }: { cols?: string; cells: readonly [Pai
       <div className="jf-pair">
         {cells.map((c, i) => (
           <div key={i} className="jf-cell">
-            <Head head={{ ok: c.ok, verdict: c.verdict }} />
+            <Head head={{ step: c.step, final: c.final, verdict: c.verdict }} />
             <div className="jf-body">
               <Ui shot={c.shot} d={c.d ?? {}} m={c.m} />
             </div>
