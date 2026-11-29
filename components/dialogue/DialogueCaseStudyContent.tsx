@@ -15,7 +15,13 @@ import QuoteListFigure from "@/components/dialogue/product/scenarios/QuoteListFi
 import { ScrollReveal } from "@/components/ScrollReveal";
 import DialogueDemoVideo, { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
+import { parseChartPalette } from "@/components/dialogue/product/chart/chartPalette";
+import { WhyFigure } from "@/app/dev/dialogue-charts/why";
+import { useSyncExternalStore } from "react";
 import "@/components/dialogue/product/dialogue-product.css";
+/* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
+import "@/app/dev/dialogue-charts/readability.css";
+import "@/app/dev/dialogue-charts/why.css";
 
 const CaseStudyTOC = dynamic(() => import("@/components/CaseStudyTOC"));
 
@@ -110,12 +116,38 @@ function LevelReasoning({ letter, label, reasoning }: { letter: string; label: s
 }
 
 
+/* Preview gate (Nov 28 2026): ?charts=1 swaps the templates figure for the dev sheet's why=b figure (four readability
+   picks plus the ruled-out band). Read on the client like ?pal, so the server render and first paint are the default
+   page. Off in production until Mudit OKs it. */
+const subscribeToUrl = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+};
+const readChartsPreview = () =>
+  process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" && new URLSearchParams(window.location.search).get("charts") === "1";
+const readPreviewPalette = () => parseChartPalette(new URLSearchParams(window.location.search).get("pal")) ?? "1";
+const noPreview = () => false;
+const defaultPalette = () => "1" as const;
+
+function ChartsPreviewFigure() {
+  const pal = useSyncExternalStore(subscribeToUrl, readPreviewPalette, defaultPalette);
+  return (
+    <>
+      <figure className="cs-figure dialogue-live-block">
+        <WhyFigure pal={pal} why="b" />
+      </figure>
+      <Caption><Placeholder>charts-caption, one line naming the four templates and what the band ruled out</Placeholder> Illustrative data.</Caption>
+    </>
+  );
+}
+
 export function DialogueCaseStudyContent({
   backHref = "/",
 }: {
   annotateRaster?: RasterAnnotator;
   backHref?: string;
 }) {
+  const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
   return (
     <div className="dialogue-case-study" style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
@@ -286,10 +318,14 @@ export function DialogueCaseStudyContent({
               </figure>
               <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
               <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
-              <figure className="cs-figure dialogue-live-block">
-                <DialogueChartLibrary templates />
-              </figure>
-              <Caption><Proposal>Each question gets the chart that fits it, with one line saying how to read it. Illustrative data.</Proposal></Caption>
+              {chartsPreview ? <ChartsPreviewFigure /> : (
+                <>
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueChartLibrary templates />
+                  </figure>
+                  <Caption><Proposal>Each question gets the chart that fits it, with one line saying how to read it. Illustrative data.</Proposal></Caption>
+                </>
+              )}
               <figure className="cs-figure dialogue-live-block">
                 <DialogueRachelFrame tone="system">
                   <StaticFigure figure="quote-groups">

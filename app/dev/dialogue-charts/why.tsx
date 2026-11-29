@@ -13,7 +13,19 @@ import { REC, RoChart, RoReason, prefSegments, type OptKey, type TemplateKey } f
 
 export type WhyForm = "a" | "b" | "c";
 
-const PH = (id: string) => `[PLACEHOLDER: ${id}]`;
+/** What each id asks Mudit to write (REASONING-PLAN §5), shown next to the id so the slot says what goes there. */
+const HINT: Record<string, string> = {
+  "why-band-intro": "one line saying the shapes below were considered and dropped",
+  "why-split-out": "why the pie lost to the split bar",
+  "why-ranked-out": "why the word cloud lost to sorted bars",
+  "why-group-out": "why percents on one scale lost to counts out of each group",
+  "why-pref-out": "why one three-way bar lost to aligned rows",
+  "why-cuts": "the cuts with no data to draw, and why none is drawn",
+  "why-band-src": "one line of source names",
+  "then-group": "the one line under the By group chart",
+  "then-pref": "the one line under the Preference chart",
+};
+const PH = (id: string) => (HINT[id] ? `[PLACEHOLDER: ${id}, ${HINT[id]}]` : `[PLACEHOLDER: ${id}]`);
 type T = TemplateKey;
 const WHY_ORDER: T[] = ["split", "ranked", "group", "pref"];
 // asks for group and pref are the preset chips until Mudit writes [PLACEHOLDER: ask-group] and [PLACEHOLDER: ask-pref]
