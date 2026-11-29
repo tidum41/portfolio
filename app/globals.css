@@ -3948,34 +3948,15 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-pill: #2A2F35; --jf-ui-edge
 .jf-wrap { position: relative; width: min(100%, var(--ui-w)); }
 .jf-ui { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--jf-ui-edge);
   border-radius: var(--jf-ui-radius); overflow: hidden; background: #fff; cursor: zoom-in; }
-.jf-ui img { display: block; width: 100%; height: auto; }
+.jf-ui img { display: block; height: auto; }
 .jf-ui:focus-visible { outline: 2px solid var(--color-text-tertiary); outline-offset: 2px; }
-.jf-spot { position: absolute; pointer-events: none; box-sizing: border-box; border: 1.5px solid var(--jd-accent); border-radius: 6px; }
-.jf-note { margin: 0; font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; color: var(--jd-accent-ink); }
-.jf-lead { position: absolute; pointer-events: none; background: var(--jd-accent); }
-.jf-rail, .jf-lead--rail { display: none; }
-.jf-band { position: relative; margin-top: var(--jf-band-gap); }
-.jf-band--top { margin-top: 0; margin-bottom: var(--jf-band-gap); }
-.jf-band .jf-note { position: relative; height: var(--jf-band-row); white-space: nowrap; }
-.jf-lead--band { width: 1px; }
-@container (min-width: 820px) {
-  .jf-body--notes { display: grid; grid-template-columns: minmax(0, var(--ui-w)) var(--jf-rail);
-    column-gap: var(--jf-rail-gap); justify-content: start; }
-  .jf-body--notes .jf-wrap { width: 100%; }
-  .jf-body--notes .jf-rail { display: block; position: relative; }
-  .jf-body--notes .jf-rail .jf-note { position: absolute; left: 0; width: var(--jf-rail); transform: translateY(-50%); }
-  .jf-body--notes .jf-lead--rail { display: block; height: 1px; }
-  .jf-body--notes .jf-band, .jf-body--notes .jf-lead--band { display: none; }
-}
 .jf-pair { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 16px; align-items: center; }
 .jf-cell { min-width: 0; }
 .jf-cell .jf-head { margin-bottom: 10px; }
-.jf-cell .jf-wrap { width: 100%; }
 @container (max-width: 599px) { .jf-pair { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 @media (max-width: 767px) {
   .jf-pill { height: 20px; line-height: 20px; font-size: 11px; }
   .jf-verdict { font-size: 12px; line-height: 16px; }
-  .jf-note { font-size: 12px; line-height: 16px; }
 }
 /* Diagrams sit on the same frame */
 .jd-panel { position: relative; }
@@ -3983,3 +3964,31 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-pill: #2A2F35; --jf-ui-edge
 .jd-panel--draft .jd-draft { justify-content: flex-start; padding-bottom: 40px; }
 .jd-track__step.is-next .jd-track__dot { background: var(--jf-ground); }
 .jd-strip { margin: 0 0 var(--jf-text-gap); }
+
+/* v36: notes the way Rachel Chen and Caleb Wu mark UI (V36-ANNOTATION-STUDY.md): the crop points, a small tag names it.
+   No outline boxes, no long leaders, no rail. UI captures are always light, so tag colors are fixed. */
+:root { --jf-tag-ink: #C4005F; --jf-tag-edge: rgba(228, 0, 110, 0.35); --jf-dot: #E4006E; --jf-hair: #8A8880; --jf-lead-len: 12px; }
+.jf-notes { position: absolute; inset: 0; pointer-events: none; }
+.jf-pin { position: absolute; width: 0; height: 0; }
+.jf-dot { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--jf-dot); box-shadow: 0 0 0 2px #fff; }
+.jf-lead { position: absolute; background: var(--jf-hair); }
+.jf-tag { position: absolute; display: inline-block; box-sizing: border-box; max-width: 200px; width: max-content; padding: 3px 7px; border: 1px solid var(--jf-tag-edge); border-radius: 4px;
+  background: rgba(255, 255, 255, 0.94); font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 16px; color: var(--jf-tag-ink); white-space: normal; }
+.jf-tag--corner { left: 12px; top: 12px; }
+.jf-pin--below .jf-lead { left: 0; top: 3px; width: 1px; height: var(--jf-lead-len); }
+.jf-pin--below .jf-tag { top: calc(3px + var(--jf-lead-len)); left: 0; transform: translateX(-50%); }
+.jf-pin--above .jf-lead { left: 0; bottom: 3px; width: 1px; height: var(--jf-lead-len); }
+.jf-pin--above .jf-tag { bottom: calc(3px + var(--jf-lead-len)); left: 0; transform: translateX(-50%); }
+.jf-pin--right .jf-lead { top: 0; left: 3px; height: 1px; width: var(--jf-lead-len); }
+.jf-pin--right .jf-tag { left: calc(3px + var(--jf-lead-len)); top: 0; transform: translateY(-50%); }
+.jf-pin--left .jf-lead { top: 0; right: 3px; height: 1px; width: var(--jf-lead-len); }
+.jf-pin--left .jf-tag { right: calc(3px + var(--jf-lead-len)); top: 0; transform: translateY(-50%); }
+.jf-pin--below.jf-pin--start .jf-tag, .jf-pin--above.jf-pin--start .jf-tag { transform: translateX(-12px); }
+.jf-pin--below.jf-pin--end .jf-tag, .jf-pin--above.jf-pin--end .jf-tag { transform: translateX(calc(-100% + 12px)); }
+.jf-wrap--m { display: none; }
+@media (max-width: 767px) {
+  .jf-wrap--d { display: none; }
+  .jf-wrap--m { display: block; }
+  .jf-tag { max-width: 150px; font-size: 11px; line-height: 14px; padding: 2px 6px; }
+}
+.jf-wrap--room { margin-bottom: 36px; }

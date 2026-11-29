@@ -6,9 +6,9 @@ import { Frame, FramePair, IterationSet, type Shot } from "@/components/joola/v3
 import { ProcessStrip, DraftStrip, Compare, StatusTrack } from "@/components/joola/v32/Diagrams";
 
 /**
- * JOOLA case study, v35: one frame system. Every capture is a real prototype screen
- * (Dick's account, mock data) on the same inset frame, with 1 or 2 notes on the frame's
- * ground. Copy and decisions live in v35/V35-DESIGN.md.
+ * JOOLA case study, v36: one frame system. Every capture is a real prototype screen
+ * (Dick's account, mock data) on the same inset frame; crops point, and one small tag
+ * per frame names the spot (V36-ANNOTATION-STUDY.md). Copy and decisions live in v35/V35-DESIGN.md.
  */
 
 export const JOOLA_PARTIAL_TOC = [
@@ -143,7 +143,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
           <Beat skim="I rebuilt it around how buyers already order: search for a few items, their own sheet for big orders.">
-            <Frame shot={SHOT.search} notes={[{ text: "Their sheet for big orders", target: [1345, 149, 285, 70] }]} />
+            <Frame shot={SHOT.search} d={{ notes: [{ text: "Their sheet for big orders", at: [1487, 150], side: "above", align: "end" }] }} m={{ crop: [860, 20, 800, 460], notes: [{ text: "Their sheet for big orders", at: [1487, 150], side: "above", align: "end" }] }} />
           </Beat>
         </div>
       </Section>
@@ -175,14 +175,12 @@ export default function JoolaPartialBody() {
         <IterationSet
           label="Upload, three versions"
           steps={[
-            { id: "v1", pill: "Version 1", ok: false, verdict: "Shipping details skipped", shot: SHOT.impV1, notes: [{ text: "Still empty after the import", target: [995, 176, 461, 79] }] },
-            { id: "v2", pill: "Version 2", ok: false, verdict: "Odd quantity let through", shot: SHOT.impV2, notes: [{ text: "Usually 36, marked Ready", target: [47, 457, 1408, 43] }] },
+            { id: "v1", pill: "Version 1", ok: false, verdict: "Shipping details skipped", shot: SHOT.impV1, d: { notes: [{ text: "Still empty after the import", at: [1225, 255], side: "below", align: "end" }] }, m: { crop: [740, 90, 756, 250], notes: [{ text: "Still empty after the import", at: [1225, 255], side: "below", align: "end" }] } },
+            { id: "v2", pill: "Version 2", ok: false, verdict: "Odd quantity let through", shot: SHOT.impV2, d: { crop: [20, 280, 1480, 320], notes: [{ text: "Usually 36, marked Ready", at: [1212, 478], side: "right" }] }, m: { crop: [920, 360, 600, 180], notes: [{ text: "Usually 36, marked Ready", at: [1212, 478], side: "below", align: "end" }] } },
             {
               id: "final", pill: "Final", ok: true, verdict: "Both caught at upload", shot: SHOT.impFinal,
-              notes: [
-                { text: "Shipping details read in", target: [47, 76, 1423, 292], band: "start" },
-                { text: "Asks before adding 360", target: [47, 401, 1423, 112], band: "end" },
-              ],
+              d: { crop: [20, 40, 1480, 492], notes: [{ text: "Asks before adding 360", at: [1117, 460], side: "left" }] },
+              m: { crop: [40, 380, 820, 240], notes: [{ text: "Asks before adding 360", at: [350, 478], side: "below", align: "start" }] },
             },
           ]}
         />
@@ -205,9 +203,9 @@ export default function JoolaPartialBody() {
         <IterationSet
           label="Autofill, three versions"
           steps={[
-            { id: "v1", pill: "Version 1", ok: false, verdict: "Every email looks the same", shot: SHOT.afV1, notes: [{ text: "Which one is new?", target: [28, 152, 1068, 148] }] },
-            { id: "v2", pill: "Version 2", ok: false, verdict: "Same emails shown twice", shot: SHOT.afV2, notes: [{ text: "Repeats the chips below", target: [28, 154, 1424, 84] }] },
-            { id: "final", pill: "Final", ok: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, notes: [{ text: "Saves it to the account", target: [44, 316, 640, 48] }] },
+            { id: "v1", pill: "Version 1", ok: false, verdict: "Every email looks the same", shot: SHOT.afV1, d: { notes: [{ text: "Which one is new?", at: [1096, 226], side: "right" }] }, m: { crop: [20, 146, 760, 234], notes: [{ text: "Which one is new?", at: [380, 300], side: "below" }] } },
+            { id: "v2", pill: "Version 2", ok: false, verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 90, 760, 350] } },
+            { id: "final", pill: "Final", ok: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, d: { notes: [{ text: "Saves it to the account", at: [704, 340], side: "right" }] }, m: { crop: [20, 200, 1000, 196], notes: [{ text: "Saves it to the account", at: [684, 316], side: "above", align: "end" }] } },
           ]}
         />
       </Section>
@@ -218,9 +216,9 @@ export default function JoolaPartialBody() {
         <IterationSet
           label="Orders, three versions"
           steps={[
-            { id: "v1", pill: "Version 1", ok: false, verdict: "Invoice in another tab", shot: SHOT.orV1, notes: [{ text: "Opens the Invoices tab", target: [678, 472, 162, 32] }] },
-            { id: "v2", pill: "Version 2", ok: false, verdict: "Tracking is just a number", shot: SHOT.orV2, notes: [{ text: "Copy it, paste elsewhere", target: [160, 340, 372, 64] }] },
-            { id: "final", pill: "Final", ok: true, verdict: "Status and invoice together", shot: SHOT.orFinal, notes: [{ text: "Pay from the order", target: [80, 820, 420, 72] }] },
+            { id: "v1", pill: "Version 1", ok: false, verdict: "Invoice in another tab", shot: SHOT.orV1, d: { notes: [{ text: "Opens the Invoices tab", at: [813, 462], side: "above", align: "end" }] }, m: { crop: [280, 380, 640, 188], notes: [{ text: "Opens the Invoices tab", at: [813, 462], side: "above", align: "end" }] } },
+            { id: "v2", pill: "Version 2", ok: false, verdict: "Tracking is just a number", shot: SHOT.orV2, d: { notes: [{ text: "Copy it, paste elsewhere", at: [534, 372], side: "right" }] }, m: { crop: [0, 330, 640, 200], notes: [{ text: "Copy it, paste elsewhere", at: [346, 404], side: "below", align: "start" }] } },
+            { id: "final", pill: "Final", ok: true, verdict: "Status and invoice together", shot: SHOT.orFinal, d: { notes: [{ text: "Pay from the order", at: [502, 856], side: "right" }] }, m: { crop: [40, 700, 840, 264], notes: [{ text: "Pay from the order", at: [290, 818], side: "above", align: "start" }] } },
           ]}
         />
       </Section>
@@ -245,8 +243,8 @@ export default function JoolaPartialBody() {
             <FramePair
               cols="minmax(0, 8fr) minmax(0, 5fr)"
               cells={[
-                { shot: SHOT.repOrders, notes: [{ text: "Only this order waits", target: [748, 374, 275, 112] }] },
-                { shot: SHOT.panel, notes: [{ text: "Reject and Approve come last", target: [382, 1112, 481, 83], band: "end" }] },
+                { shot: SHOT.repOrders, d: { crop: [30, 262, 1040, 360], notes: [{ text: "Only this order waits", side: "tag" }] }, m: { crop: [30, 262, 1040, 360], notes: [{ text: "Only this order waits", side: "tag" }] } },
+                { shot: SHOT.panel, d: { crop: [0, 790, 888, 431], room: true, notes: [{ text: "Reject and Approve come last", at: [622, 1190], side: "below", align: "end" }] }, m: { crop: [0, 790, 888, 431], room: true, notes: [{ text: "Reject and Approve come last", at: [622, 1190], side: "below", align: "end" }] } },
               ]}
             />
           </Beat>
