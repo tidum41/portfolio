@@ -15,8 +15,10 @@ import { VerdictIcon } from "@/components/joola/v30/Verdict";
 export type Shot = { readonly src: string; readonly w: number; readonly h: number; readonly alt: string };
 /** [x, y, w, h] in the shot's 2x px. */
 export type Rect = readonly [number, number, number, number];
-/** One way to show the shot: an optional crop (zoom). */
-export type View = { readonly crop?: Rect };
+/** A ground mark (v37 trial): a short accent tick and a few words on the ground under the card, at x in the shot's 2x px. */
+export type GroundMark = { readonly x: number; readonly text: string };
+/** One way to show the shot: an optional crop (zoom) and an optional ground mark. */
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark };
 export type FrameHead = { readonly pill?: string; readonly ok?: boolean; readonly verdict?: string };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
@@ -41,7 +43,7 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
-    <div className={`jf-wrap ${className}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
+    <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
       <button type="button" className="jf-ui" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
@@ -53,6 +55,11 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
       </button>
+      {view.mark ? (
+        <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
+          {view.mark.text}
+        </span>
+      ) : null}
     </div>
   );
 }

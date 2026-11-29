@@ -35,7 +35,7 @@ export const HERO_STILL: Still = {
 const SHOT = {
   search: { src: `${V35}/sol-search-full.webp`, w: 1660, h: 930, alt: "Quick order with \u201cPerseus\u201d typed in search. The results list groups the Perseus paddle families, each option with its account price and SKU." },
   impV1: { src: `${IMG}/imp-v1.webp`, w: 1496, h: 480, alt: "Review and place order after the first import. Ship to is still the account default, and the PO and both date fields are empty." },
-  impV2: { src: `${V35}/imp-v2.webp`, w: 1520, h: 820, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 360 and Ready. Row 22 reads SKU not found (skipped), and the button says Add 4 lines." },
+  impV2: { src: `${V35}/imp-v2.webp`, w: 1520, h: 820, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 360 (usually 36) and Ready. Row 22 reads SKU not found (skipped), and the button says Add 4 lines." },
   impFinal: { src: `${V35}/imp-final-c.webp`, w: 1520, h: 1184, alt: "Final import preview for Dick's Sporting Goods. The file name has a Replace file link. Autofilled from import lists ship to West distribution center, PO DSG-31807, Nov 24 and Dec 12, 2026. A line above the table reads Scorpeus Pro V is 360. You usually order 36, with Use 36 and Keep 360." },
   hdrBar: { src: `${V35}/hdr-bar-b.webp`, w: 1480, h: 141, alt: "Earlier import dialog header. The file name sits in a grey bar with a Choose a different file button." },
   hdrLink: { src: `${V35}/hdr-link-b.webp`, w: 1480, h: 141, alt: "Final import dialog header. The file name is plain text with a Replace file link." },
@@ -176,7 +176,7 @@ export default function JoolaPartialBody() {
           label="Upload, three versions"
           steps={[
             { id: "v1", pill: "Version 1", ok: false, verdict: "Shipping details skipped", shot: SHOT.impV1, m: { crop: [980, 100, 500, 180] } },
-            { id: "v2", pill: "Version 2", ok: false, verdict: "Odd quantity let through", shot: SHOT.impV2, d: { crop: [20, 280, 1250, 320] }, m: { crop: [920, 360, 600, 180] } },
+            { id: "v2", pill: "Version 2", ok: false, verdict: "Odd quantity let through", shot: SHOT.impV2, d: { crop: [20, 280, 1250, 240], mark: { x: 1030, text: "Usually 36" } }, m: { crop: [956, 354, 304, 172], mark: { x: 1030, text: "Usually 36" } } },
             {
               id: "final", pill: "Final", ok: true, verdict: "Both caught at upload", shot: SHOT.impFinal,
               d: { crop: [20, 40, 1480, 492] },

@@ -3979,3 +3979,14 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-pill: #2A2F35; --jf-ui-edge
   .jf-wrap--d { display: none; }
   .jf-wrap--m { display: block; }
 }
+/* v37 trial (t328u, t329u; spec /workspace/joola-page/v37/V37-NEON-ANNOTATIONS.md): one ground mark, Upload Version 2 only.
+   A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
+.jf-wrap--mark { margin-bottom: 12px; }
+.jf-mark { position: absolute; top: calc(100% + 18px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; color: var(--jd-accent-ink); }
+.jf-mark::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 12px; transform: translateX(-50%); background: var(--jd-accent); }
+@media (max-width: 767px) {
+  .jf-wrap--mark { margin-bottom: 28px; }
+  .jf-mark { top: calc(100% + 16px); font-size: 12px; line-height: 16px; }
+  .jf-mark::before { top: -12px; width: 1.5px; height: 10px; }
+}
