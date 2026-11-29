@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Image from "next/image";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import { Plate, type Still } from "@/components/joola/v30/Plate";
@@ -147,6 +148,15 @@ function H2({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+function Crop({ label, src, w, h, alt }: { label: ReactNode; src: string; w: number; h: number; alt: string }) {
+  return (
+    <figure className="jv-crop">
+      <figcaption className="jv-beat__label jv-beat__label--sub">{label}</figcaption>
+      <Image className="jv-crop__img" src={src} width={w} height={h} alt={alt} sizes="(max-width: 767px) 100vw, 460px" />
+    </figure>
+  );
+}
+
 function Beat({ label, verdict, skim, detail, children }: { label: string; verdict?: ReactNode; skim: string; detail?: string; children?: ReactNode }) {
   return (
     <div className={children ? "jv-beat" : "jv-beat jv-beat--text"}>
@@ -264,24 +274,8 @@ export default function JoolaPartialBody() {
               still={{ src: `${IMG}/imp-final-a.webp`, w: 1496, h: 480, alt: "Review and place order after the final import. Ship to West distribution center, Customer PO DSG-31807, Nov 24, 2026 and Dec 12, 2026 each carry an Autofilled from import tag." }}
             />
             <div className="jv-pair-frames jv-pair-frames--row">
-              <div>
-                <p className="jv-beat__label jv-beat__label--sub"><Verdict ok={false}>File bar with a button</Verdict></p>
-                <Plate
-                  plateH={288}
-                  mode="bleed-bottom"
-                  hint={false}
-                  still={{ src: `${IMG}/hdr-before.webp`, w: 1520, h: 496, alt: "Earlier import dialog header. The file name sits in a grey bar with a Choose a different file button, above a bordered Autofilled from import box." }}
-                />
-              </div>
-              <div>
-                <p className="jv-beat__label jv-beat__label--sub"><Verdict ok>Replace file link</Verdict></p>
-                <Plate
-                  plateH={288}
-                  mode="bleed-bottom"
-                  hint={false}
-                  still={{ src: `${IMG}/hdr-after.webp`, w: 1520, h: 496, alt: "Final import dialog header. The file name is plain text with a Replace file link, and Autofilled from import sits on a grey surface." }}
-                />
-              </div>
+              <Crop label={<Verdict ok={false}>File bar with a button</Verdict>} src="/images/joola/v34/hdr-bar-520.webp" w={844} h={246} alt="Earlier import dialog header. The file name sits in a grey bar with a Choose a different file button, above the Autofilled from import box." />
+              <Crop label={<Verdict ok>Replace file link</Verdict>} src="/images/joola/v34/hdr-link-520.webp" w={844} h={190} alt="Final import dialog header. The file name is plain text with a Replace file link, and Autofilled from import sits on a grey surface below." />
             </div>
           </Beat>
 

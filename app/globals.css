@@ -4056,3 +4056,6 @@ html[data-theme="dark"] {
   .jd-draft__pill { width: auto; height: 28px; padding: 0 7px; font-size: var(--fs-caption); }
   .jv-pair-frames--row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
+.jv-crop { margin: 0; min-width: 0; }
+.jv-crop__img { display: block; width: 100%; height: auto; border: 1px solid var(--jd-line); border-radius: 8px; }
+.jv-pair-frames--row { align-items: start; }
