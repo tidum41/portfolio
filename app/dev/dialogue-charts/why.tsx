@@ -2,6 +2,7 @@
 
 /* Reasoning forms (BUILD-SPEC-R2 §7 and §9). Dev sheet only. Case-study copy is Mudit's, so it renders as placeholders. */
 
+import type { ReactNode } from "react";
 import { ArrowRight, X } from "@phosphor-icons/react/dist/ssr";
 import { SEGMENTS, TOP_ASKS, FRIDAY_TOTAL, pctOf } from "@/components/dialogue/DialogueChartLibrary";
 import type { ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
@@ -32,6 +33,31 @@ const HINT: Record<string, string> = {
   "then-ranked": "how to read the ranked bars, longest first out of 300, with no hover instruction",
 };
 const PH = (id: string) => (HINT[id] ? `[PLACEHOLDER: ${id}, ${HINT[id]}]` : `[PLACEHOLDER: ${id}]`);
+
+/* Proposed lines for Mudit (dialogue-claude/copy1/COPY.md, Nov 28 2026). Drafts only: each renders after the page's
+   "[Proposal, Mudit writes the final]" marker, and ids with no draft keep their placeholder. */
+const PROPOSAL_MARK = "[Proposal, Mudit writes the final]";
+const DRAFT: Record<string, string> = {
+  "then-split": `Both readings share one track of ${FRIDAY_TOTAL}, each count under its own end.`,
+  "then-ranked": `Asks run longest first and the bars scale to the top ask, while every count stays out of ${FRIDAY_TOTAL}.`,
+  "then-pref": "Sorted on one baseline, 118 sits right above 110, so the top two badges read as nearly even.",
+  "why-band-intro": "Each template above beat another shape, drawn here with the same numbers.",
+  "why-split-out": "A pie would make 225 and 75 the only counts here read by angle, and angle reads less precisely than length.",
+  "why-ranked-out": "In a card this narrow, 41 against 8 only spans 12 to 16px type, so the top ask barely stands out.",
+  "why-group-out": "On one 0 to 100 scale, the 14 new shoppers get as long a track as the 125 repeat ones.",
+  "why-pref-out": "In one bar, 110 starts after the 72, so it can't be lined up against the 118.",
+  "why-cuts": "I didn't draw a line or a rating scale, since this study has no rounds or ratings and drawing one would mean making numbers up. A funnel would read as a completion rate, which interviews can't support.",
+  "why-band-src": "Sources: Cleveland and McGill on reading length and angle, and NN/g on counts in small studies.",
+  "mark-split": `Ruled out: a pie of 225 and 75 out of ${FRIDAY_TOTAL}`,
+  "mark-ranked": "Ruled out: a word cloud of the five asks, sized by count",
+  "mark-group": "Ruled out: percent bars, 64% for new shoppers and 70% for repeat",
+  "mark-pref": `Ruled out: one bar split across the badges, 118, 72 and 110 of ${FRIDAY_TOTAL}`,
+};
+/** Visible copy: the draft after its proposal marker, else the placeholder. */
+const Copy = (id: string): ReactNode =>
+  DRAFT[id] ? <><span className="cs-placeholder">{PROPOSAL_MARK}</span> {DRAFT[id]}</> : PH(id);
+/** aria-label text: the same draft, marked in plain text. */
+const copyText = (id: string) => (DRAFT[id] ? `${PROPOSAL_MARK} ${DRAFT[id]}` : PH(id));
 type T = TemplateKey;
 const WHY_ORDER: T[] = ["split", "ranked", "group", "pref"];
 // asks for group and pref are the preset chips until Mudit writes [PLACEHOLDER: ask-group] and [PLACEHOLDER: ask-pref]
@@ -45,11 +71,11 @@ const ROW: Record<T, { ask: string; name: string; line: string }> = {
 // Mudit's caption line, moved verbatim (critique1 DIRECTION A). Pending his OK.
 export const GROUP_LINE = "Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat.";
 /** The line under each row on /dialogue (page mode). The dev sheet keeps ROW's lines. */
-const PAGE_LINE: Record<T, string> = {
-  split: PH("then-split"),
-  ranked: PH("then-ranked"),
+const PAGE_LINE: Record<T, ReactNode> = {
+  split: Copy("then-split"),
+  ranked: Copy("then-ranked"),
   group: GROUP_LINE,
-  pref: PH("then-pref"),
+  pref: Copy("then-pref"),
 };
 
 const chartFor = (t: T, opt?: OptKey): OptKey => (opt?.startsWith(`${t}-`) ? opt : REC[t]);
@@ -81,7 +107,7 @@ function MarkChart({ t }: { t: T }) {
 /** A ruled-out shape in the product's own chart card: full strength and static. */
 function Mark({ t }: { t: T }) {
   return (
-    <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-why-mark ${dialogueProductFontClassName}`} role="img" aria-label={PH(`mark-${t}`)}>
+    <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-why-mark ${dialogueProductFontClassName}`} role="img" aria-label={copyText(`mark-${t}`)}>
       <ChartVizCard><MarkChart t={t} /></ChartVizCard>
     </div>
   );
@@ -96,7 +122,7 @@ function WhyStrip({ t }: { t: T }) {
     <div className="dlg-why-strip">
       <RuledOutHead />
       <Mark t={t} />
-      <p className="dlg-why-line">{PH(`why-${t}-out`)}</p>
+      <p className="dlg-why-line">{Copy(`why-${t}-out`)}</p>
       <p className="dlg-why-src">{PH(`why-${t}-src`)}</p>
     </div>
   );
@@ -105,7 +131,7 @@ function WhyStrip({ t }: { t: T }) {
 function WhyBand({ page }: { page: boolean }) {
   return (
     <div className="dlg-why-band">
-      <p className="dlg-why-intro">{PH("why-band-intro")}</p>
+      <p className="dlg-why-intro">{Copy("why-band-intro")}</p>
       <div className="dlg-why-grid">
         {WHY_ORDER.map((t) => (
           <div className="dlg-why-cell" key={t}>
@@ -118,12 +144,12 @@ function WhyBand({ page }: { page: boolean }) {
             ) : <RuledOutHead />}
             <Mark t={t} />
             {page ? null : <p className="dlg-why-for"><ArrowRight size={14} weight="bold" aria-hidden />{ROW[t].name}</p>}
-            <p className="dlg-why-line">{PH(`why-${t}-out`)}</p>
+            <p className="dlg-why-line">{Copy(`why-${t}-out`)}</p>
           </div>
         ))}
       </div>
-      <p className="dlg-why-line">{PH("why-cuts")}</p>
-      <p className="dlg-why-src">{PH("why-band-src")}</p>
+      <p className="dlg-why-line">{Copy("why-cuts")}</p>
+      <p className="dlg-why-src">{Copy("why-band-src")}</p>
     </div>
   );
 }
@@ -132,7 +158,7 @@ function WhyNote({ t }: { t: T }) {
   return (
     <div className="dlg-why-note">
       <p>{PH(`why-${t}-basis`)}</p>
-      <p className="dlg-why-note__out"><span className="dlg-reason__key dialogue-lib__mark" data-kind="con" aria-hidden><X size={14} weight="bold" /></span><span>{PH(`why-${t}-out`)}</span></p>
+      <p className="dlg-why-note__out"><span className="dlg-reason__key dialogue-lib__mark" data-kind="con" aria-hidden><X size={14} weight="bold" /></span><span>{Copy(`why-${t}-out`)}</span></p>
     </div>
   );
 }

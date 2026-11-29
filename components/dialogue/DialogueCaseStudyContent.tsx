@@ -136,7 +136,8 @@ function ChartsPreviewFigure() {
       <figure className="cs-figure dialogue-live-block">
         <WhyFigure pal={pal} why="b" page />
       </figure>
-      <Caption><Placeholder>charts-caption, one line saying the question&rsquo;s shape picks one of four templates, that a bar opens its people, and that the band shows what each replaced</Placeholder> Illustrative data.</Caption>
+      {/* charts-caption: proposed copy, dialogue-claude/copy1/COPY.md (Nov 28 2026). Only New shoppers opens people (RoChart). */}
+      <Caption><Proposal>The AI matches each question to one of four templates, and the band shows the shape each one beat. Tapping New shoppers opens the people behind its count. Illustrative data.</Proposal></Caption>
     </>
   );
 }
