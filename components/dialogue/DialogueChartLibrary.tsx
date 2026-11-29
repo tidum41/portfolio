@@ -51,12 +51,12 @@ function Specimen({
 /* Round P5 (Mudit OK Oct 27): two pairs, Hearthside data only. The Friday
    finding (225 of 300, P6 scale) is the hero's number; the segment counts (9 of 14,
    88 of 125) are the approved illustrative Hearthside comparison. */
-const FRIDAY_TOTAL = 300;
-const FRIDAY_ROWS = [
+export const FRIDAY_TOTAL = 300;
+export const FRIDAY_ROWS = [
   { label: "Read it as this Friday", count: 225, focal: true },
   { label: "Unsure", count: 75, focal: false },
 ] as const;
-const SEGMENTS = [
+export const SEGMENTS = [
   { label: "New shoppers", count: 9, of: 14, focal: true, secondary: false },
   { label: "Repeat shoppers", count: 88, of: 125, focal: false, secondary: true },
 ] as const;
@@ -66,7 +66,7 @@ const DELIVERY_BY_TYPE = [
   { label: "New shoppers", count: 9, of: 14, focal: true },
   { label: "Repeat shoppers", count: 88, of: 125, focal: false },
 ] as const;
-const TOP_ASKS = [
+export const TOP_ASKS = [
   { rank: 1, label: "Show an exact calendar date", value: 41 },
   { rank: 2, label: "Say which Friday it means", value: 28 },
   { rank: 3, label: "Warn when Friday slips", value: 17 },
@@ -216,7 +216,7 @@ type Template = {
   /** One measure across its rows (ranked bars), so under ?pal every row takes series 1. */
   series?: "single";
 };
-const pctOf = (n: number, of: number) => `${Math.round((n / of) * 100)}%`;
+export const pctOf = (n: number, of: number) => `${Math.round((n / of) * 100)}%`;
 const FIRST = SEGMENTS[0];
 const FIRST_GROUP_OF = SEGMENTS[1].of;
 
@@ -234,7 +234,7 @@ function GroupChart({ open, onOpen }: { open: boolean; onOpen: (b: boolean) => v
   );
 }
 
-function GroupPeople({ onOpen }: { onOpen: (b: boolean) => void }) {
+export function GroupPeople({ onOpen }: { onOpen: (b: boolean) => void }) {
   return (
     <div className="dp-side-sample dlg-stage__sample dlg-templates__people" data-side="new">
       <p className="dp-side-sample__head dp-text-body">
