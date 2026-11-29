@@ -6,6 +6,7 @@ import { Plate, type Still } from "@/components/joola/v30/Plate";
 import { Verdict } from "@/components/joola/v30/Verdict";
 import SolutionTabs, { type SolutionTab } from "@/components/joola/v30/SolutionTabs";
 import VersionStepper, { type Version } from "@/components/joola/v30/VersionStepper";
+import { OldFlow, DraftStrip, Channels, PortalAudit, OverLimitOptions, SystemMap, StatusTrack } from "@/components/joola/v32/Diagrams";
 
 /**
  * JOOLA case study, v30: every frame is a real capture of the prototype (?qty=v26, Dick's
@@ -159,14 +160,17 @@ function H2({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
-function Beat({ label, verdict, line, children }: { label: string; verdict?: ReactNode; line?: string; children: ReactNode }) {
+function Beat({ label, verdict, skim, detail, children }: { label: string; verdict?: ReactNode; skim: string; detail?: string; children?: ReactNode }) {
   return (
-    <div className="jv-beat">
-      <p className="jv-beat__label">
-        <span>{label}</span>
-        {verdict}
-      </p>
-      {line ? <p className="jv-line">{line}</p> : null}
+    <div className={children ? "jv-beat" : "jv-beat jv-beat--text"}>
+      <div className="jv-beat__head">
+        <p className="jv-beat__label">
+          <span>{label}</span>
+          {verdict}
+        </p>
+        <p className="jv-skim">{skim}</p>
+        {detail ? <p className="jv-detail">{detail}</p> : null}
+      </div>
       {children}
     </div>
   );
@@ -182,33 +186,68 @@ export default function JoolaPartialBody() {
       <Section id="problem" noReveal>
         <SectionLabel>Problem</SectionLabel>
         <H2 id="problem">{`Wholesale orders arrived by email and were typed into NetSuite by hand.`}</H2>
-        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale to retailers and clubs. Its old B2B tool was fragmented, so buyers sent spreadsheet order forms or just wrote in with products and quantities.`}</CaseStudyBody>
-        <CaseStudyBody>{`Buyers trusted their own form, so a rep retyped each one into NetSuite, and even a small order could take 2 to 3 days.`}</CaseStudyBody>
-        <CaseStudyBody>{`Stock and card problems went over email too, and sales ended up answering support requests when they wanted to sell.`}</CaseStudyBody>
-        <CaseStudyBody>{`The goal was to keep the order form and add checks around it, so sales only handle the exceptions. The hard part was adding those checks without making ordering feel heavier.`}</CaseStudyBody>
+        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale to retailers and clubs. Its old B2B tool was fragmented, so buyers emailed spreadsheet order forms or wrote in with products and quantities.`}</CaseStudyBody>
+
+        <div className="jv-beats">
+          <Beat label="Old flow" skim="Even a small order took 2 to 3 days, and too much sales time went to processing orders." detail="Sales ended up answering support when they wanted to sell.">
+            <OldFlow
+              label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and card questions went back over email."
+              span="2 to 3 days"
+              loop="Stock and card questions go back over email"
+              steps={[
+                { title: "Buyer", sub: "Fills the order form" },
+                { title: "Email", sub: "Sends it to a rep" },
+                { title: "Rep", sub: "Retypes every line", accent: true },
+                { title: "NetSuite", sub: "Order entered" },
+              ]}
+            />
+          </Beat>
+
+          <Beat label="Goal" skim="The goal was to keep the order form and bring in a rep only when an order needs a decision." detail="The hard part was adding checks around the form without making ordering feel heavier." />
+        </div>
       </Section>
 
       <Section id="solution">
         <SectionLabel>Solution</SectionLabel>
         <H2 id="solution">{`One portal for direct orders and incoming order sheets.`}</H2>
-        <CaseStudyBody>{`My first draft came from a Jira ticket. It reused the store's navigation and gave the key action the same look as every other button, so it added noise and little function.`}</CaseStudyBody>
-        <SolutionTabs groups={["Direct orders", "Order sheets"]} tabs={SOLUTION_TABS} />
+
+        <div className="jv-beats">
+          <Beat label="First draft" verdict={<Verdict ok={false}>Adds noise</Verdict>} skim="My first draft came from a Jira ticket and reused the store's navigation, so the key action looked like every other button.">
+            <DraftStrip label="First draft. The store navigation, six buttons with the same look, and the key action is one of them." heading="Store navigation" count={6} keyIndex={4} note="Key action" />
+          </Beat>
+
+          <Beat label="Rebuild" skim="I rebuilt it around how buyers already order: search for a few items, their own sheet for big orders.">
+            <SolutionTabs groups={["Direct orders", "Order sheets"]} tabs={SOLUTION_TABS} />
+          </Beat>
+        </div>
       </Section>
 
       <Section id="research">
         <SectionLabel>Research</SectionLabel>
-        <H2 id="research">{`Wholesale portals lead with SKU search and take a file for bulk orders.`}</H2>
-        <CaseStudyBody>{`I started with the sales team and how orders moved through NetSuite. A Shopify B2B store already existed but wasn't reliable. The emailed order form was the most used channel, and reps retyped its header by hand. Later I went through the public docs of B2B portals like NetSuite and BigCommerce.`}</CaseStudyBody>
-        <CaseStudyBody>{`The pattern I took from it was catching problems at entry, before the order exists.`}</CaseStudyBody>
-        <div className="jv-pair">
-          <div>
-            <p className="jv-pair__title">SKU search first</p>
-            <p className="jv-pair__body">{`NetSuite and BigCommerce both add items by SKU. NetSuite tucks it inside the cart. In the JOOLA portal, search is the first screen.`}</p>
-          </div>
-          <div>
-            <p className="jv-pair__title">A file for bulk orders</p>
-            <p className="jv-pair__body">{`BigCommerce and SAP both take a CSV upload. JOOLA's buyers already had one: their order form.`}</p>
-          </div>
+        <H2 id="research">{`Buyers trusted the order form they already emailed, so I designed the portal around it.`}</H2>
+        <CaseStudyBody>{`I started with the sales team and how orders moved through NetSuite.`}</CaseStudyBody>
+
+        <div className="jv-beats">
+          <Beat label="Channels" skim="Of the three ways orders came in, the emailed order form was the one buyers used most." detail="Buyers found it easy to fill in, even with a summary and 14 sections.">
+            <Channels
+              label="Three ways orders came in. The order form sent by email was the most used, and buyers trust it. Shopify B2B already existed but was not reliable. EDI, used by larger distributors, was out of scope."
+              flag="Most used"
+              items={[
+                { title: "Order form by email", sub: "Buyers trust it", accent: true },
+                { title: "Shopify B2B", sub: "Already there, not reliable" },
+                { title: "EDI", sub: "Larger distributors, out of scope" },
+              ]}
+            />
+          </Beat>
+
+          <Beat label="Audit" skim="Other wholesale portals lead with SKU search and take a file for bulk orders." detail="Later I went through the public docs of B2B portals like NetSuite and BigCommerce. The pattern I took from it was catching problems at entry, before the order exists.">
+            <PortalAudit
+              panels={[
+                { title: "SKU search first", line: "", label: "NetSuite puts SKU entry inside the cart. The JOOLA portal puts it first.", kind: "search", left: "NetSuite", right: "JOOLA portal" },
+                { title: "A file for bulk orders", line: "", label: "Other portals take a CSV file. JOOLA buyers already had their own order form.", kind: "file", left: "CSV", right: "Order form" },
+              ]}
+            />
+          </Beat>
         </div>
       </Section>
 
@@ -217,11 +256,11 @@ export default function JoolaPartialBody() {
         <H2 id="import">{`Buyers already send the form. I wanted the problems in it to be visible at upload, before a rep retypes the sheet.`}</H2>
 
         <div className="jv-beats">
-          <Beat label="Start" line="Every sheet carries shipping details above the product rows.">
+          <Beat label="Start" skim="Every sheet carries shipping details above the product rows.">
             <ScaledSheet label="A spreadsheet order form, blurred and shown in part. Shipping fields sit above the product rows." />
           </Beat>
 
-          <Beat label="V1" verdict={<Verdict ok={false}>Header not read</Verdict>} line="The lines came in. The header didn't, so a rep still retyped the shipping details.">
+          <Beat label="V1" verdict={<Verdict ok={false}>Header not read</Verdict>} skim="The first version read the product lines and skipped the header, so a rep still typed the shipping details.">
             <Plate
               plateH={320}
               mode="page"
@@ -230,7 +269,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="V2" line="Rows are checked at upload, so a dead SKU shows up while the sheet is still open. Dead SKUs were rare, though, and a quantity far off the usual still went through.">
+          <Beat label="V2" skim="The second version caught dead SKUs at upload, but those were rare, and a quantity far off the usual still went through." detail="Checking rows while the sheet is still open was the part worth keeping.">
             <Plate
               plateH={560}
               mode="dialog"
@@ -239,7 +278,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="Final" verdict={<Verdict ok>Header read in</Verdict>} line="The header is read in too.">
+          <Beat label="Final" verdict={<Verdict ok>Header read in</Verdict>} skim="The final version reads the header in too, so the review page arrives filled in.">
             <Plate
               plateH={320}
               mode="page"
@@ -247,7 +286,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="Header" line="Replacing the file became a quiet link, so the header from the sheet is what stands out.">
+          <Beat label="Header" skim="Replacing the file became a quiet link, so the details from the sheet stand out.">
             <div className="jv-pair-frames">
               <div>
                 <p className="jv-beat__label jv-beat__label--sub"><Verdict ok={false}>File bar with a button</Verdict></p>
@@ -269,7 +308,7 @@ export default function JoolaPartialBody() {
             </div>
           </Beat>
 
-          <Beat label="Quantity" line="A quantity well above the usual waits for a decision before checkout.">
+          <Beat label="Quantity" skim="A quantity far above the usual waits for the buyer's choice, and the flag took three versions to read clearly.">
             <VersionStepper
               versions={QTY_VERSIONS}
               label="Quantity check, four versions"
@@ -286,7 +325,7 @@ export default function JoolaPartialBody() {
         <CaseStudyBody>{`The rep confirms each order and handles payment, and only orders over the credit policy need a yes or no. I designed these rep screens during the internship.`}</CaseStudyBody>
 
         <div className="jv-beats">
-          <Beat label="Orders" line="Orders from search and from uploaded sheets land in one list, already entered.">
+          <Beat label="Orders" skim="Orders from search and from uploaded sheets land in one list, already entered.">
             <Plate
               plateH={636}
               mode="page"
@@ -295,7 +334,19 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="Over the limit" line="An order over the credit limit still goes through and waits here for the rep. Stopping it would lose the sale, and asking for a card fights how wholesale credit works. The cost is that the ship date waits on a person.">
+          <Beat label="Over the limit" skim="An order over the credit limit still goes through and waits for a rep, since stopping it would lose the sale." detail="Asking for a card fights how wholesale credit works. The cost is that the ship date waits on a person.">
+            <OverLimitOptions
+              label="Three ways to handle an order over the credit limit. Stopping the order loses the sale. Asking for a card fights wholesale credit. Asking the rep keeps the sale, and the ship date waits on a person. Asking the rep was chosen."
+              root="Order over the credit limit"
+              options={[
+                { title: "Stop the order", cost: "Loses the sale" },
+                { title: "Ask for a card", cost: "Fights wholesale credit" },
+                { title: "Ask the rep", cost: "Keeps the sale, ship date waits", chosen: true },
+              ]}
+            />
+          </Beat>
+
+          <Beat label="Queue" skim="The queue puts the needs-by date and any overdue balance on the row, so the rep sees what's at stake before opening an order.">
             <Plate
               plateH={460}
               mode="page"
@@ -303,7 +354,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="Decision" line="Reps are paid to sell, so the panel keeps their admin short.">
+          <Beat label="Decision" skim="Reps are paid to sell, so the decision panel took three versions to keep their admin short.">
             <VersionStepper
               versions={PANEL_VERSIONS}
               stageH={702}
@@ -319,8 +370,27 @@ export default function JoolaPartialBody() {
         <SectionLabel>Outcome</SectionLabel>
         <H2 id="outcome">{`Demoed, then put on the roadmap.`}</H2>
         <CaseStudyBody>{`I demoed the prototype to Caroline and Rich, and they asked if I wanted to keep working on it.`}</CaseStudyBody>
-        <CaseStudyBody>{`In the prototype, buyers order from the form they already use and can see where each order stands. Reps handle the exceptions without the email back-and-forth.`}</CaseStudyBody>
-        <CaseStudyBody>{`The portal is now on JOOLA's product roadmap. It still needs backend integration and more design before buyers can use it. If it gets built, I'd watch turnaround first, then how many orders start from an uploaded sheet.`}</CaseStudyBody>
+
+        <div className="jv-beats">
+          <Beat label="Before and after" skim="In the prototype, nobody retypes a sheet, and a rep decides only the orders that need one." detail="Buyers order from the form they already use and can see where each order stands.">
+            <SystemMap
+              before={{ heading: "Before", label: "Before. Every order goes to a rep, who retypes it into NetSuite.", hub: { title: "Rep", sub: "Retypes every order" }, end: { title: "NetSuite", sub: "Order entered" } }}
+              after={{ heading: "In the prototype", label: "In the prototype. The portal checks each order, and orders land in the orders list already entered. Only an order over the credit limit goes to a rep to decide.", hub: { title: "Portal", sub: "Checks each order" }, ends: [{ title: "Orders list", sub: "Already entered" }, { title: "Rep decides", sub: "Over the credit limit", accent: true }] }}
+            />
+          </Beat>
+
+          <Beat label="Status" skim="The portal is on JOOLA's product roadmap and still needs backend integration and more design." detail="If it gets built, I'd watch turnaround first, then how many orders start from an uploaded sheet.">
+            <StatusTrack
+              label="Project status. Prototype built in 3 weeks, demoed to Caroline and Rich, now on JOOLA's product roadmap. Next is backend integration and more design."
+              steps={[
+                { title: "Prototype", sub: "Built in 3 weeks", state: "done" },
+                { title: "Demo", sub: "To Caroline and Rich", state: "done" },
+                { title: "Roadmap", sub: "On JOOLA's product roadmap", state: "now" },
+                { title: "Next", sub: "Backend integration and more design", state: "next" },
+              ]}
+            />
+          </Beat>
+        </div>
       </Section>
     </article>
   );
