@@ -34,28 +34,35 @@ const HINT: Record<string, string> = {
 };
 const PH = (id: string) => (HINT[id] ? `[PLACEHOLDER: ${id}, ${HINT[id]}]` : `[PLACEHOLDER: ${id}]`);
 
-/* Proposed lines for Mudit (dialogue-claude/copy1/COPY.md, Nov 28 2026). Drafts only: each renders after the page's
-   "[Proposal, Mudit writes the final]" marker, and ids with no draft keep their placeholder. */
+/* Proposed lines for Mudit (dialogue-claude/copy1/COPY.md, "Tightened, Nov 28"). Drafts only: each renders after the
+   page's "[Proposal, Mudit writes the final]" marker, and ids with no draft keep their placeholder. A CUT id renders
+   nothing, wrapper included, because the chart already says it. */
 const PROPOSAL_MARK = "[Proposal, Mudit writes the final]";
-const DRAFT: Record<string, string> = {
-  "then-split": `Both readings share one track of ${FRIDAY_TOTAL}, each count under its own end.`,
-  "then-ranked": `Asks run longest first and the bars scale to the top ask, while every count stays out of ${FRIDAY_TOTAL}.`,
-  "then-pref": "Sorted on one baseline, 118 sits right above 110, so the top two badges read as nearly even.",
-  "why-band-intro": "Each template above beat another shape, drawn here with the same numbers.",
-  "why-split-out": "A pie would make 225 and 75 the only counts here read by angle, and angle reads less precisely than length.",
-  "why-ranked-out": "In a card this narrow, 41 against 8 only spans 12 to 16px type, so the top ask barely stands out.",
-  "why-group-out": "On one 0 to 100 scale, the 14 new shoppers get as long a track as the 125 repeat ones.",
-  "why-pref-out": "In one bar, 110 starts after the 72, so it can't be lined up against the 118.",
-  "why-cuts": "I didn't draw a line or a rating scale, since this study has no rounds or ratings and drawing one would mean making numbers up. A funnel would read as a completion rate, which interviews can't support.",
-  "why-band-src": "Sources: Cleveland and McGill on reading length and angle, and NN/g on counts in small studies.",
-  "mark-split": `Ruled out: a pie of 225 and 75 out of ${FRIDAY_TOTAL}`,
-  "mark-ranked": "Ruled out: a word cloud of the five asks, sized by count",
-  "mark-group": "Ruled out: percent bars, 64% for new shoppers and 70% for repeat",
-  "mark-pref": `Ruled out: one bar split across the badges, 118, 72 and 110 of ${FRIDAY_TOTAL}`,
+const CUT = null;
+const DRAFT: Record<string, string | typeof CUT> = {
+  "then-split": CUT,
+  "then-ranked": "Bars scale to the top ask of 41.",
+  "then-pref": "On aligned rows, 118 and 110 read nearly even.",
+  "why-band-intro": CUT,
+  "why-split-out": "A pie makes 225 and 75 the only angles here.",
+  "why-ranked-out": "41 against 8 only spans 12 to 16px type.",
+  "why-group-out": "One 0 to 100 scale treats 14 shoppers like 125.",
+  "why-pref-out": "In one bar, 110 can't line up with 118.",
+  "why-cuts": "With no rounds or ratings, I drew no line or rating scale. A funnel would claim a completion rate interviews can't back.",
+  "why-band-src": "Sources: Cleveland and McGill, NN/g.",
+  "mark-split": `Ruled out: pie, 225 and 75 of ${FRIDAY_TOTAL}`,
+  "mark-ranked": "Ruled out: word cloud of the five asks",
+  "mark-group": "Ruled out: percent bars, 64% and 70%",
+  "mark-pref": `Ruled out: one bar, 118, 72 and 110 of ${FRIDAY_TOTAL}`,
 };
-/** Visible copy: the draft after its proposal marker, else the placeholder. */
+const isCut = (id: string) => DRAFT[id] === CUT;
+/** Visible copy: the draft after its proposal marker, null when cut, else the placeholder. */
 const Copy = (id: string): ReactNode =>
-  DRAFT[id] ? <><span className="cs-placeholder">{PROPOSAL_MARK}</span> {DRAFT[id]}</> : PH(id);
+  isCut(id) ? null : DRAFT[id] ? <><span className="cs-placeholder">{PROPOSAL_MARK}</span> {DRAFT[id]}</> : PH(id);
+/** A copy slot's paragraph. A cut slot renders no element, so it leaves no gap. */
+function Slot({ id, className }: { id: string; className: string }) {
+  return isCut(id) ? null : <p className={className}>{Copy(id)}</p>;
+}
 /** aria-label text: the same draft, marked in plain text. */
 const copyText = (id: string) => (DRAFT[id] ? `${PROPOSAL_MARK} ${DRAFT[id]}` : PH(id));
 type T = TemplateKey;
@@ -131,7 +138,7 @@ function WhyStrip({ t }: { t: T }) {
 function WhyBand({ page }: { page: boolean }) {
   return (
     <div className="dlg-why-band">
-      <p className="dlg-why-intro">{Copy("why-band-intro")}</p>
+      <Slot id="why-band-intro" className="dlg-why-intro" />
       <div className="dlg-why-grid">
         {WHY_ORDER.map((t) => (
           <div className="dlg-why-cell" key={t}>
@@ -175,7 +182,7 @@ function WhyRow({ t, why, opt, page }: { t: T; why: WhyForm; opt?: OptKey; page:
       </div>
       <div className="dlg-match__chart">
         <RoChart key={chart} opt={chart} live host="match" />
-        <p className="dlg-edge__then">{page ? PAGE_LINE[t] : ROW[t].line}</p>
+        {page && PAGE_LINE[t] == null ? null : <p className="dlg-edge__then">{page ? PAGE_LINE[t] : ROW[t].line}</p>}
         {why === "a" ? <WhyStrip t={t} /> : null}
       </div>
     </div>

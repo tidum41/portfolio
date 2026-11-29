@@ -136,8 +136,8 @@ function ChartsPreviewFigure() {
       <figure className="cs-figure dialogue-live-block">
         <WhyFigure pal={pal} why="b" page />
       </figure>
-      {/* charts-caption: proposed copy, dialogue-claude/copy1/COPY.md (Nov 28 2026). Only New shoppers opens people (RoChart). */}
-      <Caption><Proposal>The AI matches each question to one of four templates, and the band shows the shape each one beat. Tapping New shoppers opens the people behind its count. Illustrative data.</Proposal></Caption>
+      {/* charts-caption: proposed copy, dialogue-claude/copy1/COPY.md ("Tightened, Nov 28"). Only New shoppers opens people (RoChart). */}
+      <Caption><Proposal>The AI picks one of four templates. Tapping New shoppers opens its people. Illustrative data.</Proposal></Caption>
     </>
   );
 }
