@@ -49,3 +49,12 @@
 .dlg-why-compare .dlg-why-cgrid > .dlg-chart-sheet { margin-top: 0; }
 /* Stacked, the 640px frame is wider than a phone, so each block scrolls sideways and the page does not. */
 @media (max-width: 1299px) { .dlg-why-cgrid { grid-template-columns: minmax(0, 1fr); row-gap: 16px; overflow-x: auto; } }
+
+/* critique1: role-named token for the ruled-out word cloud's text. Ink, so every word clears 4.5:1, and size alone carries the count. */
+.dlg-why-cloud[data-legible] { --dlg-why-cloud-ink: var(--dp-ink); color: var(--dlg-why-cloud-ink); }
+/* Page mode (/dialogue?charts=1): the template the AI picked reads at the question's strength. */
+.dlg-why-frame[data-page] .dlg-match__why > .dlg-match__name { color: var(--color-text-primary); font-family: var(--font-sans-medium); font-weight: 500; }
+.dlg-why-frame[data-page] .dlg-match__name > svg { color: var(--color-text-secondary); }
+/* Page mode: "Ruled out" and its pointer share one head line. */
+.dlg-why-head__for { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--color-text-secondary); }
+.dlg-why-head__for > svg { color: var(--color-text-secondary); }

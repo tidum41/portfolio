@@ -15,15 +15,21 @@ export type WhyForm = "a" | "b" | "c";
 
 /** What each id asks Mudit to write (REASONING-PLAN §5), shown next to the id so the slot says what goes there. */
 const HINT: Record<string, string> = {
-  "why-band-intro": "one line saying the shapes below were considered and dropped",
-  "why-split-out": "why the pie lost to the split bar",
-  "why-ranked-out": "why the word cloud lost to sorted bars",
-  "why-group-out": "why percents on one scale lost to counts out of each group",
-  "why-pref-out": "why one three-way bar lost to aligned rows",
+  "why-band-intro": "one line saying these are shapes I weighed against this study's data and dropped",
+  "why-split-out": "why the pie lost, said through what the 225 and 75 need from the reader",
+  "why-ranked-out": "why the word cloud lost, said through 41 against 8 at the 12px type floor",
+  "why-group-out": "why one percent scale lost, said through groups of 14 and 125",
+  "why-pref-out": "why one three-way bar lost, said through the 118 and 110 near tie",
   "why-cuts": "the cuts with no data to draw, and why none is drawn",
   "why-band-src": "one line of source names",
+  "mark-split": "name the ruled-out shape",
+  "mark-ranked": "name the ruled-out shape",
+  "mark-group": "name the ruled-out shape",
+  "mark-pref": "name the ruled-out shape",
   "then-group": "the one line under the By group chart",
-  "then-pref": "the one line under the Preference chart",
+  "then-pref": "what the aligned rows let you see in the 118 and 110 near tie",
+  "then-split": "how to read the split, the two sides of one reading out of 300, with no hover instruction",
+  "then-ranked": "how to read the ranked bars, longest first out of 300, with no hover instruction",
 };
 const PH = (id: string) => (HINT[id] ? `[PLACEHOLDER: ${id}, ${HINT[id]}]` : `[PLACEHOLDER: ${id}]`);
 type T = TemplateKey;
@@ -34,6 +40,16 @@ const ROW: Record<T, { ask: string; name: string; line: string }> = {
   ranked: { ask: "What did people ask for?", name: "Ranked", line: `Longest bar first, each count out of ${FRIDAY_TOTAL}. Hover a row for its percent.` },
   group: { ask: "Do new and repeat shoppers read it the same way?", name: "By group", line: PH("then-group") },
   pref: { ask: "Which delivery badge most changed confidence to add to cart?", name: "Preference", line: PH("then-pref") },
+};
+
+// Mudit's caption line, moved verbatim (critique1 DIRECTION A). Pending his OK.
+export const GROUP_LINE = "Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat.";
+/** The line under each row on /dialogue (page mode). The dev sheet keeps ROW's lines. */
+const PAGE_LINE: Record<T, string> = {
+  split: PH("then-split"),
+  ranked: PH("then-ranked"),
+  group: GROUP_LINE,
+  pref: PH("then-pref"),
 };
 
 const chartFor = (t: T, opt?: OptKey): OptKey => (opt?.startsWith(`${t}-`) ? opt : REC[t]);
@@ -51,12 +67,12 @@ function MarkChart({ t }: { t: T }) {
     case "ranked":
       // new drawn shape, needs Mudit's OK (hard rule). Mudit approved it as a ruled-out thumbnail on Nov 28.
       return (
-        <div className="dlg-why-cloud">
+        <div className="dlg-why-cloud" data-legible="">
           {CLOUD.map((r) => <span key={r.label} style={{ fontSize: cloudSize(r.value) }}>{r.label}</span>)}
         </div>
       );
     case "group":
-      return <ChartBarList max={100} rows={SEGMENTS.map((r) => ({ label: r.label, value: Math.round((r.count / r.of) * 100), display: pctOf(r.count, r.of), secondary: r.secondary }))} />;
+      return <ChartBarList max={100} rows={SEGMENTS.map((r) => ({ label: r.label, value: Math.round((r.count / r.of) * 100), display: pctOf(r.count, r.of), focal: r.focal, secondary: r.secondary }))} />;
     case "pref":
       return <ChartStackedBar lanes total={FRIDAY_TOTAL} segments={prefSegments()} />;
   }
@@ -86,16 +102,22 @@ function WhyStrip({ t }: { t: T }) {
   );
 }
 
-function WhyBand() {
+function WhyBand({ page }: { page: boolean }) {
   return (
     <div className="dlg-why-band">
       <p className="dlg-why-intro">{PH("why-band-intro")}</p>
       <div className="dlg-why-grid">
         {WHY_ORDER.map((t) => (
           <div className="dlg-why-cell" key={t}>
-            <RuledOutHead />
+            {page ? (
+              <p className="dlg-why-head">
+                <span className="dlg-reason__key dialogue-lib__mark" data-kind="con" aria-hidden><X size={16} weight="bold" /></span>
+                Ruled out
+                <span className="dlg-why-head__for"><ArrowRight size={14} weight="bold" aria-hidden />{ROW[t].name}</span>
+              </p>
+            ) : <RuledOutHead />}
             <Mark t={t} />
-            <p className="dlg-why-for"><ArrowRight size={14} weight="bold" aria-hidden />{ROW[t].name}</p>
+            {page ? null : <p className="dlg-why-for"><ArrowRight size={14} weight="bold" aria-hidden />{ROW[t].name}</p>}
             <p className="dlg-why-line">{PH(`why-${t}-out`)}</p>
           </div>
         ))}
@@ -116,7 +138,7 @@ function WhyNote({ t }: { t: T }) {
 }
 
 /** MatchRow's markup and classes, copied so the strip can sit after the line. */
-function WhyRow({ t, why, opt }: { t: T; why: WhyForm; opt?: OptKey }) {
+function WhyRow({ t, why, opt, page }: { t: T; why: WhyForm; opt?: OptKey; page: boolean }) {
   const chart = chartFor(t, opt);
   return (
     <div className="dlg-match" role="listitem" data-why-t={t}>
@@ -127,23 +149,23 @@ function WhyRow({ t, why, opt }: { t: T; why: WhyForm; opt?: OptKey }) {
       </div>
       <div className="dlg-match__chart">
         <RoChart key={chart} opt={chart} live host="match" />
-        <p className="dlg-edge__then">{ROW[t].line}</p>
+        <p className="dlg-edge__then">{page ? PAGE_LINE[t] : ROW[t].line}</p>
         {why === "a" ? <WhyStrip t={t} /> : null}
       </div>
     </div>
   );
 }
 
-export function WhyFigure({ pal, why, opt, width }: { pal: ChartPalette; why: WhyForm; opt?: OptKey; width?: "390" | "1440" }) {
+export function WhyFigure({ pal, why, opt, width, page = false }: { pal: ChartPalette; why: WhyForm; opt?: OptKey; width?: "390" | "1440"; page?: boolean }) {
   return (
     <div className="dlg-chart-sheet" data-pal={pal}>
-      <div className="dlg-why-frame" data-w={width} data-why={why}>
+      <div className="dlg-why-frame" data-w={width} data-why={why} data-page={page ? "" : undefined}>
         <div className="dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--stack" data-pal={pal}>
           <p className="dlg-flow">The shape of the question picks the chart. Fewer than 3 people gets a flag instead.</p>
           <div className="dlg-matches" role="list">
-            {WHY_ORDER.map((t) => <WhyRow key={t} t={t} why={why} opt={opt} />)}
+            {WHY_ORDER.map((t) => <WhyRow key={t} t={t} why={why} opt={opt} page={page} />)}
           </div>
-          {why === "b" ? <WhyBand /> : null}
+          {why === "b" ? <WhyBand page={page} /> : null}
         </div>
       </div>
     </div>

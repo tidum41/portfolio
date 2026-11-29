@@ -134,9 +134,54 @@ function ChartsPreviewFigure() {
   return (
     <>
       <figure className="cs-figure dialogue-live-block">
-        <WhyFigure pal={pal} why="b" />
+        <WhyFigure pal={pal} why="b" page />
       </figure>
-      <Caption><Placeholder>charts-caption, one line naming the four templates and what the band ruled out</Placeholder> Illustrative data.</Caption>
+      <Caption><Placeholder>charts-caption, one line saying the question&rsquo;s shape picks one of four templates, that a bar opens its people, and that the band shows what each replaced</Placeholder> Illustrative data.</Caption>
+    </>
+  );
+}
+
+/* The data viz section behind ?charts=1 (critique1 DIRECTION A, Nov 28 2026): templates and band, the 161 line, the
+   rows rule, then thin data. Every line of copy here is moved from the default branch unchanged. */
+function DataVizPreview() {
+  return (
+    <>
+      <CaseStudyBody>
+        Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
+      </CaseStudyBody>
+      <ChartsPreviewFigure />
+      <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
+      <CaseStudyBody>
+        The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
+      </CaseStudyBody>
+      <figure className="cs-figure dialogue-live-block">
+        <DialogueRachelFrame tone="system">
+          <DialogueChartLibrary answerRows />
+        </DialogueRachelFrame>
+      </figure>
+      <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
+      <CaseStudyBody>
+        The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count. <Placeholder>why the cutoff is three people (OPEN-QUESTIONS 22)</Placeholder>
+      </CaseStudyBody>
+      <figure className="cs-figure dialogue-live-block">
+        <div className="dlg-demo-pair">
+          <div>
+            <LevelReasoning letter="A" label="Explored: a bar for two people" reasoning={THIN_BAR} />
+            <DialogueRachelFrame tone="problem">
+              <DialogueChartLibrary thinNearMiss />
+            </DialogueRachelFrame>
+          </div>
+          <div>
+            <LevelReasoning letter="B" label="Kept: a flag in place of the chart" reasoning={THIN_FLAG} />
+            <DialogueRachelFrame tone="system">
+              <StaticFigure figure="thin-followups">
+                <DialogueDemoVideo src="/dialogue/motion/live-thin.mp4" poster="/dialogue/motion/live-thin.jpg" label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
+              </StaticFigure>
+            </DialogueRachelFrame>
+          </div>
+        </div>
+      </figure>
+      <Caption>Two people get a flag, and no chart. A&rsquo;s bar fills its track for two people, so B puts a flag in its place, and a follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</Caption>
     </>
   );
 }
@@ -297,65 +342,65 @@ export function DialogueCaseStudyContent({
               <Kicker>Match the chart</Kicker>
               <ClaimH2>Charts count people out of their own group</ClaimH2>
               <StatusLine>Concept</StatusLine>
-              <CaseStudyBody>
-                The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
-              </CaseStudyBody>
-              <figure className="cs-figure dialogue-live-block">
-                <DialogueRachelFrame tone="system">
-                  <DialogueChartLibrary answerRows />
-                </DialogueRachelFrame>
-              </figure>
-              <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
-              <CaseStudyBody>
-                Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
-              </CaseStudyBody>
-              {/* Depth r3, exploration 2 hover option a, counts at rest and the percent on hover (TASTE Round 18 item 5) (design/dialogue-explorations/ex2-denominator-reveal.md): percents for two
-                  groups of different size, then each group out of its own size. Caption is Mudit's existing verdict line. */}
-              <figure className="cs-figure dialogue-live-block">
-                <DialogueRachelFrame tone="system">
-                  <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                </DialogueRachelFrame>
-              </figure>
-              <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
-              <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
-              {chartsPreview ? <ChartsPreviewFigure /> : (
+              {chartsPreview ? <DataVizPreview /> : (
                 <>
+                  <CaseStudyBody>
+                    The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
+                  </CaseStudyBody>
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueRachelFrame tone="system">
+                      <DialogueChartLibrary answerRows />
+                    </DialogueRachelFrame>
+                  </figure>
+                  <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
+                  <CaseStudyBody>
+                    Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
+                  </CaseStudyBody>
+                  {/* Depth r3, exploration 2 hover option a, counts at rest and the percent on hover (TASTE Round 18 item 5) (design/dialogue-explorations/ex2-denominator-reveal.md): percents for two
+                      groups of different size, then each group out of its own size. Caption is Mudit's existing verdict line. */}
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueRachelFrame tone="system">
+                      <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
+                    </DialogueRachelFrame>
+                  </figure>
+                  <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
+                  <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
                   <figure className="cs-figure dialogue-live-block">
                     <DialogueChartLibrary templates />
                   </figure>
                   <Caption><Proposal>Each question gets the chart that fits it, with one line saying how to read it. Illustrative data.</Proposal></Caption>
-                </>
-              )}
-              <figure className="cs-figure dialogue-live-block">
-                <DialogueRachelFrame tone="system">
-                  <StaticFigure figure="quote-groups">
-                    <QuoteListFigure grouped />
-                  </StaticFigure>
-                </DialogueRachelFrame>
-              </figure>
-              <Caption><Proposal>Some questions ask who said what, so the answer groups the quotes and counts each group, with no chart. Illustrative data.</Proposal></Caption>
-              <CaseStudyBody>
-                The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count. <Placeholder>why the cutoff is three people (OPEN-QUESTIONS 22)</Placeholder>
-              </CaseStudyBody>
-              <figure className="cs-figure dialogue-live-block">
-                <div className="dlg-demo-pair">
-                  <div>
-                    <LevelReasoning letter="A" label="Explored: a bar for two people" reasoning={THIN_BAR} />
-                    <DialogueRachelFrame tone="problem">
-                      <DialogueChartLibrary thinNearMiss />
-                    </DialogueRachelFrame>
-                  </div>
-                  <div>
-                    <LevelReasoning letter="B" label="Kept: a flag in place of the chart" reasoning={THIN_FLAG} />
+                  <figure className="cs-figure dialogue-live-block">
                     <DialogueRachelFrame tone="system">
-                      <StaticFigure figure="thin-followups">
-                        <DialogueDemoVideo src="/dialogue/motion/live-thin.mp4" poster="/dialogue/motion/live-thin.jpg" label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
+                      <StaticFigure figure="quote-groups">
+                        <QuoteListFigure grouped />
                       </StaticFigure>
                     </DialogueRachelFrame>
-                  </div>
-                </div>
-              </figure>
-              <Caption>Two people get a flag, and no chart. A&rsquo;s bar fills its track for two people, so B puts a flag in its place, and a follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</Caption>
+                  </figure>
+                  <Caption><Proposal>Some questions ask who said what, so the answer groups the quotes and counts each group, with no chart. Illustrative data.</Proposal></Caption>
+                  <CaseStudyBody>
+                    The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count. <Placeholder>why the cutoff is three people (OPEN-QUESTIONS 22)</Placeholder>
+                  </CaseStudyBody>
+                  <figure className="cs-figure dialogue-live-block">
+                    <div className="dlg-demo-pair">
+                      <div>
+                        <LevelReasoning letter="A" label="Explored: a bar for two people" reasoning={THIN_BAR} />
+                        <DialogueRachelFrame tone="problem">
+                          <DialogueChartLibrary thinNearMiss />
+                        </DialogueRachelFrame>
+                      </div>
+                      <div>
+                        <LevelReasoning letter="B" label="Kept: a flag in place of the chart" reasoning={THIN_FLAG} />
+                        <DialogueRachelFrame tone="system">
+                          <StaticFigure figure="thin-followups">
+                            <DialogueDemoVideo src="/dialogue/motion/live-thin.mp4" poster="/dialogue/motion/live-thin.jpg" label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
+                          </StaticFigure>
+                        </DialogueRachelFrame>
+                      </div>
+                    </div>
+                  </figure>
+                  <Caption>Two people get a flag, and no chart. A&rsquo;s bar fills its track for two people, so B puts a flag in its place, and a follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</Caption>
+                </>
+              )}
             </Section>
 
             <Section id="measure">
