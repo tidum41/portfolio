@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyTOC from "@/components/CaseStudyTOC";
 import CaseStudyPager from "@/components/CaseStudyPager";
-import JoolaPartialBody, { JOOLA_PARTIAL_TOC } from "@/components/JoolaPartialBody";
-import ChangeQuantityLoop from "@/components/joola/product/ChangeQuantityLoop";
+import JoolaPartialBody, { HERO_STILL, JOOLA_PARTIAL_TOC } from "@/components/JoolaPartialBody";
+import { Plate } from "@/components/joola/v30/Plate";
 import { JOOLA_TITLE } from "@/lib/caseStudies/joola";
 
 const TEAM = [
@@ -16,7 +16,7 @@ const TEAM = [
 
 /**
  * JOOLA uses the BruinLease case-study open: title, hero, then metadata.
- * The hero is a looping product moment (Change to 36), not a screenshot.
+ * The hero is the buyer's Quick order page at rest, a real prototype capture.
  * `body` is the slot for the sections after that open.
  */
 export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
@@ -36,7 +36,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
             title={JOOLA_TITLE}
             metadata={[
               { _key: "role", label: "Role", values: ["Product design intern"] },
-              { _key: "timeline", label: "Timeline", values: ["10 weeks, Summer 2026"] },
+              { _key: "timeline", label: "Timeline", values: ["3 weeks, summer 2026 internship"] },
               {
                 _key: "team",
                 label: "Team",
@@ -54,12 +54,11 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
               {
                 _key: "scope",
                 label: "Scope",
-                values: ["Product design", "Interaction design", "Prototyping"],
+                values: ["Product and interaction design", "Prototyping"],
               },
             ]}
           >
-            {/* v10 hero: the key moment, live from the ported prototype components (strategy 1 and 8). */}
-            <ChangeQuantityLoop size="hero" />
+            <Plate still={HERO_STILL} plateH={736} mode="page" eager hint={false} />
           </CaseStudyOpen>
 
           {body ?? <JoolaPartialBody />}
