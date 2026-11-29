@@ -58,3 +58,5 @@
 /* Page mode: "Ruled out" and its pointer share one head line. */
 .dlg-why-head__for { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--color-text-secondary); }
 .dlg-why-head__for > svg { color: var(--color-text-secondary); }
+/* Page mode: tertiary on the warm well is 4.36:1, below the 4.5:1 floor. */
+.dlg-why-frame[data-page] .dlg-why-src { color: var(--color-text-secondary); }
