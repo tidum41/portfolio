@@ -17,10 +17,12 @@ export const JOOLA_PARTIAL_TOC = [
   { id: "solution", label: "Solution" },
   { id: "research", label: "Research" },
   { id: "import", label: "Import" },
+  { id: "rep", label: "Rep" },
   { id: "outcome", label: "Outcome" },
 ];
 
 const IMG = "/images/joola/v30";
+const IMG31 = "/images/joola/v31";
 
 export const HERO_STILL: Still = {
   src: `${IMG}/hero.webp`,
@@ -47,8 +49,8 @@ const SOLUTION_TABS: readonly SolutionTab[] = [
   },
   {
     id: "orders", label: "Orders", group: 0, mode: "page",
-    why: "Past orders and their invoices sit in one list, so a reorder starts from history.",
-    still: { src: `${IMG}/sol-orders.webp`, w: 1700, h: 1000, alt: "Orders, all tab. Past orders with placed date, status, invoice due date and total, starting with Store reset PO-4288 and Winter restock PO-123." },
+    why: "Order history and invoices started as two tabs. One list puts status and payment on the same row, so a reorder starts from history.",
+    still: { src: `/images/joola/v31/sol-orders.webp`, w: 1700, h: 1000, alt: "Orders, all tab. Past orders with placed date, status, invoice due date and total, starting with Store reset PO-4288 (Confirmed) and Winter restock PO-123 (Shipped)." },
   },
   {
     id: "messages", label: "Messages", group: 0, mode: "page",
@@ -87,6 +89,24 @@ const QTY_VERSIONS: readonly Version[] = [
     id: "decided", name: "Final, after a choice", ok: true, mode: "bleed-top",
     note: "Undo stays on the row, since 360 could be right.",
     still: { src: `${IMG}/qty-decided.webp`, w: 1520, h: 668, alt: "Final version after Use 36. The banner is gone, row 18 reads 36 with Was 360 and Undo, the footer reads 1 skipped, and Add 4 lines is blue." },
+  },
+];
+
+const PANEL_VERSIONS: readonly Version[] = [
+  {
+    id: "a", name: "First version", ok: false, mode: "page",
+    note: "The facts sit in a grey box, and Reject and Approve end up far below them.",
+    still: { src: `${IMG31}/panel-loose.webp`, w: 746, h: 1324, alt: "First version of the rep's decision panel for Sports Basement. Over the limit by $7,800.00, with the credit bar, payments and needs-by date inside a grey box. Help text, the line count, then a large gap before Reason, Order type, Reject and Approve." },
+  },
+  {
+    id: "b", name: "Second version", ok: false, mode: "page",
+    note: "Regrouped, but help text still sits right above Reject and Approve.",
+    still: { src: `${IMG31}/panel-grouped.webp`, w: 746, h: 1324, alt: "Second version. The credit facts are out of the grey box, then Reason and Order type, then a help line about what Approve and Reject do, then Reject and Approve." },
+  },
+  {
+    id: "c", name: "Final", ok: true, mode: "page",
+    note: "Why it's over comes first, with payment history. Reject and Approve come last, with nothing in the way.",
+    still: { src: `${IMG31}/panel-decision.webp`, w: 746, h: 1324, alt: "Final version. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside policy at more than 10% of the limit, 4 lines and 336 units, a required internal reason, order type, then Reject and Approve." },
   },
 ];
 
@@ -163,20 +183,22 @@ export default function JoolaPartialBody() {
         <SectionLabel>Problem</SectionLabel>
         <H2 id="problem">{`Wholesale orders arrived by email and were typed into NetSuite by hand.`}</H2>
         <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale to retailers and clubs. Its old B2B tool was fragmented, so buyers sent spreadsheet order forms or just wrote in with products and quantities.`}</CaseStudyBody>
+        <CaseStudyBody>{`Buyers trusted their own form, so a rep retyped each one into NetSuite, and even a small order could take 2 to 3 days.`}</CaseStudyBody>
         <CaseStudyBody>{`Stock and card problems went over email too, and sales ended up answering support requests when they wanted to sell.`}</CaseStudyBody>
+        <CaseStudyBody>{`The goal was to keep the order form and add checks around it, so sales only handle the exceptions. The hard part was adding those checks without making ordering feel heavier.`}</CaseStudyBody>
       </Section>
 
       <Section id="solution">
         <SectionLabel>Solution</SectionLabel>
         <H2 id="solution">{`One portal for direct orders and incoming order sheets.`}</H2>
-        <CaseStudyBody>{`Buyers who know what they want can search and order on their own. Buyers who send a sheet can upload it, so a rep doesn't retype it.`}</CaseStudyBody>
+        <CaseStudyBody>{`My first draft came from a Jira ticket. It reused the store's navigation and gave the key action the same look as every other button, so it added noise and little function.`}</CaseStudyBody>
         <SolutionTabs groups={["Direct orders", "Order sheets"]} tabs={SOLUTION_TABS} />
       </Section>
 
       <Section id="research">
         <SectionLabel>Research</SectionLabel>
         <H2 id="research">{`Wholesale portals lead with SKU search and take a file for bulk orders.`}</H2>
-        <CaseStudyBody>{`I started with sales interviews and a review of how orders moved through NetSuite. Later I went through the public docs of B2B portals like NetSuite and BigCommerce.`}</CaseStudyBody>
+        <CaseStudyBody>{`I started with the sales team and how orders moved through NetSuite. A Shopify B2B store already existed but wasn't reliable. The emailed order form was the most used channel, and reps retyped its header by hand. Later I went through the public docs of B2B portals like NetSuite and BigCommerce.`}</CaseStudyBody>
         <CaseStudyBody>{`The pattern I took from it was catching problems at entry, before the order exists.`}</CaseStudyBody>
         <div className="jv-pair">
           <div>
@@ -208,7 +230,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="V2" line="Rows are checked at upload, so a dead SKU shows up while the sheet is still open.">
+          <Beat label="V2" line="Rows are checked at upload, so a dead SKU shows up while the sheet is still open. Dead SKUs were rare, though, and a quantity far off the usual still went through.">
             <Plate
               plateH={560}
               mode="dialog"
@@ -258,11 +280,47 @@ export default function JoolaPartialBody() {
         </div>
       </Section>
 
+      <Section id="rep">
+        <SectionLabel>Rep</SectionLabel>
+        <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
+        <CaseStudyBody>{`The rep confirms each order and handles payment, and only orders over the credit policy need a yes or no. I designed these rep screens during the internship.`}</CaseStudyBody>
+
+        <div className="jv-beats">
+          <Beat label="Orders" line="Orders from search and from uploaded sheets land in one list, already entered.">
+            <Plate
+              plateH={636}
+              mode="page"
+              still={{ src: `${IMG31}/rep-orders.webp`, w: 1360, h: 1112, alt: "Rep Orders list. New orders from Sports Basement, Dick's Sporting Goods, Big 5 and Baseline Pickleball Co. read Pending confirmation. Baseline's SO-57321 is marked Order form." }}
+              note={{ text: "Tagged with its source", spot: [365, 550, 69, 22] }}
+            />
+          </Beat>
+
+          <Beat label="Over the limit" line="An order over the credit limit still goes through and waits here for the rep. Stopping it would lose the sale, and asking for a card fights how wholesale credit works. The cost is that the ship date waits on a person.">
+            <Plate
+              plateH={460}
+              mode="page"
+              still={{ src: `${IMG31}/rep-queue.webp`, w: 1392, h: 760, alt: "Approval queue with three orders over the credit limit. Sports Basement is $7,800.00 over and needs it by Nov 23, Big 5 Sporting Goods is $2,400.00 over with $11,035.50 overdue, and Baseline Pickleball Co. is $1,150.00 over." }}
+            />
+          </Beat>
+
+          <Beat label="Decision" line="Reps are paid to sell, so the panel keeps their admin short.">
+            <VersionStepper
+              versions={PANEL_VERSIONS}
+              stageH={702}
+              label="Rep decision panel, three versions"
+              prevLabel="Previous version"
+              nextLabel="Next version"
+            />
+          </Beat>
+        </div>
+      </Section>
+
       <Section id="outcome">
         <SectionLabel>Outcome</SectionLabel>
         <H2 id="outcome">{`Demoed, then put on the roadmap.`}</H2>
         <CaseStudyBody>{`I demoed the prototype to Caroline and Rich, and they asked if I wanted to keep working on it.`}</CaseStudyBody>
-        <CaseStudyBody>{`The portal is now on JOOLA's product roadmap.`}</CaseStudyBody>
+        <CaseStudyBody>{`In the prototype, buyers order from the form they already use and can see where each order stands. Reps handle the exceptions without the email back-and-forth.`}</CaseStudyBody>
+        <CaseStudyBody>{`The portal is now on JOOLA's product roadmap. It still needs backend integration and more design before buyers can use it. If it gets built, I'd watch turnaround first, then how many orders start from an uploaded sheet.`}</CaseStudyBody>
       </Section>
     </article>
   );

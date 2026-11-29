@@ -30,8 +30,9 @@ function Chevron({ dir }: { dir: "prev" | "next" }) {
 }
 
 /** Qty iteration path: the same table stepped in place, so only row 18 and the area above it change. */
-export default function VersionStepper({ versions, label, prevLabel, nextLabel }: {
+export default function VersionStepper({ versions, label, prevLabel, nextLabel, stageH = STAGE_H }: {
   versions: readonly Version[];
+  stageH?: number;
   label: string;
   prevLabel: string;
   nextLabel: string;
@@ -68,7 +69,7 @@ export default function VersionStepper({ versions, label, prevLabel, nextLabel }
     <div className="jv-step" role="group" aria-roledescription="carousel" aria-label={label} tabIndex={0} onKeyDown={onKey}>
       <div aria-live="polite">{text(v)}</div>
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        <Plate key={v.id} still={v.still} plateH={STAGE_H} mode={v.mode} hint={false} />
+        <Plate key={v.id} still={v.still} plateH={stageH} mode={v.mode} hint={false} />
       </div>
       <div className="jv-step__controls">
         <button type="button" className="jv-step__arrow" onClick={() => go(-1)} disabled={i === 0} aria-label={prevLabel}>
