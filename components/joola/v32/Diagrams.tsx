@@ -1,11 +1,28 @@
 import type { ReactNode } from "react";
+import { VerdictIcon } from "@/components/joola/v30/Verdict";
 
 /* v33 diagrams: layout only. Copy comes in as props from JoolaPartialBody; colors live in globals.css tokens. */
 
-export function DiagramPanel({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export type DiagramHead = { pill?: string; ok?: boolean; verdict?: string };
+
+/** v35: every diagram sits on the shared frame (.jf-frame), with an optional pill and verdict row. */
+export function DiagramPanel({ label, className, head, children }: { label: string; className?: string; head?: DiagramHead; children: ReactNode }) {
   return (
-    <figure className={`jd-panel ${className ?? ""}`} role="img" aria-label={label}>
-      <div aria-hidden="true">{children}</div>
+    <figure className={`jd-panel jf-frame jf-frame--diagram${head ? " jf-frame--head" : ""} ${className ?? ""}`} role="img" aria-label={label}>
+      <div aria-hidden="true">
+        {head ? (
+          <div className="jf-head">
+            {head.pill ? <span className="jf-pill">{head.pill}</span> : null}
+            {head.verdict ? (
+              <span className="jf-verdict">
+                {head.ok === undefined ? null : <VerdictIcon ok={head.ok} />}
+                <span>{head.verdict}</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {children}
+      </div>
     </figure>
   );
 }
@@ -40,9 +57,9 @@ export function ProcessStrip(p: { label: string; span?: string; steps: readonly 
   );
 }
 
-export function DraftStrip(p: { label: string; heading: string; items: readonly string[]; keyIndex: number; note: string }) {
+export function DraftStrip(p: { label: string; heading: string; items: readonly string[]; keyIndex: number; note: string; head?: DiagramHead }) {
   return (
-    <DiagramPanel label={p.label} className="jd-panel--draft">
+    <DiagramPanel label={p.label} className="jd-panel--draft" head={p.head}>
       <p className="jd-head">{p.heading}</p>
       <div className="jd-draft">
         {p.items.map((it, i) => (
