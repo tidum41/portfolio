@@ -40,13 +40,14 @@ export function ProcessStrip(p: { label: string; span?: string; steps: readonly 
   );
 }
 
-export function DraftStrip(p: { label: string; heading: string; count: number; keyIndex: number; note: string }) {
+export function DraftStrip(p: { label: string; heading: string; items: readonly string[]; keyIndex: number; note: string }) {
   return (
     <DiagramPanel label={p.label} className="jd-panel--draft">
       <p className="jd-head">{p.heading}</p>
       <div className="jd-draft">
-        {Array.from({ length: p.count }, (_, i) => (
-          <span key={i} className={`jd-draft__pill${i === p.keyIndex ? " is-key" : ""}`}>
+        {p.items.map((it, i) => (
+          <span key={it} className={`jd-draft__pill${i === p.keyIndex ? " is-key" : ""}`}>
+            {it}
             {i === p.keyIndex ? <span className="jd-accent-label jd-draft__note">{p.note}</span> : null}
           </span>
         ))}

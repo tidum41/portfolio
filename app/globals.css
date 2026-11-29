@@ -4044,3 +4044,15 @@ html[data-theme="dark"] {
 .jv-beats > .jv-beat--text:first-child { margin-top: 0; }
 .jv-beats > .jv-beat--text + .jv-beat { margin-top: -56px; }
 @media (max-width: 767px) { .jv-beats > .jv-beat--text + .jv-beat { margin-top: -32px; } }
+/* v34: labeled store menu, compact Replace file pair */
+.jd-panel--draft { padding: 28px 32px 52px; }
+.jd-draft__pill { width: auto; height: 32px; padding: 0 14px; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); white-space: nowrap; }
+.jd-draft__pill::before { content: none; }
+.jd-panel--draft .jd-head { margin-bottom: 12px; }
+.jv-pair-frames--row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+@media (max-width: 767px) {
+  .jd-panel--draft { padding: 20px 12px 44px; }
+  .jd-draft { gap: 4px; }
+  .jd-draft__pill { width: auto; height: 28px; padding: 0 7px; font-size: var(--fs-caption); }
+  .jv-pair-frames--row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}

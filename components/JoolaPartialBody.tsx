@@ -196,7 +196,7 @@ export default function JoolaPartialBody() {
 
         <div className="jv-beats">
           <Beat label="First draft" verdict={<Verdict ok={false}>Adds noise</Verdict>} skim="My first draft reused the store's menu, so the main button looked like every other button.">
-            <DraftStrip label="First draft. The store menu, five buttons with the same look, and the main button is one of them." heading="Store menu" count={5} keyIndex={2} note="Main button" />
+            <DraftStrip label="First draft. The store menu reads Shop, Paddles, Balls, Order and Sale, five buttons with the same look, and the Order button is one of them." heading="Store menu" items={["Shop", "Paddles", "Balls", "Order", "Sale"]} keyIndex={3} note="Main button" />
           </Beat>
 
           <Beat label="Rebuild" skim="I rebuilt it around how buyers already order: search for a few items, their own sheet for big orders.">
@@ -225,6 +225,8 @@ export default function JoolaPartialBody() {
               ]}
             />
           </Beat>
+
+          <Beat label="Audit" skim="Other wholesale portals lead with search and take a file for big orders." detail="Later I went through the public docs of B2B portals like NetSuite and BigCommerce." />
         </div>
       </Section>
 
@@ -255,12 +257,32 @@ export default function JoolaPartialBody() {
             />
           </Beat>
 
-          <Beat label="Final" verdict={<Verdict ok>Shipping details read in</Verdict>} skim="The final version reads the shipping details in, so the review page arrives filled in.">
+          <Beat label="Final" verdict={<Verdict ok>Shipping details read in</Verdict>} skim="The final version reads the shipping details in and gives replacing the file a quieter surface, so those details stand out.">
             <Plate
               plateH={320}
               mode="page"
               still={{ src: `${IMG}/imp-final-a.webp`, w: 1496, h: 480, alt: "Review and place order after the final import. Ship to West distribution center, Customer PO DSG-31807, Nov 24, 2026 and Dec 12, 2026 each carry an Autofilled from import tag." }}
             />
+            <div className="jv-pair-frames jv-pair-frames--row">
+              <div>
+                <p className="jv-beat__label jv-beat__label--sub"><Verdict ok={false}>File bar with a button</Verdict></p>
+                <Plate
+                  plateH={288}
+                  mode="bleed-bottom"
+                  hint={false}
+                  still={{ src: `${IMG}/hdr-before.webp`, w: 1520, h: 496, alt: "Earlier import dialog header. The file name sits in a grey bar with a Choose a different file button, above a bordered Autofilled from import box." }}
+                />
+              </div>
+              <div>
+                <p className="jv-beat__label jv-beat__label--sub"><Verdict ok>Replace file link</Verdict></p>
+                <Plate
+                  plateH={288}
+                  mode="bleed-bottom"
+                  hint={false}
+                  still={{ src: `${IMG}/hdr-after.webp`, w: 1520, h: 496, alt: "Final import dialog header. The file name is plain text with a Replace file link, and Autofilled from import sits on a grey surface." }}
+                />
+              </div>
+            </div>
           </Beat>
 
           <Beat label="Quantity" skim="The final version also asks about an odd quantity before adding it, and that question took two tries to read clearly.">
@@ -284,12 +306,12 @@ export default function JoolaPartialBody() {
         <CaseStudyBody>{`Reps no longer type orders in. They handle payment, and only orders over the store's credit limit need a yes or no. I designed these rep screens during the internship.`}</CaseStudyBody>
 
         <div className="jv-beats">
-          <Beat label="Orders" skim="Orders from search and from uploaded sheets land in one list, already entered.">
+          <Beat label="Orders" skim="Orders from search and from uploaded sheets land in one list already entered, and only the one over the limit waits.">
             <Plate
               plateH={636}
               mode="page"
-              still={{ src: `${IMG31}/rep-orders.webp`, w: 1360, h: 1112, alt: "Rep Orders list. New orders from Sports Basement, Dick's Sporting Goods, Big 5 and Baseline Pickleball Co. read Pending confirmation. Baseline's SO-57321 is marked Order form." }}
-              note={{ text: "From an uploaded sheet", spot: [365, 550, 69, 22] }}
+              still={{ src: `/images/joola/v34/rep-orders.webp`, w: 1360, h: 1112, alt: "Rep Orders list. Sports Basement's SO-57266 reads Pending approval, over the credit limit. Orders from Dick's Sporting Goods, Big 5 and Baseline Pickleball Co. read Confirmed with a ship date, and Baseline's SO-57321 is marked Order form." }}
+              note={{ text: "From an uploaded sheet", spot: [365, 520, 69, 22] }}
             />
           </Beat>
 
