@@ -218,7 +218,6 @@ type Template = {
 };
 export const pctOf = (n: number, of: number) => `${Math.round((n / of) * 100)}%`;
 const FIRST = SEGMENTS[0];
-const FIRST_GROUP_OF = SEGMENTS[1].of;
 
 function GroupChart({ open, onOpen }: { open: boolean; onOpen: (b: boolean) => void }) {
   return (
@@ -415,14 +414,14 @@ function ChartTemplatesPairs({ layout, pal }: { layout: "grid" | "stack"; pal?: 
     <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`} data-pal={pal}>
       <p className="dlg-flow">The shape of the question picks the chart. Fewer than 3 people gets a flag instead.</p>
       <div className="dlg-matches" role="list">
-        <MatchRow ask="How many read it which way?" name="Split" line={`Each side shows its count out of ${FRIDAY_TOTAL}. Hover for the percent.`}>
+        <MatchRow ask="How many read it which way?" name="Split" line={`Each side shows its count out of ${FRIDAY_TOTAL}.`}>
           <MatchPanel>
             <ChartVizCard title="225 of 300 shoppers read ‘Arrives by Friday’ as this Friday.">
               <ChartStackedBar lanes total={FRIDAY_TOTAL} segments={FRIDAY_ROWS.map((r) => ({ label: r.label, value: r.count, display: `${r.count} of ${FRIDAY_TOTAL}`, focal: r.focal, remainder: !r.focal }))} />
             </ChartVizCard>
           </MatchPanel>
         </MatchRow>
-        <MatchRow ask="What did people ask for?" name="Ranked" line={`Longest bar first, each count out of ${FRIDAY_TOTAL}. Hover a row for its percent.`}>
+        <MatchRow ask="What did people ask for?" name="Ranked" line={`Bars scale to the top ask of ${TOP_ASKS[0].value}, and each count is out of ${FRIDAY_TOTAL}.`}>
           <MatchPanel neutral series="single">
             <ChartVizCard title="What shoppers asked for after checkout, top five">
               <div className="dlg-answer--rows">

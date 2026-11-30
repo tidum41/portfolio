@@ -4205,8 +4205,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 
 /* Levels A/B takes: the pair's one cherry focal is the kept mark beside the figure, so the recordings carry no cherry. */
 .dlg-stage[data-neutral], .dlg-match__panel[data-neutral], .dlg-edge__panel[data-neutral] {
-  --dp-brand: color-mix(in srgb, var(--ds-stone-900) 82%, var(--ds-white));
-  --dp-chart-focal: color-mix(in srgb, var(--ds-stone-900) 82%, var(--ds-white));
+  --dp-brand: var(--dp-chart-neutral-focal);
+  --dp-chart-focal: var(--dp-chart-neutral-focal);
   /* Keep Round 11 neutral panels monochrome after ramp B: mid/soft would otherwise stay pink. */
   --dp-chart-mid: var(--dp-muted-light);
   --dp-chart-soft: var(--dp-faint);

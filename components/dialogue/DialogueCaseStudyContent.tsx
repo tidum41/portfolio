@@ -11,11 +11,10 @@ import DenominatorReveal from "@/components/dialogue/depth/DenominatorReveal/Den
 import { BY_GROUP, BY_GROUP_TITLE } from "@/components/dialogue/depth/hearthside";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import DeliveryDateTrial from "@/components/dialogue/live/DeliveryDateTrial";
-import QuoteListFigure from "@/components/dialogue/product/scenarios/QuoteListFigure";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import DialogueDemoVideo, { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
-import { parseChartPalette } from "@/components/dialogue/product/chart/chartPalette";
+import { parseChartPalette, type ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useSyncExternalStore } from "react";
 import "@/components/dialogue/product/dialogue-product.css";
@@ -72,14 +71,10 @@ function StatusLine({ children }: { children: React.ReactNode }) {
   return <p className="cs-status-line">{children}</p>;
 }
 
-/** Visible scaffold for copy Mudit writes himself (TASTE: visible markers, never invented facts). */
-function Placeholder({ children }: { children: React.ReactNode }) {
-  return <span className="cs-placeholder">[PLACEHOLDER: {children}]</span>;
-}
-
-/** Marks a line Mudit still writes. The text after it is a proposal, never final copy. */
+/** Copy Mudit has not signed off yet. Listed in dialogue-claude/rebuild1/COPY-PROPOSALS.md. Renders as plain text;
+ *  the status lives in the data attribute only, never as a visible prefix (check:dialogue-system enforces this). */
 function Proposal({ children }: { children: React.ReactNode }) {
-  return <><span className="cs-placeholder">[Proposal, Mudit writes the final]</span> {children}</>;
+  return <span data-copy-status="proposal">{children}</span>;
 }
 
 function Caption({ children }: { children: React.ReactNode }) {
@@ -92,7 +87,8 @@ function Caption({ children }: { children: React.ReactNode }) {
 
 /* Levels pair: the reasoning behind each prototype. Check for the kept path, X for the explored one. */
 type ReasonRow = { kind: "pro" | "con"; text: string };
-const LEVELS_KEPT: ReasonRow = { kind: "pro", text: "Opens at the insight, with the count. Each level is one tap away." };
+const LEVELS_TOGGLES: ReasonRow = { kind: "con", text: "One tab row sets the depth for the whole answer." };
+const LEVELS_KEPT: ReasonRow = { kind: "pro", text: "Each underlined claim opens its own detail, right under it." };
 const LEVELS_EXPLORED: ReasonRow = { kind: "con", text: "Asks for depth before you know if the count matters." };
 const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people reads as a pattern." };
 const THIN_FLAG: ReasonRow = { kind: "pro", text: "Says why there is no chart, and offers follow-ups to count." };
@@ -118,26 +114,25 @@ function LevelReasoning({ letter, label, reasoning }: { letter: string; label: s
 
 /* Preview gate (Nov 28 2026): ?charts=1 swaps the templates figure for the dev sheet's why=b figure (four readability
    picks plus the ruled-out band). Read on the client like ?pal, so the server render and first paint are the default
-   page. Off in production until Mudit OKs it. */
+   page. Off in production until Mudit OKs it. Palette 2 by default (rebuild1): its series 1 is the same cherry as the recorded thin take, so the section is one palette. */
 const subscribeToUrl = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
 };
 const readChartsPreview = () =>
   process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" && new URLSearchParams(window.location.search).get("charts") === "1";
-const readPreviewPalette = () => parseChartPalette(new URLSearchParams(window.location.search).get("pal")) ?? "1";
+const readPreviewPalette = () => parseChartPalette(new URLSearchParams(window.location.search).get("pal")) ?? "2";
 const noPreview = () => false;
-const defaultPalette = () => "1" as const;
+const defaultPalette = () => "2" as const;
 
-function ChartsPreviewFigure() {
-  const pal = useSyncExternalStore(subscribeToUrl, readPreviewPalette, defaultPalette);
+function ChartsPreviewFigure({ pal }: { pal: ChartPalette }) {
   return (
     <>
       <figure className="cs-figure dialogue-live-block">
         <WhyFigure pal={pal} why="b" page />
       </figure>
-      {/* charts-caption: proposed copy, dialogue-claude/copy1/COPY.md ("Tightened, Nov 28"). Only New shoppers opens people (RoChart). */}
-      <Caption><Proposal>The AI picks one of four templates. Tapping New shoppers opens its people. Illustrative data.</Proposal></Caption>
+      {/* charts-caption: COPY-PROPOSALS.md (rebuild1). Only New shoppers opens people (RoChart). */}
+      <Caption><Proposal>Each template counts people out of the group the question asks about. Tapping New shoppers opens its people. Illustrative data.</Proposal></Caption>
     </>
   );
 }
@@ -145,13 +140,14 @@ function ChartsPreviewFigure() {
 /* The data viz section behind ?charts=1 (critique1 DIRECTION A, Nov 28 2026): templates and band, the 161 line, the
    rows rule, then thin data. Every line of copy here is moved from the default branch unchanged. */
 function DataVizPreview() {
+  const pal = useSyncExternalStore(subscribeToUrl, readPreviewPalette, defaultPalette);
   return (
     <>
       <CaseStudyBody>
         Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
       </CaseStudyBody>
-      <ChartsPreviewFigure />
-      <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
+      <ChartsPreviewFigure pal={pal} />
+      <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
       <CaseStudyBody>
         The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
       </CaseStudyBody>
@@ -162,7 +158,7 @@ function DataVizPreview() {
       </figure>
       <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
       <CaseStudyBody>
-        The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count. <Placeholder>why the cutoff is three people (OPEN-QUESTIONS 22)</Placeholder>
+        The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count.
       </CaseStudyBody>
       <figure className="cs-figure dialogue-live-block">
         <div className="dlg-demo-pair">
@@ -284,24 +280,25 @@ export function DialogueCaseStudyContent({
                     </DialogueRachelFrame>
                   </div>
                   <div>
-                    <LevelReasoning letter="B" label="Kept: depth opens inside the answer" reasoning={LEVELS_KEPT} />
+                    <LevelReasoning letter="B" label="Explored: toggles inside the answer" reasoning={LEVELS_TOGGLES} />
                     <DialogueRachelFrame tone="solution">
                       <DialogueDemoVideo src="/dialogue/motion/variant-toggles-full.mp4" poster="/dialogue/motion/variant-toggles-full.jpg" label="The answer opens at the insight. Chart and People each add one level under it, and every quote already carries its play button." />
                     </DialogueRachelFrame>
                   </div>
                 </div>
               </figure>
-              <Caption>In B the toggles stay where they are, so one tap on Insight brings the count back. Illustrative data.</Caption>
+              <Caption><Proposal>A asks for a depth before there is an answer, and B&rsquo;s toggles set one depth for the whole answer. Illustrative data.</Proposal></Caption>
               <CaseStudyBody>
-                The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
+                <Proposal>What I kept puts depth on each claim, so the director can open the count&rsquo;s people while the PM&rsquo;s sentence stays one line.</Proposal> The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
               </CaseStudyBody>
               <figure className="cs-figure dialogue-live-block">
+                <LevelReasoning letter="C" label="Kept: depth opens on the claim itself" reasoning={LEVELS_KEPT} />
                 <DialogueRachelFrame tone="solution">
-                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. Phones and reduced motion get the stepped strip. */}
+                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. TASTE Nov 24: D is the kept depth, so it carries the Kept row. Phones and reduced motion get the stepped strip. */}
                   <div data-annotate="dialogue-trial/root"><DeliveryDateTrial /></div>
                 </DialogueRachelFrame>
               </figure>
-              <Caption>Ana&rsquo;s clip opens under her quote, inside the answer. Illustrative data.</Caption>
+              <Caption><Proposal>Each underlined claim opens in place, down to Ana&rsquo;s clip under her quote. Illustrative data.</Proposal></Caption>
             </Section>
 
             <Section id="counts">
@@ -336,7 +333,7 @@ export function DialogueCaseStudyContent({
                   </StaticFigure>
                 </DialogueRachelFrame>
               </figure>
-              <Caption><Proposal>The +223 more pill opens the rest of the 225 inside the panel. The head line stays pinned while the rows scroll. Illustrative data.</Proposal></Caption>
+              <Caption><Proposal>Opening the rest of the 225 keeps their head line pinned, so the count stays in view while the names scroll. Illustrative data.</Proposal></Caption>
             </Section>
 
             <Section id="data-viz">
@@ -345,6 +342,22 @@ export function DialogueCaseStudyContent({
               <StatusLine>Concept</StatusLine>
               {chartsPreview ? <DataVizPreview /> : (
                 <>
+                  <CaseStudyBody>
+                    Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
+                  </CaseStudyBody>
+                  {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
+                      percent on hover (TASTE Round 18 item 5, Nov 22). Caption is Mudit's existing verdict line. */}
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueRachelFrame tone="system">
+                      <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
+                    </DialogueRachelFrame>
+                  </figure>
+                  <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
+                  <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueChartLibrary templates />
+                  </figure>
+                  <Caption><Proposal>The AI picks each template from the shape of the question. Illustrative data.</Proposal></Caption>
                   <CaseStudyBody>
                     The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
                   </CaseStudyBody>
@@ -355,31 +368,7 @@ export function DialogueCaseStudyContent({
                   </figure>
                   <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
                   <CaseStudyBody>
-                    Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
-                  </CaseStudyBody>
-                  {/* Depth r3, exploration 2 hover option a, counts at rest and the percent on hover (TASTE Round 18 item 5) (design/dialogue-explorations/ex2-denominator-reveal.md): percents for two
-                      groups of different size, then each group out of its own size. Caption is Mudit's existing verdict line. */}
-                  <figure className="cs-figure dialogue-live-block">
-                    <DialogueRachelFrame tone="system">
-                      <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                    </DialogueRachelFrame>
-                  </figure>
-                  <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
-                  <p className="dlg-constraint"><Proposal>Each row counts people out of its own group. The 161 shoppers tagged neither new nor repeat sit outside both rows. Illustrative data.</Proposal></p>
-                  <figure className="cs-figure dialogue-live-block">
-                    <DialogueChartLibrary templates />
-                  </figure>
-                  <Caption><Proposal>Each question gets the chart that fits it, with one line saying how to read it. Illustrative data.</Proposal></Caption>
-                  <figure className="cs-figure dialogue-live-block">
-                    <DialogueRachelFrame tone="system">
-                      <StaticFigure figure="quote-groups">
-                        <QuoteListFigure grouped />
-                      </StaticFigure>
-                    </DialogueRachelFrame>
-                  </figure>
-                  <Caption><Proposal>Some questions ask who said what, so the answer groups the quotes and counts each group, with no chart. Illustrative data.</Proposal></Caption>
-                  <CaseStudyBody>
-                    The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count. <Placeholder>why the cutoff is three people (OPEN-QUESTIONS 22)</Placeholder>
+                    The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count.
                   </CaseStudyBody>
                   <figure className="cs-figure dialogue-live-block">
                     <div className="dlg-demo-pair">
@@ -427,9 +416,6 @@ export function DialogueCaseStudyContent({
                 <p className="cs-takeaway__text">
                   Fast and deep can share one answer when depth waits for a tap.
                 </p>
-                <CaseStudyBody>
-                  <Placeholder>your learning from the Levels reversal: you opened every level at once, then learned to start from the insight</Placeholder>
-                </CaseStudyBody>
               </ScrollReveal>
             </section>
           </article>

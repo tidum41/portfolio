@@ -34,17 +34,16 @@ const HINT: Record<string, string> = {
 };
 const PH = (id: string) => (HINT[id] ? `[PLACEHOLDER: ${id}, ${HINT[id]}]` : `[PLACEHOLDER: ${id}]`);
 
-/* Proposed lines for Mudit (dialogue-claude/copy1/COPY.md, "Tightened, Nov 28"). Drafts only: each renders after the
-   page's "[Proposal, Mudit writes the final]" marker, and ids with no draft keep their placeholder. A CUT id renders
-   nothing, wrapper included, because the chart already says it. */
-const PROPOSAL_MARK = "[Proposal, Mudit writes the final]";
+/* Proposed lines for Mudit (dialogue-claude/rebuild1/COPY-PROPOSALS.md). Drafts render as plain text and carry
+   data-copy-status="proposal"; no visible prefix (check:dialogue-system fails on one). Ids with no draft keep their
+   placeholder, which only the dev sheet's forms a and c reach. A CUT id renders nothing, wrapper included. */
 const CUT = null;
 const DRAFT: Record<string, string | typeof CUT> = {
   "then-split": CUT,
-  "then-ranked": "Bars scale to the top ask of 41.",
+  "then-ranked": `Bars scale to the top ask of ${TOP_ASKS[0].value}, and each count is out of ${FRIDAY_TOTAL}.`,
   "then-pref": "On aligned rows, 118 and 110 read nearly even.",
   "why-band-intro": CUT,
-  "why-split-out": "A pie makes 225 and 75 the only angles here.",
+  "why-split-out": "On a pie, 225 and 75 become angles, which read less exactly than lengths.",
   "why-ranked-out": "41 against 8 only spans 12 to 16px type.",
   "why-group-out": "One 0 to 100 scale treats 14 shoppers like 125.",
   "why-pref-out": "In one bar, 110 can't line up with 118.",
@@ -56,21 +55,21 @@ const DRAFT: Record<string, string | typeof CUT> = {
   "mark-pref": `Ruled out: one bar, 118, 72 and 110 of ${FRIDAY_TOTAL}`,
 };
 const isCut = (id: string) => DRAFT[id] === CUT;
-/** Visible copy: the draft after its proposal marker, null when cut, else the placeholder. */
+/** Visible copy: the draft, marked in data only; null when cut; else the dev placeholder. */
 const Copy = (id: string): ReactNode =>
-  isCut(id) ? null : DRAFT[id] ? <><span className="cs-placeholder">{PROPOSAL_MARK}</span> {DRAFT[id]}</> : PH(id);
+  isCut(id) ? null : DRAFT[id] ? <span data-copy-status="proposal">{DRAFT[id]}</span> : PH(id);
 /** A copy slot's paragraph. A cut slot renders no element, so it leaves no gap. */
 function Slot({ id, className }: { id: string; className: string }) {
   return isCut(id) ? null : <p className={className}>{Copy(id)}</p>;
 }
-/** aria-label text: the same draft, marked in plain text. */
-const copyText = (id: string) => (DRAFT[id] ? `${PROPOSAL_MARK} ${DRAFT[id]}` : PH(id));
+/** aria-label text: the draft as is. */
+const copyText = (id: string) => DRAFT[id] ?? PH(id);
 type T = TemplateKey;
-const WHY_ORDER: T[] = ["split", "ranked", "group", "pref"];
+const WHY_ORDER: T[] = ["group", "split", "ranked", "pref"];
 // asks for group and pref are the preset chips until Mudit writes [PLACEHOLDER: ask-group] and [PLACEHOLDER: ask-pref]
 const ROW: Record<T, { ask: string; name: string; line: string }> = {
-  split: { ask: "How many read it which way?", name: "Split", line: `Each side shows its count out of ${FRIDAY_TOTAL}. Hover for the percent.` },
-  ranked: { ask: "What did people ask for?", name: "Ranked", line: `Longest bar first, each count out of ${FRIDAY_TOTAL}. Hover a row for its percent.` },
+  split: { ask: "How many read it which way?", name: "Split", line: `Each side shows its count out of ${FRIDAY_TOTAL}.` },
+  ranked: { ask: "What did people ask for?", name: "Ranked", line: `Bars scale to the top ask of ${TOP_ASKS[0].value}, and each count is out of ${FRIDAY_TOTAL}.` },
   group: { ask: "Do new and repeat shoppers read it the same way?", name: "By group", line: PH("then-group") },
   pref: { ask: "Which delivery badge most changed confidence to add to cart?", name: "Preference", line: PH("then-pref") },
 };

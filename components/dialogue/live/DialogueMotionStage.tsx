@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import { AnswerCard, type SideWhich } from "@/components/dialogue/live/AnswerCard";
@@ -9,7 +9,7 @@ import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
-import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, WaveformIcon } from "@/components/dialogue/product/icons";
+import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, PlusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
@@ -81,7 +81,6 @@ const SAMPLE_META: Record<SampleWhich, { rows: typeof QUOTE_LIST; count: number;
 
 const QUESTION = "How do shoppers read \u2018Arrives by Friday\u2019?";
 const LEVELS = ["Insight", "Chart", "People"] as const;
-const MEI = QUOTE_LIST[0];
 
 /* Keep the newest content in view: ease the panel body's scroll (600 ms ease-in-out), never a snap. */
 /* cubic-bezier(0.4, 0, 0.2, 1), sampled */
@@ -126,7 +125,7 @@ function PlayGlyph() {
   return <svg className="dlg-play-clip__icon" viewBox="0 0 16 16" aria-hidden><path d="M5 3.5v9l7-4.5z" fill="currentColor" /></svg>;
 }
 function PlusGlyph() {
-  return <svg className="dlg-thin__chip-plus" viewBox="0 0 16 16" aria-hidden><path d="M8 3.25v9.5M3.25 8h9.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>;
+  return <PlusIcon className="dlg-thin__chip-plus" />;
 }
 const clipLen = (time: string) => { const [a, z] = time.split(/[\u2013-]/).map(sec); return fmt(z - a); };
 
@@ -136,12 +135,15 @@ export function QuoteRow({ q, open, onTap, playSec, transcript }: { q: { partici
     <div
       className={["dp-clip-quote", open ? "dp-clip-quote--selected" : ""].filter(Boolean).join(" ")}
       data-target={`quote-${q.participant.toLowerCase()}`}
-      role="button"
-      tabIndex={0}
-      aria-pressed={open}
-      aria-label={open ? `Close ${q.participant}'s clip` : `Open ${q.participant}'s clip`}
-      onClick={() => onTap?.()}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap?.(); } }}
+      {...(onTap
+        ? {
+            role: "button",
+            tabIndex: 0,
+            "aria-pressed": open,
+            onClick: () => onTap(),
+            onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onTap(); } },
+          }
+        : {})}
     >
       <p className="dp-clip-quote__who">
         <WaveformIcon className="dp-clip-quote__icon" />
@@ -618,7 +620,7 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
         <div className="dlg-depth" role="radiogroup" aria-label="Answer depth">
           {LEVELS.map((l, i) => (
             /* P16 round 4 (Mudit): one depth is picked before asking, so only that chip is filled. */
-            <button key={l} type="button" role="radio" aria-checked={pick === i} aria-pressed={i === pick} aria-current={i === pick ? "true" : undefined} data-target={`depth-${i}`} className="dlg-depth__opt" onClick={() => setPick(i)}>{l}</button>
+            <button key={l} type="button" role="radio" aria-checked={pick === i} aria-current={i === pick ? "true" : undefined} data-target={`depth-${i}`} className="dlg-depth__opt" onClick={() => setPick(i)}>{l}</button>
           ))}
         </div>
       ) : null}

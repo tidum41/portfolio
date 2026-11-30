@@ -116,7 +116,7 @@ export const OPTIONS: Record<OptKey, Option> = {
   },
   "group-b": {
     key: "group-b", template: "group", title: GROUP_TITLE, rows: "fit", labels: labelsOf(groupRows), recommended: true,
-    chart: <ChartBarList max={1} rows={groupRows} note="Each bar is one whole group. Hover for the percent." />,
+    chart: <ChartBarList max={1} rows={groupRows} note="Each bar is one whole group." />,
     name: "Option b: each bar is the whole group",
     pro: "Each bar reads as a share of its own group.",
     con: "More ink, and the stone rest could read as a named side.",

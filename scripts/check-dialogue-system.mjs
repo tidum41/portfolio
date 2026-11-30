@@ -15,6 +15,7 @@
 //   allowlist      DialogueCaseStudyContent imports a component missing from design/SYSTEM-COMPONENTS.md
 //   thumbnail-card scripts/check-thumbnail-card.mjs (homepage card states cut, incl. its self-test) failed
 //   dialogue-depth scripts/check-dialogue-depth.mjs (depth explorations: tokens, reduced motion, sideways, dev gate) failed
+//   copy-scaffold  a visible [PLACEHOLDER, [Proposal or <Placeholder in the page, or [Proposal in the preview's why.tsx
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -168,7 +169,18 @@ if (existsSync(join(ROOT, PAGE))) {
   page.split("\n").forEach((l, i) => {
     if (/<figure\b/.test(l) && !/cs-figure/.test(l)) report(PAGE, i + 1, "figure-class", l);
   });
+  // Rebuild1: no visible copy scaffold on the page. Drafts use <Proposal>, which renders plain text with data-copy-status.
+  page.split("\n").forEach((l, i) => {
+    if (/\[PLACEHOLDER|\[Proposal|<Placeholder\b/.test(l)) report(PAGE, i + 1, "copy-scaffold", l.trim());
+  });
 }
+
+// Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.
+const WHY = "app/dev/dialogue-charts/why.tsx";
+if (existsSync(join(ROOT, WHY)))
+  read(WHY).split("\n").forEach((l, i) => {
+    if (/\[Proposal/.test(l)) report(WHY, i + 1, "copy-scaffold", l.trim());
+  });
 
 // 4. The homepage card's own gate (states cut, ramp tokens, role tokens), self-test included.
 const THUMB_GATE = new URL("./check-thumbnail-card.mjs", import.meta.url).pathname;

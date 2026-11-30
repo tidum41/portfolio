@@ -32,7 +32,7 @@ export default function CaseStudyPager({ href }: { href: string }) {
   return (
     <nav className="cs-pager" aria-label="Case study navigation">
       {prev ? (
-        <Link href={prev.href} className="cs-pager-link">
+        <Link href={prev.href} className="cs-pager-link" aria-label={`Previous: ${prev.title}`}>
           <span className="cs-pager-kicker">
             <PagerArrow dir="prev" />
             Previous
@@ -43,7 +43,7 @@ export default function CaseStudyPager({ href }: { href: string }) {
         <span className="cs-pager-slot" aria-hidden="true" />
       )}
       {next ? (
-        <Link href={next.href} className="cs-pager-link cs-pager-link--next">
+        <Link href={next.href} className="cs-pager-link cs-pager-link--next" aria-label={`Next: ${next.title}`}>
           <span className="cs-pager-kicker">
             Next
             <PagerArrow dir="next" />
