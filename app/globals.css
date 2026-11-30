@@ -173,6 +173,10 @@
   --section-gap:     var(--cs-section-gap);
   --section-pb:      0px;
   --nav-h:           72px; /* 24+24 pad + ~24 line */
+  /* Archive hint pill: top offset (desktop / phones) and height (BentoGallery). */
+  --archive-hint-top:   46px;
+  --archive-hint-top-m: 88px;
+  --archive-hint-h:     28px;
 
   /* Easing curves — exact from MotionWrappers.tsx */
   --ease-out:       cubic-bezier(0.0, 0.0, 0.2, 1);
@@ -1620,7 +1624,7 @@ html[data-theme="dark"] .project-image {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding: 88px var(--page-px) 24px;
+  padding: max(88px, var(--archive-intro-inset, 0px)) var(--page-px) 24px;
   box-sizing: border-box;
   align-content: start;
   pointer-events: none;
@@ -1658,7 +1662,7 @@ html[data-theme="dark"] .project-image {
   .archive-poster-grid,
   .archive-skeleton {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-top: 72px;
+    padding-top: max(72px, var(--archive-intro-inset, 0px));
   }
 }
 
@@ -2176,9 +2180,43 @@ html[data-theme="dark"] .ps-polaroid-cap {
   }
 }
 
+/* ─── Archive intro line ───────────────────────────────────────────
+   One Georgia line where the content starts, on the page margin. Same
+   title role as the About page (--font-page-title at --fs-h2). The grid
+   is pushed down by its box + margin-bottom (ArchivePageClient measures
+   it and passes topInset to BentoGallery). Sits above the edge fade,
+   never intercepts drag. */
+.archive-intro {
+  position: absolute;
+  top: calc(var(--archive-hint-top) + var(--archive-hint-h) + var(--space-2));
+  /* Same left edge as the grid: the page margin until the Archive canvas
+     band (--grid-max-w) is narrower than the viewport, then the band's
+     centred edge (BentoGallery overview). */
+  left: max(var(--page-px), calc((100% - var(--grid-max-w)) / 2));
+  right: max(var(--page-px), calc((100% - var(--grid-max-w)) / 2));
+  z-index: 21;
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-page-title);
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  line-height: var(--lh-h2);
+  letter-spacing: var(--ls-h2);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+  pointer-events: none;
+  user-select: none;
+}
+/* Starts one --space-2 below the hint pill so the two never touch; on
+   phones the pill drops under the nav, so the line follows it. */
+@media (max-width: 767px) {
+  .archive-intro {
+    top: calc(var(--archive-hint-top-m) + var(--archive-hint-h) + var(--space-2));
+  }
+}
+
 /* ─── Archive gallery controls — mobile positioning & touch targets ── */
 .bento-hint-pill {
-  top: 46px;
+  top: var(--archive-hint-top);
 }
 .bento-zoom-panel {
   bottom: 40px;
@@ -2195,7 +2233,7 @@ html[data-theme="dark"] .ps-polaroid-cap {
   touch-action: none;
 }
 @media (max-width: 767px) {
-  .bento-hint-pill { top: 88px; }
+  .bento-hint-pill { top: var(--archive-hint-top-m); }
   .bento-zoom-panel { bottom: 56px; height: 44px; min-height: 44px; box-sizing: border-box; }
   .bento-minimap { display: none !important; }
   .bento-zoom-track {
