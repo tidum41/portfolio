@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useDialKit } from "dialkit";
 import type { PlaygroundGalleryItem } from "@/lib/sanity/queries";
@@ -110,6 +110,9 @@ export default function PlaygroundPageClient({
   enterEpoch?: number;
 }) {
     const instanceKey = useRef<symbol | null>(null);
+    const introRef = useRef<HTMLParagraphElement>(null);
+    // Grid starts below the intro line: its top + height + margin-bottom.
+    const [introInset, setIntroInset] = useState(0);
     if (items.length) rememberArchiveGallery(items);
     const resolved = items.length ? items : (peekArchiveGallery() ?? []);
 
@@ -148,6 +151,19 @@ export default function PlaygroundPageClient({
         };
     }, [visible]);
 
+    useLayoutEffect(() => {
+        const el = introRef.current;
+        if (!el || !visible) return;
+        const measure = () => {
+            const mb = parseFloat(getComputedStyle(el).marginBottom) || 0;
+            setIntroInset(Math.ceil(el.offsetTop + el.offsetHeight + mb));
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [visible]);
+
     const fadeBase: CSSProperties = {
         position: "absolute",
         left: 0,
@@ -165,6 +181,8 @@ export default function PlaygroundPageClient({
             left: 0,
             right: 0,
             bottom: FOOTER_H,
+            // Load-time posters start below the intro line too.
+            ["--archive-intro-inset" as string]: `${introInset}px`,
         } as CSSProperties}
             data-ui-sound-scope="archive"
         >
@@ -182,11 +200,16 @@ export default function PlaygroundPageClient({
                   visible={visible}
                   snap={snap}
                   enterEpoch={enterEpoch}
+                  topInset={introInset}
+                  bottomInset={dk.bottomHeight}
               />
             )}
 
             {visible && (
               <>
+            <p ref={introRef} className="archive-intro" data-archive-intro>
+                My photography, keyboards, and other explorations.
+            </p>
             {/* Top: solid for nav height, then long soft dissolve — fully dialkit-tunable */}
             <div style={{ ...fadeBase, top: 0, height: dk.topHeight }}>
                 <div style={{
