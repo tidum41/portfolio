@@ -73,8 +73,8 @@ export function Answer({ state, set, points = true, footer, after }: { state: Tr
           {points ? <Point open={state.count} target="trial-count" onClick={toggle("count")}>{countLabel}</Point> : countLabel} read it as this Friday.
         </p>
         <Wrap still={still} open={state.count}>
-          {/* A side is open only when its people are on screen (Round 18): the chart alone shows no selected segment. */}
-          <AnswerCard still sideOpen={people ? "friday" : false} answer={COUNT_ANSWER} />
+          {/* A side is open only when its people are on screen (Round 18): the chart alone shows no selected segment. No segment buttons here (rebuild1 iteration 3): the underlined count is the one trigger, and dead buttons would hover and do nothing. */}
+          <AnswerCard still sides={false} sideOpen={people ? "friday" : false} answer={COUNT_ANSWER} />
           {people ? (
             <>
               <div className="dp-clip-quotes">

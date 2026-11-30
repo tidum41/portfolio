@@ -20,8 +20,11 @@ const share = (n: number) => n.toLocaleString("en-US");
 /* Round 17: the template is picked per answer (lib/dialogue/product/answerLayout.ts). Two short groups keep the tappable bar;
    three or more groups, or a label too long for the lane, return one named row per group.
    Depth r4: groups that do not split the total (ranked asks) are rows scaled to the top group, as the ranked template
-   already does (Round 10), and only a true two-way split draws its second group as the stone remainder. */
-export function AnswerCard({ segment = false, onSide, sideOpen = false, chart = true, answer = HEARTHSIDE_ANSWER, still = false }: { segment?: boolean; onSide?: (w: "friday" | "unsure") => void; sideOpen?: SideWhich; chart?: boolean; answer?: AnswerData; still?: boolean }) {
+   already does (Round 10), and only a true two-way split draws its second group as the stone remainder.
+   `sides={false}` drops the two segment buttons. Use it wherever another control opens the people and a tap on the bar
+   would do nothing (rebuild1 iteration 3: the delivery-date trial, where the underlined claim is the one trigger).
+   The open side keeps its selected look, because that is keyed to data-side on the bar, not to the buttons. */
+export function AnswerCard({ segment = false, onSide, sideOpen = false, chart = true, answer = HEARTHSIDE_ANSWER, still = false, sides = true }: { segment?: boolean; onSide?: (w: "friday" | "unsure") => void; sideOpen?: SideWhich; chart?: boolean; answer?: AnswerData; still?: boolean; sides?: boolean }) {
   const { finding, total, groups } = answer;
   const rows = answerLayout(groups, total) === "rows";
   const split = isSplit(groups, total);
@@ -38,8 +41,12 @@ export function AnswerCard({ segment = false, onSide, sideOpen = false, chart = 
           segments={groups.map((g) => ({ label: g.label, value: g.value, display: `${share(g.value)} of ${share(total)}`, focal: g.focal, remainder: groups.length === 2 && !g.focal }))}
         />
         {/* P14 items 1+7: both segments tappable; focal segment carries data-target for the recorder. */}
-        <button type="button" className="dlg-live__side dlg-live__side--friday" style={{ width: `calc(${lead}% + 12px)` }} data-target="side-friday" aria-label={`Open ${groups[0].label}, ${share(groups[0].value)} of ${share(total)}`} aria-expanded={sideOpen === "friday"} onClick={() => onSide?.("friday")} />
-        <button type="button" className="dlg-live__side dlg-live__side--unsure" style={{ width: `calc(${100 - lead}% + 12px)` }} data-target="side" aria-label={`Open ${groups[1].label}, ${share(groups[1].value)} of ${share(total)}`} aria-expanded={sideOpen === "unsure"} onClick={() => onSide?.("unsure")} />
+        {sides ? (
+          <>
+            <button type="button" className="dlg-live__side dlg-live__side--friday" style={{ width: `calc(${lead}% + 12px)` }} data-target="side-friday" aria-label={`Open ${groups[0].label}, ${share(groups[0].value)} of ${share(total)}`} aria-expanded={sideOpen === "friday"} onClick={() => onSide?.("friday")} />
+            <button type="button" className="dlg-live__side dlg-live__side--unsure" style={{ width: `calc(${100 - lead}% + 12px)` }} data-target="side" aria-label={`Open ${groups[1].label}, ${share(groups[1].value)} of ${share(total)}`} aria-expanded={sideOpen === "unsure"} onClick={() => onSide?.("unsure")} />
+          </>
+        ) : null}
       </div>
   );
   return (
