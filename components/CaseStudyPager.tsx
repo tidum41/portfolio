@@ -1,58 +1,22 @@
 import Link from "next/link";
-import { caseStudyNeighbors } from "@/lib/caseStudyRegistry";
+import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
+import Icon from "./Icon";
 
-/** Same chevron polyline as CaseStudyTOC / QuarterPicker, sized for the kicker. */
-function PagerArrow({ dir }: { dir: "prev" | "next" }) {
-  return (
-    <svg
-      className={`cs-pager-kicker-icon cs-pager-kicker-icon--${dir}`}
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {dir === "prev" ? (
-        <polyline points="15 18 9 12 15 6" />
-      ) : (
-        <polyline points="9 18 15 12 9 6" />
-      )}
-    </svg>
-  );
-}
-
+/**
+ * End of a case study: one quiet "Next: <project>" link to the next case
+ * study in home-grid order, wrapping from the last back to the first.
+ */
 export default function CaseStudyPager({ href }: { href: string }) {
-  const { prev, next } = caseStudyNeighbors(href);
-  if (!prev && !next) return null;
-
+  const i = CASE_STUDY_PAGES.findIndex((p) => p.href === href);
+  if (i < 0 || CASE_STUDY_PAGES.length < 2) return null;
+  const next = CASE_STUDY_PAGES[(i + 1) % CASE_STUDY_PAGES.length];
   return (
-    <nav className="cs-pager" aria-label="Case study navigation">
-      {prev ? (
-        <Link href={prev.href} className="cs-pager-link">
-          <span className="cs-pager-kicker">
-            <PagerArrow dir="prev" />
-            Previous
-          </span>
-          <span className="cs-pager-title">{prev.title}</span>
-        </Link>
-      ) : (
-        <span className="cs-pager-slot" aria-hidden="true" />
-      )}
-      {next ? (
-        <Link href={next.href} className="cs-pager-link cs-pager-link--next">
-          <span className="cs-pager-kicker">
-            Next
-            <PagerArrow dir="next" />
-          </span>
-          <span className="cs-pager-title">{next.title}</span>
-        </Link>
-      ) : (
-        <span className="cs-pager-slot" aria-hidden="true" />
-      )}
+    <nav className="cs-pager" aria-label="Next case study">
+      <Link href={next.href} className="cs-next">
+        <span className="cs-next-label">Next:</span>
+        <span>{next.crumb}</span>
+        <Icon name="arrow-right" className="cs-next-arrow" />
+      </Link>
     </nav>
   );
 }

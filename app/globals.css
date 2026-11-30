@@ -92,6 +92,13 @@
 
   --fs-body:          15px;
   --lh-body:          1.72;
+  /* Nav words (Work / Archive / About) are baked outlines on a 24px line
+     with a 12px cap (components/outlineMorphData.ts). Live nav text, such
+     as the case-study Back, uses the Helvetica Neue size whose cap matches:
+     16.5px gives an 11.8px cap. Measured to within one device pixel of the
+     nav words' cap top and baseline in Chromium and Firefox. */
+  --fs-nav-text:      16.5px;
+  --lh-nav:           24px;
   /* Helvetica Neue body — neutral tracking. */
   --ls-body:          0px;
 
@@ -170,6 +177,15 @@
   /* Easing curves — exact from MotionWrappers.tsx */
   --ease-out:       cubic-bezier(0.0, 0.0, 0.2, 1);
   --spring-panel:   cubic-bezier(0.16, 1, 0.3, 1);
+  /* Shared line icons + case-study Back. */
+  --size-icon:           15px;
+  --size-hit-min:        44px;
+  /* Nav row: 16 top + 44 row + 16 bottom (see .site-nav), plus the notch.
+     Sticky things on case studies (TOC, anchor jumps) clear this. */
+  --nav-row-h:           calc(var(--space-4) + var(--size-hit-min) + env(safe-area-inset-top));
+  --duration-chrome:     200ms;
+  /* Scroll travel past the last turn that counts as intent (phone Back reveal). */
+  --scroll-intent:       10px;
   --expand-ease:    cubic-bezier(0.25, 0, 0, 1);
   --subtitle-ease:  cubic-bezier(0.4, 0, 0.2, 1);
   --rabbit-popup:   cubic-bezier(0.34, 1.2, 0.64, 1);
@@ -326,8 +342,6 @@ p, li       { text-wrap: pretty; }
 .ps3cp *,
 .cs-aside,
 .cs-aside *,
-.cs-back-desktop,
-.cs-mobile-back,
 .cs-pager,
 .popup-close-btn,
 .footer-inner,
@@ -481,12 +495,17 @@ html.theme-switching *::after {
    The min-height below is main's own rule: it sizes the line box, and
    the ::before covers the rest of the 44px target without a min-width. ── */
 .site-nav {
-  gap: 32px;
   padding-top: calc(16px + env(safe-area-inset-top));
   padding-bottom: 16px;
 }
+/* Word gap on the item group (not the <nav>), so the case-study Back on the
+   left is spaced by free space alone. The group sits at the right edge. */
+.site-nav-items {
+  gap: 32px;
+  margin-left: auto;
+}
 @media (max-width: 479px) {
-  .site-nav {
+  .site-nav-items {
     gap: 24px;
   }
 }
@@ -1406,9 +1425,8 @@ html[data-theme="dark"] .project-image {
                        --site-max-w centred). TOC = cols 1-2; content lane
                        (hero + figures) = cols 3-10 (2/3 vw - 40px, ≥760px),
                        lane cap 1600px. Prose keeps its 40rem cap, left.
-   Tablet 768-1199   : TOC hidden. Content spans the margins; every block
-                       except the hero sits in a centred 750px lane, the hero
-                       runs full width between the margins.
+   Tablet 768-1199   : TOC hidden. Back, title, hero, and metadata share a
+                       centred --content-max-w (750px) lane.
    Mobile (≤767px)   : [content 1fr] — TOC hidden
    The 1200px cutoff matches rachelchen.tech's lg breakpoint.
    ─────────────────────────────────────────────────────────────────── */
@@ -1426,7 +1444,7 @@ html[data-theme="dark"] .project-image {
 .cs-aside {
   grid-column: 1 / span 2;
   position: sticky;
-  top: 60px;
+  top: calc(var(--nav-row-h) + var(--space-3)); /* sticks under the fixed Back */
   align-self: start;
   padding-right: var(--space-3); /* breathing room between TOC and content */
 }
@@ -1454,30 +1472,6 @@ html[data-theme="dark"] .project-image {
   flex-direction: column;
   align-items: flex-start;
 }
-.cs-back-desktop {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  width: max-content;
-  max-width: 100%;
-  align-self: flex-start;
-  flex-shrink: 0;
-  margin-bottom: 16px;
-}
-.cs-back-arrow {
-  display: block;
-  flex-shrink: 0;
-  /* Optical lift: flex centring centres the line box, not the cap height,
-     so the chevron sits a fraction high to centre on the caps. */
-  transform: translateY(-0.875px);
-}
-.cs-back-desktop-label {
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: 20px;
-}
 .cs-toc-nav {
   display: flex;
   flex-direction: column;
@@ -1502,7 +1496,7 @@ html[data-theme="dark"] .project-image {
   line-height: 1.5;
 }
 /* Below 1200px: TOC aside hidden; single full-width track, 750px lane for
-   everything except the hero (which runs margin to margin). */
+   Back, title, hero, and metadata. */
 @media (max-width: 1199px) {
   .cs-aside { display: none !important; }
   .cs-layout { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
@@ -1511,17 +1505,23 @@ html[data-theme="dark"] .project-image {
 @media (min-width: 768px) and (max-width: 1199px) {
   .cs-layout .cs-content > *:not(.cs-hero-header),
   .cs-layout .cs-content .cs-hero-pre-media,
+  .cs-layout .cs-content .cs-hero-media-wrap,
   .cs-layout .cs-content .cs-meta-grid {
     max-width: var(--content-max-w);
+    /* Fallback: subpixel auto-centering. Then snap the start inset to a
+       whole pixel so Firefox at odd viewports (e.g. 1133) does not paint
+       the lane on a half pixel. End stays auto so a leftover 1px sits on
+       the trailing side instead of overflowing. */
     margin-inline: auto;
+    margin-inline-start: max(0px, round(down, calc((100% - var(--content-max-w)) / 2), 1px));
+    margin-inline-end: auto;
   }
 }
-/* Mobile: single column. Aside (desktop TOC) is hidden; the back control
-   lives inside .cs-content so it shares the hero media's left edge. */
+/* Mobile: single column. Aside (desktop TOC) is hidden; the way home is in
+   the nav row (.cs-back). */
 @media (max-width: 767px) {
   .cs-layout {
     grid-template-columns: 1fr;
-    padding-top: var(--space-2);
     /* Compress section rhythm on narrow viewports (ladder steps down). */
     --cs-section-gap: var(--space-7);
     --section-gap: var(--cs-section-gap);
@@ -1543,13 +1543,8 @@ html[data-theme="dark"] .project-image {
    CaseStudyAlignDials (DialKit panel "CS Align"). Defaults below match
    the last hard-coded optical nudges; tweak live, then lock in code. */
 :root {
-  --cs-align-m-back:    0px;
   --cs-align-m-title:   -2px;
-  --cs-align-d-back:    0px;
   --cs-align-d-title:   -2px;
-}
-.cs-mobile-back {
-  display: none;
 }
 .cs-hero-header {
   text-align: left;
@@ -1667,41 +1662,15 @@ html[data-theme="dark"] .project-image {
   }
 }
 
-/* Desktop nudges (≥768) — CaseStudyAlignDials injects live !important
-   overrides on top of these var-based fallbacks. Title only: the Back
-   control carries no translate nudge (its chevron canvas is tight). */
+/* Desktop nudges (≥768). CaseStudyAlignDials injects live !important
+   overrides on top of these var-based fallbacks. */
 @media (min-width: 768px) {
   .cs-hero-title {
     transform: translateX(var(--cs-align-d-title, 0px));
   }
 }
 
-/* Below 1200px the aside (and its .cs-back-desktop) is hidden, so the
-   in-content back control is the reachable back button at every width
-   under the breakpoint, not just on mobile. It keeps the desktop back
-   nudge at ≥768px; the ≤767px block below swaps in the mobile nudge. */
-@media (max-width: 1199px) {
-  .cs-mobile-back {
-    display: block;
-    margin: 0 0 var(--space-1);
-    padding: 0;
-  }
-  .cs-back-mobile {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-}
-
 @media (max-width: 767px) {
-  .cs-mobile-back {
-    display: block;
-    margin: 0 0 var(--space-1);
-    padding: 0;
-  }
-  .cs-back-mobile {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
   .cs-hero-header { margin-bottom: var(--space-4) !important; }
   /* One lane with the hero media: no horizontal inset on wraps. */
   .cs-hero-header,
@@ -1749,7 +1718,7 @@ html[data-theme="dark"] .project-image {
   margin-top: 4px;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1199px) {
   .cs-meta-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 16px 24px;
@@ -1847,12 +1816,6 @@ html[data-theme="dark"] .project-image {
   margin: 0;
 }
 
-.cs-back-mobile-label {
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: 20px;
-}
-
 .cs-request-block {
   margin-top: var(--space-5);
 }
@@ -1874,111 +1837,34 @@ html[data-theme="dark"] .project-image {
   outline-offset: 2px;
 }
 
-/* Prev/next: space-only separation from case body (no rule). Spans the
-   content column: Previous flush left, Next flush right.
-   Chevrons hang outside that measure; equal 1fr hit areas; meta + body-lg. */
+/* End of a case study: one quiet Next link (CaseStudyPager). Space-only
+   separation from the body, nav text, muted ink to primary on hover. */
 .cs-pager {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--space-3);
-  row-gap: var(--space-3);
-  align-items: start;
-  /* Span the full content column (meta grid / NDA box) so Next's text edge
-     is flush with the column's right edge at every width. */
-  max-width: none;
-  width: 100%;
-  justify-self: stretch;
-  margin: var(--space-8) 0 0; /* 96px desktop */
-  padding: 0;
-  border: 0;
+  margin: var(--space-8) 0 0;
 }
-.cs-pager-slot {
-  display: block;
-  min-height: 0;
-}
-.cs-pager-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0;
-  text-decoration: none;
-  color: inherit;
-  /* Stretch to the grid cell so prev/next share equal hit width. */
-  width: 100%;
-  box-sizing: border-box;
-}
-.cs-pager-link--next {
-  text-align: right;
-  align-items: flex-end;
-}
-.cs-pager-kicker {
+.cs-next {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  letter-spacing: var(--ls-meta);
-  font-weight: 400;
+  gap: var(--space-1);
+  min-height: var(--size-hit-min);
+  font-size: var(--fs-nav-text);
+  line-height: var(--lh-nav);
   color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color 0.25s ease;
 }
-.cs-pager-kicker-icon {
-  display: block;
-  flex-shrink: 0;
-  /* Optical align to meta cap height (chevron sits a hair high in the em box). */
-  transform: translateY(0.5px);
-  transition: transform 150ms ease-out;
-}
-/* Hang chevrons outside the prose text edge (icon 13px + kicker gap 6px).
-   Negative margin cancels the icon from the flex size so kicker/title text
-   aligns with .cs-prose paragraphs. */
-.cs-pager-kicker-icon--prev {
-  margin-left: calc(-1 * (13px + 6px));
-}
-.cs-pager-kicker-icon--next {
-  margin-right: calc(-1 * (13px + 6px));
-}
+.cs-next-label { color: var(--color-text-muted); }
+.cs-next:hover, .cs-next:focus-visible { color: var(--color-text-primary); }
+.cs-next-arrow { transition: transform var(--duration-chrome) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
-  .cs-pager-link:hover .cs-pager-kicker-icon--prev {
-    transform: translate(-2px, 0.5px);
-  }
-  .cs-pager-link:hover .cs-pager-kicker-icon--next {
-    transform: translate(2px, 0.5px);
-  }
+  .cs-next:hover .cs-next-arrow { transform: translateX(calc(var(--space-1) / 2)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-pager-kicker-icon {
-    transition: none;
-  }
-  .cs-pager-link:hover .cs-pager-kicker-icon--prev,
-  .cs-pager-link:hover .cs-pager-kicker-icon--next {
-    transform: translateY(0.5px);
-  }
+  .cs-next, .cs-next-arrow { transition: none; }
 }
-.cs-pager-title {
-  font-family: var(--font-sans-medium);
-  font-size: var(--fs-lg); /* body-lg */
-  line-height: var(--lh-lg);
-  letter-spacing: var(--ls-lg);
-  font-weight: 500;
-  color: var(--color-text-primary);
-  /* Prefer single-line titles; wrap only if the cell is too narrow. */
-  overflow-wrap: anywhere;
-}
-/* Phone: stack so long titles (e.g. JOOLA) stay one readable column.
-   Next keeps its right edge; previous stays left. */
+/* Phones: a little less space above. */
 @media (max-width: 479px) {
-  .cs-pager {
-    grid-template-columns: 1fr;
-    margin-top: var(--space-6); /* 64px mobile */
-  }
-  .cs-pager-link--next {
-    text-align: right;
-    align-items: flex-end;
-    justify-self: stretch;
-  }
+  .cs-pager { margin-top: var(--space-6); }
 }
 @media (min-width: 480px) and (max-width: 767px) {
   .cs-pager {
@@ -2573,3 +2459,75 @@ html[data-theme="dark"] {
   display: none !important;
   -webkit-appearance: none;
 }
+
+/* ─── Shared line icon ─────────────────────────────────────────────── */
+.icon { width: var(--size-icon); height: var(--size-icon); flex: none; display: block; }
+
+/* ─── Case-study Back: fixed in the nav row's own frame ───────────────
+   The frame repeats the nav's band (--site-max-w, --page-px) and .site-nav's
+   padding, so Back sits in the nav row at the top and keeps that exact x/y
+   once the row scrolls away. Only Back takes pointer events. */
+.cs-back-frame {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 41;
+  pointer-events: none;
+}
+.cs-back-band {
+  max-width: var(--site-max-w);
+  margin: 0 auto;
+  padding-inline: var(--page-px);
+}
+.cs-back {
+  pointer-events: auto;
+  color: var(--color-text-muted);
+  font-size: var(--fs-nav-text);
+  line-height: var(--lh-nav);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duration-chrome) var(--ease-out);
+}
+.cs-back:hover, .cs-back:focus-visible { color: var(--color-text-primary); }
+/* Feather chevron ink spans x 8-16 of its 24 grid: pull the box left by a
+   third of the icon so the ink, not the box, sits on the page margin. The
+   other third is the gap to the label. */
+.cs-back-icon { margin-inline-start: calc(var(--size-icon) / -3); }
+/* Below 1200 the content column runs under Back. Once the nav row has
+   scrolled away, a page-colour feather fades in along the top edge so text
+   dissolves under Back instead of being cut by it. At >=1200 Back sits over
+   the empty TOC column, so nothing is drawn. */
+.cs-back-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--nav-row-h) + var(--space-3));
+  background: linear-gradient(var(--color-bg) 50%, transparent);
+  opacity: 0;
+  transition: opacity var(--duration-chrome) var(--ease-out);
+}
+.cs-back-frame[data-over-content]::before { opacity: 1; }
+@media (min-width: 1200px) {
+  .cs-back-frame::before { display: none; }
+}
+.cs-back-band { position: relative; }
+/* Phones: the row is full, so Back is the chevron alone (aria-label names it). */
+@media (max-width: 479px) {
+  .cs-back-label { display: none; }
+  /* Phones: Back and its feather step aside on scroll down, back on scroll up
+     (CaseStudyBack sets data-scrolled-away). Focus always brings Back back. */
+  .cs-back-band {
+    transition: transform var(--duration-chrome) var(--ease-out), opacity var(--duration-chrome) var(--ease-out);
+  }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band {
+    transform: translateY(calc(-1 * var(--nav-row-h)));
+    opacity: 0;
+  }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back { pointer-events: none; }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within)::before { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
+}
+/* Anchor jumps on case studies land below the fixed Back. */
+.cs-layout [id] { scroll-margin-top: var(--nav-row-h); }
