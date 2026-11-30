@@ -48,8 +48,9 @@ const SHOT = {
 /* Annotation targets in the v54 captures (2x px, /workspace/joola-page/v54/cap/meta.json). */
 /* QTY_V2: the 3,600 figures (glyph box 998, 582, 74 x 32): centre x and baseline (box top + 0.728 of its height). */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
-/* BANNER: the banner sentence (82, 544, 557 x 32) centre x, pointing at the banner's top edge (y 502). */
-const BANNER = { x: 360.5, tipY: 502 } as const;
+/* CHOICE (Mudit t369u): the Use 36 / Keep 3,600 pair. Use 36 is 1091, 528, 139 x 64 and Keep 3,600 is 1246, 528, 192 x 64,
+   so x is the centre of the 16px gap between them (1238) and the arrow points at the buttons' top edge (y 528). */
+const CHOICE = { x: 1238, tipY: 528 } as const;
 
 function Section({ id, children, noReveal = false }: { id: string; children: ReactNode; noReveal?: boolean }) {
   return (
@@ -184,8 +185,8 @@ export default function JoolaPartialBody() {
             },
             {
               id: "final", step: "Final", final: true, verdict: "Caught at upload, before the order is placed", shot: SHOT.impFinal,
-              d: { crop: [32, 486, 1456, 486], ann: { kind: "leader", ...BANNER, dir: "down", label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
-              m: { crop: [32, 486, 800, 148], ann: { kind: "leader", x: 90, tipY: BANNER.tipY, dir: "down", label: "Buyer reviews against account history" } },
+              d: { crop: [32, 486, 1456, 486], ann: { kind: "leader", ...CHOICE, dir: "down", flip: true, label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
+              m: { crop: [700, 486, 788, 148], ann: { kind: "leader", ...CHOICE, dir: "down", flip: true, wrap: true, label: "Buyer reviews against account history" } },
             },
           ]}
         />

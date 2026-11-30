@@ -3986,4 +3986,8 @@ html[data-theme="dark"] { --ann-accent: #C58AF0; }
 .jf-leader--right .jf-leader__label { left: calc(var(--ld-x) + 23.2px); }
 .jf-leader--left .jf-leader__corner { transform: scaleX(-1); }
 .jf-leader--left .jf-leader__label { right: calc(100% - var(--ld-x) + 23.2px); }
+.jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
+.jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
+.jf-leader--wrap.jf-leader--down .jf-leader__label { top: calc(-14px - 10.41px - 20px); }
+.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 64px; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }

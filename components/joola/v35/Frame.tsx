@@ -22,8 +22,9 @@ export type GroundMark = { readonly x: number; readonly text: string };
  * open chevron whose ink stops 5px short of the target. Nothing outlines or covers the UI. All shot values are the shot's 2x px.
  * x: target centre; tipY: the y the arrow points at (figures' baseline when dir is up, banner top when dir is down).
  * flip: the run and label go left of x instead of right (mirrored, for narrow phone crops).
+ * wrap: the label breaks onto two lines with its last line on the run (phone only, when one line cannot fit the frame).
  */
-export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
@@ -43,7 +44,7 @@ function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
   const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
   const up = ann.dir === "up";
   return (
-    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}`} style={vars} aria-hidden="true">
+    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}`} style={vars} aria-hidden="true">
       <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width="24" height="24" overflow="visible" style={{ margin: "-12px 0 0 -12px" }}>
         <g transform="translate(12 12)" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
           {up ? <polyline points="-4.5,4.5 0,0 4.5,4.5" /> : <polyline points="-4.5,-4.5 0,0 4.5,-4.5" />}
