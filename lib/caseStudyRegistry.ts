@@ -1,8 +1,8 @@
 /** Live case study routes in portfolio order (homepage sequence). */
 export const CASE_STUDY_PAGES = [
-  { href: "/ucla-sublease", title: "BruinLease" },
-  { href: "/joola", title: "B2B ordering for JOOLA" },
-  { href: "/sviz", title: "sviz" },
+  { href: "/ucla-sublease", title: "BruinLease", crumb: "BruinLease" },
+  { href: "/joola", title: "B2B ordering for JOOLA", crumb: "JOOLA" },
+  { href: "/sviz", title: "sviz", crumb: "sviz" },
 ] as const;
 
 export function caseStudyNeighbors(href: string) {

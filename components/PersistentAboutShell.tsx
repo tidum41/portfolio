@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
 import { useTabArrival } from "@/lib/useTabArrival";
+import { useScrollTopOnArrival } from "@/lib/useScrollTopOnArrival";
 import { afterIntroIdle } from "@/lib/introReady";
 import { allowIdlePrefetch } from "@/lib/networkHint";
 
@@ -21,6 +22,7 @@ export default function PersistentAboutShell() {
   const tab = useResolvedPrimaryTab(pathname);
   const visible = tab === "about";
   const { snap, epoch } = useTabArrival(visible);
+  useScrollTopOnArrival(visible);
   const playEnter = visible && !snap;
 
   const [hasShown, setHasShown] = useState(visible);

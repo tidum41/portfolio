@@ -24,7 +24,7 @@ function canHover() {
   return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
 
-/** Desktop (>=1200) section rail. Back lives in the nav row (CaseStudyBack). */
+/** Desktop (>=1200) section rail. Back lives in the nav row frame (CaseStudyBack). */
 export default function CaseStudyTOC({
   items = [],
 }: {
