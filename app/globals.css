@@ -3960,3 +3960,20 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   .jf-head { gap: 8px; }
   .jf-step, .jf-head .jf-verdict { font-size: 12px; line-height: 16px; }
 }
+/* v54 annotation (LOCKED v51 W1, t356u): grape, Helvetica Neue Medium 500 14/20, one label and one mark per frame.
+   Light ground #EFEEEA takes grape #7A1FA2 (7.1:1); the dark ground #1B1F23 takes a lighter grape #C58AF0 (6.5:1).
+   The wash sits on the white card in both themes, so it always derives from the light grape. */
+:root { --ann-accent: #7A1FA2; --ann-wash: color-mix(in srgb, #7A1FA2 34%, #ffffff); --ann-veil: rgba(255, 255, 255, 0.6); }
+html[data-theme="dark"] { --ann-accent: #C58AF0; }
+.jf-ui { position: relative; }
+.jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
+.jf-wash { position: absolute; background: var(--ann-wash); mix-blend-mode: multiply; pointer-events: none; }
+/* gaps measured to the ink: wash label cap top 14px under the card; caret 10px off the card, label descender 10px above the caret */
+.jf-wrap--ann-wash { margin-bottom: 30px; }
+.jf-wrap--ann-caret { margin-top: 60px; }
+.jf-ann { position: absolute; left: var(--ann-x); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; color: var(--ann-accent); }
+.jf-ann--wash { top: calc(100% + 8.4px); }
+.jf-ann--caret { bottom: calc(100% + 10px); flex-direction: column-reverse; }
+.jf-ann__caret { display: block; fill: currentColor; margin-top: 8px; }
+.jf-ann__label { display: block; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jv-beat__detail { margin-top: var(--jf-text-gap); }

@@ -54,7 +54,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
               {
                 _key: "scope",
                 label: "Scope",
-                values: ["Product and interaction design", "Prototyping"],
+                values: ["Research", "Product and interaction design", "Prototyping in code"],
               },
             ]}
           >

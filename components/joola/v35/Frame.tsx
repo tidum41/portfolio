@@ -16,12 +16,52 @@ export type Shot = { readonly src: string; readonly w: number; readonly h: numbe
 export type Rect = readonly [number, number, number, number];
 /** A ground mark (v37 trial): a short accent tick and a few words on the ground under the card, at x in the shot's 2x px. */
 export type GroundMark = { readonly x: number; readonly text: string };
-/** One way to show the shot: an optional crop (zoom) and an optional ground mark. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark };
+/**
+ * v54 annotation (LOCKED v51 W1, grape): one label and one mark per frame, never an outline.
+ * "wash": a marker stroke under the target glyphs (lower part of the figures, square ends), label on the ground under the card.
+ * "caret": a detached 10x6 caret on the ground above the card, centred on the target, label above it. Nothing is painted on the UI.
+ * veil: rows that recede so the subject row stays at full strength. All rects are in the shot's 2x px.
+ */
+export type Ann = { readonly kind: "wash" | "caret"; readonly target: Rect; readonly label: string; readonly veil?: readonly Rect[] };
+/** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+/* Glyph box fractions for the import table figures (measured on the 2x render, v51): cap top and baseline. */
+const FIG = { capTop: 0.103, baseline: 0.728 };
+
+function annBox(r: Rect, crop: Rect): CSSProperties {
+  const [cx, cy, cw, ch] = crop;
+  const [x, y, w, h] = r;
+  return { left: pct(x - cx, cw), top: pct(y - cy, ch), width: pct(w, cw), height: pct(h, ch) };
+}
+
+/** The wash rect: from 35% of the way between cap top and baseline down to baseline + 2px, 2px proud each side (2x px). */
+function washRect([x, y, w, h]: Rect): Rect {
+  const cap = y + h * FIG.capTop;
+  const base = y + h * FIG.baseline;
+  const top = cap + (base - cap) * 0.35;
+  return [x - 4, top, w + 8, base + 4 - top];
+}
+
+function Annotation({ ann, crop }: { ann: Ann; crop: Rect }) {
+  const [cx, , cw] = crop;
+  const [tx, , tw] = ann.target;
+  const left = pct(tx + tw / 2 - cx, cw);
+  return (
+    <div className={`jf-ann jf-ann--${ann.kind}`} style={{ "--ann-x": left } as CSSProperties} aria-hidden="true">
+      {ann.kind === "caret" ? (
+        <svg className="jf-ann__caret" data-annot="mark" width="10" height="6" viewBox="0 0 10 6">
+          <polygon points="0,0 10,0 5,6" />
+        </svg>
+      ) : null}
+      <span className="jf-ann__label" data-annot="label">{ann.label}</span>
+    </div>
+  );
+}
 
 function Head({ head }: { head?: FrameHead }) {
   if (!head || (!head.step && !head.verdict)) return null;
@@ -38,7 +78,7 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
-    <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
+    <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--ann-${view.ann.kind}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
       <button type="button" className="jf-ui" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
@@ -49,7 +89,10 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
           preload={eager}
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
+        {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
+        {view.ann?.kind === "wash" ? <span className="jf-wash" data-annot="mark" style={annBox(washRect(view.ann.target), crop)} aria-hidden="true" /> : null}
       </button>
+      {view.ann ? <Annotation ann={view.ann} crop={crop} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
           {view.mark.text}
