@@ -16,6 +16,7 @@
 //   thumbnail-card scripts/check-thumbnail-card.mjs (homepage card states cut, incl. its self-test) failed
 //   dialogue-depth scripts/check-dialogue-depth.mjs (depth explorations: tokens, reduced motion, sideways, dev gate) failed
 //   copy-scaffold  a visible [PLACEHOLDER, [Proposal or <Placeholder in the page, or [Proposal in the preview's why.tsx
+//   trial-palette  the page defaults ?charts=1 to a trial palette (?? "1|2|3" or => "1|2|3" on a palette line); trial palettes need ?pal
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -172,6 +173,7 @@ if (existsSync(join(ROOT, PAGE))) {
   // Rebuild1: no visible copy scaffold on the page. Drafts use <Proposal>, which renders plain text with data-copy-status.
   page.split("\n").forEach((l, i) => {
     if (/\[PLACEHOLDER|\[Proposal|<Placeholder\b/.test(l)) report(PAGE, i + 1, "copy-scaffold", l.trim());
+    if (/alette/.test(l) && /(\?\?|=>)\s*"[123]"/.test(l)) report(PAGE, i + 1, "trial-palette", l.trim());
   });
 }
 

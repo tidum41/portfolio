@@ -188,7 +188,7 @@ function WhyRow({ t, why, opt, page }: { t: T; why: WhyForm; opt?: OptKey; page:
   );
 }
 
-export function WhyFigure({ pal, why, opt, width, page = false }: { pal: ChartPalette; why: WhyForm; opt?: OptKey; width?: "390" | "1440"; page?: boolean }) {
+export function WhyFigure({ pal, why, opt, width, page = false }: { pal?: ChartPalette; why: WhyForm; opt?: OptKey; width?: "390" | "1440"; page?: boolean }) {
   return (
     <div className="dlg-chart-sheet" data-pal={pal}>
       <div className="dlg-why-frame" data-w={width} data-why={why} data-page={page ? "" : undefined}>

@@ -114,18 +114,18 @@ function LevelReasoning({ letter, label, reasoning }: { letter: string; label: s
 
 /* Preview gate (Nov 28 2026): ?charts=1 swaps the templates figure for the dev sheet's why=b figure (four readability
    picks plus the ruled-out band). Read on the client like ?pal, so the server render and first paint are the default
-   page. Off in production until Mudit OKs it. Palette 2 by default (rebuild1): its series 1 is the same cherry as the recorded thin take, so the section is one palette. */
+   page. Off in production until Mudit OKs it. With no ?pal the figure draws ramp B, like the rest of the page (rebuild1 iteration 2). A trial palette shows only with an explicit ?pal=1|2|3, because each one changes the cherry hard rule and needs Mudit's OK before it leaves ?pal (decisions.md 2026-11-27). */
 const subscribeToUrl = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
 };
 const readChartsPreview = () =>
   process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" && new URLSearchParams(window.location.search).get("charts") === "1";
-const readPreviewPalette = () => parseChartPalette(new URLSearchParams(window.location.search).get("pal")) ?? "2";
+const readPreviewPalette = () => parseChartPalette(new URLSearchParams(window.location.search).get("pal"));
 const noPreview = () => false;
-const defaultPalette = () => "2" as const;
+const defaultPalette = (): ChartPalette | undefined => undefined;
 
-function ChartsPreviewFigure({ pal }: { pal: ChartPalette }) {
+function ChartsPreviewFigure({ pal }: { pal?: ChartPalette }) {
   return (
     <>
       <figure className="cs-figure dialogue-live-block">
@@ -147,7 +147,7 @@ function DataVizPreview() {
         Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
       </CaseStudyBody>
       <ChartsPreviewFigure pal={pal} />
-      <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
+      <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside the By group rows.</Proposal></p>
       <CaseStudyBody>
         The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
       </CaseStudyBody>
@@ -289,13 +289,13 @@ export function DialogueCaseStudyContent({
               </figure>
               <Caption><Proposal>A asks for a depth before there is an answer, and B&rsquo;s toggles set one depth for the whole answer. Illustrative data.</Proposal></Caption>
               <CaseStudyBody>
-                <Proposal>What I kept puts depth on each claim, so the director can open the count&rsquo;s people while the PM&rsquo;s sentence stays one line.</Proposal> The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
+                <Proposal>What I kept puts depth on each claim, so the director can open the count&rsquo;s people while the PM&rsquo;s sentence stays one line.</Proposal>{" "}The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
               </CaseStudyBody>
               <figure className="cs-figure dialogue-live-block">
                 <LevelReasoning letter="C" label="Kept: depth opens on the claim itself" reasoning={LEVELS_KEPT} />
                 <DialogueRachelFrame tone="solution">
-                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. TASTE Nov 24: D is the kept depth, so it carries the Kept row. Phones and reduced motion get the stepped strip. */}
-                  <div data-annotate="dialogue-trial/root"><DeliveryDateTrial /></div>
+                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. TASTE Nov 24: D is the kept depth, so it carries the Kept row. Phones and reduced motion get the stepped strip. Rebuild1 iteration 2: desktop opens with the count's people showing and the asks line closed, so the kept decision is visible at rest. */}
+                  <div data-annotate="dialogue-trial/root"><DeliveryDateTrial initial={{ count: true, clip: false, asks: false }} /></div>
                 </DialogueRachelFrame>
               </figure>
               <Caption><Proposal>Each underlined claim opens in place, down to Ana&rsquo;s clip under her quote. Illustrative data.</Proposal></Caption>
@@ -357,7 +357,7 @@ export function DialogueCaseStudyContent({
                   <figure className="cs-figure dialogue-live-block">
                     <DialogueChartLibrary templates />
                   </figure>
-                  <Caption><Proposal>The AI picks each template from the shape of the question. Illustrative data.</Proposal></Caption>
+                  <Caption><Proposal>Every template states its count and the group it is out of. Illustrative data.</Proposal></Caption>
                   <CaseStudyBody>
                     The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
                   </CaseStudyBody>

@@ -60,3 +60,14 @@
 .dlg-why-head__for > svg { color: var(--color-text-secondary); }
 /* Page mode: tertiary on the warm well is 4.36:1, below the 4.5:1 floor. */
 .dlg-why-frame[data-page] .dlg-why-src { color: var(--color-text-secondary); }
+
+/* Rebuild1 iteration 2: with no ?pal the preview stays on ramp B (TASTE hard rule, cherry is the one focal; decisions.md
+   2026-11-27, no trial palette leaves ?pal without Mudit's OK). The pie, the word cloud and the Preference rows read the
+   series variables directly, so map them to ramp B role tokens here. No new hex. */
+.dlg-chart-sheet:not([data-pal]) .dialogue-product-root {
+  --dp-series-1: var(--dp-chart-focal);
+  --dp-series-2: var(--dp-border-strong);
+  --dp-series-3: var(--dp-chart-mid);
+  --dp-series-outline: var(--dp-ink);
+  --dp-series-select: var(--dp-ink);
+}
