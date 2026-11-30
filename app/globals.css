@@ -3960,20 +3960,30 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   .jf-head { gap: 8px; }
   .jf-step, .jf-head .jf-verdict { font-size: 12px; line-height: 16px; }
 }
-/* v54 annotation (LOCKED v51 W1, t356u): grape, Helvetica Neue Medium 500 14/20, one label and one mark per frame.
+/* v54 annotation (LOCKED v54 H1, t366u; t356u type rule): grape leader and label, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes grape #7A1FA2 (7.1:1); the dark ground #1B1F23 takes a lighter grape #C58AF0 (6.5:1).
-   The wash sits on the white card in both themes, so it always derives from the light grape. */
-:root { --ann-accent: #7A1FA2; --ann-wash: color-mix(in srgb, #7A1FA2 34%, #ffffff); --ann-veil: rgba(255, 255, 255, 0.6); }
+   Geometry in CSS px, independent of the crop's scale: the run sits 14px off the card, the arrow's ink stops 5px short of the target. */
+:root { --ann-accent: #7A1FA2; --ann-veil: rgba(255, 255, 255, 0.6); }
 html[data-theme="dark"] { --ann-accent: #C58AF0; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
-.jf-wash { position: absolute; background: var(--ann-wash); mix-blend-mode: multiply; pointer-events: none; }
-/* gaps measured to the ink: wash label cap top 14px under the card; caret 10px off the card, label descender 10px above the caret */
-.jf-wrap--ann-wash { margin-bottom: 30px; }
-.jf-wrap--ann-caret { margin-top: 60px; }
-.jf-ann { position: absolute; left: var(--ann-x); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; color: var(--ann-accent); }
-.jf-ann--wash { top: calc(100% + 8.4px); }
-.jf-ann--caret { bottom: calc(100% + 10px); flex-direction: column-reverse; }
-.jf-ann__caret { display: block; fill: currentColor; margin-top: 8px; }
-.jf-ann__label { display: block; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jf-wrap--lead-up { margin-bottom: 26px; }
+.jf-wrap--lead-down { margin-top: 44px; }
+.jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
+.jf-leader__mark, .jf-leader__corner { position: absolute; left: var(--ld-x); overflow: visible; }
+.jf-leader__v { position: absolute; left: var(--ld-x); width: 1.5px; margin-left: -0.75px; background: currentColor; }
+.jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+/* up: tip under the figures (ink at tip + 5), run 14px under the card */
+.jf-leader--up .jf-leader__mark { top: calc(var(--ld-t) + 5.75px); }
+.jf-leader--up .jf-leader__v { top: calc(var(--ld-t) + 5.75px); bottom: -6px; }
+.jf-leader--up .jf-leader__corner { top: calc(100% + 14px); }
+.jf-leader--up .jf-leader__label { top: calc(100% + 14px - 10.41px); }
+/* down: tip above the banner (ink at tip - 5), run 14px above the card */
+.jf-leader--down .jf-leader__mark { top: calc(var(--ld-t) - 5.75px); }
+.jf-leader--down .jf-leader__v { top: -6px; height: calc(var(--ld-t) - 5.75px + 6px); }
+.jf-leader--down .jf-leader__corner { top: -14px; }
+.jf-leader--down .jf-leader__label { top: calc(-14px - 10.41px); }
+.jf-leader--right .jf-leader__label { left: calc(var(--ld-x) + 23.2px); }
+.jf-leader--left .jf-leader__corner { transform: scaleX(-1); }
+.jf-leader--left .jf-leader__label { right: calc(100% - var(--ld-x) + 23.2px); }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }

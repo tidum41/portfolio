@@ -17,12 +17,13 @@ export type Rect = readonly [number, number, number, number];
 /** A ground mark (v37 trial): a short accent tick and a few words on the ground under the card, at x in the shot's 2x px. */
 export type GroundMark = { readonly x: number; readonly text: string };
 /**
- * v54 annotation (LOCKED v51 W1, grape): one label and one mark per frame, never an outline.
- * "wash": a marker stroke under the target glyphs (lower part of the figures, square ends), label on the ground under the card.
- * "caret": a detached 10x6 caret on the ground above the card, centred on the target, label above it. Nothing is painted on the UI.
- * veil: rows that recede so the subject row stays at full strength. All rects are in the shot's 2x px.
+ * v54 annotation (LOCKED v54 H1, Mudit t366u: C1 curved leader with a modern open chevron): one label and one leader per frame.
+ * A short 1.5px leader leaves the label, runs 18px along the ground 14px off the card, turns on an 8px radius and ends in an
+ * open chevron whose ink stops 5px short of the target. Nothing outlines or covers the UI. All shot values are the shot's 2x px.
+ * x: target centre; tipY: the y the arrow points at (figures' baseline when dir is up, banner top when dir is down).
+ * flip: the run and label go left of x instead of right (mirrored, for narrow phone crops).
  */
-export type Ann = { readonly kind: "wash" | "caret"; readonly target: Rect; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
@@ -30,35 +31,29 @@ export type FrameHead = { readonly step?: string; readonly final?: boolean; read
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
-/* Glyph box fractions for the import table figures (measured on the 2x render, v51): cap top and baseline. */
-const FIG = { capTop: 0.103, baseline: 0.728 };
-
 function annBox(r: Rect, crop: Rect): CSSProperties {
   const [cx, cy, cw, ch] = crop;
   const [x, y, w, h] = r;
   return { left: pct(x - cx, cw), top: pct(y - cy, ch), width: pct(w, cw), height: pct(h, ch) };
 }
 
-/** The wash rect: from 35% of the way between cap top and baseline down to baseline + 2px, 2px proud each side (2x px). */
-function washRect([x, y, w, h]: Rect): Rect {
-  const cap = y + h * FIG.capTop;
-  const base = y + h * FIG.baseline;
-  const top = cap + (base - cap) * 0.35;
-  return [x - 4, top, w + 8, base + 4 - top];
-}
-
-function Annotation({ ann, crop }: { ann: Ann; crop: Rect }) {
-  const [cx, , cw] = crop;
-  const [tx, , tw] = ann.target;
-  const left = pct(tx + tw / 2 - cx, cw);
+/** Leader geometry in CSS px: run 18, radius 8, stroke 1.5, chevron arms 4.5 at 45 degrees, ink 5 short of the target, label 6 after the run. */
+function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
+  const [cx, cy, cw, ch] = crop;
+  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
+  const up = ann.dir === "up";
   return (
-    <div className={`jf-ann jf-ann--${ann.kind}`} style={{ "--ann-x": left } as CSSProperties} aria-hidden="true">
-      {ann.kind === "caret" ? (
-        <svg className="jf-ann__caret" data-annot="mark" width="10" height="6" viewBox="0 0 10 6">
-          <polygon points="0,0 10,0 5,6" />
-        </svg>
-      ) : null}
-      <span className="jf-ann__label" data-annot="label">{ann.label}</span>
+    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}`} style={vars} aria-hidden="true">
+      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width="24" height="24" overflow="visible" style={{ margin: "-12px 0 0 -12px" }}>
+        <g transform="translate(12 12)" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          {up ? <polyline points="-4.5,4.5 0,0 4.5,4.5" /> : <polyline points="-4.5,-4.5 0,0 4.5,-4.5" />}
+        </g>
+      </svg>
+      <span className="jf-leader__v" />
+      <svg className="jf-leader__corner" width="24" height="24" overflow="visible" style={{ margin: "-12px 0 0 -12px", transformOrigin: "12px 12px" }}>
+        <path transform="translate(12 12)" d={up ? "M0,-8 A8,8 0 0 0 8,0 L18,0" : "M0,8 A8,8 0 0 1 8,0 L18,0"} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="jf-leader__label" data-annot="label">{ann.label}</span>
     </div>
   );
 }
@@ -78,7 +73,7 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
-    <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--ann-${view.ann.kind}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
+    <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
       <button type="button" className="jf-ui" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
@@ -90,9 +85,8 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
-        {view.ann?.kind === "wash" ? <span className="jf-wash" data-annot="mark" style={annBox(washRect(view.ann.target), crop)} aria-hidden="true" /> : null}
       </button>
-      {view.ann ? <Annotation ann={view.ann} crop={crop} /> : null}
+      {view.ann ? <Leader ann={view.ann} crop={crop} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
           {view.mark.text}

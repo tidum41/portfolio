@@ -46,8 +46,10 @@ const SHOT = {
 } satisfies Record<string, Shot>;
 
 /* Annotation targets in the v54 captures (2x px, /workspace/joola-page/v54/cap/meta.json). */
-const QTY_V2 = [998, 582, 74, 32] as const;
-const SENTENCE = [82, 544, 557, 32] as const;
+/* QTY_V2: the 3,600 figures (glyph box 998, 582, 74 x 32): centre x and baseline (box top + 0.728 of its height). */
+const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
+/* BANNER: the banner sentence (82, 544, 557 x 32) centre x, pointing at the banner's top edge (y 502). */
+const BANNER = { x: 360.5, tipY: 502 } as const;
 
 function Section({ id, children, noReveal = false }: { id: string; children: ReactNode; noReveal?: boolean }) {
   return (
@@ -177,13 +179,13 @@ export default function JoolaPartialBody() {
             { id: "v1", step: "01", verdict: "Shipping details skipped", shot: SHOT.impV1, m: { crop: [24, 125, 950, 140] } },
             {
               id: "v2", step: "02", verdict: "Odd quantity let through", shot: SHOT.impV2,
-              d: { crop: [32, 306, 1456, 340], ann: { kind: "wash", target: QTY_V2, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
-              m: { crop: [330, 306, 920, 340], ann: { kind: "wash", target: QTY_V2, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              d: { crop: [32, 306, 1456, 340], ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              m: { crop: [330, 306, 920, 340], ann: { kind: "leader", ...QTY_V2, dir: "up", flip: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
             },
             {
               id: "final", step: "Final", final: true, verdict: "Caught at upload, before the order is placed", shot: SHOT.impFinal,
-              d: { crop: [32, 486, 1456, 486], ann: { kind: "caret", target: SENTENCE, label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
-              m: { crop: [32, 486, 800, 148], ann: { kind: "caret", target: SENTENCE, label: "Buyer reviews against account history" } },
+              d: { crop: [32, 486, 1456, 486], ann: { kind: "leader", ...BANNER, dir: "down", label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
+              m: { crop: [32, 486, 800, 148], ann: { kind: "leader", x: 90, tipY: BANNER.tipY, dir: "down", label: "Buyer reviews against account history" } },
             },
           ]}
         />
@@ -211,8 +213,8 @@ export default function JoolaPartialBody() {
           label="Autofill, three versions"
           steps={[
             { id: "v1", step: "01", verdict: "Every email looks the same", shot: SHOT.afV1, m: { crop: [20, 100, 1100, 200] } },
-            { id: "v2", step: "02", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 120] } },
-            { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 780, 85] } },
+            { id: "v2", step: "02", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 135] } },
+            { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 780, 140] } },
           ]}
         />
         <div className="jv-beats">
