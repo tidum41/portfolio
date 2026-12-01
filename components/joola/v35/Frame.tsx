@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import Image from "next/image";
-import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 
 /*
  * v36 frame system (Rachel Chen / Caleb Wu study, V36-ANNOTATION-STUDY.md): layout only.
@@ -63,15 +62,21 @@ function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
   const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
   const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? 20 : 0)).toFixed(2)}px)`;
   const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px)` } : { left: `calc(var(--ld-x) + ${LABEL_X}px)` };
+  /* t380u: the part of the mark that lands on the white product card is drawn again in the deeper on-card rose (#8E0F60),
+     clipped to the card box. Same path, same geometry; only the colour changes where it crosses onto the card. */
+  const mark = (cls: string, data: boolean) => (
+    <svg className={cls} {...(data ? { "data-annot": "mark", "data-lead": "curve-chevron" } : {})} width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
+      style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)` }}>
+      <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+        <path className="jf-leader__path" d={path} />
+        <path className="jf-leader__chevron" d={chev} />
+      </g>
+    </svg>
+  );
   return (
     <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}`} style={vars} aria-hidden="true">
-      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
-        style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)` }}>
-        <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          <path className="jf-leader__path" d={path} />
-          <path className="jf-leader__chevron" d={chev} />
-        </g>
-      </svg>
+      {mark("jf-leader__mark", true)}
+      <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>
       <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
     </div>
   );
@@ -88,12 +93,13 @@ function Head({ head }: { head?: FrameHead }) {
 }
 
 /** The shot seen through a crop window, scaled to the column but never past `cap` times its 1x size. */
-function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; view: View; cap: number; className: string; onOpen: () => void; eager?: boolean }) {
+/* t380u: the crop is the frame. The card is not a button and nothing opens the uncropped source. */
+function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View; cap: number; className: string; eager?: boolean }) {
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
     <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
-      <button type="button" className="jf-ui jf-frame__ui jf-frame__card" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
+      <div className="jf-ui jf-frame__ui jf-frame__card" style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
           alt={shot.alt}
@@ -104,7 +110,7 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
-      </button>
+      </div>
       {view.ann ? <Leader ann={view.ann} crop={crop} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
@@ -117,12 +123,10 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
 
 /** Desktop view (d) and phone view (m). With no phone view, the desktop view is reused. */
 function Ui({ shot, d, m, eager }: { shot: Shot; d: View; m?: View; eager?: boolean }) {
-  const [open, setOpen] = useState(false);
   return (
     <>
-      <Window shot={shot} view={d} cap={1} className={m ? "jf-wrap--d" : ""} onOpen={() => setOpen(true)} eager={eager} />
-      {m ? <Window shot={shot} view={m} cap={1} className="jf-wrap--m" onOpen={() => setOpen(true)} /> : null}
-      <CaseStudyLightbox src={shot.src} alt={shot.alt} open={open} onClose={() => setOpen(false)} aspectRatio={shot.w / shot.h} />
+      <Window shot={shot} view={d} cap={1} className={m ? "jf-wrap--d" : ""} eager={eager} />
+      {m ? <Window shot={shot} view={m} cap={1} className="jf-wrap--m" /> : null}
     </>
   );
 }

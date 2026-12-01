@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /* v33 diagrams: layout only. Copy comes in as props from JoolaPartialBody; colors live in globals.css tokens. */
 
@@ -21,7 +21,7 @@ export function DiagramPanel({ label, className, head, children }: { label: stri
   );
 }
 
-function Node({ title, sub, tone }: { title: string; sub?: string; tone?: "accent" }) {
+export function Node({ title, sub, tone }: { title: string; sub?: string; tone?: "accent" }) {
   return (
     <div className={`jd-node${tone ? ` jd-node--${tone}` : ""}`}>
       <p className="jd-node__title">{title}</p>
@@ -49,7 +49,7 @@ export function DraftStrip(p: { label: string; heading: string; items: readonly 
 export function Compare(p: { label: string; flag: string; items: readonly { title: string; sub: string; accent?: boolean }[] }) {
   return (
     <DiagramPanel label={p.label}>
-      <div className="jd-channels">
+      <div className="jd-channels" style={{ "--jd-cols": p.items.length } as CSSProperties}>
         {p.items.map((it) => (
           <div key={it.title} className="jd-channels__item">
             <p className="jd-accent-label jd-channels__flag">{it.accent ? p.flag : ""}</p>

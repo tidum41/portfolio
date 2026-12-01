@@ -3,7 +3,8 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import type { Still } from "@/components/joola/v30/Plate";
 import { Frame, IterationSet, type Shot } from "@/components/joola/v35/Frame";
-import { DraftStrip, Compare } from "@/components/joola/v32/Diagrams";
+import { Compare } from "@/components/joola/v32/Diagrams";
+import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 
 /**
@@ -34,7 +35,8 @@ export const HERO_STILL: Still = {
 
 const SHOT = {
   sheet: { src: "/images/joola/v55/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, West distribution center and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
-  search: { src: `${V35}/sol-search-full.webp`, w: 1660, h: 930, alt: "Quick order with \u201cPerseus\u201d typed in search. The results list groups the Perseus paddle families, each option with its account price and SKU." },
+  search: { src: "/images/joola/v57/search-16mm.webp", w: 1316, h: 936, alt: "New order with Perseus typed in search. The results group the Perseus paddle families. Ben Johns Blaze Red, 16mm is highlighted, with its account price $173.97 and SKU 481159." },
+  impFinal: { src: "/images/joola/v54/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet." },
   afV1: { src: `${V35}/af-v1.webp`, w: 1480, h: 450, alt: "First version of Review's confirmation emails for Dick's Sporting Goods. The field carries a From your sheet tag, the three addresses look the same, and a line under them names orders@dickssportinggoods.com as not on the account, with Use sheet and Use account default." },
   afV2: { src: `${V35}/af-v2.webp`, w: 1480, h: 440, alt: "Second version. A dropdown reads From order form: orders@dickssportinggoods.com +2, with a line saying the order form differs from your account default." },
   afFinal: { src: `${V35}/af-final.webp`, w: 1480, h: 396, alt: "Final version. maya.collins@dickssportinggoods.com and purchasing@dickssportinggoods.com are tagged Default, orders@dickssportinggoods.com is tagged Autofilled from import, and a checkbox offers to save it to the account." },
@@ -43,10 +45,11 @@ const SHOT = {
 } satisfies Record<string, Shot>;
 
 
-function Section({ id, children, noReveal = false }: { id: string; children: ReactNode; noReveal?: boolean }) {
+function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
   return (
     <section
       id={id}
+      className={iter ? "jv-iter" : undefined}
       aria-labelledby={`${id}-heading`}
       style={{ scrollMarginTop: 120, minWidth: 0, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}
     >
@@ -113,6 +116,18 @@ export default function JoolaPartialBody() {
         <SectionLabel>Problem</SectionLabel>
         <H2 id="problem">{`Wholesale orders arrived by email and were typed into NetSuite, JOOLA's order system, by hand.`}</H2>
         <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale to distributors and retailers. Each emailed order took 2 to 3 days, even a small one.`}</CaseStudyBody>
+        <div className="jv-body-frame jv-problem-flow">
+          <ProblemFlow
+            label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and card questions went back over email."
+            loop="Stock and card questions go back over email"
+            steps={[
+              { title: "Buyer", sub: "Fills the order form" },
+              { title: "Email", sub: "Sends it to a rep" },
+              { title: "Rep", sub: "Retypes every line", accent: true },
+              { title: "NetSuite", sub: "Order entered" },
+            ]}
+          />
+        </div>
         <div className="jv-body-frame">
           <Frame shot={SHOT.sheet} head={{ step: "Before", verdict: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 480] }} />
         </div>
@@ -126,18 +141,8 @@ export default function JoolaPartialBody() {
         <SectionLabel>Solution</SectionLabel>
         <H2 id="solution">{`One portal for direct orders and incoming order sheets.`}</H2>
         <div className="jv-beats">
-          <Beat skim="My first draft, built from a ticket, reused the store's menu.">
-            <div className="jf-set">
-            <DraftStrip
-              label="First draft. The store menu reads Shop, Paddles, Balls, Order and Sale, five buttons with the same look, and the Order button is one of them."
-              head={{ step: "First draft", verdict: "Lacks function, adds noise" }}
-              heading="Store menu"
-              items={["Shop", "Paddles", "Balls", "Order", "Sale"]}
-              keyIndex={3}
-              note="Main button"
-            />
-            <Frame shot={HERO_STILL} head={{ step: "Final", final: true, verdict: "Ordering gets its own screen" }} d={{ crop: [30, 20, 1640, 200] }} m={{ crop: [30, 20, 980, 200] }} />
-            </div>
+          <Beat skim="Buyers review their sheet in the portal before lines are added.">
+            <Frame shot={SHOT.impFinal} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 920, 456] }} />
           </Beat>
         </div>
       </Section>
@@ -148,17 +153,22 @@ export default function JoolaPartialBody() {
         <div className="jv-beats">
           <Beat skim="Buyers found it easy to fill in, even with 14 sections.">
             <Compare
-              label="Three ways orders came in. The order form sent by email was the most used and trusted. The Shopify B2B store was unreliable. A system link (EDI) for large distributors was out of scope."
+              label="Two ways orders came in. The order form sent by email was the most used and trusted. The Shopify B2B store was unreliable."
               flag="Most used"
               items={[
                 { title: "Order form by email", sub: "Trusted", accent: true },
                 { title: "Shopify B2B store", sub: "Unreliable" },
-                { title: "System link (EDI)", sub: "Out of scope" },
               ]}
             />
           </Beat>
-          <Beat skim="So I rebuilt it around how buyers already order: search for a few items, their own sheet for big orders.">
-            <Frame shot={SHOT.search} m={{ crop: [40, 140, 820, 420] }} />
+          <Beat skim="Sales named where orders stalled.">
+            <StallPoints
+              label="Where emailed orders got stuck, from the sales team: payment processing issues, out of stock, no backorder, and email back-and-forth."
+              items={[{ title: "Payment processing issues" }, { title: "Out of stock" }, { title: "No backorder" }, { title: "Email back‑and‑forth" }]}
+            />
+          </Beat>
+          <Beat skim="So I built it around how buyers already order: search for a few items, their own sheet for big orders.">
+            <Frame shot={SHOT.search} m={{ crop: [12, 116, 904, 404] }} />
           </Beat>
         </div>
         <div className="jv-body-after">
@@ -166,13 +176,13 @@ export default function JoolaPartialBody() {
         </div>
       </Section>
 
-      <Section id="import">
+      <Section id="import" iter>
         <SectionLabel>Iteration 1: Upload</SectionLabel>
         <H2 id="import">{`Buyers already send the form. I wanted the problems in it to be visible at upload, before a rep retypes the sheet.`}</H2>
         <UploadDecisions />
       </Section>
 
-      <Section id="autofill">
+      <Section id="autofill" iter>
         <SectionLabel>Iteration 2: Autofill</SectionLabel>
         <H2 id="autofill">{`When the sheet differs from the account, only that difference should stand out.`}</H2>
         <IterationSet
@@ -188,7 +198,7 @@ export default function JoolaPartialBody() {
         </div>
       </Section>
 
-      <Section id="rep">
+      <Section id="rep" iter>
         <SectionLabel>Rep</SectionLabel>
         <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
         <CaseStudyBody>{`Reps handle payment and the orders that need a decision. I designed these rep screens during the internship.`}</CaseStudyBody>

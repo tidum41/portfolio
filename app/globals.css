@@ -3812,6 +3812,7 @@ html[data-theme="dark"] .jo-annot__well { background: #1B1F23; }
   --jd-accent: var(--jp-annotation);
   --jd-accent-ink: var(--ann-accent);
   --jd-accent-wash: rgba(167, 17, 112, 0.12);
+  --jd-accent-node: var(--ann-on-light); /* white node: deeper on-light rose (t380u) */
 }
 html[data-theme="dark"] {
   --jd-panel: #1B1F23;
@@ -3822,6 +3823,7 @@ html[data-theme="dark"] {
   --jd-accent: var(--ann-accent);
   --jd-accent-ink: var(--ann-accent);
   --jd-accent-wash: rgba(251, 116, 202, 0.18);
+  --jd-accent-node: var(--ann-accent); /* dark node #24282C keeps the ground rose */
 }
 
 /* Type */
@@ -3835,10 +3837,10 @@ html[data-theme="dark"] {
 /* Shared diagram parts */
 
 .jd-node { position: relative; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
-.jd-node--accent { border: 1.5px solid var(--jd-accent); }
+.jd-node--accent { border: 1.5px solid var(--jd-accent-node); }
 .jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--fs-meta); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
 .jd-node__sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
-.jd-node--accent .jd-node__sub { color: var(--jd-accent-ink); font-family: var(--font-sans-medium); font-weight: 500; }
+.jd-node--accent .jd-node__sub { color: var(--jd-accent-node); font-family: var(--font-sans-medium); font-weight: 500; }
 .jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--jd-accent-ink); }
 .jd-muted-label { margin: 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
 .jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-secondary); }
@@ -3854,7 +3856,7 @@ html[data-theme="dark"] {
 @media (max-width: 767px) {  .jd-draft { flex-wrap: nowrap; gap: 6px; max-width: none; } .jd-draft__pill { width: 44px; height: 28px; } .jd-draft__pill::before { width: 20px; } }
 
 /* C3 Channels */
-.jd-channels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: end; }
+.jd-channels { display: grid; grid-template-columns: repeat(var(--jd-cols, 3), minmax(0, 1fr)); gap: 24px; align-items: end; }
 .jd-channels__item { display: flex; flex-direction: column; gap: 8px; }
 .jd-channels__flag { min-height: 18px; }
 .jd-channels .jd-node { min-height: 88px; }
@@ -3911,9 +3913,8 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jf-body { position: relative; }
 .jf-wrap { position: relative; width: min(100%, var(--ui-w)); }
 .jf-ui { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--jf-ui-edge);
-  border-radius: var(--jf-ui-radius); overflow: hidden; background: #fff; cursor: zoom-in; }
+  box-sizing: border-box; border-radius: var(--jf-ui-radius); overflow: hidden; background: #fff; }
 .jf-ui img { display: block; height: auto; }
-.jf-ui:focus-visible { outline: 2px solid var(--color-text-tertiary); outline-offset: 2px; }
 .jf-pair { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 16px; align-items: center; }
 .jf-cell { min-width: 0; }
 .jf-cell .jf-head { margin-bottom: 10px; }
@@ -3964,7 +3965,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
    including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
    open 45 degree chevron arms 4.5), independent of the crop's scale; the run sits 14px off the card and the ink stops 5px short of the target. */
-:root { --ann-accent: #A71170; --ann-veil: rgba(255, 255, 255, 0.6); }
+:root { --ann-accent: #A71170; --ann-on-light: #8E0F60; --ann-veil: rgba(255, 255, 255, 0.6); }
 html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
@@ -3972,6 +3973,8 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-wrap--lead-down { margin-top: 44px; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
 .jf-leader__mark { position: absolute; overflow: visible; }
+/* t380u: rose that lands on the white product card uses the deeper same-hue #8E0F60 in both themes (8.8:1 on white). */
+.jf-leader__oncard { position: absolute; inset: 0; overflow: hidden; color: var(--ann-on-light); }
 .jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
 .jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
@@ -3984,3 +3987,29 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jd-decision__why { margin: 6px 0 var(--jf-text-gap); }
 .jv-body-frame { margin-top: var(--jf-text-gap); }
 .jd-decision__frames { display: flex; flex-direction: column; gap: 32px; }
+
+/* v57 (t379u, t380u): Problem old-flow, Research stall points, iteration blocks. Diagram tokens only, no hex. */
+.jd-flow__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }
+.jd-flow__row > .jd-node { min-height: 72px; }
+.jd-flow__row > .jd-node:not(:last-child)::after { content: ""; position: absolute; top: 50%; left: 100%; width: 48px; height: 1px; background: var(--jd-wire); }
+.jd-flow__row > .jd-node:not(:last-child)::before { content: ""; position: absolute; top: calc(50% - 3.5px); left: calc(100% + 40px); width: 6px; height: 6px; border-top: 1px solid var(--jd-wire); border-right: 1px solid var(--jd-wire); transform: rotate(45deg); }
+.jd-flow__loop { position: relative; box-sizing: border-box; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); border: 1px solid var(--jd-wire); border-top: 0; border-radius: 0 0 8px 8px; }
+.jd-flow__loop::before { content: ""; position: absolute; top: 0; left: -4px; width: 6px; height: 6px; border-top: 1px solid var(--jd-wire); border-left: 1px solid var(--jd-wire); transform: rotate(45deg); }
+.jd-flow__loop-label { margin: 8px 0 0; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); text-align: center; }
+@media (max-width: 767px) {
+  .jd-flow__body { position: relative; padding-left: 24px; }
+  .jd-flow__row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .jd-flow__row > .jd-node { min-height: 0; height: 64px; }
+  .jd-flow__row > .jd-node:not(:last-child)::after { top: 100%; left: 50%; width: 1px; height: 24px; }
+  .jd-flow__row > .jd-node:not(:last-child)::before { top: calc(100% + 16px); left: calc(50% - 3px); transform: rotate(135deg); }
+  /* the return runs up the left edge, from Rep (3rd box) back to Buyer (1st box) */
+  .jd-flow__loop { position: absolute; left: 0; top: 32px; width: 14px; height: 176px; margin: 0; border: 1px solid var(--jd-wire); border-right: 0; border-radius: 8px 0 0 8px; }
+  .jd-flow__loop::before { top: -3.5px; left: auto; right: 0; border-left: 0; border-right: 1px solid var(--jd-wire); }
+  .jd-flow__loop-label { margin: 12px 0 0 24px; width: auto; text-align: left; }
+}
+.jd-stalls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
+@media (max-width: 767px) { .jd-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
+/* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
+.jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
