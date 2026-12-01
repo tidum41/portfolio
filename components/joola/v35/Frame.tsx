@@ -131,10 +131,11 @@ function Ui({ shot, d, m, eager }: { shot: Shot; d: View; m?: View; eager?: bool
   );
 }
 
-export function Frame({ shot, head, d = {}, m, eager }: { shot: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean }) {
+/** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). */
+export function Frame({ shot, head, d = {}, m, eager, only }: { shot: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m" }) {
   const hasHead = Boolean(head && (head.step || head.verdict));
   return (
-    <figure className={`jf-frame${hasHead ? " jf-frame--head" : ""}`}>
+    <figure className={`jf-frame${hasHead ? " jf-frame--head" : ""}${only === "m" ? " jf-frame--m-only" : ""}`}>
       <Head head={head} />
       <div className="jf-body">
         <Ui shot={shot} d={d} m={m} eager={eager} />

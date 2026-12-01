@@ -71,7 +71,7 @@ export default function UploadDecisions() {
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
-            { step: "Before", verdict: "A red row in the table", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [600, 710, 880, 96] } },
+            { step: "Before", verdict: "A red row in the table", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [584, 710, 896, 96] } },
             { step: "Final", final: true, verdict: "One quiet line under the totals", shot: SHOT.impFinal, d: { crop: [32, 1150, 1456, 140] }, m: { crop: [40, 1222, 470, 72] } },
           ]}
         />

@@ -14,8 +14,8 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
             {p.steps.map((s) => <Node key={s.title} title={s.title} sub={s.sub} tone={s.accent ? "accent" : undefined} />)}
           </div>
           <div className="jd-flow__loop" />
+          <p className="jd-muted-label jd-flow__loop-label">{p.loop}</p>
         </div>
-        <p className="jd-muted-label jd-flow__loop-label">{p.loop}</p>
       </div>
     </DiagramPanel>
   );

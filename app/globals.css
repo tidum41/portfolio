@@ -3996,20 +3996,23 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jd-flow__loop { position: relative; box-sizing: border-box; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); border: 1px solid var(--jd-wire); border-top: 0; border-radius: 0 0 8px 8px; }
 .jd-flow__loop::before { content: ""; position: absolute; top: 0; left: -4px; width: 6px; height: 6px; border-top: 1px solid var(--jd-wire); border-left: 1px solid var(--jd-wire); transform: rotate(45deg); }
 .jd-flow__loop-label { margin: 8px 0 0; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); text-align: center; }
+.jf-frame--m-only { display: none; }
+@media (max-width: 767px) { .jf-frame--m-only { display: block; } }
 @media (max-width: 767px) {
-  .jd-flow__body { position: relative; padding-left: 24px; }
+  /* t381u: a left rail holds the return path and its label. Boxes sit to the right. */
+  .jd-flow__body { position: relative; padding-left: 120px; }
   .jd-flow__row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
   .jd-flow__row > .jd-node { min-height: 0; height: 64px; }
   .jd-flow__row > .jd-node:not(:last-child)::after { top: 100%; left: 50%; width: 1px; height: 24px; }
   .jd-flow__row > .jd-node:not(:last-child)::before { top: calc(100% + 16px); left: calc(50% - 3px); transform: rotate(135deg); }
   /* the return runs up the left edge, from Rep (3rd box) back to Buyer (1st box) */
-  .jd-flow__loop { position: absolute; left: 0; top: 32px; width: 14px; height: 176px; margin: 0; border: 1px solid var(--jd-wire); border-right: 0; border-radius: 8px 0 0 8px; }
+  .jd-flow__loop { position: absolute; left: 0; top: 32px; width: 120px; height: 176px; margin: 0; border: 1px solid var(--jd-wire); border-right: 0; border-radius: 8px 0 0 8px; }
   .jd-flow__loop::before { top: -3.5px; left: auto; right: 0; border-left: 0; border-right: 1px solid var(--jd-wire); }
-  .jd-flow__loop-label { margin: 12px 0 0 24px; width: auto; text-align: left; }
+  .jd-flow__loop-label { position: absolute; left: 0; top: 218px; width: 104px; margin: 0; text-align: left; }
 }
 .jd-stalls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
-@media (max-width: 767px) { .jd-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 767px) { .jd-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .jd-stalls .jd-node { padding: 12px 10px; } }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }

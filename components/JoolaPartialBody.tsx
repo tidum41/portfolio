@@ -129,7 +129,7 @@ export default function JoolaPartialBody() {
           />
         </div>
         <div className="jv-body-frame">
-          <Frame shot={SHOT.sheet} head={{ step: "Before", verdict: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 480] }} />
+          <Frame shot={SHOT.sheet} head={{ step: "Before", verdict: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 452] }} />
         </div>
         <div className="jv-beats">
           <Beat skim="The goal was to keep the order form and bring in a rep only when an order needs a decision." />
@@ -142,7 +142,10 @@ export default function JoolaPartialBody() {
         <H2 id="solution">{`One portal for direct orders and incoming order sheets.`}</H2>
         <div className="jv-beats">
           <Beat skim="Buyers review their sheet in the portal before lines are added.">
-            <Frame shot={SHOT.impFinal} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 920, 456] }} />
+            <div className="jf-set">
+              <Frame shot={SHOT.impFinal} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 1130, 316] }} />
+              <Frame shot={SHOT.impFinal} only="m" d={{ crop: [40, 490, 1030, 143] }} />
+            </div>
           </Beat>
         </div>
       </Section>
@@ -190,7 +193,7 @@ export default function JoolaPartialBody() {
           steps={[
             { id: "v1", step: "Before", verdict: "Every email looks the same", shot: SHOT.afV1, m: { crop: [20, 100, 1100, 200] } },
             { id: "v2", step: "Before", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 135] } },
-            { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 780, 140] } },
+            { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 760, 158] } },
           ]}
         />
         <div className="jv-beats">
