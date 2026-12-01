@@ -75,7 +75,7 @@ function Window({ shot, view, cap, className, onOpen, eager }: { shot: Shot; vie
   const [cx, cy, cw, ch] = crop;
   return (
     <div className={`jf-wrap ${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
-      <button type="button" className="jf-ui" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
+      <button type="button" className="jf-ui jf-frame__ui jf-frame__card" onClick={onOpen} aria-label={`Enlarge: ${shot.alt}`} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
           alt={shot.alt}

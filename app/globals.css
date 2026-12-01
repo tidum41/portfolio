@@ -3991,3 +3991,10 @@ html[data-theme="dark"] { --ann-accent: #C58AF0; }
 .jf-leader--wrap.jf-leader--down .jf-leader__label { top: calc(-14px - 10.41px - 20px); }
 .jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 64px; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
+/* v55 trial (t371u): Upload grouped by design decision */
+.jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
+.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
+.jd-decision__name { margin: 0; }
+.jd-decision__why { margin: 6px 0 var(--jf-text-gap); }
+.jv-body-frame { margin-top: var(--jf-text-gap); }
+.jd-decision__frames { display: flex; flex-direction: column; gap: 32px; }
