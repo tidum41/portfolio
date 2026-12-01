@@ -171,7 +171,7 @@ export default function JoolaPartialBody() {
             />
           </Beat>
           <Beat skim="So I built it around how buyers already order: search for a few items, their own sheet for big orders.">
-            <Frame shot={SHOT.search} m={{ crop: [12, 116, 904, 404] }} />
+            <Frame shot={SHOT.search} m={{ crop: [12, 116, 1292, 404] }} />
           </Beat>
         </div>
         <div className="jv-body-after">
