@@ -3,14 +3,13 @@
 /* Depth r2, variant D (Mudit picked C+B, Nov 23 2026): the delivery-date answer as one interaction trial.
    Two short lines (B wording). Each line has one underlined point; a click opens more on that point under it, in place
    (C): the count opens the bar and one named quote, the quote opens its clip and synced transcript, the asks line opens
-   the ranked asks. Nothing covers the answer. Reduced motion and phone widths show the same states as a static stepped strip.
+   the ranked asks. Nothing covers the answer. Reduced motion shows the same states as a static stepped strip.
    Hearthside mock data only (MOCK-DATA.md). Approved parts only: UserMessageBubble, AnswerCard (which draws ChartVizCard,
    ChartStackedBar and ChartBarList), QuoteRow, Grow. Icons come from product/icons via QuoteRow, never Lucide. */
 import { useEffect, useState, type ReactNode } from "react";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import { AnswerCard, type AnswerData } from "@/components/dialogue/live/AnswerCard";
 import { Grow } from "@/components/dialogue/live/Grow";
-import { useR2 } from "@/lib/dialogue/r2";
 import { QuoteRow } from "@/components/dialogue/live/DialogueMotionStage";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { ANA_TRANSCRIPT, QUOTE_LIST_FRIDAY, TOP_ASKS, remainingCount } from "@/lib/dialogue/product/sampleData";
@@ -31,19 +30,17 @@ const ANA = QUOTE_LIST_FRIDAY[0];
 export type TrialState = { count: boolean; clip: boolean; asks: boolean; people?: boolean };
 export const CLOSED: TrialState = { count: false, clip: false, asks: false };
 
-/** Reduced motion or a phone width: show the stepped static strip. Rebuild2 D4: a keeps the strip for reduced motion only. */
-function useStepped() {
-  const d4 = useR2("D4");
-  const query = d4 === "a" ? "(prefers-reduced-motion: reduce)" : "(prefers-reduced-motion: reduce), (max-width: 600px)";
+/** Reduced motion shows the stepped static strip. Phones get the live trial, like desktop (Rebuild2 D4-a). */
+function usePrefersReducedMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia(query);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => setReduce(mq.matches);
     on();
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return { reduce, d4 };
+  }, []);
+  return reduce;
 }
 
 function Point({ open, target, onClick, children }: { open: boolean; target: string; onClick?: () => void; children: ReactNode }) {
@@ -110,12 +107,12 @@ const STEPS: { label: string; state: TrialState }[] = [
 
 /** The case study's single full interaction trial. `initial` is for stills and shots. */
 export default function DeliveryDateTrial({ initial = CLOSED, stepped }: { initial?: TrialState; stepped?: boolean }) {
-  const { reduce, d4 } = useStepped();
+  const reduce = usePrefersReducedMotion();
   const [state, setState] = useState<TrialState>(initial);
   if (stepped ?? reduce) {
     return (
       <div className="dlg-trial dlg-trial--stepped" data-mode="stepped">
-        {(d4 === "b" ? STEPS.slice(1) : STEPS).map((s) => (
+        {STEPS.map((s) => (
           <figure key={s.label} className="dlg-trial__step">
             <figcaption className="dlg-trial__step-label">{s.label}</figcaption>
             <Answer state={s.state} />

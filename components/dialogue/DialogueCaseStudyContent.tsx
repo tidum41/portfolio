@@ -17,7 +17,6 @@ import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
 import { parseChartPalette, type ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useSyncExternalStore } from "react";
-import { useR2, useR2Attr } from "@/lib/dialogue/r2";
 import { RECORDING_SCALE } from "@/components/dialogue/motion/stages";
 import "@/components/dialogue/product/dialogue-product.css";
 /* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
@@ -95,8 +94,6 @@ const LEVELS_KEPT: ReasonRow = { kind: "pro", text: "Each underlined claim opens
 const LEVELS_EXPLORED: ReasonRow = { kind: "con", text: "Asks for depth before you know if the count matters." };
 const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people reads as a pattern." };
 const THIN_FLAG: ReasonRow = { kind: "pro", text: "Says why there is no chart, and offers follow-ups to count." };
-const BYGROUP_PERCENT: ReasonRow = { kind: "con", text: "64% and 70% hide that one group is 14 people." };
-const BYGROUP_COUNTS: ReasonRow = { kind: "pro", text: "Each row shows how many people its share stands for." };
 const REASON_ICON = { pro: Check, con: X } as const;
 
 /* P15 item 5: the variant letter and the mark share one 16px column. */
@@ -195,12 +192,8 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  const r2 = useR2Attr();
-  const d3 = useR2("D3");
-  const s1 = useR2("S1");
-  const s6 = useR2("S6");
   return (
-    <div className="dialogue-case-study" data-r2={r2} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -296,14 +289,14 @@ export function DialogueCaseStudyContent({
                   </div>
                 </div>
               </figure>
-              <Caption><Proposal>A holds an empty chat until a depth is picked, and B&rsquo;s People tab applies to the whole answer. Illustrative data.</Proposal></Caption>
+              <Caption><Proposal>A picks a depth on an empty chat, and B&rsquo;s People tab applies to the whole answer. Illustrative data.</Proposal></Caption>
               <CaseStudyBody>
                 <Proposal>What I kept puts depth on each claim, so the director can open the count&rsquo;s people while the PM&rsquo;s sentence stays one line.</Proposal>{" "}The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
               </CaseStudyBody>
               <figure className="cs-figure dialogue-live-block">
                 <LevelReasoning letter="C" label="Kept: depth opens on the claim itself" reasoning={LEVELS_KEPT} />
                 <DialogueRachelFrame tone="solution">
-                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. TASTE Nov 24: D is the kept depth, so it carries the Kept row. Phones and reduced motion get the stepped strip. Rebuild1 iteration 2: desktop opens with the count's people showing and the asks line closed, so the kept decision is visible at rest. */}
+                  {/* Depth r2 (Mudit OK, Nov 23 2026): the single interaction trial. TASTE Nov 24: D is the kept depth, so it carries the Kept row. Reduced motion gets the stepped strip, and phones get the live trial (rebuild2 D4-a). Rebuild1 iteration 2: desktop opens with the count's people showing and the asks line closed, so the kept decision is visible at rest. */}
                   <div data-annotate="dialogue-trial/root"><DeliveryDateTrial initial={{ count: true, clip: false, asks: false }} /></div>
                 </DialogueRachelFrame>
               </figure>
@@ -338,7 +331,7 @@ export function DialogueCaseStudyContent({
               <figure className="cs-figure dialogue-live-block">
                 <DialogueRachelFrame tone="solution">
                   <StaticFigure figure="more-list">
-                    <DialogueDemoStill src="/dialogue/motion/live-side.jpg" live={{ demo: "clip", still: "more" }} label="The +223 more pill opened in the panel: the head line Read it as this Friday 225 stays pinned while four named shoppers scroll under it, then a line for the 221 more" maxScale={d3 === "a" ? RECORDING_SCALE : undefined} />
+                    <DialogueDemoStill src="/dialogue/motion/live-side.jpg" live={{ demo: "clip", still: "more" }} label="The +223 more pill opened in the panel: the head line Read it as this Friday 225 stays pinned while four named shoppers scroll under it, then a line for the 221 more" maxScale={RECORDING_SCALE} />
                   </StaticFigure>
                 </DialogueRachelFrame>
               </figure>
@@ -356,46 +349,22 @@ export function DialogueCaseStudyContent({
                   </CaseStudyBody>
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
                       percent on hover (TASTE Round 18 item 5, Nov 22). Caption is Mudit's existing verdict line. */}
-                  {/* Rebuild2 S1: a draws the percent card beside the kept counts (Explored and Kept pair), b stacks both in one well. */}
-                  {s1 === "a" ? (
-                    <figure className="cs-figure dialogue-live-block">
-                      <div className="dlg-demo-pair">
-                        <div>
-                          <LevelReasoning letter="A" label="Explored: one percent scale" reasoning={BYGROUP_PERCENT} />
-                          <DialogueRachelFrame tone="problem">
-                            <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
-                          </DialogueRachelFrame>
+                  {/* Rebuild2 S1-b (CRITIQUE-2): the ruled-out percent card sits above the kept counts in one well, so the caption's
+                      64% and 70% are on the page. The percent card is neutral, so the figure keeps one cherry (TASTE Round 9). */}
+                  <figure className="cs-figure dialogue-live-block">
+                    <DialogueRachelFrame tone="system">
+                      <div className="dlg-counts-x">
+                        <div className="dlg-match__half">
+                          <p className="dlg-match__tag">Ruled out: one percent scale</p>
+                          <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
                         </div>
-                        <div>
-                          <LevelReasoning letter="B" label="Kept: each group out of its own size" reasoning={BYGROUP_COUNTS} />
-                          <DialogueRachelFrame tone="system">
-                            <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                          </DialogueRachelFrame>
+                        <div className="dlg-match__half">
+                          <p className="dlg-match__tag" data-kept="">Kept: each group out of its own size</p>
+                          <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
                         </div>
                       </div>
-                    </figure>
-                  ) : s1 === "b" ? (
-                    <figure className="cs-figure dialogue-live-block">
-                      <DialogueRachelFrame tone="system">
-                        <div className="dlg-counts-x dlg-bygroup-x">
-                          <div className="dlg-match__half">
-                            <p className="dlg-match__tag">Ruled out: one percent scale</p>
-                            <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
-                          </div>
-                          <div className="dlg-match__half">
-                            <p className="dlg-match__tag" data-kept="">Kept: each group out of its own size</p>
-                            <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                          </div>
-                        </div>
-                      </DialogueRachelFrame>
-                    </figure>
-                  ) : (
-                    <figure className="cs-figure dialogue-live-block">
-                      <DialogueRachelFrame tone="system">
-                        <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                      </DialogueRachelFrame>
-                    </figure>
-                  )}
+                    </DialogueRachelFrame>
+                  </figure>
                   <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
                   <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
                   <figure className="cs-figure dialogue-live-block">
@@ -457,11 +426,10 @@ export function DialogueCaseStudyContent({
               }}
             >
               <ScrollReveal>
-                {s6 === "a" ? (
-                  <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap.</h2>
-                ) : (
-                  <p className="cs-takeaway__text" data-r2-s6={s6}>Fast and deep can share one answer when depth waits for a tap.</p>
-                )}
+                {/* Rebuild2 S6-a (CRITIQUE-2): the spine line is the section's claim, with its TOC label as the kicker like every
+                    section. As a heading it drops its period. The words are Mudit's (OQ 59). */}
+                <Kicker id="takeaway" />
+                <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap</h2>
               </ScrollReveal>
             </section>
           </article>

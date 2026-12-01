@@ -56,7 +56,7 @@
 .dlg-dx-denom .dlg-dx-denom__row:hover .dlg-dx-denom__bar[data-tone="mid"],
 .dlg-dx-denom .dlg-dx-denom__row:focus-visible .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dlg-depth-bar-hover-mid); }
 
-/* Rebuild2 S1: the explored percent card is neutral, so the figure keeps one cherry (TASTE Round 9, Nov 1 hierarchy). */
+/* Rebuild2 S1-b: the explored percent card is neutral, so the figure keeps one cherry (TASTE Round 9, Nov 1 hierarchy). */
 .dlg-dx-denom--neutral .dlg-dx-denom__bar[data-tone="focal"] { background: var(--dp-chart-neutral-focal); }
 .dlg-dx-denom--neutral .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dp-border-strong); }
 .dlg-dx-denom--neutral .dp-chart-bars__value--focal { color: var(--dp-ink); }

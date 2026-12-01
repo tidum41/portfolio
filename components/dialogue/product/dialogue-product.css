@@ -4524,15 +4524,21 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-label { flex: 1 1 auto; min-width: 0; }
 .dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-value { margin-left: auto; }
 
-/* Rebuild2 D2: :4115 (3 classes) beats the rows grid at :4347 (2 classes) inside MatchPanel, so row labels wrapped at 156px.
-   a: restore the rows grid (label full width minus the value, bar under both). b: label on its own line, value at the bar's end. */
-.dialogue-case-study[data-r2~="D2-a"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
-.dialogue-case-study[data-r2~="D2-b"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label label" "track value"; column-gap: var(--space-2); }
-.dialogue-case-study[data-r2~="D2-b"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row > span:last-child { align-self: center; }
+/* Rebuild2 D2-a (CRITIQUE-2): :4115 (3 classes) beat the rows grid at :4347 (2 classes) inside MatchPanel, so row labels wrapped
+   at 156px. This restores the rows grid: the label takes the width beside the value, and the bar sits under both. */
+.dialogue-case-study .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
 
-/* Rebuild2 D3: live figures beside recordings render at the recordings' scale (640 well / 535 stage), so the kept trial is
-   not drawn smaller than the explored takes. Desktop only, where the well is 640px. a: trial + Counts versions; b: trial only. */
+/* Rebuild2 D3-a (CRITIQUE-2): at 1024px and up the well is 640px, and every recording plays at 640 / 535. Live product figures
+   in the same sections match it: the kept trial, the Counts versions, the rows frame and thin A (.dlg-thin-miss). The "+N more"
+   still matches through LiveStill's maxScale. The version tags inside a zoomed figure undo the zoom, so they keep caption size.
+   The trial gets vertical air near the recordings' gutter (frame pad 20 + 32 x 1.196 = 58px, against 67px). */
 @media (min-width: 1024px) {
-  .dialogue-case-study:is([data-r2~="D3-a"], [data-r2~="D3-b"]) .dlg-trial[data-mode="live"] { zoom: var(--dlg-recording-scale); }
-  .dialogue-case-study[data-r2~="D3-a"] .dlg-counts-x { zoom: var(--dlg-recording-scale); }
+  .dialogue-case-study .dlg-trial[data-mode="live"],
+  .dialogue-case-study .dlg-thin-miss { zoom: var(--dlg-recording-scale); }
+  .dialogue-case-study .dlg-thin-miss .dlg-match__tag { zoom: var(--dlg-recording-unscale); }
+  .dialogue-case-study .dlg-trial[data-mode="live"] { padding-block: var(--space-4); }
 }
+/* Rebuild2 round 2: on the page the trial panel lifts off its well with Dialogue's chat shadow, like every recorded panel
+   (TASTE hard rule: UI is separated from the background by its drop shadow; recorded panels use .dlg-stage.dp-study-chat, :3971).
+   The /dev labs keep their border. */
+.dialogue-case-study .dlg-trial .dlg-trial__panel { border-color: transparent; box-shadow: var(--shadow-chat); }

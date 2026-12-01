@@ -337,4 +337,5 @@
   --dlg-figure-hairline: rgba(0, 0, 0, 0.06);
   --dlg-play-bg: rgba(255, 255, 255, 0.85);
   --dlg-recording-scale: 1.196; /* 640px well / 535px recording stage (stages.ts RECORDING_SCALE). Rebuild2 D3. */
+  --dlg-recording-unscale: 0.836; /* 1 / --dlg-recording-scale: a label inside a zoomed figure keeps caption size. Rebuild2 D3. */
 }
