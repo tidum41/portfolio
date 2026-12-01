@@ -4529,7 +4529,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dialogue-case-study .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* Rebuild2 D3-a (CRITIQUE-2): at 1024px and up the well is 640px, and every recording plays at 640 / 535. Live product figures
-   in the same sections match it: the kept trial, the Counts versions, the rows frame and thin A (.dlg-thin-miss). The "+N more"
+   in the same sections match it: the kept trial, the Counts versions, the By group pair, the rows frame and thin A (.dlg-thin-miss). The "+N more"
    still matches through LiveStill's maxScale. The version tags inside a zoomed figure undo the zoom, so they keep caption size.
    The trial gets vertical air near the recordings' gutter (frame pad 20 + 32 x 1.196 = 58px, against 67px). */
 @media (min-width: 1024px) {

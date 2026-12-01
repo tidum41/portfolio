@@ -350,10 +350,11 @@ export function DialogueCaseStudyContent({
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
                       percent on hover (TASTE Round 18 item 5, Nov 22). Caption is Mudit's existing verdict line. */}
                   {/* Rebuild2 S1-b (CRITIQUE-2): the ruled-out percent card sits above the kept counts in one well, so the caption's
-                      64% and 70% are on the page. The percent card is neutral, so the figure keeps one cherry (TASTE Round 9). */}
+                      64% and 70% are on the page. The percent card is neutral, so the figure keeps one cherry (TASTE Round 9).
+                      Round 3 (CRITIQUE-3): .dlg-thin-miss puts the pair on the 448px card at the recordings' scale, like the Counts versions. */}
                   <figure className="cs-figure dialogue-live-block">
                     <DialogueRachelFrame tone="system">
-                      <div className="dlg-counts-x">
+                      <div className="dlg-thin-miss dlg-counts-x">
                         <div className="dlg-match__half">
                           <p className="dlg-match__tag">Ruled out: one percent scale</p>
                           <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
