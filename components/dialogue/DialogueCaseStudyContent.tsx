@@ -17,6 +17,8 @@ import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
 import { parseChartPalette, type ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useSyncExternalStore } from "react";
+import { useR2, useR2Attr } from "@/lib/dialogue/r2";
+import { RECORDING_SCALE } from "@/components/dialogue/motion/stages";
 import "@/components/dialogue/product/dialogue-product.css";
 /* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
 import "@/app/dev/dialogue-charts/readability.css";
@@ -62,9 +64,10 @@ function ClaimH2({ children, className }: { children: React.ReactNode; className
   return <h2 className={["cs-claim-h2", className].filter(Boolean).join(" ")}>{children}</h2>;
 }
 
-/** Round P8: names the researcher's step above each claim (Rachel Chen kicker). */
-function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="cs-kicker dialogue-caption__label">{children}</p>;
+/* Rebuild2 S7: the kicker is the section's TOC label, so a section has one short name plus its claim. */
+function Kicker({ id }: { id: string }) {
+  const label = DIALOGUE_TOC_ITEMS.find((t) => t.id === id)?.label;
+  return <p className="cs-kicker dialogue-caption__label">{label}</p>;
 }
 
 function StatusLine({ children }: { children: React.ReactNode }) {
@@ -92,6 +95,8 @@ const LEVELS_KEPT: ReasonRow = { kind: "pro", text: "Each underlined claim opens
 const LEVELS_EXPLORED: ReasonRow = { kind: "con", text: "Asks for depth before you know if the count matters." };
 const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people reads as a pattern." };
 const THIN_FLAG: ReasonRow = { kind: "pro", text: "Says why there is no chart, and offers follow-ups to count." };
+const BYGROUP_PERCENT: ReasonRow = { kind: "con", text: "64% and 70% hide that one group is 14 people." };
+const BYGROUP_COUNTS: ReasonRow = { kind: "pro", text: "Each row shows how many people its share stands for." };
 const REASON_ICON = { pro: Check, con: X } as const;
 
 /* P15 item 5: the variant letter and the mark share one 16px column. */
@@ -190,8 +195,12 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
+  const r2 = useR2Attr();
+  const d3 = useR2("D3");
+  const s1 = useR2("S1");
+  const s6 = useR2("S6");
   return (
-    <div className="dialogue-case-study" style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-r2={r2} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -229,7 +238,7 @@ export function DialogueCaseStudyContent({
               answer so a research team can move fast on an insight and still check the people behind it.
             </p>
             <Section id="problem">
-              <Kicker>The moment</Kicker>
+              <Kicker id="problem" />
               <ClaimH2>Teams needed answers fast, and the detail got lost</ClaimH2>
               <p className="dlg-constraint">Priya and Hearthside are an illustrative scenario, and every figure on this page uses invented data.</p>
               <CaseStudyBody>
@@ -245,13 +254,13 @@ export function DialogueCaseStudyContent({
                   </StaticFigure>
                 </DialogueRachelFrame>
               </figure>
-              <Caption><Proposal>How Dialogue&rsquo;s chat answers today, recreated in code. &ldquo;Many found&rdquo; stands in for a count the answer never states, and the table arrives as raw text. Illustrative data.</Proposal></Caption>
+              <Caption><Proposal>How Dialogue&rsquo;s chat answers today, recreated in code. &ldquo;Many found&rdquo; stands in for a count, and the quotes at the end don&rsquo;t say which claim they back. Illustrative data.</Proposal></Caption>
               <p className="dlg-constraint">Two constraints: Dialogue&rsquo;s fixed 448px chat panel, and teams I knew only through Dialogue&rsquo;s customer stories, where Kalshi sets the bar at a share-out by tomorrow morning.</p>
             </Section>
 
             <Section id="levels">
-              <Kicker>The turn</Kicker>
-              <ClaimH2>Every level at once was too slow, so depth became optional</ClaimH2>
+              <Kicker id="levels" />
+              <ClaimH2>Every level at once was too&nbsp;slow, so depth became optional</ClaimH2>
               <StatusLine>Concept</StatusLine>
               <CaseStudyBody>
                 I first assumed every answer should carry every level of detail, from the insight at the top down to the people and their source clips. The deepest detail seemed like the most useful.
@@ -269,7 +278,7 @@ export function DialogueCaseStudyContent({
               </figure>
               <Caption>My first try opened each level below the last. By the time Mei&rsquo;s clip plays, the count it explains has scrolled out of view. Illustrative data.</Caption>
               <CaseStudyBody>
-                Priya&rsquo;s PM wants the sentence and a skeptical director wants the people. I built two ways to reach each level: A, a depth picker by the composer, and B, toggles inside the answer.
+                Priya&rsquo;s PM wants the sentence and a skeptical director wants the people. I tried two ways first: A, a depth picker by the composer, and B, toggles inside the answer.
               </CaseStudyBody>
               <figure className="cs-figure dialogue-live-block">
                 <div className="dlg-demo-pair">
@@ -287,7 +296,7 @@ export function DialogueCaseStudyContent({
                   </div>
                 </div>
               </figure>
-              <Caption><Proposal>A asks for a depth before there is an answer, and B&rsquo;s toggles set one depth for the whole answer. Illustrative data.</Proposal></Caption>
+              <Caption><Proposal>A holds an empty chat until a depth is picked, and B&rsquo;s People tab applies to the whole answer. Illustrative data.</Proposal></Caption>
               <CaseStudyBody>
                 <Proposal>What I kept puts depth on each claim, so the director can open the count&rsquo;s people while the PM&rsquo;s sentence stays one line.</Proposal>{" "}The clip is the deepest level and the heaviest to load, so it loads only when a quote&rsquo;s play button is tapped and starts at the moment the quote was said.
               </CaseStudyBody>
@@ -302,8 +311,8 @@ export function DialogueCaseStudyContent({
             </Section>
 
             <Section id="counts">
-              <Kicker>Read the count</Kicker>
-              <ClaimH2>Every claim leads with how many, and both sides open</ClaimH2>
+              <Kicker id="counts" />
+              <ClaimH2>Every claim leads with how&nbsp;many, and both sides open</ClaimH2>
               <StatusLine>Shipped</StatusLine>
               <CaseStudyBody>
                 The answer format took 8 versions to settle. The count is the level everyone reads, so it leads, and I iterated on standard two-bar charts until a single bar read quicker in the 448px panel.
@@ -329,7 +338,7 @@ export function DialogueCaseStudyContent({
               <figure className="cs-figure dialogue-live-block">
                 <DialogueRachelFrame tone="solution">
                   <StaticFigure figure="more-list">
-                    <DialogueDemoStill src="/dialogue/motion/live-side.jpg" live={{ demo: "clip", still: "more" }} label="The +223 more pill opened in the panel: the head line Read it as this Friday 225 stays pinned while four named shoppers scroll under it, then a line for the 221 more" />
+                    <DialogueDemoStill src="/dialogue/motion/live-side.jpg" live={{ demo: "clip", still: "more" }} label="The +223 more pill opened in the panel: the head line Read it as this Friday 225 stays pinned while four named shoppers scroll under it, then a line for the 221 more" maxScale={d3 === "a" ? RECORDING_SCALE : undefined} />
                   </StaticFigure>
                 </DialogueRachelFrame>
               </figure>
@@ -337,7 +346,7 @@ export function DialogueCaseStudyContent({
             </Section>
 
             <Section id="data-viz">
-              <Kicker>Match the chart</Kicker>
+              <Kicker id="data-viz" />
               <ClaimH2>Charts count people out of their own group</ClaimH2>
               <StatusLine>Concept</StatusLine>
               {chartsPreview ? <DataVizPreview /> : (
@@ -347,11 +356,46 @@ export function DialogueCaseStudyContent({
                   </CaseStudyBody>
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
                       percent on hover (TASTE Round 18 item 5, Nov 22). Caption is Mudit's existing verdict line. */}
-                  <figure className="cs-figure dialogue-live-block">
-                    <DialogueRachelFrame tone="system">
-                      <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
-                    </DialogueRachelFrame>
-                  </figure>
+                  {/* Rebuild2 S1: a draws the percent card beside the kept counts (Explored and Kept pair), b stacks both in one well. */}
+                  {s1 === "a" ? (
+                    <figure className="cs-figure dialogue-live-block">
+                      <div className="dlg-demo-pair">
+                        <div>
+                          <LevelReasoning letter="A" label="Explored: one percent scale" reasoning={BYGROUP_PERCENT} />
+                          <DialogueRachelFrame tone="problem">
+                            <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
+                          </DialogueRachelFrame>
+                        </div>
+                        <div>
+                          <LevelReasoning letter="B" label="Kept: each group out of its own size" reasoning={BYGROUP_COUNTS} />
+                          <DialogueRachelFrame tone="system">
+                            <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
+                          </DialogueRachelFrame>
+                        </div>
+                      </div>
+                    </figure>
+                  ) : s1 === "b" ? (
+                    <figure className="cs-figure dialogue-live-block">
+                      <DialogueRachelFrame tone="system">
+                        <div className="dlg-counts-x dlg-bygroup-x">
+                          <div className="dlg-match__half">
+                            <p className="dlg-match__tag">Ruled out: one percent scale</p>
+                            <div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>
+                          </div>
+                          <div className="dlg-match__half">
+                            <p className="dlg-match__tag" data-kept="">Kept: each group out of its own size</p>
+                            <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
+                          </div>
+                        </div>
+                      </DialogueRachelFrame>
+                    </figure>
+                  ) : (
+                    <figure className="cs-figure dialogue-live-block">
+                      <DialogueRachelFrame tone="system">
+                        <DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />
+                      </DialogueRachelFrame>
+                    </figure>
+                  )}
                   <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
                   <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
                   <figure className="cs-figure dialogue-live-block">
@@ -394,7 +438,7 @@ export function DialogueCaseStudyContent({
             </Section>
 
             <Section id="measure">
-              <Kicker>What shipped</Kicker>
+              <Kicker id="measure" />
               <ClaimH2>Counts shipped, and the rest is a concept I&rsquo;d test</ClaimH2>
               <StatusLine>Proposed test, no results yet</StatusLine>
               <CaseStudyBody>
@@ -413,9 +457,11 @@ export function DialogueCaseStudyContent({
               }}
             >
               <ScrollReveal>
-                <p className="cs-takeaway__text">
-                  Fast and deep can share one answer when depth waits for a tap.
-                </p>
+                {s6 === "a" ? (
+                  <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap.</h2>
+                ) : (
+                  <p className="cs-takeaway__text" data-r2-s6={s6}>Fast and deep can share one answer when depth waits for a tap.</p>
+                )}
               </ScrollReveal>
             </section>
           </article>

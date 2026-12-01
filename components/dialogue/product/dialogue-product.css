@@ -4523,3 +4523,16 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane { display: flex; width: 100%; }
 .dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-label { flex: 1 1 auto; min-width: 0; }
 .dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-value { margin-left: auto; }
+
+/* Rebuild2 D2: :4115 (3 classes) beats the rows grid at :4347 (2 classes) inside MatchPanel, so row labels wrapped at 156px.
+   a: restore the rows grid (label full width minus the value, bar under both). b: label on its own line, value at the bar's end. */
+.dialogue-case-study[data-r2~="D2-a"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
+.dialogue-case-study[data-r2~="D2-b"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label label" "track value"; column-gap: var(--space-2); }
+.dialogue-case-study[data-r2~="D2-b"] .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row > span:last-child { align-self: center; }
+
+/* Rebuild2 D3: live figures beside recordings render at the recordings' scale (640 well / 535 stage), so the kept trial is
+   not drawn smaller than the explored takes. Desktop only, where the well is 640px. a: trial + Counts versions; b: trial only. */
+@media (min-width: 1024px) {
+  .dialogue-case-study:is([data-r2~="D3-a"], [data-r2~="D3-b"]) .dlg-trial[data-mode="live"] { zoom: var(--dlg-recording-scale); }
+  .dialogue-case-study[data-r2~="D3-a"] .dlg-counts-x { zoom: var(--dlg-recording-scale); }
+}

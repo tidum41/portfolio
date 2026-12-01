@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import PlayPauseButton from "@/components/PlayPauseButton";
-import { recordingAspect, STAGE_GUTTER, STAGE_PANEL_W, type MotionDemo } from "@/components/dialogue/motion/stages";
+import { MOBILE_PANEL_W, MOBILE_STILL_GUTTER, recordingAspect, STAGE_GUTTER, STAGE_PANEL_W, type MotionDemo } from "@/components/dialogue/motion/stages";
 import DialogueMotionStage, { type StageStill } from "@/components/dialogue/live/DialogueMotionStage";
 import MOTION_VERSIONS from "@/lib/dialogue/motionVersions.json";
+import { useR2 } from "@/lib/dialogue/r2";
 
 /**
  * Round P10: a recorded product demo of the live recreation (scripts/record-dialogue-live.mjs).
@@ -80,26 +81,40 @@ export default function DialogueDemoVideo({ src, poster, label, ratio }: { src: 
   );
 }
 
-/** Consult r1: a frozen final frame of the live stage, scaled to the well. Real components, no recording, nothing mid-animation. */
-function LiveStill({ demo, still, label }: { demo: MotionDemo; still: StageStill; label: string }) {
+/** Consult r1: a frozen final frame of the live stage, scaled to the well. Real components, no recording, nothing mid-animation.
+ *  Rebuild2 D1 (phones): a lays the panel out at the phone-take width (320, no gutter); b fills the well minus a 16px gutter.
+ *  Both render at scale 1, so product text stays at 12px or more (TASTE P16 round 3). No ?r2 keeps today's scaled stage.
+ *  Rebuild2 D3: maxScale lets a desktop still match the recordings' scale. */
+function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; still: StageStill; label: string; maxScale?: number }) {
   const wrap = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const d1 = useR2("D1");
+  const mode = phone && d1 ? d1 : "desk";
+  const [wrapW, setWrapW] = useState(0);
+  const gutter = mode === "a" ? 0 : mode === "b" ? MOBILE_STILL_GUTTER : STAGE_GUTTER;
+  const panelW = mode === "a" ? MOBILE_PANEL_W : mode === "b" ? Math.max(0, wrapW - 2 * MOBILE_STILL_GUTTER) : STAGE_PANEL_W;
+  const w = panelW + 2 * gutter;
+  const cap = mode === "desk" ? maxScale : 1;
   const [box, setBox] = useState<{ scale: number; h: number; x: number } | null>(null);
-  const w = STAGE_PANEL_W + 2 * STAGE_GUTTER;
   useEffect(() => {
     const el = wrap.current, inn = inner.current;
     if (!el || !inn) return;
-    const measure = () => { const scale = Math.min(1, el.clientWidth / w); setBox({ scale, h: inn.offsetHeight * scale, x: (el.clientWidth - w * scale) / 2 }); };
+    const measure = () => {
+      setWrapW(el.clientWidth);
+      const scale = Math.min(cap, el.clientWidth / w);
+      setBox({ scale, h: inn.offsetHeight * scale, x: (el.clientWidth - w * scale) / 2 });
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el); ro.observe(inn);
     return () => ro.disconnect();
-  }, [w]);
+  }, [w, cap]);
   return (
     <div className="dlg-demo dlg-demo--live" style={{ margin: 0 }}>
-      <div ref={wrap} className="dlg-live-still" role="img" aria-label={label} data-measured={box ? "" : undefined} style={box ? { height: box.h } : undefined}>
-        <div ref={inner} className="dlg-live-still__inner" style={{ width: w, padding: STAGE_GUTTER, boxSizing: "border-box", transform: `translateX(${box?.x ?? 0}px) scale(${box?.scale ?? 1})` }} aria-hidden>
-          <div className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: STAGE_PANEL_W }}>
+      <div ref={wrap} className="dlg-live-still" role="img" aria-label={label} data-measured={box ? "" : undefined} data-r2-d1={mode === "desk" ? undefined : mode} style={box ? { height: box.h } : undefined}>
+        <div ref={inner} className="dlg-live-still__inner" style={{ width: w, padding: gutter, boxSizing: "border-box", transform: `translateX(${box?.x ?? 0}px) scale(${box?.scale ?? 1})` }} aria-hidden>
+          <div className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: panelW }}>
             <DialogueMotionStage demo={demo} still={still} />
           </div>
         </div>
@@ -110,7 +125,7 @@ function LiveStill({ demo, still, label }: { demo: MotionDemo; still: StageStill
 
 /** P16: a held still on the same stage as the videos (the picker), themed like them, with no play control.
  *  Consult r1: pass `live` to hold a frozen frame of the live stage instead of a recorded JPG (takes are real live UI). */
-export function DialogueDemoStill({ src, label, live }: { src: string; label: string; live?: { demo: MotionDemo; still: StageStill } }) {
+export function DialogueDemoStill({ src, label, live, maxScale }: { src: string; label: string; live?: { demo: MotionDemo; still: StageStill }; maxScale?: number }) {
   const [dark, setDark] = useState<boolean | null>(null);
   useEffect(() => {
     setDark(isDarkNow());
@@ -121,7 +136,7 @@ export function DialogueDemoStill({ src, label, live }: { src: string; label: st
   const phone = usePhone();
   const ssrc = sized(src, phone);
   const ratio = recordingAspect(ssrc) ?? "1 / 1";
-  if (live) return <LiveStill demo={live.demo} still={live.still} label={label} />;
+  if (live) return <LiveStill demo={live.demo} still={live.still} label={label} maxScale={maxScale} />;
   return (
     <div className="dlg-demo">
       {dark === null ? <div className="dlg-demo__video" style={{ aspectRatio: ratio }} aria-hidden /> : (

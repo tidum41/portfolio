@@ -3440,6 +3440,9 @@ html[data-theme="dark"] .dialogue-case-study .cs-status-line {
   max-width: 640px;
   margin: 0 0 16px;
 }
+/* Rebuild2 S6: a sets the spine line as the section's claim (h2 scale); b keeps sans and lifts it to 22px medium. */
+.dialogue-case-study .cs-takeaway__claim { margin: 0; }
+.dialogue-case-study .cs-takeaway__text[data-r2-s6="b"] { font-size: var(--dlg-fs-22); line-height: 32px; font-weight: 500; }
 @media (max-width: 600px) {
   .dialogue-case-study .cs-claim-h2 {
     font-size: var(--dlg-fs-22);

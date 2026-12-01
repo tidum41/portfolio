@@ -56,6 +56,16 @@
 .dlg-dx-denom .dlg-dx-denom__row:hover .dlg-dx-denom__bar[data-tone="mid"],
 .dlg-dx-denom .dlg-dx-denom__row:focus-visible .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dlg-depth-bar-hover-mid); }
 
+/* Rebuild2 S1: the explored percent card is neutral, so the figure keeps one cherry (TASTE Round 9, Nov 1 hierarchy). */
+.dlg-dx-denom--neutral .dlg-dx-denom__bar[data-tone="focal"] { background: var(--dp-chart-neutral-focal); }
+.dlg-dx-denom--neutral .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dp-border-strong); }
+.dlg-dx-denom--neutral .dp-chart-bars__value--focal { color: var(--dp-ink); }
+/* The row hover above deepens to cherry, so the neutral card restates its own fills and darkens them (Round 16 item 3). */
+.dlg-dx-denom--neutral .dlg-dx-denom__row:hover .dlg-dx-denom__bar[data-tone="focal"],
+.dlg-dx-denom--neutral .dlg-dx-denom__row:focus-visible .dlg-dx-denom__bar[data-tone="focal"] { background: var(--dp-chart-neutral-focal); filter: brightness(0.92); }
+.dlg-dx-denom--neutral .dlg-dx-denom__row:hover .dlg-dx-denom__bar[data-tone="mid"],
+.dlg-dx-denom--neutral .dlg-dx-denom__row:focus-visible .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dp-border-strong); filter: brightness(0.92); }
+
 @media (prefers-reduced-motion: reduce) {
   .dlg-dx-denom .dp-chart-bars__value > span { transition: none; }
   .dlg-dx-denom[data-option="rescale"] .dlg-dx-denom__track { transition: none; }

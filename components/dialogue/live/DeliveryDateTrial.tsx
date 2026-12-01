@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import { AnswerCard, type AnswerData } from "@/components/dialogue/live/AnswerCard";
 import { Grow } from "@/components/dialogue/live/Grow";
+import { useR2 } from "@/lib/dialogue/r2";
 import { QuoteRow } from "@/components/dialogue/live/DialogueMotionStage";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { ANA_TRANSCRIPT, QUOTE_LIST_FRIDAY, TOP_ASKS, remainingCount } from "@/lib/dialogue/product/sampleData";
@@ -30,17 +31,19 @@ const ANA = QUOTE_LIST_FRIDAY[0];
 export type TrialState = { count: boolean; clip: boolean; asks: boolean; people?: boolean };
 export const CLOSED: TrialState = { count: false, clip: false, asks: false };
 
-/** Reduced motion or a phone width: show the stepped static strip. */
-function usePrefersReducedMotion() {
+/** Reduced motion or a phone width: show the stepped static strip. Rebuild2 D4: a keeps the strip for reduced motion only. */
+function useStepped() {
+  const d4 = useR2("D4");
+  const query = d4 === "a" ? "(prefers-reduced-motion: reduce)" : "(prefers-reduced-motion: reduce), (max-width: 600px)";
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 600px)");
+    const mq = window.matchMedia(query);
     const on = () => setReduce(mq.matches);
     on();
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduce;
+  }, [query]);
+  return { reduce, d4 };
 }
 
 function Point({ open, target, onClick, children }: { open: boolean; target: string; onClick?: () => void; children: ReactNode }) {
@@ -100,19 +103,19 @@ export function Answer({ state, set, points = true, footer, after }: { state: Tr
 
 const STEPS: { label: string; state: TrialState }[] = [
   { label: "Closed", state: CLOSED },
-  { label: "One click on the count", state: { count: true, clip: false, asks: false } },
+  { label: "One tap on the count", state: { count: true, clip: false, asks: false } },
   { label: "At the source", state: { count: true, clip: true, asks: false } },
-  { label: "One click on the asks", state: { count: false, clip: false, asks: true } },
+  { label: "One tap on the asks", state: { count: false, clip: false, asks: true } },
 ];
 
 /** The case study's single full interaction trial. `initial` is for stills and shots. */
 export default function DeliveryDateTrial({ initial = CLOSED, stepped }: { initial?: TrialState; stepped?: boolean }) {
-  const reduce = usePrefersReducedMotion();
+  const { reduce, d4 } = useStepped();
   const [state, setState] = useState<TrialState>(initial);
   if (stepped ?? reduce) {
     return (
       <div className="dlg-trial dlg-trial--stepped" data-mode="stepped">
-        {STEPS.map((s) => (
+        {(d4 === "b" ? STEPS.slice(1) : STEPS).map((s) => (
           <figure key={s.label} className="dlg-trial__step">
             <figcaption className="dlg-trial__step-label">{s.label}</figcaption>
             <Answer state={s.state} />

@@ -336,4 +336,5 @@
   /* Figure tokens (motion spec G5): white card, hairline, two-layer shadow; the play button reads on the tinted well. */
   --dlg-figure-hairline: rgba(0, 0, 0, 0.06);
   --dlg-play-bg: rgba(255, 255, 255, 0.85);
+  --dlg-recording-scale: 1.196; /* 640px well / 535px recording stage (stages.ts RECORDING_SCALE). Rebuild2 D3. */
 }

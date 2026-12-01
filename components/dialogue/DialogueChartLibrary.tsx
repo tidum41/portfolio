@@ -412,7 +412,7 @@ function MatchRow({ ask, name, line, children }: { ask: string; name: string; li
 function ChartTemplatesPairs({ layout, pal }: { layout: "grid" | "stack"; pal?: ChartPalette }) {
   return (
     <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`} data-pal={pal}>
-      <p className="dlg-flow">The shape of the question picks the chart. Fewer than 3 people gets a flag instead.</p>
+      <p className="dlg-flow">Each kind of question has its own template. Answers from fewer than 3 people get a flag instead.</p>
       <div className="dlg-matches" role="list">
         <MatchRow ask="How many read it which way?" name="Split" line={`Each side shows its count out of ${FRIDAY_TOTAL}.`}>
           <MatchPanel>

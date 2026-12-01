@@ -48,7 +48,7 @@ const DRAFT: Record<string, string | typeof CUT> = {
   "why-group-out": "One 0 to 100 scale treats 14 shoppers like 125.",
   "why-pref-out": "In one bar, 110 can't line up with 118.",
   "why-cuts": "With no rounds or ratings, I drew no line or rating scale. A funnel would claim a completion rate interviews can't back.",
-  "why-band-src": "Sources: Cleveland and McGill, NN/g.",
+  "why-band-src": "Sources: Cleveland and McGill 1984, NN/g.",
   "mark-split": `Ruled out: pie, 225 and 75 of ${FRIDAY_TOTAL}`,
   "mark-ranked": "Ruled out: word cloud of the five asks",
   "mark-group": "Ruled out: percent bars, 64% and 70%",
@@ -193,7 +193,7 @@ export function WhyFigure({ pal, why, opt, width, page = false }: { pal?: ChartP
     <div className="dlg-chart-sheet" data-pal={pal}>
       <div className="dlg-why-frame" data-w={width} data-why={why} data-page={page ? "" : undefined}>
         <div className="dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--stack" data-pal={pal}>
-          <p className="dlg-flow">The shape of the question picks the chart. Fewer than 3 people gets a flag instead.</p>
+          <p className="dlg-flow">Each kind of question has its own template. Answers from fewer than 3 people get a flag instead.</p>
           <div className="dlg-matches" role="list">
             {WHY_ORDER.map((t) => <WhyRow key={t} t={t} why={why} opt={opt} page={page} />)}
           </div>
