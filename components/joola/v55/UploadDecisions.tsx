@@ -16,9 +16,9 @@ const SHOT = {
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
-/* CHOICE (t369u): aimed at the gap between Use 36 (1091, 528, 139 x 64) and Keep 3,600 (1246, 528, 192 x 64), x 1238.
-   t374u: the tip stops at the amber banner's top edge (y 502) so the line never crosses the banner. */
-const CHOICE = { x: 1238, tipY: 502 } as const;
+/* SENTENCE (t378u, H1b sentence aim): down at "3,600" in the banner sentence "Scorpeus Pro V is 3,600. You usually order 36.",
+   tip at the amber banner's top edge (y 502) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
+const SENTENCE = { x: 337, tipY: 502 } as const;
 
 function Decision({ n, name, why, children }: { n: number; name: string; why: string; children: ReactNode }) {
   return (
@@ -34,7 +34,7 @@ function Decision({ n, name, why, children }: { n: number; name: string; why: st
 export default function UploadDecisions() {
   return (
     <div className="jd-decisions">
-      <Decision n={1} name="Fill in the order details from the sheet" why="Buyers retyped the ship-to and PO on every order. A quieter surface lets the shipping details stand out.">
+      <Decision n={1} name="Fill in the order details from the sheet" why="Buyers had already typed the ship-to and PO into their sheet. A quieter surface lets the shipping details stand out.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
@@ -50,19 +50,19 @@ export default function UploadDecisions() {
           ]}
         />
       </Decision>
-      <Decision n={2} name="Flag a quantity this buyer doesn't usually order" why="Version 2 marked 3,600 Ready for a buyer who usually orders 36. The check is on by default in settings.">
+      <Decision n={2} name="Flag a quantity this buyer doesn't usually order" why="Before, 3,600 showed as Ready for a buyer who usually orders 36. The check is on by default in settings.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
             {
               step: "Before", verdict: "Odd quantity let through", shot: SHOT.impV2,
-              d: { crop: [32, 306, 1456, 340], ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
-              m: { crop: [330, 306, 920, 340], ann: { kind: "leader", ...QTY_V2, dir: "up", flip: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              d: { crop: [32, 306, 1456, 332], ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              m: { crop: [330, 306, 920, 351], ann: { kind: "leader", ...QTY_V2, dir: "up", flip: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
             },
             {
               step: "Final", final: true, verdict: "Caught before the order is placed", shot: SHOT.impFinal,
-              d: { crop: [32, 498, 1456, 474], ann: { kind: "leader", ...CHOICE, dir: "down", flip: true, label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
-              m: { crop: [700, 498, 788, 136], ann: { kind: "leader", ...CHOICE, dir: "down", flip: true, wrap: true, label: "Buyer reviews against account history" } },
+              d: { crop: [32, 498, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
+              m: { crop: [48, 498, 760, 136], ann: { kind: "leader", ...SENTENCE, dir: "down", wrap: true, label: "Buyer reviews against account history" } },
             },
           ]}
         />

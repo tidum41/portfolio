@@ -175,12 +175,11 @@ export default function JoolaPartialBody() {
       <Section id="autofill">
         <SectionLabel>Iteration 2: Autofill</SectionLabel>
         <H2 id="autofill">{`When the sheet differs from the account, only that difference should stand out.`}</H2>
-        <CaseStudyBody>{`Version 1 tagged every autofilled field the same way.`}</CaseStudyBody>
         <IterationSet
           label="Autofill, three versions"
           steps={[
-            { id: "v1", step: "01", verdict: "Every email looks the same", shot: SHOT.afV1, m: { crop: [20, 100, 1100, 200] } },
-            { id: "v2", step: "02", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 135] } },
+            { id: "v1", step: "Before", verdict: "Every email looks the same", shot: SHOT.afV1, m: { crop: [20, 100, 1100, 200] } },
+            { id: "v2", step: "Before", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 135] } },
             { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 780, 140] } },
           ]}
         />
@@ -220,7 +219,7 @@ export default function JoolaPartialBody() {
         <CaseStudyBody>{`I demoed the prototype to Caroline, head of digital, and Rich, creative director, and they asked if I wanted to keep working on it.`}</CaseStudyBody>
         <div className="jv-beats">
           <Beat skim="It still needs backend integration and more design." />
-          <Beat skim="Once it's built, I'd track turnaround first, then orders started from a sheet and errors the preview catches." />
+          <Beat skim="If it's built, I'd track turnaround first, then orders started from a sheet." />
         </div>
       </Section>
     </article>

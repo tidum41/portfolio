@@ -3787,7 +3787,7 @@ html[data-theme="dark"] .jo-annot__well { background: #1B1F23; }
 
 
 /* v30: frames from real captures on one plate scale, simple annotations, Solution tabs, qty stepper. */
-:root { --jp-annotation: #E4006E; }
+:root { --jp-annotation: var(--ann-accent); }
 .jv-beats { display: flex; flex-direction: column; gap: 120px; margin-top: var(--space-5); }
 
 .jv-verdict { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 400; color: var(--color-text-muted); }
@@ -3810,8 +3810,8 @@ html[data-theme="dark"] .jo-annot__well { background: #1B1F23; }
   --jd-wire: #8A8880;
   --jd-bar: #E4E2DC;
   --jd-accent: var(--jp-annotation);
-  --jd-accent-ink: #D1006A;
-  --jd-accent-wash: rgba(228, 0, 110, 0.14);
+  --jd-accent-ink: var(--ann-accent);
+  --jd-accent-wash: rgba(167, 17, 112, 0.12);
 }
 html[data-theme="dark"] {
   --jd-panel: #1B1F23;
@@ -3819,9 +3819,9 @@ html[data-theme="dark"] {
   --jd-line: rgba(255, 255, 255, 0.12);
   --jd-wire: #737880;
   --jd-bar: rgba(255, 255, 255, 0.10);
-  --jd-accent: #FF4FA0;
-  --jd-accent-ink: #FF5AA5;
-  --jd-accent-wash: rgba(255, 79, 160, 0.20);
+  --jd-accent: var(--ann-accent);
+  --jd-accent-ink: var(--ann-accent);
+  --jd-accent-wash: rgba(251, 116, 202, 0.18);
 }
 
 /* Type */
@@ -3838,8 +3838,8 @@ html[data-theme="dark"] {
 .jd-node--accent { border: 1.5px solid var(--jd-accent); }
 .jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--fs-meta); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
 .jd-node__sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
-.jd-node--accent .jd-node__sub { color: var(--jd-accent-ink); }
-.jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--jd-accent-ink); }
+.jd-node--accent .jd-node__sub { color: var(--jd-accent-ink); font-family: var(--font-sans-medium); font-weight: 500; }
+.jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--jd-accent-ink); }
 .jd-muted-label { margin: 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
 .jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-secondary); }
 
@@ -3960,35 +3960,21 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   .jf-head { gap: 8px; }
   .jf-step, .jf-head .jf-verdict { font-size: 12px; line-height: 16px; }
 }
-/* v54 annotation (LOCKED v54 H1, t366u; t356u type rule): grape leader and label, Helvetica Neue Medium 500 14/20.
-   Light ground #EFEEEA takes grape #7A1FA2 (7.1:1); the dark ground #1B1F23 takes a lighter grape #C58AF0 (6.5:1).
-   Geometry in CSS px, independent of the crop's scale: the run sits 14px off the card, the arrow's ink stops 5px short of the target. */
-:root { --ann-accent: #7A1FA2; --ann-veil: rgba(255, 255, 255, 0.6); }
-html[data-theme="dark"] { --ann-accent: #C58AF0; }
+/* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
+   Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
+   including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
+   open 45 degree chevron arms 4.5), independent of the crop's scale; the run sits 14px off the card and the ink stops 5px short of the target. */
+:root { --ann-accent: #A71170; --ann-veil: rgba(255, 255, 255, 0.6); }
+html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
 .jf-wrap--lead-up { margin-bottom: 26px; }
 .jf-wrap--lead-down { margin-top: 44px; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
-.jf-leader__mark, .jf-leader__corner { position: absolute; left: var(--ld-x); overflow: visible; }
-.jf-leader__v { position: absolute; left: var(--ld-x); width: 1.5px; margin-left: -0.75px; background: currentColor; }
+.jf-leader__mark { position: absolute; overflow: visible; }
 .jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
-/* up: tip under the figures (ink at tip + 5), run 14px under the card */
-.jf-leader--up .jf-leader__mark { top: calc(var(--ld-t) + 5.75px); }
-.jf-leader--up .jf-leader__v { top: calc(var(--ld-t) + 5.75px); bottom: -6px; }
-.jf-leader--up .jf-leader__corner { top: calc(100% + 14px); }
-.jf-leader--up .jf-leader__label { top: calc(100% + 14px - 10.41px); }
-/* down: tip above the banner (ink at tip - 5), run 14px above the card */
-.jf-leader--down .jf-leader__mark { top: calc(var(--ld-t) - 5.75px); }
-.jf-leader--down .jf-leader__v { top: -6px; height: calc(var(--ld-t) - 5.75px + 6px); }
-.jf-leader--down .jf-leader__corner { top: -14px; }
-.jf-leader--down .jf-leader__label { top: calc(-14px - 10.41px); }
-.jf-leader--right .jf-leader__label { left: calc(var(--ld-x) + 23.2px); }
-.jf-leader--left .jf-leader__corner { transform: scaleX(-1); }
-.jf-leader--left .jf-leader__label { right: calc(100% - var(--ld-x) + 23.2px); }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
 .jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
-.jf-leader--wrap.jf-leader--down .jf-leader__label { top: calc(-14px - 10.41px - 20px); }
 .jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 64px; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */

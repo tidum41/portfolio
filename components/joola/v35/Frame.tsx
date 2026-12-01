@@ -17,7 +17,7 @@ export type Rect = readonly [number, number, number, number];
 /** A ground mark (v37 trial): a short accent tick and a few words on the ground under the card, at x in the shot's 2x px. */
 export type GroundMark = { readonly x: number; readonly text: string };
 /**
- * v54 annotation (LOCKED v54 H1, Mudit t366u: C1 curved leader with a modern open chevron): one label and one leader per frame.
+ * v54 annotation (LOCKED v54 H1, Mudit t366u; v56 t378u restores the H1b single path): one label and one leader per frame.
  * A short 1.5px leader leaves the label, runs 18px along the ground 14px off the card, turns on an 8px radius and ends in an
  * open chevron whose ink stops 5px short of the target. Nothing outlines or covers the UI. All shot values are the shot's 2x px.
  * x: target centre; tipY: the y the arrow points at (figures' baseline when dir is up, banner top when dir is down).
@@ -38,23 +38,41 @@ function annBox(r: Rect, crop: Rect): CSSProperties {
   return { left: pct(x - cx, cw), top: pct(y - cy, ch), width: pct(w, cw), height: pct(h, ch) };
 }
 
-/** Leader geometry in CSS px: run 18, radius 8, stroke 1.5, chevron arms 4.5 at 45 degrees, ink 5 short of the target, label 6 after the run. */
+/*
+ * v56 (Mudit t378u): the restored H1b leader as ONE continuous path at fixed CSS px (ported from v54/port/CurvedLeader.tsx).
+ * Only the tip is placed from the crop (x and tipY in shot px); the stem, the r8 quarter curve, the 18px run, the 4.5px
+ * open chevron arms at 45 degrees and the label offset never scale with the crop, so the stem cannot stretch.
+ * up: tip to run 25.41px. down: 18.75px. Stroke 1.5, round caps and joins. Ink lands 5px short of the target.
+ */
+const HW = 0.75, RUN = 18, R = 8, ARM = 4.5, LABEL_DY = 10.41, LABEL_X = 23.2;
 function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
   const [cx, cy, cw, ch] = crop;
-  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
   const up = ann.dir === "up";
+  const d = up ? 1 : -1;
+  const S = up ? 25.41 : 18.75;
+  const sx = ann.flip ? -1 : 1;
+  const o = d * 5;
+  const far = o + d * S, apex = o + d * HW;
+  const X = (v: number) => v * sx;
+  const sweep = (d > 0) === (sx > 0) ? 1 : 0;
+  const path = `M${X(RUN)},${far} L${X(R)},${far} A8,8 0 0 ${sweep} 0,${far - d * R} L0,${apex}`;
+  const chev = up ? `M-4.5,${apex + 4.5} L0,${apex} L4.5,${apex + 4.5}` : `M-4.5,${apex - 4.5} L0,${apex} L4.5,${apex - 4.5}`;
+  const pad = 4;
+  const bx = Math.min(-ARM, X(RUN)) - pad, bw = RUN + ARM + 2 * pad;
+  const by = Math.min(o, far) - pad, bh = S + 2 * pad;
+  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
+  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? 20 : 0)).toFixed(2)}px)`;
+  const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px)` } : { left: `calc(var(--ld-x) + ${LABEL_X}px)` };
   return (
     <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}`} style={vars} aria-hidden="true">
-      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width="24" height="24" overflow="visible" style={{ margin: "-12px 0 0 -12px" }}>
-        <g transform="translate(12 12)" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          {up ? <polyline points="-4.5,4.5 0,0 4.5,4.5" /> : <polyline points="-4.5,-4.5 0,0 4.5,-4.5" />}
+      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
+        style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)` }}>
+        <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          <path className="jf-leader__path" d={path} />
+          <path className="jf-leader__chevron" d={chev} />
         </g>
       </svg>
-      <span className="jf-leader__v" />
-      <svg className="jf-leader__corner" width="24" height="24" overflow="visible" style={{ margin: "-12px 0 0 -12px", transformOrigin: "12px 12px" }}>
-        <path transform="translate(12 12)" d={up ? "M0,-8 A8,8 0 0 0 8,0 L18,0" : "M0,8 A8,8 0 0 1 8,0 L18,0"} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="jf-leader__label" data-annot="label">{ann.label}</span>
+      <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
     </div>
   );
 }
