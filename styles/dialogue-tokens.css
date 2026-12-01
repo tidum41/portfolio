@@ -189,6 +189,8 @@
    *    pick up the mid fill. */
   --dp-chart-focal: var(--dp-brand);
   --dp-chart-mid: #d392ab;
+  /* Ink for a chart focal in a neutral panel (Round 11 neutral frames, Levels A and B). Role token; was inline in dialogue-product.css. */
+  --dp-chart-neutral-focal: color-mix(in srgb, var(--ds-stone-900) 82%, var(--ds-white));
   --dp-chart-soft: #d5b3be;
   --dp-chart-mark-outline: #632145;
   --dp-chart-track: var(--ds-paper-100);
@@ -334,4 +336,6 @@
   /* Figure tokens (motion spec G5): white card, hairline, two-layer shadow; the play button reads on the tinted well. */
   --dlg-figure-hairline: rgba(0, 0, 0, 0.06);
   --dlg-play-bg: rgba(255, 255, 255, 0.85);
+  --dlg-recording-scale: 1.196; /* 640px well / 535px recording stage (stages.ts RECORDING_SCALE). Rebuild2 D3. */
+  --dlg-recording-unscale: 0.836; /* 1 / --dlg-recording-scale: a label inside a zoomed figure keeps caption size. Rebuild2 D3. */
 }

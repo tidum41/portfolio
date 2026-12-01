@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import PlayPauseButton from "@/components/PlayPauseButton";
-import { recordingAspect } from "@/components/dialogue/motion/stages";
+import { MOBILE_PANEL_W, recordingAspect, STAGE_GUTTER, STAGE_PANEL_W, type MotionDemo } from "@/components/dialogue/motion/stages";
+import DialogueMotionStage, { type StageStill } from "@/components/dialogue/live/DialogueMotionStage";
 import MOTION_VERSIONS from "@/lib/dialogue/motionVersions.json";
 
 /**
@@ -21,17 +22,19 @@ const isDarkNow = () => document.documentElement.getAttribute("data-theme") !== 
 /** P16 round 3: phones get takes cropped to the card (name-m.mp4), so figure text stays at 12px or more. */
 const PHONE = "(max-width: 600px)";
 const sized = (path: string, phone: boolean) => (phone ? path.replace(/\.(mp4|jpg)$/, "-m.$1") : path);
-function usePhone() {
-  const [phone, setPhone] = useState(false);
+const DESK = "(min-width: 1024px)";
+function useMedia(query: string) {
+  const [hit, setHit] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia(PHONE);
-    const on = () => setPhone(mq.matches);
+    const mq = window.matchMedia(query);
+    const on = () => setHit(mq.matches);
     on();
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
-  }, []);
-  return phone;
+  }, [query]);
+  return hit;
 }
+const usePhone = () => useMedia(PHONE);
 export default function DialogueDemoVideo({ src, poster, label, ratio }: { src: string; poster: string; label: string; ratio?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -79,8 +82,46 @@ export default function DialogueDemoVideo({ src, poster, label, ratio }: { src: 
   );
 }
 
-/** P16: a held still on the same stage as the videos (the picker), themed like them, with no play control. */
-export function DialogueDemoStill({ src, label }: { src: string; label: string }) {
+/** Consult r1: a frozen final frame of the live stage, scaled to the well. Real components, no recording, nothing mid-animation.
+ *  Rebuild2 D1-a: phones lay the panel out as the phone takes do (the 320px card, no gutter), so product text matches the -m
+ *  recordings (TASTE P16 round 3). Rebuild2 D3-a: at 1024px and up, maxScale lets the still match the recordings' scale. */
+function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; still: StageStill; label: string; maxScale?: number }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const phone = usePhone();
+  const desk = useMedia(DESK);
+  const gutter = phone ? 0 : STAGE_GUTTER;
+  const panelW = phone ? MOBILE_PANEL_W : STAGE_PANEL_W;
+  const w = panelW + 2 * gutter;
+  const cap = desk ? maxScale : 1;
+  const [box, setBox] = useState<{ scale: number; h: number; x: number } | null>(null);
+  useEffect(() => {
+    const el = wrap.current, inn = inner.current;
+    if (!el || !inn) return;
+    const measure = () => { const scale = Math.min(cap, el.clientWidth / w); setBox({ scale, h: inn.offsetHeight * scale, x: (el.clientWidth - w * scale) / 2 }); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el); ro.observe(inn);
+    return () => ro.disconnect();
+  }, [w, cap]);
+  return (
+    <div className="dlg-demo dlg-demo--live" style={{ margin: 0 }}>
+      <div ref={wrap} className="dlg-live-still" role="img" aria-label={label} data-measured={box ? "" : undefined} style={box ? { height: box.h } : undefined}>
+        <div ref={inner} className="dlg-live-still__inner" style={{ width: w, padding: gutter, boxSizing: "border-box", transform: `translateX(${box?.x ?? 0}px) scale(${box?.scale ?? 1})` }} aria-hidden inert>
+          {/* Rebuild2 round 3 (CRITIQUE-3): the key remounts the stage when the phone layout flips, so MoreList pins its rows box at the
+              width it shows. Without it, the 320px still clipped "221 more shoppers in this group" (TASTE P16 round 3). */}
+          <div key={phone ? "phone" : "wide"} className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: panelW }}>
+            <DialogueMotionStage demo={demo} still={still} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** P16: a held still on the same stage as the videos (the picker), themed like them, with no play control.
+ *  Consult r1: pass `live` to hold a frozen frame of the live stage instead of a recorded JPG (takes are real live UI). */
+export function DialogueDemoStill({ src, label, live, maxScale }: { src: string; label: string; live?: { demo: MotionDemo; still: StageStill }; maxScale?: number }) {
   const [dark, setDark] = useState<boolean | null>(null);
   useEffect(() => {
     setDark(isDarkNow());
@@ -91,6 +132,7 @@ export function DialogueDemoStill({ src, label }: { src: string; label: string }
   const phone = usePhone();
   const ssrc = sized(src, phone);
   const ratio = recordingAspect(ssrc) ?? "1 / 1";
+  if (live) return <LiveStill demo={live.demo} still={live.still} label={label} maxScale={maxScale} />;
   return (
     <div className="dlg-demo">
       {dark === null ? <div className="dlg-demo__video" style={{ aspectRatio: ratio }} aria-hidden /> : (

@@ -1,0 +1,73 @@
+/* Reasoning forms (BUILD-SPEC-R2). Only matches .dlg-why markup on /dev/dialogue-charts. */
+
+/* Frames for the compare sheet: the case-study column is 640px at 1440 and 358px at 390 (390 minus 16px page padding each side). */
+.dlg-why-frame { box-sizing: border-box; min-width: 0; }
+.dlg-why-frame[data-w="1440"] { width: 640px; }
+.dlg-why-frame[data-w="390"] { width: 358px; }
+/* A 1440 viewport never triggers the 600px queries, so the 390 frame forces the phone rules
+   (copies of dialogue-product.css 4086, 4121, 4124-4127, 4425-4426). */
+.dlg-why-frame[data-w="390"] .dlg-templates--pairs { padding: var(--space-3) var(--space-2); }
+.dlg-why-frame[data-w="390"] .dlg-templates--pairs .dlg-match { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); padding: var(--space-3) 0; }
+
+/* Shared text. */
+.dlg-why-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-secondary); }
+.dlg-why-line, .dlg-why-intro { margin: 0; max-width: 56ch; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-secondary); text-wrap: pretty; }
+.dlg-why-intro { color: var(--color-text-primary); }
+.dlg-why-src { margin: 0; font-size: var(--text-small-size); line-height: var(--text-small-leading); color: var(--color-text-tertiary); text-wrap: pretty; }
+.dlg-why-for { display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-secondary); }
+.dlg-why-for > svg { flex: 0 0 auto; color: var(--color-text-tertiary); }
+
+/* Marks: the product's own chart card, full strength, static. */
+.dlg-why-mark { padding: 0; max-width: 100%; pointer-events: none; opacity: 1; }
+.dlg-why-pie { width: 72px; height: 72px; border-radius: 50%; background: conic-gradient(var(--dp-series-1) 0deg 269deg, var(--dp-surface) 269deg 271deg, var(--dp-series-2) 271deg 359deg, var(--dp-surface) 359deg 360deg); }
+.dlg-why-cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; line-height: 1.25; font-weight: 500; color: var(--dp-series-1); }
+.dlg-why-cloud > span { white-space: nowrap; }
+
+/* Form a: a strip under each chart. */
+.dlg-why-strip { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--dlg-figure-hairline); }
+
+/* Form b: one band closing the figure. */
+.dlg-why-band { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-1); padding-top: var(--space-4); border-top: 1px solid var(--dlg-guide-rule); container: dlgwhy / inline-size; }
+.dlg-why-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@container dlgwhy (min-width: 480px) {
+  .dlg-why-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-2); }
+}
+.dlg-why-cell { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+
+/* Form c: a note in the left column. */
+.dlg-why-note { display: flex; flex-direction: column; gap: 4px; margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--dlg-figure-hairline); }
+.dlg-why-note > p { margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-secondary); text-wrap: pretty; }
+.dlg-why-note > .dlg-why-note__out { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; align-items: start; }
+/* A placeholder id is one long token, wider than the left column, so it may break rather than spill into the chart. */
+.dlg-why-note, .dlg-why-strip, .dlg-why-band { overflow-wrap: anywhere; }
+
+/* Compare sheet, part 2 (?compare=1). */
+.dlg-why-part { margin-top: 48px; }
+.dlg-why-compare { margin-top: 16px; gap: 48px; }
+.dlg-why-cgrid { display: grid; grid-template-columns: 240px 358px 640px; column-gap: 32px; align-items: start; }
+.dlg-why-cgrid + .dlg-why-cgrid { padding-top: 24px; border-top: 1px solid var(--dlg-figure-hairline); }
+.dlg-why-compare .dlg-why-cgrid > .dlg-chart-sheet { margin-top: 0; }
+/* Stacked, the 640px frame is wider than a phone, so each block scrolls sideways and the page does not. */
+@media (max-width: 1299px) { .dlg-why-cgrid { grid-template-columns: minmax(0, 1fr); row-gap: 16px; overflow-x: auto; } }
+
+/* critique1: role-named token for the ruled-out word cloud's text. Ink, so every word clears 4.5:1, and size alone carries the count. */
+.dlg-why-cloud[data-legible] { --dlg-why-cloud-ink: var(--dp-ink); color: var(--dlg-why-cloud-ink); }
+/* Page mode (/dialogue?charts=1): the template the AI picked reads at the question's strength. */
+.dlg-why-frame[data-page] .dlg-match__why > .dlg-match__name { color: var(--color-text-primary); font-family: var(--font-sans-medium); font-weight: 500; }
+.dlg-why-frame[data-page] .dlg-match__name > svg { color: var(--color-text-secondary); }
+/* Page mode: "Ruled out" and its pointer share one head line. */
+.dlg-why-head__for { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--color-text-secondary); }
+.dlg-why-head__for > svg { color: var(--color-text-secondary); }
+/* Page mode: tertiary on the warm well is 4.36:1, below the 4.5:1 floor. */
+.dlg-why-frame[data-page] .dlg-why-src { color: var(--color-text-secondary); }
+
+/* Rebuild1 iteration 2: with no ?pal the preview stays on ramp B (TASTE hard rule, cherry is the one focal; decisions.md
+   2026-11-27, no trial palette leaves ?pal without Mudit's OK). The pie, the word cloud and the Preference rows read the
+   series variables directly, so map them to ramp B role tokens here. No new hex. */
+.dlg-chart-sheet:not([data-pal]) .dialogue-product-root {
+  --dp-series-1: var(--dp-chart-focal);
+  --dp-series-2: var(--dp-border-strong);
+  --dp-series-3: var(--dp-chart-mid);
+  --dp-series-outline: var(--dp-ink);
+  --dp-series-select: var(--dp-ink);
+}

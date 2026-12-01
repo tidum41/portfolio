@@ -3434,12 +3434,8 @@ html[data-theme="dark"] .dialogue-case-study .cs-status-line {
   margin-top: 96px;
   padding-top: 32px;
 }
-.dialogue-case-study .cs-takeaway__text {
-  font-size: var(--dlg-fs-16);
-  line-height: 1.6;
-  max-width: 640px;
-  margin: 0 0 16px;
-}
+/* Rebuild2 S6-a: the spine line is the takeaway section's claim (h2 scale). */
+.dialogue-case-study .cs-takeaway__claim { margin: 0; }
 @media (max-width: 600px) {
   .dialogue-case-study .cs-claim-h2 {
     font-size: var(--dlg-fs-22);

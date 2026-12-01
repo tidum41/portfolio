@@ -1,0 +1,97 @@
+/* Chart palette trial (?pal=1|2|3). Chart fills only: --dp-brand and every UI token stay as they are.
+   Values and computed checks: dialogue-claude/color2/PALETTES-2.md. Hex lives here until Mudit picks an option.
+   Shared by /dev/dialogue-continued (.dlg-cont-page), the chart templates on /dialogue (.dlg-templates)
+   and /dev/dialogue-charts (.dlg-chart-sheet). Every rule needs data-pal on the host, so without ?pal nothing here applies.
+   Use: put data-pal="1|2|3" on one of those three hosts around a .dialogue-product-root. Segments and swatches take
+   their series from data-index. A one-measure bar chart in the templates also sets data-chart-series="single". */
+
+/* Option 1. Even mid. oklch L 0.62, C 0.10. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="1"] {
+  --dp-series-1: #5c88c1;
+  --dp-series-2: #b6734d;
+  --dp-series-3: #8a7abc;
+  --dp-series-4: #6c9455;
+  --dp-series-5: #ae6e99;
+  --dp-series-6: #998538;
+  --dp-series-track: #f1eeea;
+  --dp-series-outline: #1c1917;
+  --dp-series-select: #1c1917;
+  --dp-series-on-fill: #1c1917;
+}
+
+/* Option 2. Cherry set. oklch L 0.551, C 0.135 to 0.165. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="2"] {
+  --dp-series-1: #b43f7f;
+  --dp-series-2: #3a8627;
+  --dp-series-3: #2a72c7;
+  --dp-series-4: #ac5804;
+  --dp-series-5: #7a5cbf;
+  --dp-series-6: #b9454c;
+  --dp-series-track: #f1eeea;
+  --dp-series-outline: #1c1917;
+  --dp-series-select: #1c1917;
+  --dp-series-on-fill: #ffffff;
+}
+
+/* Option 3. Soft. oklch L 0.70, C 0.075. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="3"] {
+  --dp-series-1: #7fa1cd;
+  --dp-series-2: #c59174;
+  --dp-series-3: #a195c9;
+  --dp-series-4: #8aa97a;
+  --dp-series-5: #bf8cad;
+  --dp-series-6: #ad9e68;
+  --dp-series-track: #f1eeea;
+  --dp-series-outline: #1c1917;
+  --dp-series-select: #1c1917;
+  --dp-series-on-fill: #1c1917;
+}
+
+/* Point every chart variable the components already read at the series, so no ramp B pink is left anywhere. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dialogue-product-root {
+  --dp-chart-focal: var(--dp-series-1);
+  --dp-chart-mid: var(--dp-series-2);
+  --dp-chart-soft: var(--dp-series-3);
+  --dp-chart-muted: var(--dp-series-2);
+  --dp-chart-muted-alt: var(--dp-series-3);
+  --dp-chart-secondary: var(--dp-series-2);
+  --dp-chart-secondary-soft: var(--dp-series-3);
+  --dp-chart-series-alt-fill: var(--dp-series-2);
+  --dp-chart-track: var(--dp-series-track);
+  --dp-chart-mark-outline: var(--dp-series-outline);
+  --dp-chart-seg-label: var(--dp-series-on-fill);
+}
+
+/* Fills by position. A segment and its legend swatch take the series of their index, in every state. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="0"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="0"] { background: var(--dp-series-1) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="1"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="1"] { background: var(--dp-series-2) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="2"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="2"] { background: var(--dp-series-3) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="3"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="3"] { background: var(--dp-series-4) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="4"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="4"] { background: var(--dp-series-5) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="5"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="5"] { background: var(--dp-series-6) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-bars__track { background: var(--dp-series-track); }
+
+/* No count is colored or weighted as the answer. */
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-bars__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-ink); }
+
+/* Chart templates only (/dialogue and /dev/dialogue-charts). */
+
+/* Ranked bars are one measure: every row takes series 1. The bars read these variables inline, so no !important. */
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dialogue-product-root[data-chart-series="single"] {
+  --dp-chart-mid: var(--dp-series-1);
+  --dp-chart-soft: var(--dp-series-1);
+}
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-dots__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
+
+/* By group with its people open. The other row recedes to Dialogue stone at full opacity, in place of the 0.35 fade,
+   and the ink underline marks the selected row. Geometry does not change. */
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dlg-live__bars:has(.dlg-live__bar-hit[aria-expanded="true"]) .dp-chart-bars__row:not(:first-child) { opacity: 1; }
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dlg-live__bars:has(.dlg-live__bar-hit[aria-expanded="true"]) .dp-chart-bars__row:not(:first-child) .dp-chart-bars__bar { background-color: var(--dp-border-strong) !important; }
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dlg-live__bars:has(.dlg-live__bar-hit[aria-expanded="true"]) .dp-chart-bars__row:not(:first-child) :is(.dp-chart-bars__label, .dp-chart-bars__value) { color: var(--dp-muted-light); }
+:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dlg-live__bars:has(.dlg-live__bar-hit[aria-expanded="true"]) .dp-chart-bars__row:first-child .dp-chart-bars__label {
+  overflow: visible;
+  text-decoration: underline solid var(--dp-series-select);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

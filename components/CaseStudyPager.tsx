@@ -37,6 +37,7 @@ export default function CaseStudyPager({ href }: { href: string }) {
             <PagerArrow dir="prev" />
             Previous
           </span>
+          <span className="sr-only">: </span>
           <span className="cs-pager-title">{prev.title}</span>
         </Link>
       ) : (
@@ -48,6 +49,7 @@ export default function CaseStudyPager({ href }: { href: string }) {
             Next
             <PagerArrow dir="next" />
           </span>
+          <span className="sr-only">: </span>
           <span className="cs-pager-title">{next.title}</span>
         </Link>
       ) : (

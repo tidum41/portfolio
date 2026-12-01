@@ -11,6 +11,8 @@ export const STAGE_NOTE_GUTTER = 176;
  *  the smallest 12px product text at 12px or more on a 390px screen. */
 export const MOBILE_PANEL_W = 320;
 export const MOBILE_PANEL_H = 520;
+/** The 640px well over the 535px recording stage: the scale every desktop recording plays at. Rebuild2 D3. */
+export const RECORDING_SCALE = 640 / (STAGE_PANEL_W + 2 * STAGE_GUTTER);
 /** Extra panel height for a stage whose content would otherwise run past the card (the picker holds a composer
  *  with its depth chips under the answer, and Round 16's quotes line names the group on a second line, so no UI is cropped).
  *  Desktop and phone differ. */
