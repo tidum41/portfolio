@@ -1841,33 +1841,50 @@ html[data-theme="dark"] .project-image {
   outline-offset: 2px;
 }
 
-/* End of a case study: Back + Next (CaseStudyPager). Space-only
-   separation from the body, nav text, muted ink to primary on hover.
-   Chevrons are static. Fine-pointer hover shows a sharp home-grid preview. */
+/* End of a case study: chevron + project name (CaseStudyPager).
+   Ink, not the SVG box, sits on the content-column edges. Fine-pointer
+   hover on the whole hit area: muted → primary, same cursor, same preview. */
 .cs-pager {
   margin: var(--space-8) 0 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  width: 100%;
   position: relative;
   z-index: 2;
+  overflow: visible;
 }
 .cs-pager-link {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
   min-height: var(--size-hit-min);
   font-size: var(--fs-nav-text);
   line-height: var(--lh-nav);
   color: var(--color-text-muted);
   text-decoration: none;
+  cursor: pointer;
+  overflow: visible;
+  /* Same muted→primary timing as .nav-link */
   transition: color 0.25s ease;
 }
-.cs-pager-kicker { color: var(--color-text-muted); }
-.cs-pager-chevron { transform: none; }
-.cs-pager-link:hover, .cs-pager-link:focus-visible { color: var(--color-text-primary); }
+.cs-pager-name { color: inherit; }
+.cs-pager-chevron {
+  transform: none;
+  flex: none;
+}
+/* Pull the 15px box so the round-cap tip, not the viewBox, meets the
+   column edge. Feather chevron vertex is x=9 of 24; a 90° round join
+   extends the 2-unit stroke by 1/√2 viewBox units. Inner leftover is
+   the gap to the name. */
+.cs-pager-link--back .cs-pager-chevron {
+  margin-inline-start: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link--next .cs-pager-chevron {
+  margin-inline-end: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link:focus-visible { color: var(--color-text-primary); }
 .cs-pager-preview {
   position: absolute;
   bottom: calc(100% + var(--space-1));
@@ -1893,6 +1910,9 @@ html[data-theme="dark"] .project-image {
   pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
+  .cs-pager-link:hover {
+    color: var(--color-text-primary);
+  }
   .cs-pager-link:hover .cs-pager-preview {
     opacity: 1;
     visibility: visible;

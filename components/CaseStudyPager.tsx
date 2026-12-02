@@ -31,10 +31,13 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
     if (canHover) preloadHlsModule();
   }, [canHover]);
 
+  const label = `${dir === "back" ? "Previous" : "Next"}: ${page.crumb}`;
+
   return (
     <Link
       href={page.href}
       className={`cs-pager-link cs-pager-link--${dir}`}
+      aria-label={label}
       style={{ "--cs-pager-preview-ar": page.aspect } as CSSProperties}
       onMouseEnter={
         canHover
@@ -49,8 +52,7 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
       onMouseLeave={canHover ? () => setHovered(false) : undefined}
     >
       {dir === "back" ? <Icon name="chevron-left" className="cs-pager-chevron" /> : null}
-      <span className="cs-pager-kicker">{dir === "back" ? "Back:" : "Next:"}</span>
-      <span>{page.crumb}</span>
+      <span className="cs-pager-name">{page.crumb}</span>
       {dir === "next" ? <Icon name="chevron-right" className="cs-pager-chevron" /> : null}
       <span className="cs-pager-preview" aria-hidden>
         {/* Poster is always in the tree so the hover frame is cached before first open. */}
@@ -70,9 +72,8 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
 }
 
 /**
- * End of a case study: Back + Next to neighbors in home-grid order, wrapping
- * last → first. Chevrons stay put; fine-pointer hover shows a sharp preview
- * of the destination's home-grid card film.
+ * End of a case study: chevron + project name, wrapping last → first.
+ * Fine-pointer hover on the whole hit area shows a sharp home-grid preview.
  */
 export default function CaseStudyPager({ href }: { href: string }) {
   const i = CASE_STUDY_PAGES.findIndex((p) => p.href === href);
