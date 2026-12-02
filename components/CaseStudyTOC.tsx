@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo } from "react";
-import { useProtoParam } from "@/lib/protoPreview";
 import { createTocTrail } from "./tocTrail";
 
 // SSR-safe useLayoutEffect, matching the pattern used elsewhere in this codebase.
@@ -15,9 +14,10 @@ interface TocItem {
 const COLOR_ACTIVE   = "var(--color-text-primary)";
 const COLOR_INACTIVE = "var(--color-text-tertiary)";
 const SQ = 6;
-const TRAIL_POOL = 8;
-const TOC_MS = 260;
-const TOC_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const GAP = 6; // even air between square right edge and label ink
+const TRAIL_POOL = 6;
+const CAP_RATIO = 11.8 / 16.5; // Helvetica Neue cap / em, from the type CSS
+const PIN_MS = 1800;
 
 const NO_TAP_HIGHLIGHT = {
   WebkitTapHighlightColor: "transparent",
@@ -34,8 +34,18 @@ function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function tocVariant(raw: string | null): "default" | "a" | "b" {
-  return raw === "a" || raw === "b" ? raw : "default";
+let metricsCanvas: HTMLCanvasElement | null = null;
+function measureInk(btn: HTMLButtonElement) {
+  if (!metricsCanvas) metricsCanvas = document.createElement("canvas");
+  const ctx = metricsCanvas.getContext("2d");
+  if (!ctx) return { left: 0, ascent: 0 };
+  const cs = getComputedStyle(btn);
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = ctx.measureText(btn.textContent ?? "H");
+  return {
+    left: m.actualBoundingBoxLeft,
+    ascent: m.actualBoundingBoxAscent,
+  };
 }
 
 /** Desktop (>=1200) section rail. Back lives in the nav row frame (CaseStudyBack). */
@@ -44,12 +54,11 @@ export default function CaseStudyTOC({
 }: {
   items?: TocItem[];
 }) {
-  const variant = tocVariant(useProtoParam("toc"));
   const rafRef  = useRef<number | null>(null);
   const stackRef = useRef<HTMLDivElement>(null);
   const squareRef = useRef<HTMLSpanElement>(null);
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const posRef = useRef<number | null>(null);
+  const posRef = useRef<{ x: number; y: number } | null>(null);
   const trailRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const trailRef = useRef<ReturnType<typeof createTocTrail> | null>(null);
   const lastActiveRef = useRef<string>("");
@@ -76,35 +85,33 @@ export default function CaseStudyTOC({
     if (!btn || btn.offsetHeight === 0) {
       sq.style.opacity = "0";
       posRef.current = null;
-      trailRef.current?.moveTo(0, false);
+      trailRef.current?.moveTo(0, 0, false);
       return;
     }
     sq.style.opacity = "1";
-    // Left column: x is fixed in CSS, only y moves. Centred on the first line.
-    const line = parseFloat(getComputedStyle(btn).lineHeight) || btn.offsetHeight;
-    const next = btn.offsetTop + (line - SQ) / 2;
+
+    const sr = stack.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    const cs = getComputedStyle(btn);
+    const fs = parseFloat(cs.fontSize) || 14;
+    const lh = parseFloat(cs.lineHeight) || fs * 1.5;
+    const cap = fs * CAP_RATIO;
+    const ink = measureInk(btn);
+    // Square sits left of the first-line ink, even GAP of air, cap-centred.
+    const inkLeft = br.left + ink.left;
+    const nextX = inkLeft - sr.left - SQ - GAP;
+    const lead = (lh - fs) / 2;
+    const nextY = btn.offsetTop + lead + (cap - SQ) / 2;
     const prev = posRef.current;
-    posRef.current = next;
+    posRef.current = { x: nextX, y: nextY };
     const animate = glide && prev !== null && !reducedMotion();
 
-    if (trailRef.current) {
-      trailRef.current.moveTo(next, animate);
-      return;
+    if (!trailRef.current) {
+      const nodes = trailRefs.current.filter((n): n is HTMLSpanElement => n !== null);
+      trailRef.current = createTocTrail(sq, nodes);
     }
-
-    sq.getAnimations().forEach((a) => a.cancel());
-    sq.style.transform = `translate(0px, ${next}px)`;
-    if (!animate || variant !== "a") return;
-
-    sq.animate(
-      [
-        { transform: `translate(0px, ${prev}px) scale(1, 1)` },
-        { transform: `translate(0px, ${(prev + next) / 2}px) scale(0.85, 1.55)`, offset: 0.45 },
-        { transform: `translate(0px, ${next}px) scale(1, 1)` },
-      ],
-      { duration: TOC_MS, easing: TOC_EASE }
-    );
-  }, [activeSection, activeSections, variant]);
+    trailRef.current.moveTo(nextX, nextY, animate);
+  }, [activeSection, activeSections]);
 
   const updateActive = useCallback(() => {
     const target = window.innerHeight * 0.5;
@@ -130,23 +137,19 @@ export default function CaseStudyTOC({
     }
   }, [activeSections]);
 
-  // Runs before the placement effect below, so the square is re-seated (no
-  // glide) whenever the variant changes.
   useLayoutEffect(() => {
-    pinnedRef.current = null;
-    posRef.current = null;
-    lastActiveRef.current = "";
     const head = squareRef.current;
-    if (variant === "b" && head) {
-      head.getAnimations().forEach((a) => a.cancel());
-      trailRef.current = createTocTrail(head, trailRefs.current.filter((n): n is HTMLSpanElement => n !== null));
+    const nodes = trailRefs.current.filter((n): n is HTMLSpanElement => n !== null);
+    if (head && nodes.length) {
+      trailRef.current?.destroy();
+      trailRef.current = createTocTrail(head, nodes);
     }
     updateActive();
     return () => {
       trailRef.current?.destroy();
       trailRef.current = null;
     };
-  }, [variant, updateActive]);
+  }, [updateActive]);
 
   // Layout effect (not a regular effect) so the initial `updateActive()` call
   // resolves the correct active section synchronously, before the browser
@@ -188,14 +191,14 @@ export default function CaseStudyTOC({
     const moved = lastActiveRef.current !== "" && lastActiveRef.current !== activeSection;
     lastActiveRef.current = activeSection;
     placeSquare(moved);
-  }, [activeSection, variant, placeSquare]);
+  }, [activeSection, placeSquare]);
 
   const scrollTo = (id: string, label: string) => {
     pinnedRef.current = label;
     setActiveSection(label);
     window.setTimeout(() => {
       if (pinnedRef.current === label) pinnedRef.current = null;
-    }, 1200);
+    }, PIN_MS);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -206,7 +209,7 @@ export default function CaseStudyTOC({
   return (
     <div className="cs-toc-root">
       <nav className="cs-toc-nav" aria-label="Table of contents">
-        <div ref={stackRef} className="cs-toc-stack" data-toc={variant}>
+        <div ref={stackRef} className="cs-toc-stack">
           {activeSections.map(({ id, label }, i) => {
             const isActive  = activeSection === label;
             const isHovered = hoveredSection === label;
@@ -232,7 +235,7 @@ export default function CaseStudyTOC({
               </button>
             );
           })}
-          {variant === "b" && Array.from({ length: TRAIL_POOL }, (_, i) => (
+          {Array.from({ length: TRAIL_POOL }, (_, i) => (
             <span key={`trail-${i}`} ref={(el) => { trailRefs.current[i] = el; }} className="cs-toc-trail" aria-hidden />
           ))}
           <span ref={squareRef} className="cs-toc-square" aria-hidden />

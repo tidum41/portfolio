@@ -1503,7 +1503,9 @@ html[data-theme="dark"] .project-image {
   flex-direction: column;
   gap: 16px;
   margin: 0;
-  padding: 0 0 0 var(--toc-indent);
+  /* Gutter = 6px square + 6px air. JS then nudges the square by the
+     label's left sidebearing so the air to the ink is even. */
+  padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
   position: relative;
 }
 .cs-toc-nav .cs-toc-label {
@@ -1515,8 +1517,7 @@ html[data-theme="dark"] .project-image {
   width: max-content;
   max-width: 100%;
 }
-/* Proto: ink square marking the active section, in its own column left of the
-   labels. The square sits on the page margin; labels start --toc-indent in. */
+/* Proto: 6px ink square left of the labels. x/y are set in JS from ink/cap. */
 .cs-toc-square,
 .cs-toc-trail {
   position: absolute;
@@ -1578,7 +1579,8 @@ html[data-theme="dark"] .project-image {
    the last hard-coded optical nudges; tweak live, then lock in code. */
 :root {
   --toc-mark:           6px;
-  --toc-indent:         16px; /* square + 10px of air */
+  --toc-gap:            6px;  /* even air between square and label ink */
+  --toc-indent:         calc(var(--toc-mark) + var(--toc-gap));
   --cs-align-m-title:   -2px;
   --cs-align-d-title:   -2px;
 }
@@ -2619,18 +2621,25 @@ html[data-theme="dark"] {
   .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
   .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
 }
-/* Proto: beside the TOC (>=1200) Back takes the TOC's type and its two
-   columns: chevron centred over the square, "Back" on the label edge.
+/* Proto: beside the TOC (>=1200) Back takes the TOC's type and cap height.
+   Chevron ink (Feather x 8–16 of 24) sits in the square column; "Back" starts
+   on the label edge. Visual box is the type; ::before keeps the 44px hit.
    ?back=icon drops the text. Below 1200 there is no TOC; unchanged. */
 @media (min-width: 1200px) {
-  .cs-back {
-    --size-icon: 14px;
+  nav a.cs-back {
+    /* HN cap at 14px: 14 * 11.8/16.5 ≈ 10px. Icon box is that cap; the
+       chevron's 12/24 visual height plus stroke then matches the type. */
+    --size-icon: 10px;
     font-size: var(--fs-meta);
     letter-spacing: var(--ls-meta);
+    line-height: 1.5;
+    min-height: 0;
   }
-  .cs-back-icon {
-    margin-inline-start: calc((var(--toc-mark) - var(--size-icon)) / 2);
-    margin-inline-end: calc(var(--toc-indent) - (var(--toc-mark) + var(--size-icon)) / 2);
+  nav a.cs-back .cs-back-icon {
+    /* Vertex of the chevron is x=9 of 24; pull that onto the square's
+       optical centre (3px into the 6px mark). */
+    margin-inline-start: calc(var(--toc-mark) / 2 - var(--size-icon) * 9 / 24);
+    margin-inline-end: calc(var(--toc-indent) - var(--toc-mark) / 2 - var(--size-icon) * 15 / 24);
   }
   .cs-back-frame[data-back="icon"] .cs-back-label { display: none; }
   /* The nav row clips at the page margin, so a centred hit area would lose its
