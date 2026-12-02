@@ -206,6 +206,21 @@
   --hero-pt:   var(--space-7); /* 80 */
   --hero-pb:   var(--space-6); /* 64 */
   --card-gap:  var(--space-5);
+
+  /* Interaction sizing (role-named). --size-hit-min is the smallest hit area any
+     control may have; visual size is never changed to meet it (see .hit-min). */
+  --size-hit-min: 44px;
+
+  /* Lightbox (full-screen image viewer). Scrim is a light --color-bg tint over a
+     backdrop blur so the page stays visible behind the image in light and dark.
+     --color-lightbox-scrim-fallback is the solid tint when backdrop-filter is missing. */
+  --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 54%, transparent);
+  --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  --color-lightbox-control-ink:  var(--color-text-primary);
+  --lightbox-edge:               var(--space-1); /* gap between Close and screen / safe-area edge */
+  --lightbox-close-band:         calc(var(--size-hit-min) + var(--lightbox-edge) * 2); /* room Close needs */
+  --lightbox-enter:              180ms;
+  --lightbox-blur:               16px;
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
@@ -724,12 +739,7 @@ html[data-theme="light"] {
   transition: opacity 120ms ease;
   will-change: opacity;
 }
-.popup-close-btn::before {
-  content: "";
-  position: absolute;
-  /* 24px icon + 10px each side = 44px tap target (padding expand, icon stays). */
-  inset: -10px;
-}
+/* 44px hit area comes from the shared .hit-min rule above (icon stays 24px). */
 @media (hover: hover) and (pointer: fine) {
   .popup-close-btn:hover svg { opacity: 1; }
   .popup-close-btn:active { transform: scale(0.96); }
@@ -1265,29 +1275,36 @@ html[data-theme="dark"] .interactive-badge {
    not just accidental-tap forgiveness on touchscreens. */
 /* Text links keep their visual box. The hit area is at least 44×44 and
    does not change gap, alignment, or line height. */
+/* `.hit-min` is the shared utility; the selectors below are the existing controls that
+   share it (no extra class needed in markup). The ::before is centred on the control and
+   is at least --size-hit-min in both axes, so a small glyph keeps its look but gets a
+   44px target. Do not use per-control `inset: -Npx` hacks: they grow past neighbours and
+   lose the hit test to whatever is later in the DOM. */
 nav a,
 a.nav-link,
 a.footer-link,
-button.footer-link {
+button.footer-link,
+.theme-toggle-btn,
+.volume-toggle-btn,
+.popup-close-btn,
+.hit-min {
   position: relative;
 }
 nav a::before,
 a.nav-link::before,
 a.footer-link::before,
-button.footer-link::before {
+button.footer-link::before,
+.theme-toggle-btn::before,
+.volume-toggle-btn::before,
+.popup-close-btn::before,
+.hit-min::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
+  width: max(100%, var(--size-hit-min));
+  height: max(100%, var(--size-hit-min));
   transform: translate(-50%, -50%);
-}
-.theme-toggle-btn::before,
-.volume-toggle-btn::before {
-  content: "";
-  position: absolute;
-  inset: -20px;
 }
 .phone-mockup-play-btn::before {
   content: "";
@@ -1888,41 +1905,132 @@ html[data-theme="dark"] .project-image {
   }
 }
 
-.cs-lightbox-backdrop {
+/* ─── Lightbox: full-screen image viewer ─────────────────────────────
+   Portalled to <body>, page frozen behind it (lib/scrollLock). The stage is the whole
+   screen minus safe-area insets and a gutter; the image is centred in what is left,
+   shrunk to fit (never cropped, never larger than its own pixels). Close lives in its
+   own corner inside the gutter, so the two never overlap at 1x: above the image in
+   portrait, to its right in short landscape. */
+.cs-lightbox {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: rgba(0, 0, 0, 0.72);
+  /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
+  background: var(--color-lightbox-scrim-fallback);
+  overscroll-behavior: contain;
+  /* none (not the global button `manipulation`): native page pinch would
+     scale the Close control with the visual viewport. In-lightbox zoom is JS. */
+  touch-action: none;
+  animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
 }
-.cs-lightbox-dialog {
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cs-lightbox {
+    background: var(--color-lightbox-scrim);
+    /* Lightning CSS rewrites `backdrop-filter: blur()` to only
+       -webkit-backdrop-filter, which Chrome ignores. A custom-property value
+       is how Tailwind's own backdrop-blur utilities keep both declarations. */
+    --lightbox-backdrop: blur(var(--lightbox-blur));
+    -webkit-backdrop-filter: var(--lightbox-backdrop);
+    backdrop-filter: var(--lightbox-backdrop);
+  }
+}
+@keyframes cs-lightbox-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.cs-lightbox-stage {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  /* touch-action none: the lightbox owns pinch / pan; the page must not zoom or scroll. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Breathing room around the image, equal on opposite sides so it sits dead centre. */
+  --lightbox-gutter-x: var(--space-2);
+  --lightbox-gutter-y: max(var(--lightbox-close-band), 10vh);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-gutter-y));
+  padding-right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-gutter-x));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--lightbox-gutter-y));
+  padding-left: calc(env(safe-area-inset-left, 0px) + var(--lightbox-gutter-x));
+}
+@media (min-width: 768px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: var(--space-4); }
+}
+@media (min-width: 1024px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: 10vw; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .cs-lightbox-stage {
+    --lightbox-gutter-x: var(--lightbox-close-band);
+    --lightbox-gutter-y: var(--space-2);
+  }
+}
+.cs-lightbox-pan {
   position: relative;
-  max-width: min(1200px, 100%);
-  max-height: 100%;
-  overflow: auto;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.cs-lightbox-pan[data-animate="true"] {
+  transition: transform 220ms var(--ease-out);
+}
+.cs-lightbox-img {
+  object-fit: scale-down; /* contain, but never past natural size */
+  pointer-events: none;
+}
+/* Large image swaps in over the already-cached in-page copy, so opening never shows a black wait.
+   No opacity transition: the copy unmounts on load, and fading from 0 would blink. */
+.cs-lightbox-img[data-loaded="false"] { opacity: 0; }
+.cs-lightbox-img--preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the in-page copy can be smaller than the final box */
 }
 .cs-lightbox-close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-edge));
+  right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-edge));
   z-index: 1;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  margin: 0;
+  padding: 0;
+  color: var(--color-lightbox-control-ink);
   cursor: pointer;
+  /* Lightning CSS drops `-webkit-appearance: none` and keeps only `appearance`,
+     which iOS Safari ignores. Same custom-property trick as the lightbox blur. */
+  --lightbox-appearance: none;
+  appearance: var(--lightbox-appearance);
+  -webkit-appearance: var(--lightbox-appearance);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
-.cs-lightbox-media {
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  background: var(--color-bg-primary);
+.cs-lightbox-close::-moz-focus-inner { border: 0; padding: 0; }
+/* A bare glyph with an invisible 44px target, in every state, on every device:
+   no fill, border, outline or shadow (UA button chrome, iOS programmatic focus,
+   sticky :hover and the global :focus-visible ring included). */
+.cs-lightbox-close,
+.cs-lightbox-close:hover,
+.cs-lightbox-close:active,
+.cs-lightbox-close:focus,
+.cs-lightbox-close:focus-visible {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-lightbox { animation: none; }
+  .cs-lightbox-pan[data-animate="true"] { transition: none; }
 }
 
 /* No section nav: same lane (cols 3-10) with the TOC columns left empty;
