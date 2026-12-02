@@ -4,8 +4,9 @@ import { useRef } from "react";
 import { useServerInsertedHTML } from "next/navigation";
 import { HLS_LIGHT_SRC } from "@/lib/hlsLight";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { THEME_BG_DARK, THEME_BG_LIGHT } from "@/lib/themeColor";
 
-const THEME_INTRO_BOOT = `(function(){var t=localStorage.getItem("theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");try{sessionStorage.clear();}catch(e){}if(location.pathname!=="/")document.documentElement.removeAttribute("data-intro")})()`;
+const THEME_INTRO_BOOT = `(function(){var t=localStorage.getItem("theme");if(t==="light")document.documentElement.setAttribute("data-theme","light");var c=t==="light"?"${THEME_BG_LIGHT}":"${THEME_BG_DARK}";var n=document.querySelectorAll('meta[name="theme-color"]');if(!n.length){var m=document.createElement("meta");m.setAttribute("name","theme-color");m.setAttribute("content",c);document.head.appendChild(m)}else{for(var i=0;i<n.length;i++){n[i].setAttribute("content",c);n[i].removeAttribute("media")}}try{sessionStorage.clear();}catch(e){}if(location.pathname!=="/")document.documentElement.removeAttribute("data-intro")})()`;
 
 // Defer the grid HLS player and startup segment preloads (480p on narrow/
 // constrained connections, 720p on desktop broadband) until the intro is done
