@@ -1874,30 +1874,98 @@ html[data-theme="dark"] .project-image {
   outline-offset: 2px;
 }
 
-/* End of a case study: one quiet Next link (CaseStudyPager). Space-only
-   separation from the body, nav text, muted ink to primary on hover. */
+/* End of a case study: chevron + project name (CaseStudyPager).
+   Ink, not the SVG box, sits on the content-column edges. Fine-pointer
+   hover on the whole hit area: muted → primary, same cursor, same preview. */
 .cs-pager {
+  --cs-pager-preview-w: 180px;
   margin: var(--space-8) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
 }
-.cs-next {
+.cs-pager-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0;
   min-height: var(--size-hit-min);
   font-size: var(--fs-nav-text);
   line-height: var(--lh-nav);
   color: var(--color-text-muted);
   text-decoration: none;
+  cursor: pointer;
+  overflow: visible;
+  /* Same muted→primary timing as .nav-link */
   transition: color 0.25s ease;
 }
-.cs-next-label { color: var(--color-text-muted); }
-.cs-next:hover, .cs-next:focus-visible { color: var(--color-text-primary); }
-.cs-next-arrow { transition: transform var(--duration-chrome) var(--ease-out); }
+.cs-pager-name { color: inherit; }
+.cs-pager-chevron {
+  transform: none;
+  flex: none;
+}
+/* Pull the 15px box so the round-cap tip, not the viewBox, meets the
+   column edge. Feather chevron vertex is x=9 of 24; a 90° round join
+   extends the 2-unit stroke by 1/√2 viewBox units. Inner leftover is
+   the gap to the name. */
+.cs-pager-link--back .cs-pager-chevron {
+  margin-inline-start: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link--next .cs-pager-chevron {
+  margin-inline-end: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link:focus-visible { color: var(--color-text-primary); }
+.cs-pager-preview {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  width: var(--cs-pager-preview-w);
+  aspect-ratio: var(--cs-pager-preview-ar, 4 / 3);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-placeholder);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-out), visibility 0s 150ms;
+}
+.cs-pager-link--back .cs-pager-preview { left: 0; }
+.cs-pager-link--next .cs-pager-preview { right: 0; }
+.cs-pager-preview-poster,
+.cs-pager-preview .mux-media-slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  /* Scale past the box so a 1–2px film-edge artifact (sviz magenta line) clips. */
+  transform: scale(1.02);
+  transform-origin: center;
+}
 @media (hover: hover) and (pointer: fine) {
-  .cs-next:hover .cs-next-arrow { transform: translateX(calc(var(--space-1) / 2)); }
+  /* Room for the tallest preview (BruinLease 6/5) plus --space-2 above it,
+     so the popup floats clear of the last control (e.g. Request access). */
+  .cs-pager {
+    margin-top: calc(var(--cs-pager-preview-w) * 5 / 6 + var(--space-2) + var(--space-1));
+  }
+  .cs-pager-link:hover {
+    color: var(--color-text-primary);
+  }
+  .cs-pager-link:hover .cs-pager-preview {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 150ms var(--ease-out), visibility 0s;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-next, .cs-next-arrow { transition: none; }
+  .cs-pager-link, .cs-pager-preview { transition: none; }
 }
 /* Phones: a little less space above. */
 @media (max-width: 479px) {
