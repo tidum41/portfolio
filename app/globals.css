@@ -514,12 +514,17 @@ html.theme-switching *::after {
 .site-nav {
   padding-top: calc(16px + env(safe-area-inset-top));
   padding-bottom: 16px;
+  /* Volume + theme + three words overflow ~320–392; clip here so the pan
+     lock is not only on `.site-shell`. */
+  overflow-x: clip;
+  min-width: 0;
 }
 /* Word gap on the item group (not the <nav>), so the case-study Back on the
    left is spaced by free space alone. The group sits at the right edge. */
 .site-nav-items {
   gap: 32px;
   margin-left: auto;
+  min-width: 0;
 }
 @media (max-width: 479px) {
   .site-nav-items {
