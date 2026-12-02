@@ -58,6 +58,7 @@ type HalftoneNavLinkProps = {
   resting?: ReactNode;
   navHovered?: boolean;
   snapRest?: boolean;
+  holdHalftone?: boolean;
   onHoverStart?: () => void;
   onHoverEnd?: () => void;
 };
@@ -70,6 +71,7 @@ export default function HalftoneNavLink({
   resting,
   navHovered = false,
   snapRest = false,
+  holdHalftone = false,
   onHoverStart,
   onHoverEnd,
 }: HalftoneNavLinkProps) {
@@ -104,11 +106,11 @@ export default function HalftoneNavLink({
   // enabled: false leaves the solid letter. The shape itself is baked, so
   // the melt sliders no longer restyle these three words.
   const morphOn =
-    dk?.enabled !== false && Boolean(dk?.keepEffectOn || navHovered || isTapped);
+    dk?.enabled !== false && Boolean(dk?.keepEffectOn || navHovered || isTapped || holdHalftone);
   // A sibling owns the pointer: drop this word's morph immediately instead
   // of letting the 0.32s ease-out overlap the one just entered.
   const morphDuration =
-    snapRest && !isTapped && !dk?.keepEffectOn ? 0 : OUTLINE_MORPH_S;
+    snapRest && !isTapped && !dk?.keepEffectOn && !holdHalftone ? 0 : OUTLINE_MORPH_S;
   const reduced = useReducedMotion();
   const morphMs = reduced ? 0 : OUTLINE_MORPH_S * 1000;
   const [Morph, setMorph] = useState<OutlineMorphComponent | null>(null);
