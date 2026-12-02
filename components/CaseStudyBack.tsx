@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { markInstantBack } from "@/lib/instantNav";
+import { useProtoParam } from "@/lib/protoPreview";
 import Icon from "./Icon";
 
 /**
@@ -27,6 +28,7 @@ import Icon from "./Icon";
  */
 export default function CaseStudyBack() {
   const router = useRouter();
+  const iconOnly = useProtoParam("back") === "icon"; // proto: ?back=icon
   const [overContent, setOverContent] = useState(false);
   const [scrolledAway, setScrolledAway] = useState(false);
 
@@ -88,7 +90,8 @@ export default function CaseStudyBack() {
   }, [router]);
 
   return (
-    <div className="cs-back-frame intro-hide" data-over-content={overContent ? "" : undefined}
+    <div className="cs-back-frame intro-hide" data-back={iconOnly ? "icon" : undefined}
+      data-over-content={overContent ? "" : undefined}
       data-scrolled-away={scrolledAway ? "" : undefined}>
       <div className="cs-back-band">
         <nav className="site-nav cs-back-row" aria-label="Case study">
