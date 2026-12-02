@@ -210,11 +210,24 @@
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
+/* Horizontal pan lock lives on `.site-shell`, not html/body: overflow-x
+   hidden/clip on the root kills Mac/iOS rubber-band. overscroll-behavior-x
+   still blocks sideways bounce. overflow-y: visible so this box is not a
+   sticky/fixed containing scrollport — Back (fixed) and TOC (sticky) stay
+   pinned during the bounce. */
 html,
 body {
-  overflow-x: hidden;
-  overflow-x: clip;
   overscroll-behavior-x: none;
+}
+.site-shell {
+  overflow-x: clip;
+  overflow-y: visible;
+  min-width: 0;
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 @media (max-width: 600px) {
   .work-hero {
