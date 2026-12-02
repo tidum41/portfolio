@@ -1841,12 +1841,20 @@ html[data-theme="dark"] .project-image {
   outline-offset: 2px;
 }
 
-/* End of a case study: one quiet Next link (CaseStudyPager). Space-only
-   separation from the body, nav text, muted ink to primary on hover. */
+/* End of a case study: Back + Next (CaseStudyPager). Space-only
+   separation from the body, nav text, muted ink to primary on hover.
+   Chevrons are static. Fine-pointer hover shows a sharp home-grid preview. */
 .cs-pager {
   margin: var(--space-8) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  position: relative;
+  z-index: 2;
 }
-.cs-next {
+.cs-pager-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -1857,14 +1865,42 @@ html[data-theme="dark"] .project-image {
   text-decoration: none;
   transition: color 0.25s ease;
 }
-.cs-next-label { color: var(--color-text-muted); }
-.cs-next:hover, .cs-next:focus-visible { color: var(--color-text-primary); }
-.cs-next-arrow { transition: transform var(--duration-chrome) var(--ease-out); }
+.cs-pager-kicker { color: var(--color-text-muted); }
+.cs-pager-chevron { transform: none; }
+.cs-pager-link:hover, .cs-pager-link:focus-visible { color: var(--color-text-primary); }
+.cs-pager-preview {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  width: 180px;
+  aspect-ratio: var(--cs-pager-preview-ar, 4 / 3);
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--color-placeholder);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-out), visibility 0s 150ms;
+}
+.cs-pager-link--back .cs-pager-preview { left: 0; }
+.cs-pager-link--next .cs-pager-preview { right: 0; }
+.cs-pager-preview-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
 @media (hover: hover) and (pointer: fine) {
-  .cs-next:hover .cs-next-arrow { transform: translateX(calc(var(--space-1) / 2)); }
+  .cs-pager-link:hover .cs-pager-preview {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 150ms var(--ease-out), visibility 0s;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-next, .cs-next-arrow { transition: none; }
+  .cs-pager-link, .cs-pager-preview { transition: none; }
 }
 /* Phones: a little less space above. */
 @media (max-width: 479px) {
