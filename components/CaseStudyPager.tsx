@@ -63,7 +63,6 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
             playbackId={page.muxPlaybackId}
             fill
             playing={hovered}
-            objectFit="contain"
           />
         ) : null}
       </span>
