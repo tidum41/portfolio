@@ -1229,9 +1229,13 @@ html[data-theme="dark"] .interactive-badge {
 }
 
 /* ─── Nav volume control ──────────────────────────────────────────
-   Visible at every viewport width — VolumeControl.tsx renders a compact
-   tap-to-mute icon on touch/narrow viewports (no hover-reveal slider). */
+   Hidden on phones (<= 479px) so the remaining nav items stay uncramped;
+   visible from 480px up (VolumeControl.tsx renders a compact tap-to-mute
+   icon on narrow/touch viewports without the hover-reveal slider). */
 .volume-control { display: flex; }
+@media (max-width: 479px) {
+  .volume-control { display: none; }
+}
 
 /* Minimal slider to match the nav's plain icon language — slim track,
    small round thumb, tinted with the same color the icon already uses. */
