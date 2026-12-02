@@ -11,12 +11,6 @@ import { hrefToPrimaryTab } from "@/lib/instantNav";
 import { afterIntroIdle } from "@/lib/introReady";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
 import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
-import { useProtoParam } from "@/lib/protoPreview";
-import { loadOutlineMorph } from "./outlineMorphLoader";
-
-if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("nav") === "halftone") {
-  void loadOutlineMorph();
-}
 
 const links = [
   { href: "/",         label: "Work" },
@@ -33,10 +27,6 @@ export default function Nav({
   const router = useRouter();
   const currentTab = useResolvedPrimaryTab(pathname);
   const isCaseStudy = CASE_STUDY_PAGES.some((p) => p.href === pathname);
-  const holdNavHalftone = useProtoParam("nav") === "halftone";
-  useEffect(() => {
-    if (holdNavHalftone) void loadOutlineMorph();
-  }, [holdNavHalftone]);
   // One hovered word at a time. Each link used to run its own 0.32s morph,
   // so the word you just left was still in the hover shape while the next
   // one started. A sibling enter replaces this; leaving the bar clears it
@@ -218,7 +208,6 @@ export default function Nav({
                   resting={words[label]}
                   navHovered={hoveredHref === href}
                   snapRest={hoveredHref !== null && hoveredHref !== href}
-                  holdHalftone={holdNavHalftone && isActive}
                   onHoverStart={() => setHoveredHref(href)}
                   onHoverEnd={() =>
                     setHoveredHref((current) => (current === href ? null : current))

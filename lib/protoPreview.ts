@@ -8,7 +8,7 @@ const useLayoutEffect = typeof window !== "undefined" ? _useLayoutEffect : useEf
 const PROTO_SEARCH = "proto-search";
 let historyPatched = false;
 
-/** Preview URLs change `?toc=` / `?nav=` without a pathname change. */
+/** Preview URLs change `?toc=` / `?back=` without a pathname change. */
 function patchHistoryForSearch() {
   if (historyPatched || typeof window === "undefined") return;
   historyPatched = true;

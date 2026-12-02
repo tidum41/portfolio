@@ -1509,7 +1509,7 @@ html[data-theme="dark"] .project-image {
   flex-direction: column;
   gap: 16px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 var(--toc-indent);
   position: relative;
 }
 .cs-toc-nav .cs-toc-label {
@@ -1521,32 +1521,20 @@ html[data-theme="dark"] .project-image {
   width: max-content;
   max-width: 100%;
 }
-/* Proto: 6px ink square after the active TOC label. */
+/* Proto: ink square marking the active section, in its own column left of the
+   labels. The square sits on the page margin; labels start --toc-indent in. */
 .cs-toc-square,
 .cs-toc-trail {
   position: absolute;
   top: 0;
   left: 0;
-  width: 6px;
-  height: 6px;
+  width: var(--toc-mark);
+  height: var(--toc-mark);
   background: var(--color-text-primary);
   pointer-events: none;
-  will-change: transform, opacity;
 }
-.cs-toc-trail { opacity: 0.4; }
-.cs-toc-square-fill {
-  display: none;
-  width: 100%;
-  height: 100%;
-  background: var(--color-text-primary);
-  transform-origin: bottom center;
-  transform: scaleY(var(--toc-fill, 0));
-}
-.cs-toc-stack[data-toc="c"] .cs-toc-square {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--color-text-primary);
-}
-.cs-toc-stack[data-toc="c"] .cs-toc-square-fill { display: block; }
+.cs-toc-square { will-change: transform; }
+.cs-toc-trail { opacity: 0; }
 /* Below 1200px: TOC aside hidden; single full-width track, 750px lane for
    Back, title, hero, and metadata. */
 @media (max-width: 1199px) {
@@ -1595,6 +1583,8 @@ html[data-theme="dark"] .project-image {
    CaseStudyAlignDials (DialKit panel "CS Align"). Defaults below match
    the last hard-coded optical nudges; tweak live, then lock in code. */
 :root {
+  --toc-mark:           6px;
+  --toc-indent:         16px; /* square + 10px of air */
   --cs-align-m-title:   -2px;
   --cs-align-d-title:   -2px;
 }
@@ -2614,6 +2604,24 @@ html[data-theme="dark"] {
 @media (prefers-reduced-motion: reduce) {
   .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
   .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
+}
+/* Proto: beside the TOC (>=1200) Back takes the TOC's type and its two
+   columns: chevron centred over the square, "Back" on the label edge.
+   ?back=icon drops the text. Below 1200 there is no TOC; unchanged. */
+@media (min-width: 1200px) {
+  .cs-back {
+    --size-icon: 14px;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-meta);
+  }
+  .cs-back-icon {
+    margin-inline-start: calc((var(--toc-mark) - var(--size-icon)) / 2);
+    margin-inline-end: calc(var(--toc-indent) - (var(--toc-mark) + var(--size-icon)) / 2);
+  }
+  .cs-back-frame[data-back="icon"] .cs-back-label { display: none; }
+  /* The nav row clips at the page margin, so a centred hit area would lose its
+     left side on a bare chevron: run the 44px rightwards from the margin. */
+  .cs-back-frame[data-back="icon"] a.cs-back::before { left: 0; transform: translateY(-50%); }
 }
 /* Anchor jumps on case studies land below the fixed Back. */
 .cs-layout [id] { scroll-margin-top: var(--nav-row-h); }

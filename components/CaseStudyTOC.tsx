@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { useProtoParam } from "@/lib/protoPreview";
+import { createTocTrail } from "./tocTrail";
 
 // SSR-safe useLayoutEffect, matching the pattern used elsewhere in this codebase.
 const useLayoutEffect = typeof window !== "undefined" ? _useLayoutEffect : useEffect;
@@ -14,6 +15,7 @@ interface TocItem {
 const COLOR_ACTIVE   = "var(--color-text-primary)";
 const COLOR_INACTIVE = "var(--color-text-tertiary)";
 const SQ = 6;
+const TRAIL_POOL = 8;
 const TOC_MS = 260;
 const TOC_EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
 
@@ -21,6 +23,9 @@ const NO_TAP_HIGHLIGHT = {
   WebkitTapHighlightColor: "transparent",
 } as const;
 
+// Touch devices fire mouseenter on tap with no matching mouseleave, which
+// would otherwise leave links/buttons stuck in their "hovered" color until
+// the next tap elsewhere. Guard every hover-driven state set with this.
 function canHover() {
   return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 }
@@ -29,24 +34,9 @@ function reducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function tocVariant(raw: string | null): "default" | "a" | "b" | "c" {
-  return raw === "a" || raw === "b" || raw === "c" ? raw : "default";
+function tocVariant(raw: string | null): "default" | "a" | "b" {
+  return raw === "a" || raw === "b" ? raw : "default";
 }
-
-function readingProgress(id: string, nextId?: string) {
-  const el = document.getElementById(id);
-  if (!el) return 0;
-  const start = el.getBoundingClientRect().top + window.scrollY;
-  const next = nextId ? document.getElementById(nextId) : null;
-  const end = next
-    ? next.getBoundingClientRect().top + window.scrollY
-    : Math.max(start + el.offsetHeight, document.documentElement.scrollHeight - window.innerHeight);
-  const line = window.scrollY + window.innerHeight * 0.5;
-  if (end <= start) return 1;
-  return Math.min(1, Math.max(0, (line - start) / (end - start)));
-}
-
-type Pos = { x: number; y: number };
 
 /** Desktop (>=1200) section rail. Back lives in the nav row frame (CaseStudyBack). */
 export default function CaseStudyTOC({
@@ -59,10 +49,11 @@ export default function CaseStudyTOC({
   const stackRef = useRef<HTMLDivElement>(null);
   const squareRef = useRef<HTMLSpanElement>(null);
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const posRef = useRef<Pos | null>(null);
+  const posRef = useRef<number | null>(null);
+  const trailRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const trailRef = useRef<ReturnType<typeof createTocTrail> | null>(null);
   const lastActiveRef = useRef<string>("");
   const pinnedRef = useRef<string | null>(null);
-  const trailGenRef = useRef(0);
   // Defaults to the first section rather than "" — a fresh mount (client nav
   // or hard reload) is essentially always scrolled to the top, so this
   // matches what updateActive() would compute anyway. Without it, first
@@ -75,94 +66,45 @@ export default function CaseStudyTOC({
 
   const activeSections = useMemo(() => items.filter((s) => s.label.trim()), [items]);
 
-  const writeFill = useCallback((label: string) => {
-    if (variant !== "c") return;
-    const idx = activeSections.findIndex((s) => s.label === label);
-    if (idx < 0) return;
-    const p = readingProgress(activeSections[idx].id, activeSections[idx + 1]?.id);
-    squareRef.current?.style.setProperty("--toc-fill", String(p));
-  }, [activeSections, variant]);
-
   const placeSquare = useCallback((glide: boolean) => {
     const stack = stackRef.current;
     const sq = squareRef.current;
     const idx = activeSections.findIndex((s) => s.label === activeSection);
     const btn = idx >= 0 ? btnRefs.current[idx] : null;
     if (!stack || !sq) return;
-    if (!btn) {
+    // No button, or the aside is hidden (<1200): nothing to measure.
+    if (!btn || btn.offsetHeight === 0) {
       sq.style.opacity = "0";
+      posRef.current = null;
+      trailRef.current?.moveTo(0, false);
       return;
     }
     sq.style.opacity = "1";
-    const br = btn.getBoundingClientRect();
-    const sr = stack.getBoundingClientRect();
-    const next: Pos = {
-      x: br.right - sr.left + 6,
-      y: br.top - sr.top + (br.height - SQ) / 2,
-    };
+    // Left column: x is fixed in CSS, only y moves. Centred on the first line.
+    const line = parseFloat(getComputedStyle(btn).lineHeight) || btn.offsetHeight;
+    const next = btn.offsetTop + (line - SQ) / 2;
     const prev = posRef.current;
     posRef.current = next;
+    const animate = glide && prev !== null && !reducedMotion();
+
+    if (trailRef.current) {
+      trailRef.current.moveTo(next, animate);
+      return;
+    }
+
     sq.getAnimations().forEach((a) => a.cancel());
-    trailGenRef.current += 1;
-    sq.style.transform = `translate(${next.x}px, ${next.y}px)`;
-    writeFill(activeSection);
+    sq.style.transform = `translate(0px, ${next}px)`;
+    if (!animate || variant !== "a") return;
 
-    const canGlide = glide && prev && (variant === "a" || variant === "b") && !reducedMotion();
-    if (!canGlide || !prev) return;
-
-    const anim = sq.animate(
+    sq.animate(
       [
-        { transform: `translate(${prev.x}px, ${prev.y}px) scale(1, 1)` },
-        { transform: `translate(${(prev.x + next.x) / 2}px, ${(prev.y + next.y) / 2}px) scale(0.85, 1.55)`, offset: 0.45 },
-        { transform: `translate(${next.x}px, ${next.y}px) scale(1, 1)` },
+        { transform: `translate(0px, ${prev}px) scale(1, 1)` },
+        { transform: `translate(0px, ${(prev + next) / 2}px) scale(0.85, 1.55)`, offset: 0.45 },
+        { transform: `translate(0px, ${next}px) scale(1, 1)` },
       ],
       { duration: TOC_MS, easing: TOC_EASE }
     );
-
-    if (variant !== "b") return;
-
-    stack.querySelectorAll(".cs-toc-trail").forEach((node) => node.remove());
-    const dist = Math.hypot(next.x - prev.x, next.y - prev.y);
-    if (dist < 8) return;
-
-    const wanted = dist > 72 ? 3 : 2;
-    const gap = dist / (wanted + 0.35);
-    const gen = trailGenRef.current;
-    let travelled = 0;
-    let lastX = prev.x;
-    let lastY = prev.y;
-    let left = wanted;
-
-    const stampAt = (x: number, y: number) => {
-      const trail = document.createElement("span");
-      trail.className = "cs-toc-trail";
-      trail.setAttribute("aria-hidden", "true");
-      trail.style.transform = `translate(${x}px, ${y}px)`;
-      stack.appendChild(trail);
-      trail
-        .animate(
-          [{ opacity: 0.45 }, { opacity: 0 }],
-          { duration: 280, easing: TOC_EASE, fill: "forwards" }
-        )
-        .finished.then(() => trail.remove())
-        .catch(() => trail.remove());
-    };
-
-    const tick = () => {
-      if (gen !== trailGenRef.current || left <= 0 || !sq.isConnected) return;
-      const m = new DOMMatrix(getComputedStyle(sq).transform);
-      travelled += Math.hypot(m.e - lastX, m.f - lastY);
-      lastX = m.e;
-      lastY = m.f;
-      while (travelled >= gap && left > 0) {
-        travelled -= gap;
-        left -= 1;
-        stampAt(m.e, m.f);
-      }
-      if (left > 0 && anim.playState !== "finished") requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, [activeSection, activeSections, variant, writeFill]);
+  }, [activeSection, activeSections, variant]);
 
   const updateActive = useCallback(() => {
     const target = window.innerHeight * 0.5;
@@ -181,24 +123,29 @@ export default function CaseStudyTOC({
         current = activeSections[0].label;
       }
     }
-    if (pinnedRef.current && current !== pinnedRef.current) {
-      writeFill(pinnedRef.current);
-      return;
-    }
+    if (pinnedRef.current && current !== pinnedRef.current) return;
     pinnedRef.current = null;
     if (current) {
       setActiveSection((prev) => (prev !== current ? current : prev));
-      writeFill(current);
     }
-  }, [activeSections, writeFill]);
+  }, [activeSections]);
 
+  // Runs before the placement effect below, so the square is re-seated (no
+  // glide) whenever the variant changes.
   useLayoutEffect(() => {
     pinnedRef.current = null;
     posRef.current = null;
     lastActiveRef.current = "";
-    trailGenRef.current += 1;
-    stackRef.current?.querySelectorAll(".cs-toc-trail").forEach((node) => node.remove());
+    const head = squareRef.current;
+    if (variant === "b" && head) {
+      head.getAnimations().forEach((a) => a.cancel());
+      trailRef.current = createTocTrail(head, trailRefs.current.filter((n): n is HTMLSpanElement => n !== null));
+    }
     updateActive();
+    return () => {
+      trailRef.current?.destroy();
+      trailRef.current = null;
+    };
   }, [variant, updateActive]);
 
   // Layout effect (not a regular effect) so the initial `updateActive()` call
@@ -285,9 +232,10 @@ export default function CaseStudyTOC({
               </button>
             );
           })}
-          <span ref={squareRef} className="cs-toc-square" aria-hidden>
-            <span className="cs-toc-square-fill" />
-          </span>
+          {variant === "b" && Array.from({ length: TRAIL_POOL }, (_, i) => (
+            <span key={`trail-${i}`} ref={(el) => { trailRefs.current[i] = el; }} className="cs-toc-trail" aria-hidden />
+          ))}
+          <span ref={squareRef} className="cs-toc-square" aria-hidden />
         </div>
       </nav>
     </div>
