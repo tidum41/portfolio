@@ -192,14 +192,17 @@
      control may have; visual size is never changed to meet it (see .hit-min). */
   --size-hit-min: 44px;
 
-  /* Lightbox (full-screen image viewer). Same scrim in light and dark: the image is
-     the subject, so the chrome around it is always dark. */
-  --color-lightbox-scrim:        #000000; /* opaque: no page text ghosting through behind the image */
-  --color-lightbox-control-bg:   rgba(255, 255, 255, 0.14);
-  --color-lightbox-control-bg-hover: rgba(255, 255, 255, 0.24);
-  --color-lightbox-control-ink:  #FFFFFF;
+  /* Lightbox (full-screen image viewer). Scrim is a light --color-bg tint over a
+     backdrop blur so the page stays visible behind the image in light and dark.
+     --color-lightbox-scrim-fallback is the solid tint when backdrop-filter is missing. */
+  --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 48%, transparent);
+  --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  --color-lightbox-control-bg:   color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  --color-lightbox-control-bg-hover: color-mix(in srgb, var(--color-text-primary) 16%, transparent);
+  --color-lightbox-control-ink:  var(--color-text-primary);
   --lightbox-edge:               var(--space-1); /* gap between image area and screen / safe-area edge */
   --lightbox-enter:              180ms;
+  --lightbox-blur:               16px;
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
@@ -2011,9 +2014,21 @@ html[data-theme="dark"] .project-image {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: var(--color-lightbox-scrim);
+  /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
+  background: var(--color-lightbox-scrim-fallback);
   overscroll-behavior: contain;
   animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cs-lightbox {
+    background: var(--color-lightbox-scrim);
+    /* Lightning CSS rewrites `backdrop-filter: blur()` to only
+       -webkit-backdrop-filter, which Chrome ignores. A custom-property value
+       is how Tailwind's own backdrop-blur utilities keep both declarations. */
+    --lightbox-backdrop: blur(var(--lightbox-blur));
+    -webkit-backdrop-filter: var(--lightbox-backdrop);
+    backdrop-filter: var(--lightbox-backdrop);
+  }
 }
 @keyframes cs-lightbox-in {
   from { opacity: 0; }
@@ -2074,7 +2089,8 @@ html[data-theme="dark"] .project-image {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: var(--color-lightbox-control-bg);
+  /* Bare X at rest (and always on touch). The 44px box is the tap target, not a chip. */
+  background: transparent;
   color: var(--color-lightbox-control-ink);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -2084,8 +2100,9 @@ html[data-theme="dark"] .project-image {
   outline: 2px solid var(--color-lightbox-control-ink);
   outline-offset: 2px;
 }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
   .cs-lightbox-close:hover { background: var(--color-lightbox-control-bg-hover); }
+  .cs-lightbox-close:focus-visible { background: var(--color-lightbox-control-bg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-lightbox { animation: none; }
