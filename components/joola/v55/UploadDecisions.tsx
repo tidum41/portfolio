@@ -6,13 +6,10 @@ import { FramePair, type Shot } from "@/components/joola/v35/Frame";
  * as the skim line, one line of thinking, then a Before / Final pair that shows it. Critic r1 fixes: one numbering
  * system (Before / Final), Replace file folded into decision 1, the mock email is orders@ to match Autofill.
  */
-const V35 = "/images/joola/v35";
 const SHOT = {
   impV1: { src: "/images/joola/v30/imp-v1.webp", w: 1496, h: 480, alt: "Review and place order after the first import. Ship to is still the account default, and the PO and both date fields are empty." },
   impV2: { src: "/images/joola/v54/imp-v2.webp", w: 1520, h: 960, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
   impFinal: { src: "/images/joola/v54/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet line says row 22, 600565, was not found and skipped." },
-  hdrBar: { src: `${V35}/hdr-bar-b.webp`, w: 1480, h: 141, alt: "Earlier import dialog header. The file name sits in a grey bar with a Choose a different file button." },
-  hdrLink: { src: `${V35}/hdr-link-b.webp`, w: 1480, h: 141, alt: "Final import dialog header. The file name is plain text with a Replace file link." },
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
@@ -34,19 +31,12 @@ function Decision({ n, name, why, children }: { n: number; name: string; why: st
 export default function UploadDecisions() {
   return (
     <div className="jd-decisions">
-      <Decision n={1} name="Fill in the order details from the sheet" why="Buyers had already typed the ship-to and PO into their sheet. A quieter surface lets the shipping details stand out.">
+      <Decision n={1} name="Fill in the order details from the sheet" why="Buyers had already typed the ship-to and PO into their sheet.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
             { step: "Before", verdict: "Shipping details skipped", shot: SHOT.impV1, d: { crop: [16, 120, 1464, 330] }, m: { crop: [24, 125, 950, 140] } },
             { step: "Final", final: true, verdict: "Autofilled from import", shot: SHOT.impFinal, d: { crop: [32, 166, 1456, 316] }, m: { crop: [40, 166, 1090, 316] } },
-          ]}
-        />
-        <FramePair
-          cols="minmax(0, 1fr)"
-          cells={[
-            { step: "Before", verdict: "File bar with a button", shot: SHOT.hdrBar, m: { crop: [700, 0, 780, 141] } },
-            { step: "Final", final: true, verdict: "Replace file link", shot: SHOT.hdrLink, m: { crop: [0, 0, 780, 141] } },
           ]}
         />
       </Decision>

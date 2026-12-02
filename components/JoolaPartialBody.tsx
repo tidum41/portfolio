@@ -2,10 +2,11 @@ import type { CSSProperties, ReactNode } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import type { Still } from "@/components/joola/v30/Plate";
-import { Frame, IterationSet, type Shot } from "@/components/joola/v35/Frame";
+import { Frame, type Shot } from "@/components/joola/v35/Frame";
 import { Compare } from "@/components/joola/v32/Diagrams";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
+import AutofillFigure from "@/components/joola/v60/AutofillFigure";
 
 /**
  * JOOLA case study, v36: one frame system. Every capture is a real prototype screen
@@ -24,7 +25,6 @@ export const JOOLA_PARTIAL_TOC = [
 ];
 
 const IMG = "/images/joola/v30";
-const V35 = "/images/joola/v35";
 
 export const HERO_STILL: Still = {
   src: `${IMG}/hero.webp`,
@@ -37,9 +37,6 @@ const SHOT = {
   sheet: { src: "/images/joola/v55/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, West distribution center and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
   search: { src: "/images/joola/v57/search-16mm.webp", w: 1316, h: 936, alt: "New order with Perseus typed in search. The results group the Perseus paddle families. Ben Johns Blaze Red, 16mm is highlighted, with its account price $173.97 and SKU 481159." },
   impFinal: { src: "/images/joola/v54/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet." },
-  afV1: { src: `${V35}/af-v1.webp`, w: 1480, h: 450, alt: "First version of Review's confirmation emails for Dick's Sporting Goods. The field carries a From your sheet tag, the three addresses look the same, and a line under them names orders@dickssportinggoods.com as not on the account, with Use sheet and Use account default." },
-  afV2: { src: `${V35}/af-v2.webp`, w: 1480, h: 440, alt: "Second version. A dropdown reads From order form: orders@dickssportinggoods.com +2, with a line saying the order form differs from your account default." },
-  afFinal: { src: `${V35}/af-final.webp`, w: 1480, h: 396, alt: "Final version. maya.collins@dickssportinggoods.com and purchasing@dickssportinggoods.com are tagged Default, orders@dickssportinggoods.com is tagged Autofilled from import, and a checkbox offers to save it to the account." },
   repOrders: { src: "/images/joola/v35/rep-orders.webp", w: 1428, h: 1043, alt: "Rep Orders list. Sports Basement's SO-57266 reads Pending approval, over the credit limit. Orders from Dick's Sporting Goods, Big 5 and Baseline Pickleball Co. read Confirmed with a ship date, and Baseline's SO-57321 is marked Order form." },
   panel: { src: "/images/joola/v55/panel-decision.webp", w: 888, h: 1221, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
 } satisfies Record<string, Shot>;
@@ -187,17 +184,10 @@ export default function JoolaPartialBody() {
 
       <Section id="autofill" iter>
         <SectionLabel>Iteration 2: Autofill</SectionLabel>
-        <H2 id="autofill">{`When the sheet differs from the account, only that difference should stand out.`}</H2>
-        <IterationSet
-          label="Autofill, three versions"
-          steps={[
-            { id: "v1", step: "Before", verdict: "Every email looks the same", shot: SHOT.afV1, m: { crop: [20, 100, 1100, 200] } },
-            { id: "v2", step: "Before", verdict: "Same emails shown twice", shot: SHOT.afV2, m: { crop: [20, 150, 820, 135] } },
-            { id: "final", step: "Final", final: true, verdict: "Only the new email is marked", shot: SHOT.afFinal, m: { crop: [20, 215, 760, 158] } },
-          ]}
-        />
-        <div className="jv-beats">
-          <Beat skim="The same rule cut an idea from the review screen: a check mark on every detail, even ones left blank." />
+        <H2 id="autofill">{`Autofill should show what came from the sheet and what the account already had.`}</H2>
+        <CaseStudyBody>{`Maya's sheet may differ from her account.`}</CaseStudyBody>
+        <div className="jv-body-frame">
+          <AutofillFigure />
         </div>
       </Section>
 

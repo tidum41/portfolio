@@ -1,0 +1,229 @@
+/* v60 (t421 / t423): Autofill source-indication figure.
+   Two separated surfaces (Before outlined, Final filled), one dashed rose outline per card
+   toggled cleanly between Fields and Emails, and one readable caption below each card. */
+.jaf {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  --jaf-iter-edge: rgba(16, 18, 20, 0.10);
+  --jaf-tab-track: rgba(16, 18, 20, 0.05);
+  --jaf-tab-active-bg: #FFFFFF;
+  --jaf-tab-active-ring: inset 0 0 0 1px rgba(16, 18, 20, 0.08);
+  --jaf-kicker-before: #6C6C6C;
+}
+
+html[data-theme="dark"] .jaf {
+  --jaf-iter-edge: rgba(255, 255, 255, 0.10);
+  --jaf-tab-track: rgba(255, 255, 255, 0.06);
+  --jaf-tab-active-bg: rgba(255, 255, 255, 0.12);
+  --jaf-tab-active-ring: none;
+  --jaf-kicker-before: #8A8A8A;
+}
+
+.jaf-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--jaf-tab-track);
+}
+
+.jaf-tab {
+  width: 76px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.jaf-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.jaf-tab[aria-selected="true"] {
+  background: var(--jaf-tab-active-bg);
+  box-shadow: var(--jaf-tab-active-ring);
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.jaf-tab:focus-visible,
+.jaf-panel:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.jaf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  outline: none;
+  border-radius: var(--jf-radius);
+}
+
+.jaf-surface {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: var(--jf-radius);
+}
+
+.jaf-surface--iter {
+  background: transparent;
+  border: 1px solid var(--jaf-iter-edge);
+  padding: calc(var(--jf-card-pad) - 1px);
+}
+
+.jaf-surface--final {
+  background: var(--jf-ground);
+  padding: var(--jf-card-pad);
+}
+
+.jaf-block {
+  width: min(100%, 814px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jaf-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--jf-ui-edge);
+  border-radius: var(--jf-ui-radius);
+  background: #FFFFFF;
+}
+
+.jaf-card__clip {
+  position: relative;
+  border-radius: calc(var(--jf-ui-radius) - 1px);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.jaf-card__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.jaf-view--m {
+  display: none;
+}
+
+.jaf-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+}
+
+.jaf-st-fields,
+.jaf-st-emails {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1) 80ms, visibility 0s linear 0s;
+}
+
+.jaf[data-tab="fields"] .jaf-st-emails,
+.jaf[data-tab="emails"] .jaf-st-fields {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1) 0s, visibility 0s linear 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jaf-st-fields,
+  .jaf-st-emails,
+  .jaf[data-tab="fields"] .jaf-st-emails,
+  .jaf[data-tab="emails"] .jaf-st-fields {
+    transition: none;
+  }
+}
+
+.jaf-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.jaf-kicker {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--jaf-kicker-before);
+}
+
+.jaf-kicker--final {
+  color: var(--color-text-primary);
+}
+
+.jaf-lines {
+  display: grid;
+  max-width: 600px;
+}
+
+.jaf-line {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+.jaf-key {
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+@media (max-width: 767px) {
+  .jaf,
+  .jaf-panel {
+    gap: 16px;
+  }
+
+  .jaf-block {
+    width: 100%;
+    max-width: 326px;
+    gap: 16px;
+  }
+
+  .jaf-view--d {
+    display: none;
+  }
+
+  .jaf-view--m {
+    display: block;
+  }
+
+  .jaf-line {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
