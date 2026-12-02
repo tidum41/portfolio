@@ -2518,18 +2518,30 @@ html[data-theme="dark"] {
 }
 .cs-back {
   pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   color: var(--color-text-muted);
-  font-size: var(--fs-nav-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  font-weight: 400;
   line-height: var(--lh-nav);
+  letter-spacing: var(--ls-meta);
+  padding-inline-end: var(--space-1);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   transition: color var(--duration-chrome) var(--ease-out);
 }
 .cs-back:hover, .cs-back:focus-visible { color: var(--color-text-primary); }
-/* Feather chevron ink spans x 8-16 of its 24 grid: pull the box left by a
-   third of the icon so the ink, not the box, sits on the page margin. The
-   other third is the gap to the label. */
-.cs-back-icon { margin-inline-start: calc(var(--size-icon) / -3); }
+/* Thin left arrow in a tight 12x10 viewBox: its tip sits on the page margin
+   with no negative margin, and --space-1 is the gap to "Back". */
+.cs-back-icon {
+  width: 12px;
+  height: 10px;
+  flex: none;
+  display: block;
+  overflow: visible;
+}
 /* Below 1200 the content column runs under Back. Once the nav row has
    scrolled away, a page-colour feather fades in along the top edge so text
    dissolves under Back instead of being cut by it. At >=1200 Back sits over
@@ -2548,9 +2560,11 @@ html[data-theme="dark"] {
   .cs-back-frame::before { display: none; }
 }
 .cs-back-band { position: relative; }
-/* Phones: the row is full, so Back is the chevron alone (aria-label names it). */
+/* Phones: the row is full, so Back is the arrow alone (aria-label names it). */
 @media (max-width: 479px) {
+  .cs-back { padding-inline-end: 0; }
   .cs-back-label { display: none; }
+  a.cs-back::before { left: 0; transform: translateY(-50%); }
   /* Phones: Back and its feather step aside on scroll down, back on scroll up
      (CaseStudyBack sets data-scrolled-away). Focus always brings Back back. */
   .cs-back-band {
