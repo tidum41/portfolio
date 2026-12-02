@@ -4,10 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { markInstantBack } from "@/lib/instantNav";
-import Icon from "./Icon";
 
 /**
- * The one case-study Back: shared chevron + "Back", in nav type, at the nav
+ * The one case-study Back: thin left arrow + "Back", in meta type, at the nav
  * row's page margin. It lives in a fixed frame that copies the nav row's frame
  * (site band, page margin, 16px top pad, 44px row), so at the top of the page
  * it sits exactly in the nav row and it never moves when the row scrolls away:
@@ -15,9 +14,9 @@ import Icon from "./Icon";
  * scrolls normally. Once the nav row has left the viewport (IntersectionObserver
  * on the header, no scroll listener) a page-colour feather fades in along the
  * top edge below 1200px, where content runs under Back. Under 480px Back is
- * the chevron alone.
+ * the arrow alone.
  *
- * Phones (<480, the chevron-only layout): Back and its feather step aside
+ * Phones (<480, the arrow-only layout): Back and its feather step aside
  * while you scroll down and come back on any scroll up, so the reading column
  * is clear. Intent needs --scroll-intent of travel past the last turn, so
  * small jitters don't flicker; at the top (nav row in view) it always shows,
@@ -93,7 +92,20 @@ export default function CaseStudyBack() {
       <div className="cs-back-band">
         <nav className="site-nav cs-back-row" aria-label="Case study">
           <Link href="/" onClick={onClick} className="nav-link cs-back" aria-label="Back to work">
-            <Icon name="chevron-left" className="cs-back-icon" />
+            <svg
+              className="cs-back-icon"
+              viewBox="0 0 12 10"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <line x1="1" y1="5" x2="11.25" y2="5" />
+              <polyline points="4.5 1.25 0.75 5 4.5 8.75" />
+            </svg>
             <span className="cs-back-label">Back</span>
           </Link>
         </nav>
