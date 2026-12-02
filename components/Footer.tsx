@@ -9,8 +9,8 @@ const isDev = process.env.NODE_ENV === "development";
 
 const linkStyle = {
   fontFamily: "var(--font-sans)",
-  fontSize: "var(--type-sm, var(--fs-body))",
-  lineHeight: "var(--type-sm-lh, var(--lh-body))",
+  fontSize: "var(--type-chrome, var(--fs-body))",
+  lineHeight: "var(--type-chrome-lh, var(--lh-body))",
   letterSpacing: "var(--ls-body)",
   textDecoration: "none" as const,
 };

@@ -1656,7 +1656,7 @@ export default function BentoGallery({
                                             color: isDark
                                                 ? "rgba(255,255,255,0.15)"
                                                 : "rgba(0,0,0,0.15)",
-                                            fontSize: "var(--fs-caption)",
+                                            fontSize: "var(--type-xs, var(--fs-caption))",
                                             fontFamily: "var(--font-sans)",
                                             letterSpacing: "0.08em",
                                         }}
@@ -1679,10 +1679,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
                                         letterSpacing: "var(--type-tracking-none, 0.02em)",
-                                        lineHeight: "var(--type-sm-lh, 1.3)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         // Hide truncated preview while focused overlay is up
                                         visibility: isActive ? "hidden" : "visible",
                                         // Linked tiles: blue on focus (and a
@@ -1766,10 +1766,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
                                         letterSpacing: "var(--type-tracking-none, 0.02em)",
-                                        lineHeight: "var(--type-sm-lh, 1.3)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         color: item.link
                                           ? "var(--color-link-blue)"
                                           : captionActive,

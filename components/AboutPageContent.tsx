@@ -110,7 +110,7 @@ export default function AboutPageContent({
                   fontSize: "var(--fs-meta)",
                   lineHeight: "var(--lh-meta)",
                   color: "var(--color-text-muted)",
-                  margin: "0 0 24px",
+                  margin: "0 0 var(--ds-about-para-gap, 24px)",
                 }}>Cognitive Science &amp; Computing at UCLA</p>
               </Enter>
 
@@ -120,7 +120,7 @@ export default function AboutPageContent({
                   lineHeight: "var(--lh-body)",
                   letterSpacing: "var(--ls-body)",
                   color: "var(--color-text-secondary)",
-                  margin: "0 0 32px",
+                  margin: "0 0 var(--ds-about-para-gap, 32px)",
                   textWrap: "pretty",
                 }}>
                   {ABOUT_BIO}
@@ -176,8 +176,8 @@ export default function AboutPageContent({
                       unstyled
                       className="nav-link about-social"
                       style={{
-                        fontSize: "var(--fs-meta)",
-                        lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                        fontSize: "var(--type-chrome, var(--fs-meta))",
+                        lineHeight: "var(--type-chrome-lh, var(--lh-body))",
                         color: "var(--color-text-3, var(--color-text-secondary))",
                       }}
                     >
@@ -191,8 +191,8 @@ export default function AboutPageContent({
                       rel="noopener noreferrer"
                       className="nav-link about-social"
                       style={{
-                        fontSize: "var(--fs-meta)",
-                        lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                        fontSize: "var(--type-chrome, var(--fs-meta))",
+                        lineHeight: "var(--type-chrome-lh, var(--lh-body))",
                         color: "var(--color-text-3, var(--color-text-secondary))",
                       }}
                     >
@@ -229,7 +229,7 @@ export default function AboutPageContent({
                     <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", margin: 0, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{dates}</p>
                   </div>
                   <p className="about-exp-role" style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", margin: "2px 0 0" }}>{role}</p>
-                  <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--type-base-lh, 1.5)", color: "var(--color-text-secondary)", margin: "8px 0 0", maxWidth: "52ch", textAlign: "left" }}>{description}</p>
+                  <p style={{ fontSize: "var(--type-sm, var(--fs-meta))", lineHeight: "var(--type-sm-lh, 1.5)", color: "var(--color-text-secondary)", margin: "8px 0 0", maxWidth: "52ch", textAlign: "left" }}>{description}</p>
                 </StaggerItem>
               );
             })}
@@ -252,7 +252,7 @@ export default function AboutPageContent({
               // Size the anchor to its text so focus/hit box and underline hug the glyphs.
               const linkStyle: CSSProperties = { ...nameStyle, flex: "0 1 auto", width: "fit-content" };
               return (
-              <StaggerItem key={name} style={{
+              <StaggerItem key={name} className="about-org-item" style={{
                 display: "flex",
                 alignItems: "baseline",
                 justifyContent: "space-between",

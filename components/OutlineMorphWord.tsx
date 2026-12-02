@@ -10,11 +10,15 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { OUTLINE_WORDS, type OutlineWord } from "./outlineMorphData";
+import { OUTLINE_WORDS_15 } from "./outlineMorphData15";
 
 import { OUTLINE_MORPH_S } from "./outlineMorphLoader";
 
 const WORDS = new Map<string, OutlineWord>(
   OUTLINE_WORDS.map((word) => [word.label, word]),
+);
+const WORDS_15 = new Map<string, OutlineWord>(
+  OUTLINE_WORDS_15.map((word) => [word.label, word]),
 );
 
 function DropletPath({
@@ -58,6 +62,9 @@ export default function OutlineMorphWord({
   const word =
     WORDS.get(label) ||
     WORDS.get(label.charAt(0).toUpperCase() + label.slice(1).toLowerCase());
+  const word15 =
+    WORDS_15.get(label) ||
+    WORDS_15.get(label.charAt(0).toUpperCase() + label.slice(1).toLowerCase());
 
   useEffect(() => {
     const target = pinned != null ? pinned : active ? 1 : 0;
@@ -76,9 +83,9 @@ export default function OutlineMorphWord({
     return (
       <span
         style={{
-          fontSize: "var(--type-sm, var(--fs-body))",
+          fontSize: "var(--type-chrome, var(--fs-body))",
           fontWeight: 400,
-          lineHeight: "var(--type-sm-lh, 24px)",
+          lineHeight: "var(--type-chrome-lh, 24px)",
           color: (emphasized || active)
             ? "var(--color-text-primary)"
             : "var(--color-text-muted)",
@@ -90,34 +97,68 @@ export default function OutlineMorphWord({
     );
   }
 
+  const morphColor = emphasized
+    ? "var(--color-text-primary)"
+    : "color-mix(in srgb, var(--color-text-muted), var(--color-text-primary) calc(var(--nav-morph, 0) * 100%))";
+
   return (
-    <motion.span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        height: word.height,
-        color: emphasized
-          ? "var(--color-text-primary)"
-          : "color-mix(in srgb, var(--color-text-muted), var(--color-text-primary) calc(var(--nav-morph, 0) * 100%))",
-        ["--nav-morph" as string]: progress,
-      }}
-    >
-      <svg
-        width={word.width}
-        height={word.height}
-        viewBox={`0 0 ${word.width} ${word.height}`}
-        aria-hidden
-        style={{ display: "block", overflow: "visible" }}
+    <>
+      <motion.span
+        className="ow-def"
+        style={{
+          display: "var(--ow-def-display, inline-flex)",
+          alignItems: "center",
+          height: word.height,
+          color: morphColor,
+          ["--nav-morph" as string]: progress,
+        }}
       >
-        {word.droplets.map((droplet, index) => (
-          <DropletPath
-            key={index}
-            start={droplet.start}
-            end={droplet.end}
-            progress={progress}
-          />
-        ))}
-      </svg>
-    </motion.span>
+        <svg
+          width={word.width}
+          height={word.height}
+          viewBox={`0 0 ${word.width} ${word.height}`}
+          aria-hidden
+          style={{ display: "block", overflow: "visible" }}
+        >
+          {word.droplets.map((droplet, index) => (
+            <DropletPath
+              key={index}
+              start={droplet.start}
+              end={droplet.end}
+              progress={progress}
+            />
+          ))}
+        </svg>
+      </motion.span>
+      {word15 && (
+        <motion.span
+          className="ow-ds"
+          style={{
+            display: "var(--ow-ds-display, none)",
+            alignItems: "center",
+            height: word15.height,
+            color: morphColor,
+            ["--nav-morph" as string]: progress,
+          }}
+        >
+          <svg
+            width={word15.width}
+            height={word15.height}
+            viewBox={`0 0 ${word15.width} ${word15.height}`}
+            aria-hidden
+            style={{ display: "block", overflow: "visible" }}
+          >
+            {word15.droplets.map((droplet, index) => (
+              <DropletPath
+                key={index}
+                start={droplet.start}
+                end={droplet.end}
+                progress={progress}
+              />
+            ))}
+          </svg>
+        </motion.span>
+      )}
+    </>
   );
 }

@@ -69,7 +69,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
       lineHeight: "var(--type-sm-lh, var(--lh-body))",
       letterSpacing: "var(--type-tracking-none, 0.02em)",
       color: "var(--color-text-tertiary)",
-      margin: "0 0 var(--cs-para-gap)",
+      margin: "0 0 var(--ds-eyebrow-mb, var(--cs-para-gap))",
     }}>
       {children}
     </p>
@@ -138,8 +138,8 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
         fontFamily: "var(--font-sans-medium)",
         fontSize: "var(--fs-stat)",
         fontWeight: 500,
-        lineHeight: "var(--type-h2-lh, 1)",
-        letterSpacing: "var(--type-tracking-h2, -0.5px)",
+        lineHeight: "var(--type-title-lh, 1)",
+        letterSpacing: "var(--type-tracking-title, -0.5px)",
         fontVariantNumeric: "tabular-nums",
         color: "var(--color-text-primary)",
         margin: 0,
@@ -161,7 +161,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
 // Icons
 function IconPlay() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="28" height="28" style={{ width: "var(--size-stat-icon, 28px)", height: "var(--size-stat-icon, 28px)" }} viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <polygon points="10 8 16 12 10 16 10 8" fill="var(--color-text-3, var(--color-accent))" stroke="none" />
     </svg>
@@ -170,7 +170,7 @@ function IconPlay() {
 
 function IconCamera() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="28" height="28" style={{ width: "var(--size-stat-icon, 28px)", height: "var(--size-stat-icon, 28px)" }} viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M23 7l-7 5 7 5V7z" />
       <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
     </svg>

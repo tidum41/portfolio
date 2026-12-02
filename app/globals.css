@@ -2838,8 +2838,8 @@ html[data-theme="dark"] {
    applies and the live site renders as before. Plan and mapping:
    /workspace/s55/out-ds/PLAN.md.
 
-   Scale (6 sizes, one line-height each)
-     sm 14/20 · base 16/26 · lg 18/26 · xl 22/28 · 2xl 28/34 · 3xl 36/42
+   Scale (7 sizes, one line-height each; + xs 12/16 gallery exception)
+     sm 14/20 · chrome 15/20 · base 16/26 · lg 18/26 · xl 22/28 · 2xl 28/34 · 3xl 36/42
    Tracking: 0 up to 18 · -0.01em at 22 and 28 · -0.02em at 36
 
    Roles (the only text styles allowed)
@@ -2848,34 +2848,38 @@ html[data-theme="dark"] {
      h2           2xl / xl <768  (HN 500 case studies, Georgia About) text-1
      h3           lg 500                                             text-1
      lead         lg 400                                             text-2
-     body         base 400, max 65ch in case studies                 text-2
+     body         base 400, max 60ch in case studies                 text-2
      body-strong  base 500                                           text-1
      small        sm 400                                     text-2 (values text-1)
      label        sm 500                                     text-3 (in cards text-1)
      caption      sm 400                                             text-3
-     stat         = h2 size, 500, tabular numbers (never above the h2) text-1
-     chrome       = small; text-3 at rest, text-1 on hover / current page
-                    (nav words, Back, Next, footer, TOC, About socials)
+     stat         title size (3xl / 2xl <768), 500, tabular          text-1
+     chrome       15/20 400; text-3 at rest, text-1 on hover / current
+                  (nav words, Back, Next/Back pager, footer, About socials)
+     gallery-xs   local exception 12/16 (BentoGallery tile captions & <768 hint pill)
 
    New token names (--type-*, --color-text-1…, --corner-*, --measure,
-   --space-0/05/15) exist only here, and stay out of Tailwind's own
-   --radius-* / --tracking-* / --text-* names (Tailwind defines
-   --radius-md as 6px). Inline styles written as var(<new>, <old>)
-   therefore fall back to the old value on the live site. Legacy
-   names are re-pointed below; on ship, delete them and move this block to
-   :root / [data-theme="dark"].
+   --space-0/05/15, --size-stat-icon, --ow-*, --ds-*) exist only here,
+   and stay out of Tailwind's own --radius-* / --tracking-* / --text-*
+   names (Tailwind defines --radius-md as 6px). Inline styles written as
+   var(<new>, <old>) therefore fall back to the old value on the live
+   site. Legacy names are re-pointed below; on ship, delete them and move
+   this block to :root / [data-theme="dark"].
    ═══════════════════════════════════════════════════════════════════ */
 html[data-ds="1"] {
   /* Scale */
-  --type-sm: 14px;   --type-sm-lh: 20px;
-  --type-base: 16px; --type-base-lh: 26px;
-  --type-lg: 18px;   --type-lg-lh: 26px;
-  --type-xl: 22px;   --type-xl-lh: 28px;
-  --type-2xl: 28px;  --type-2xl-lh: 34px;
-  --type-3xl: 36px;  --type-3xl-lh: 42px;
+  --type-xs: 12px;     --type-xs-lh: 16px; /* BentoGallery local exception only */
+  --type-sm: 14px;     --type-sm-lh: 20px;
+  --type-chrome: 15px; --type-chrome-lh: 20px;
+  --type-base: 16px;   --type-base-lh: 26px;
+  --type-lg: 18px;     --type-lg-lh: 26px;
+  --type-xl: 22px;     --type-xl-lh: 28px;
+  --type-2xl: 28px;    --type-2xl-lh: 34px;
+  --type-3xl: 36px;    --type-3xl-lh: 42px;
   --type-tracking-none: 0px;
   --type-tracking-tight: -0.01em;
   --type-tracking-tighter: -0.02em;
+  font-kerning: normal;
 
   /* Responsive roles (desktop values; phone/tablet below) */
   --type-title: var(--type-3xl);   --type-title-lh: var(--type-3xl-lh);   --type-tracking-title: var(--type-tracking-tighter);
@@ -2883,11 +2887,21 @@ html[data-ds="1"] {
   --type-display: var(--type-3xl); --type-display-lh: var(--type-3xl-lh); --type-tracking-display: var(--type-tracking-tighter);
 
   /* Measure */
-  --measure: 65ch;
+  --measure: 60ch;
+
+  /* Component DS tokens (undefined on default site) */
+  --size-stat-icon: 20px;
+  --ow-def-display: none;
+  --ow-ds-display: inline-flex;
+  --ds-preview-inset: var(--space-1);
+  --ds-preview-pad: var(--space-1) var(--space-15);
+  --ds-d1-label-fw: 500;
+  --cs-align-d-title: -1px;
+  --cs-align-m-title: -0.5px;
 
   /* Colour (light) — 13 global tokens */
   --color-text-1: #2E2E2E;
-  --color-text-2: #575757;
+  --color-text-2: #4A4A4A;
   --color-text-3: #6C6C6C;
   --color-surface-1: #F2F2F2;
   --color-surface-2: #FFFFFF;
@@ -2898,6 +2912,7 @@ html[data-ds="1"] {
   --color-positive: #2E7D32;
   --color-negative: #C62828;
   --color-bg: #FBFBFB;
+  --ds-after-tint: color-mix(in srgb, var(--color-positive) 10%, transparent);
   /* (lightbox scrim tokens derive from --color-bg, unchanged) */
 
   /* Radii */
@@ -2910,13 +2925,19 @@ html[data-ds="1"] {
   --space-05: 4px;
   --space-15: 12px;
 
+  /* Rhythm (DS v2): 16px para/H2→first-para, 8px eyebrow→H2 */
+  --cs-h2-mb: var(--space-2);
+  --cs-para-gap: var(--space-2);
+  --ds-eyebrow-mb: var(--space-1);
+  --ds-about-para-gap: var(--space-2);
+
   /* ── Legacy names re-pointed onto the system ── */
   --fs-caption: var(--type-sm);
   --fs-sm: var(--type-sm);
   --fs-meta: var(--type-sm);
   --fs-section-label: var(--type-sm);
   --fs-label: var(--type-sm);
-  --fs-nav-text: var(--type-sm);
+  --fs-nav-text: var(--type-chrome);
   --fs-body: var(--type-base);
   --fs-lg: var(--type-lg);
   --fs-card-title: var(--type-lg);
@@ -2925,12 +2946,12 @@ html[data-ds="1"] {
   --fs-h2: var(--type-h2);
   --fs-hero: var(--type-title);
   --fs-display: var(--type-title);
-  --fs-stat: var(--type-h2);
+  --fs-stat: var(--type-title);
   --fs-home-hero: var(--type-display);
   --lh-caption: var(--type-sm-lh);
   --lh-sm: var(--type-sm-lh);
   --lh-meta: var(--type-sm-lh);
-  --lh-nav: var(--type-sm-lh);
+  --lh-nav: var(--type-chrome-lh);
   /* Unitless so text that inherits it from <body> still scales; 16 × 1.625 = 26. */
   --lh-body: 1.625;
   --lh-lg: var(--type-lg-lh);
@@ -2973,7 +2994,7 @@ html[data-ds="1"] {
 }
 html[data-ds="1"][data-theme="dark"] {
   --color-text-1: #EDEDEC;
-  --color-text-2: #AEAEAE;
+  --color-text-2: #B8B8B8;
   --color-text-3: #8A8A8A;
   --color-surface-1: #1A1D21;
   --color-surface-2: #24282C;
@@ -2984,6 +3005,7 @@ html[data-ds="1"][data-theme="dark"] {
   --color-positive: #5CB860;
   --color-negative: #E06666;
   --color-bg: #101214;
+  --ds-after-tint: color-mix(in srgb, var(--color-positive) 10%, transparent);
 }
 /* Tablet: display steps down once. */
 @media (max-width: 1023px) {
@@ -3002,17 +3024,79 @@ html[data-ds="1"][data-theme="dark"] {
 /* One body size at every width (the 1920/2560 case-study bumps were off-scale). */
 html[data-ds="1"] .cs-layout { --fs-body: var(--type-base); }
 
-/* ── Chrome: nav words, Back, Next, footer — one 14px style ── */
-/* Nav words are baked outlines (16px glyphs on a 24px line); draw them at
-   14/16.5 so their cap height matches 14px Helvetica (= baking at a 10px cap).
-   Hit area (44px) and the 76px bar are unchanged. */
-html[data-ds="1"] a.nav-link[data-nav-word] svg { zoom: 0.8485; }
+/* ── Chrome: nav words (15px re-baked), Back, Next/Back pager, footer, About socials ── */
+html[data-ds="1"] .skip-link {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+}
+html[data-ds="1"] .cs-back {
+  font-size: var(--type-chrome);
+  line-height: var(--type-chrome-lh);
+  color: var(--color-text-3);
+  transition: color 0.25s ease;
+}
+html[data-ds="1"] .cs-back:focus-visible,
+html[data-ds="1"] .footer-link:focus-visible,
+html[data-ds="1"] .about-social:focus-visible {
+  color: var(--color-text-1) !important;
+}
+html[data-ds="1"] .footer-link {
+  transition: color 0.25s ease;
+}
 @media (hover: hover) and (pointer: fine) {
+  html[data-ds="1"] .cs-back:hover,
   html[data-ds="1"] .footer-link:hover,
   html[data-ds="1"] .about-social:hover { color: var(--color-text-1) !important; }
 }
+@media (prefers-reduced-motion: reduce) {
+  html[data-ds="1"] .cs-back,
+  html[data-ds="1"] .footer-link { transition: none; }
+}
 
-/* ── Case-study type ── */
+/* ── Pretty typography (pretty prose/captions/lists/cards, balanced headings) ── */
+html[data-ds="1"] p:not(.hero-sub):not(.archive-intro),
+html[data-ds="1"] li,
+html[data-ds="1"] figcaption,
+html[data-ds="1"] .cs-prose,
+html[data-ds="1"] .cs-figcaption,
+html[data-ds="1"] .cs-request-message,
+html[data-ds="1"] .cs-stat p,
+html[data-ds="1"] .cs-d1-column p,
+html[data-ds="1"] .cs-process-tools p,
+html[data-ds="1"] .reflection-grid p,
+html[data-ds="1"] .card-title,
+html[data-ds="1"] .card-label-tag,
+html[data-ds="1"] .about-hero-bio p,
+html[data-ds="1"] .about-list li,
+html[data-ds="1"] .about-exp-item p {
+  text-wrap: pretty;
+}
+html[data-ds="1"] h1,
+html[data-ds="1"] h2,
+html[data-ds="1"] h3,
+html[data-ds="1"] .card-title,
+html[data-ds="1"] .archive-intro,
+html[data-ds="1"] .hero-heading {
+  text-wrap: balance;
+}
+html[data-ds="1"] .card-title {
+  display: block !important;
+  text-wrap: balance !important;
+}
+html[data-ds="1"] .card-title svg {
+  display: inline-block !important;
+  vertical-align: 1.5px;
+  margin-inline-start: 6px;
+}
+
+/* ── Case-study type & layout ── */
+@media (min-width: 768px) {
+  html[data-ds="1"] .cs-hero-title { transform: translateX(var(--cs-align-d-title)) !important; }
+}
+@media (max-width: 767px) {
+  html[data-ds="1"] .cs-hero-title { transform: translateX(var(--cs-align-m-title)) !important; }
+  html[data-ds="1"] .cs-hero-header { margin-bottom: var(--space-6) !important; }
+}
 html[data-ds="1"] .cs-prose,
 html[data-ds="1"] .cs-request-message { max-width: var(--measure); }
 html[data-ds="1"] .cs-figcaption {
@@ -3021,12 +3105,25 @@ html[data-ds="1"] .cs-figcaption {
   color: var(--color-text-3);
 }
 html[data-ds="1"] .cs-meta-label { line-height: var(--type-sm-lh); }
+html[data-ds="1"] .cs-meta-role,
+html[data-ds="1"] .cs-person-link + span { white-space: nowrap; }
+@media (min-width: 1200px) {
+  html[data-ds="1"] .cs-meta-item { padding-right: var(--space-2); }
+}
 html[data-ds="1"] .cs-toc-nav,
 html[data-ds="1"] .cs-toc-nav .cs-toc-label { line-height: var(--type-sm-lh); }
-html[data-ds="1"] .cs-toc-nav { gap: var(--space-1); }
+html[data-ds="1"] .cs-reflection-heading {
+  font-family: var(--font-sans-medium) !important;
+  font-size: var(--type-h2) !important;
+  font-weight: var(--fw-h2) !important;
+  line-height: var(--type-h2-lh) !important;
+  letter-spacing: var(--type-tracking-h2) !important;
+  color: var(--color-text-1) !important;
+  margin: 0 0 var(--cs-h2-mb) !important;
+}
 html[data-ds="1"] .cs-request-label { line-height: var(--type-sm-lh); }
 html[data-ds="1"] .cs-request-action { line-height: var(--type-sm-lh); }
-html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-2) !important; border-radius: var(--corner-full) !important; }
+html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !important; border-radius: var(--corner-full) !important; }
 
 /* ── Spacing orphans snapped to the ladder ── */
 html[data-ds="1"] .cs-figure { margin: var(--space-3) 0 var(--space-4); }
@@ -3034,20 +3131,28 @@ html[data-ds="1"] .cs-d1-columns { margin: var(--space-4) 0 !important; }
 html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; }
 html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
 html[data-ds="1"] .cs-tool-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-before-after { gap: var(--space-05) !important; }
-html[data-ds="1"] .card-text { padding-top: var(--space-05) !important; }
-html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-05) !important; }
+html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
+html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
 html[data-ds="1"] .card-title { gap: var(--space-1) !important; }
 /* Grid cards: media→text gap was 6 on video cards and 8 on image cards. */
 html[data-ds="1"] .project-card,
 html[data-ds="1"] .project-card-lift { gap: var(--space-1) !important; }
-html[data-ds="1"] .about-list { padding-left: var(--space-3) !important; }
+html[data-ds="1"] .about-list { padding-left: var(--space-2) !important; }
 html[data-ds="1"] .about-exp-item { padding: var(--space-3) 0 !important; }
+html[data-ds="1"] .about-exp-item:first-child { padding-top: var(--space-0) !important; }
+html[data-ds="1"] .about-org-item:first-child { padding-top: var(--space-0) !important; }
 html[data-ds="1"] .about-exp-role { margin-top: var(--space-05) !important; }
 html[data-ds="1"] .bento-hint-pill { gap: var(--space-1) !important; }
 @media (max-width: 767px) {
   html[data-ds="1"] .cs-d1-columns { gap: var(--space-4) !important; }
+  html[data-ds="1"] .bento-hint-pill { gap: 6px !important; }
+  html[data-ds="1"] .bento-hint-pill span {
+    font-size: var(--type-xs) !important;
+    line-height: var(--type-xs-lh) !important;
+  }
 }
 @media (max-width: 639px), (max-height: 500px) {
   html[data-ds="1"] .project-popup-panel--large,

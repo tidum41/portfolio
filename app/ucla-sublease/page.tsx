@@ -69,16 +69,16 @@ function Section({ id, children, noReveal = false }: { id: string; children: Rea
   );
 }
 
-function SectionLabel({ children, as: Tag = "p" }: { children: React.ReactNode; as?: "p" | "h2" }) {
+function SectionLabel({ children, as: Tag = "p", className }: { children: React.ReactNode; as?: "p" | "h2"; className?: string }) {
   return (
-    <Tag style={{
+    <Tag className={className} style={{
       fontFamily: "var(--font-sans)",
       fontSize: "var(--fs-section-label)",
       fontWeight: 400,
       lineHeight: "var(--type-sm-lh, var(--lh-body))",
       letterSpacing: "var(--type-tracking-none, 0.02em)",
       color: "var(--color-text-tertiary)",
-      margin: "0 0 var(--cs-para-gap)",
+      margin: "0 0 var(--ds-eyebrow-mb, var(--cs-para-gap))",
     }}>
       {children}
     </Tag>
@@ -109,7 +109,7 @@ function Body({ children, style }: { children: React.ReactNode; style?: React.CS
 
 // Colors that sit next to the lilac accent (#9590C2) without competing with it —
 // rose for stress, teal for trust, soft amber for outreach across platforms.
-const STAT_ICON_META: Record<string, { Icon: React.ComponentType<{ size?: number; weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone"; "aria-hidden"?: boolean }>; color: string }> = {
+const STAT_ICON_META: Record<string, { Icon: React.ComponentType<{ size?: number; weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone"; style?: React.CSSProperties; "aria-hidden"?: boolean }>; color: string }> = {
   "75%": { Icon: SmileySad, color: "#C4899A" }, // dusty rose — stress / frustration
   "83%": { Icon: SealCheck, color: "#6FA8A0" }, // soft teal  — trust / safety
   "70%": { Icon: Chats,     color: "#C4A878" }, // soft amber — multi-platform outreach
@@ -122,16 +122,16 @@ function Stat({ value, label }: { value: string; label: string }) {
     <div className="cs-stat" style={{ background: "var(--color-surface-1, var(--color-accent-subtle))", borderRadius: "var(--radius-control)", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
       <div className="cs-stat-head" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         {Icon && (
-          <span style={{ display: "flex", flexShrink: 0, lineHeight: 0, color: `var(--color-text-3, ${meta.color})` }}>
-            <Icon size={28} weight="light" aria-hidden={true} />
+          <span className="cs-stat-icon" style={{ display: "flex", flexShrink: 0, lineHeight: 0, color: `var(--color-text-3, ${meta.color})` }}>
+            <Icon size={28} weight="light" style={{ width: "var(--size-stat-icon, 28px)", height: "var(--size-stat-icon, 28px)" }} aria-hidden={true} />
           </span>
         )}
         <p style={{
           fontFamily: "var(--font-sans-medium)",
           fontSize: "var(--fs-stat)",
           fontWeight: 500,
-          lineHeight: "var(--type-h2-lh, 1)",
-          letterSpacing: "var(--type-tracking-h2, -0.5px)",
+          lineHeight: "var(--type-title-lh, 1)",
+          letterSpacing: "var(--type-tracking-title, -0.5px)",
           fontVariantNumeric: "tabular-nums",
           color: "var(--color-text-primary)",
           margin: 0,
@@ -198,7 +198,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{label}</p>
+      <p style={{ fontSize: "var(--fs-caption)", fontWeight: "var(--ds-d1-label-fw, 400)" as React.CSSProperties["fontWeight"], lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{label}</p>
     </div>
   );
 }
@@ -310,7 +310,7 @@ const FB = {
             Krishiv Haranath
           </a>
           {" "}
-          <span style={{ color: "var(--color-text-muted)" }}>PM</span>
+          <span className="cs-meta-role" style={{ color: "var(--color-text-muted)" }}>PM</span>
         </>,
         <>
           <a
@@ -322,7 +322,7 @@ const FB = {
             Shreya Gorrepati
           </a>
           {" "}
-          <span style={{ color: "var(--color-text-muted)" }}>PMM</span>
+          <span className="cs-meta-role" style={{ color: "var(--color-text-muted)" }}>PMM</span>
         </>,
       ],
     },
@@ -669,7 +669,7 @@ async function BruinLeaseContent() {
                         showFrame
                         instanceKey="d4-after"
                         {...pp(cs.d3AfterPhonePos)}
-                        style={{ background: `${COLOR_RIGHT_HEX}18`, border: `2px solid ${COLOR_RIGHT}` }}
+                        style={{ background: `var(--ds-after-tint, ${COLOR_RIGHT_HEX}18)`, border: `2px solid ${COLOR_RIGHT}` }}
                       />
                       <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
                     </div>
@@ -701,7 +701,7 @@ async function BruinLeaseContent() {
                   H2 heading — this label is the section's only heading-level
                   text, so it renders as a real <h2> to own the <h3>s below
                   (they'd otherwise read as children of the prior section's H2). */}
-              <SectionLabel as="h2">{cs.reflectionLabel}</SectionLabel>
+              <SectionLabel as="h2" className="cs-reflection-heading">{cs.reflectionLabel}</SectionLabel>
               <div className="reflection-grid" style={{ marginTop: 8 }}>
                 {reflectionItems.map(({ _key, heading, body }) => (
                   <div key={_key}>
