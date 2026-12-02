@@ -5,7 +5,6 @@ import { SUN_MASK_SVG, MOON_MASK_SVG, SUN_CLONE_INNER, MOON_CLONE_INNER } from "
 import { useHalftoneMorph } from "./useHalftoneMorph";
 import { useIsMobile } from "./useIsMobile";
 import { motion, useReducedMotion } from "framer-motion";
-import { syncThemeColor } from "@/lib/themeColor";
 
 const ICON_SIZE = 15;
 
@@ -71,7 +70,6 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
     const saved = localStorage.getItem("theme");
     const dark = saved !== "light";
     setIsDark(dark);
-    syncThemeColor(dark ? "dark" : "light");
   }, []);
 
   useEffect(() => () => {
@@ -89,7 +87,6 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
     html.classList.add("theme-switching");
     void html.offsetWidth;
     html.setAttribute("data-theme", theme);
-    syncThemeColor(theme);
     localStorage.setItem("theme", theme);
     if (unlockThemeRaf1.current) cancelAnimationFrame(unlockThemeRaf1.current);
     if (unlockThemeRaf2.current) cancelAnimationFrame(unlockThemeRaf2.current);
