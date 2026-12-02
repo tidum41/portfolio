@@ -19,25 +19,49 @@ const UNMOUNT_STAGGER_MS = 90;
 const UNMOUNT_BASE_MS = 120;
 
 function CardLabel({
-  name,
-  meta,
+  title,
+  label,
+  labelFontSize,
   external,
   showPopupIcon,
 }: {
-  name: string;
-  meta?: string;
+  title: string;
+  /** Quiet meta line above the main title (PS3 XMB hierarchy). */
+  label?: string;
+  labelFontSize: number;
   external?: boolean;
   /** In-page popup tile — neutral northeast arrow (not the blue leave-site one). */
   showPopupIcon?: boolean;
 }) {
   return (
-    <div className="project-card-meta">
-      <span className="project-card-name">
-        {name}
-        {external && <NortheastArrow size={11} color="var(--color-link-blue)" />}
-        {showPopupIcon && <NortheastArrow size={11} />}
-      </span>
-      {meta ? <span className="project-card-org">{meta}</span> : null}
+    <div style={{ padding: "3px 0 0" }}>
+      {label && (
+        <p className="card-label-tag" style={{
+          fontFamily: "var(--font-sans)",
+          fontWeight: 400,
+          fontSize: "var(--fs-caption)",
+          lineHeight: 1.4,
+          color: "var(--color-text-muted)",
+          margin: "0 0 2px",
+          letterSpacing: "0.01em",
+        }}>{label}</p>
+      )}
+      <p style={{
+        fontFamily: "var(--font-sans-medium)",
+        fontWeight: 500,
+        fontSize: labelFontSize,
+        lineHeight: 1.4,
+        color: "var(--color-text-primary)",
+        margin: 0,
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        textWrap: "balance",
+      }}>
+        {title}
+        {external && <NortheastArrow size={13} color="var(--color-link-blue)" />}
+        {showPopupIcon && <NortheastArrow size={13} />}
+      </p>
     </div>
   );
 }
@@ -47,10 +71,8 @@ interface Props {
   /** When omitted, the card is display-only (no link, no pointer) unless onOpen. */
   href?: string;
   title: string;
-  /** Short name on the meta row (falls back to title). */
-  name?: string;
-  /** Company / year on the meta row (top-right). */
-  meta?: string;
+  /** Small quiet line above the title. */
+  label?: string;
   aspectRatio: string;
   /** How poster + video fit inside the aspectRatio box (default "cover"). */
   objectFit?: "cover" | "contain";
@@ -73,8 +95,7 @@ export default function MuxAutoplayCard({
   playbackId,
   href,
   title,
-  name,
-  meta,
+  label,
   aspectRatio,
   objectFit = "cover",
   background,
@@ -86,6 +107,7 @@ export default function MuxAutoplayCard({
   const dk = useDialKit("ProjectCard", {
     cardRadius:    [4,  0, 24],
     cardGap:       [6,  0, 24],
+    labelFontSize: [18, 10, 32],
   });
 
   const router = useRouter();
@@ -264,8 +286,9 @@ export default function MuxAutoplayCard({
     <ProjectCardLift style={{ gap: dk.cardGap }}>
       {video}
       <CardLabel
-        name={name ?? title}
-        meta={meta}
+        title={title}
+        label={label}
+        labelFontSize={dk.labelFontSize}
         external={external}
         showPopupIcon={isPopup}
       />

@@ -132,12 +132,6 @@ export interface SanityProject {
   subtitle?: string;
   /** Small quiet line above the card title (e.g. "Case study"). */
   label?: string;
-  /** Short project name on the home-grid meta row (top-left). */
-  name?: string;
-  /** Company / year on the home-grid meta row (top-right). */
-  meta?: string;
-  /** Home-grid hover pill copy. */
-  hoverPill?: string;
   /** Omit (or leave empty) for a non-clickable card — no link, no pointer. */
   href?: string;
   mediaType: "video" | "image";
@@ -157,32 +151,19 @@ const PROJECTS_QUERY = `*[_type == "project" && featured == true] | order(order 
 
 /** Homepage card copy, kept in code so a preview can ship without touching
  *  the shared Sanity dataset. Keyed by Sanity _id.
- *  Grid row: `name` (left) + `meta` (company / year, right). `title` stays
- *  for image alt / aria. */
-const PROJECT_CARD_COPY: Record<
-  string,
-  Pick<SanityProject, "title" | "label" | "name" | "meta" | "hoverPill">
-> = {
+ *  Two lines only: `label` (quiet meta above) + `title` (main). No subtitle. */
+const PROJECT_CARD_COPY: Record<string, Pick<SanityProject, "title" | "label">> = {
   "project-bruinlease": {
     title: "Helping UCLA students find a sublease they can trust",
     label: "Case study",
-    name: "BruinLease",
-    meta: "UCLA / 2026",
-    hoverPill: "Case Study",
   },
   "project-todolist": {
     title: "Designing a to-do list with AI organization",
     label: "Exploration",
-    name: "All in One",
-    meta: "Exploration",
-    hoverPill: "Demo",
   },
   "project-sviz": {
     title: "Growing a keyboard YouTube channel to 8K subscribers and 1M+ views",
     label: "Community",
-    name: "sviz",
-    meta: "YouTube / 2021",
-    hoverPill: "Case Study",
   },
 };
 
@@ -206,9 +187,6 @@ const DIALOGUE_PROJECT: SanityProject = {
   _id: DIALOGUE_PROJECT_ID,
   title: "Generative answers for UX research",
   label: "Contract 2026",
-  name: "Dialogue",
-  meta: "Dialogue AI / contract 2026",
-  hoverPill: "Coming Soon",
   mediaType: "image",
   aspectRatio: "4 / 3",
   order: 0,
@@ -220,9 +198,6 @@ const JOOLA_B2B_PROJECT: SanityProject = {
   _id: "project-joola-b2b",
   title: "Designing B2B ordering for the #1 pickleball brand",
   label: "Case study, Internship 2026",
-  name: "JOOLA",
-  meta: "JOOLA / internship 2026",
-  hoverPill: "Case Study",
   href: "/joola",
   mediaType: "video",
   muxPlaybackId: "gX4z7zlxZK85I7oNjrxK00ty3zVZtXmrxohRte00hCYs00",
@@ -262,7 +237,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v14-card-meta-row"], {
+  unstable_cache(loadProjects, ["projects-v13-allinone-before-sviz"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),

@@ -582,35 +582,9 @@ nav button.footer-link {
   cursor: pointer;
 }
 
-/* Home-grid meta: project name left, company / year right. */
-.project-card-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 3px 0 0;
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  font-weight: 400;
-  line-height: var(--lh-meta);
-  letter-spacing: var(--ls-meta);
-  color: var(--color-text-primary);
-  white-space: nowrap;
-}
-.project-card-name {
-  min-width: 0;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.project-card-org {
-  flex: none;
-  margin-left: auto;
-  text-align: right;
-  color: var(--color-text-muted);
-}
-
-/* Colorless grid hover pill — jaddens.page. Instant; no transition. */
+/* Colorless grid hover pill — jaddens.page. Instant; no transition.
+   Type is the nav/footer text role (--fs-body, 400, --ls-body). The
+   --lh-lg leading keeps the pill box about 27px tall. */
 .grid-hover-pill {
   position: fixed;
   top: 0;
@@ -626,10 +600,10 @@ nav button.footer-link {
   -webkit-backdrop-filter: blur(8px);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
-  font-size: var(--fs-meta);
+  font-size: var(--fs-body);
   font-weight: 400;
-  line-height: var(--lh-meta);
-  letter-spacing: var(--ls-meta);
+  line-height: var(--lh-lg);
+  letter-spacing: var(--ls-body);
   transition: none;
 }
 /* Display-only Mux cards (no case study link yet) — keep hover plate, drop pointer. */
