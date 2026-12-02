@@ -5,6 +5,7 @@ import Image from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
 import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
+import { runLightboxTransition } from "@/lib/lightboxTransition";
 
 type Base = {
   src: string;
@@ -43,7 +44,9 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
 
   const [open, setOpen] = useState(false);
   const [previewSrc, setPreviewSrc] = useState<string | undefined>();
+  const [previewSize, setPreviewSize] = useState<{ width: number; height: number } | undefined>();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const sourceRef = useRef<HTMLDivElement>(null);
   const blurProps =
     placeholder === "blur" ? { placeholder: "blur" as const, blurDataURL: CASE_STUDY_BLUR_DATA_URL } : {};
 
@@ -52,10 +55,12 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       className="cs-figure-media cs-figure-media--fill"
       style={{ aspectRatio: props.aspectRatio ?? "16 / 10" }}
     >
-      <Image src={src} alt={alt} fill priority={priority} sizes={sizes} style={{ objectFit: "contain" }} {...blurProps} />
+      <div ref={sourceRef} className="cs-figure-fill-inner">
+        <Image src={src} alt={alt} fill priority={priority} sizes={sizes} style={{ objectFit: "contain" }} {...blurProps} />
+      </div>
     </div>
   ) : (
-    <div className="cs-figure-media">
+    <div ref={sourceRef} className="cs-figure-media">
       <Image
         src={src}
         alt={alt}
@@ -75,8 +80,19 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       type="button"
       className="cs-figure-zoom-trigger"
       onClick={(e) => {
-        setPreviewSrc(e.currentTarget.querySelector("img")?.currentSrc || undefined);
-        setOpen(true);
+        const img = e.currentTarget.querySelector("img");
+        const ready = Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
+        const nextPreview = img?.currentSrc || undefined;
+        const nextSize = ready && img ? { width: img.naturalWidth, height: img.naturalHeight } : undefined;
+        runLightboxTransition(
+          ready ? sourceRef.current : null,
+          () => {
+            setPreviewSrc(nextPreview);
+            setPreviewSize(nextSize);
+            setOpen(true);
+          },
+          { direction: "open" },
+        );
       }}
       aria-label={`Enlarge: ${alt}`}
     >
@@ -91,7 +107,16 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       {inner}
       {caption ? <figcaption className="cs-figcaption">{caption}</figcaption> : null}
       {zoomable && (
-        <CaseStudyLightbox src={src} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} previewSrc={previewSrc} />
+        <CaseStudyLightbox
+          src={src}
+          alt={alt}
+          open={open}
+          onClose={() => setOpen(false)}
+          returnFocusRef={triggerRef}
+          sourceRef={sourceRef}
+          previewSrc={previewSrc}
+          previewSize={previewSize}
+        />
       )}
     </figure>
   );
