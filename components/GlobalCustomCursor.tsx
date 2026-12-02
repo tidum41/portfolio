@@ -100,6 +100,42 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
   }
 
+  // Prototype: ?trail=color → solid saturated stamps + occasional pattern
+  // bursts. Default trail is unchanged. Motion timing is unchanged.
+  // prefers-reduced-motion already returns before bootCursor builds the trail.
+  let lastSearch = "";
+  let colorTrailCached = false;
+  const isColorTrail = () => {
+    const s = window.location.search;
+    if (s !== lastSearch) {
+      lastSearch = s;
+      colorTrailCached = new URLSearchParams(s).get("trail") === "color";
+    }
+    return colorTrailCached;
+  };
+
+  const hslVivid = (h: number, s = 98, l = 54) =>
+    `hsl(${((h % 360) + 360) % 360} ${s}% ${l}%)`;
+
+  const randomVivid = () =>
+    hslVivid(
+      Math.floor(Math.random() * 360),
+      92 + Math.floor(Math.random() * 9),
+      48 + Math.floor(Math.random() * 10),
+    );
+
+  const burstPalette = (n: number): string[] => {
+    const h = Math.floor(Math.random() * 360);
+    const kind = Math.floor(Math.random() * 3);
+    if (kind === 0) {
+      return Array.from({ length: n }, (_, i) => hslVivid(h + i * 26, 100, 52 + (i % 3) * 4));
+    }
+    if (kind === 1) {
+      return Array.from({ length: n }, (_, i) => hslVivid(h + (i % 2) * 180 + Math.floor(i / 2) * 14, 100, 54));
+    }
+    return Array.from({ length: n }, (_, i) => hslVivid(h + i * 48, 100, 56));
+  };
+
   const ac  = new AbortController();
   const sig = ac.signal;
 
@@ -148,10 +184,12 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     /** Path direction at spawn — used for perpendicular scatter on freeze. */
     dirX: number;
     dirY: number;
+    /** Prototype color-trail fill; null keeps the theme cursor color. */
+    color: string | null;
   };
   const stamps: Stamp[] = Array.from({ length: MAX_ECHO }, () => ({
     active: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, frozen: false,
-    pop: 1, variance: 1, opVariance: 1, lifeMul: 1, dirX: 1, dirY: 0,
+    pop: 1, variance: 1, opVariance: 1, lifeMul: 1, dirX: 1, dirY: 0, color: null,
   }));
   let stampCursor = 0;
   let lastStampX = 0;
@@ -165,9 +203,46 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
       el.style.boxShadow = "none";
       el.style.mixBlendMode = "normal";
       // Flat hard disk — XMB dimness comes from stamp opacity, not glow/gradients.
-      el.style.backgroundColor = currentColor;
+      // Color-trail stamps own their fill; don't wipe them on a style paint.
+      if (!isColorTrail()) el.style.backgroundColor = currentColor;
     });
     lastTrailStyle = style;
+  };
+
+  const unit = (n: number, mod: number) => ((n % mod) / (mod - 1));
+
+  const spawnStamp = (
+    slot: number,
+    now: number,
+    gen: number,
+    dirX: number,
+    dirY: number,
+    x: number,
+    y: number,
+    popAmt: number,
+    varAmt: number,
+    color: string | null,
+    speed: number,
+  ) => {
+    const s = stamps[slot];
+    const el = echoEls[slot];
+    if (!s || !el) return;
+    s.active = true;
+    s.frozen = false;
+    s.born = now;
+    s.x = x;
+    s.y = y;
+    s.vx = dirX * Math.min(speed, 7) * 0.2;
+    s.vy = dirY * Math.min(speed, 7) * 0.2;
+    s.dirX = dirX;
+    s.dirY = dirY;
+    s.variance = varAmt > 0.01 ? 1 - varAmt * (0.32 * unit(gen * 37, 10)) : 1;
+    s.opVariance = varAmt > 0.01 ? 1 - varAmt * (0.38 * unit(gen * 41, 11)) : 1;
+    s.lifeMul = varAmt > 0.01 ? 0.82 + 0.36 * unit(gen * 29, 10) : 1;
+    const popJitter = 0.7 + 0.6 * unit(gen * 19, 8);
+    s.pop = 1 + 0.22 * popAmt * popJitter;
+    s.color = color;
+    el.style.backgroundColor = color ?? currentColor;
   };
 
   // ph: pill height when expanded — 4px taller than the resting dot.
@@ -626,6 +701,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
       const scatter  = tc.scatter  ?? 1.15;
       const popAmt   = tc.pop      ?? 0.65;
       const varAmt   = tc.variance ?? 1;
+      const colorOn  = isColorTrail();
 
       // Spawn stamps along travel — left behind at gaps, never chasing the tip.
       if (mouse.inside && count > 0 && vel > 0.4) {
@@ -641,35 +717,37 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
           stampTravel = 0;
           const slot = stampCursor % count;
           const gen = stampCursor++;
-          const s = stamps[slot];
           const inv = 1 / step;
           const dirX = dx * inv;
           const dirY = dy * inv;
-          // Variance dial: 0 = uniform; 1 = up to ~32% size / ~38% opacity.
-          const unit = (n: number, mod: number) => ((n % mod) / (mod - 1));
-          const rhythm = varAmt > 0.01
-            ? 1 - varAmt * (0.32 * unit(gen * 37, 10))
-            : 1;
-          const opRhythm = varAmt > 0.01
-            ? 1 - varAmt * (0.38 * unit(gen * 41, 11))
-            : 1;
-          s.active = true;
-          s.frozen = false;
-          s.born = now;
-          s.x = mouse.x - dirX * 5;
-          s.y = mouse.y - dirY * 5;
-          s.vx = dirX * Math.min(vel, 7) * 0.2;
-          s.vy = dirY * Math.min(vel, 7) * 0.2;
-          s.dirX = dirX;
-          s.dirY = dirY;
-          s.variance = rhythm;
-          s.opVariance = opRhythm;
-          s.lifeMul = varAmt > 0.01
-            ? 0.82 + 0.36 * unit(gen * 29, 10)
-            : 1;
-          // Pop dial: 0 = no overshoot; 1 ≈ 22% spawn scale pop, hashed per stamp.
-          const popJitter = 0.7 + 0.6 * unit(gen * 19, 8);
-          s.pop = 1 + 0.22 * popAmt * popJitter;
+          spawnStamp(
+            slot, now, gen, dirX, dirY,
+            mouse.x - dirX * 5, mouse.y - dirY * 5,
+            popAmt, varAmt,
+            colorOn ? randomVivid() : null,
+            vel,
+          );
+
+          // Occasional small color-pattern burst in unused pool slots.
+          // Same lifetime / drift / pop as the main stamp.
+          if (colorOn && gen % 8 === 0) {
+            const extra = 3 + (gen % 3);
+            const palette = burstPalette(extra);
+            for (let b = 0; b < extra; b++) {
+              const burstSlot = count + b;
+              if (burstSlot >= MAX_ECHO) break;
+              const t = b - (extra - 1) / 2;
+              const along = (b % 2 === 0 ? 1 : -1) * 6;
+              spawnStamp(
+                burstSlot, now, gen * 17 + b + 1, dirX, dirY,
+                mouse.x - dirY * t * 11 + dirX * along,
+                mouse.y + dirX * t * 11 + dirY * along,
+                popAmt, varAmt,
+                palette[b] ?? randomVivid(),
+                vel,
+              );
+            }
+          }
         }
       } else {
         lastStampX = mouse.x;
@@ -680,10 +758,11 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
       for (let i = 0; i < MAX_ECHO; i++) {
         const el = echoEls[i];
         const s = stamps[i];
-        if (!el) continue;
-        if (i >= count || !s.active) {
+        if (!el || !s) continue;
+        const inMain = i < count;
+        if (!s.active || (!inMain && !colorOn)) {
           if (lastOpacity[i] !== 0) { el.style.opacity = "0"; lastOpacity[i] = 0; }
-          s.active = false;
+          if (!inMain) s.active = false;
           continue;
         }
 
@@ -725,7 +804,10 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
         const dissolve = age01 <= hold
           ? 1
           : 1 - Math.pow((age01 - hold) / (1 - hold), 1.55);
-        const op = opacityBase * dissolve * idleFade * s.opVariance;
+        // Color proto: solid while alive, same dissolve window as the faded trail.
+        const op = colorOn
+          ? dissolve * idleFade
+          : opacityBase * dissolve * idleFade * s.opVariance;
         const sc = scaleBase * s.pop * s.variance * (1 - 0.28 * age01);
 
         const rx = Math.round(s.x * 2) / 2;
