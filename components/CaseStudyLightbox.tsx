@@ -6,6 +6,34 @@ import Image from "next/image";
 import { lockScroll, unlockScroll } from "@/lib/scrollLock";
 import { usePinchZoom } from "@/lib/usePinchZoom";
 
+const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+
+// Keep Close glued to the visual viewport so a native (or in-page) pinch
+// cannot change its on-screen size or corner. In-lightbox zoom only
+// transforms `.cs-lightbox-pan`; this covers visualViewport.scale as well.
+function pinToVisualViewport(el: HTMLElement) {
+  const vv = window.visualViewport;
+  const sync = () => {
+    const view = window.visualViewport;
+    if (!view || (view.scale === 1 && view.offsetLeft === 0 && view.offsetTop === 0)) {
+      el.style.transform = "";
+      return;
+    }
+    el.style.transformOrigin = "top right";
+    el.style.transform = `translate3d(${view.offsetLeft}px, ${view.offsetTop}px, 0) scale(${1 / view.scale})`;
+  };
+  sync();
+  vv?.addEventListener("resize", sync);
+  vv?.addEventListener("scroll", sync);
+  window.addEventListener("resize", sync);
+  return () => {
+    vv?.removeEventListener("resize", sync);
+    vv?.removeEventListener("scroll", sync);
+    window.removeEventListener("resize", sync);
+    el.style.transform = "";
+  };
+}
+
 type Props = {
   src: string;
   alt: string;
@@ -47,7 +75,13 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
   useEffect(() => {
     opener.current = returnFocusRef?.current ?? (document.activeElement as HTMLElement | null);
     lockScroll();
-    closeRef.current?.focus({ preventScroll: true });
+    // Fine pointer: focus Close (keyboard / hover). Coarse: focus the dialog
+    // so iOS Safari does not paint :focus-visible chrome on the X at open.
+    if (window.matchMedia(FINE_POINTER).matches) {
+      closeRef.current?.focus({ preventScroll: true });
+    } else {
+      dialogRef.current?.focus({ preventScroll: true });
+    }
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -58,7 +92,10 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
     // Keep focus inside the dialog even if something outside grabs it.
     const onFocusIn = (e: FocusEvent) => {
       const d = dialogRef.current;
-      if (d && e.target instanceof Node && !d.contains(e.target)) closeRef.current?.focus({ preventScroll: true });
+      if (d && e.target instanceof Node && !d.contains(e.target)) {
+        if (window.matchMedia(FINE_POINTER).matches) closeRef.current?.focus({ preventScroll: true });
+        else d.focus({ preventScroll: true });
+      }
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("focusin", onFocusIn);
@@ -71,6 +108,12 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
   }, [requestClose, returnFocusRef]);
 
   usePinchZoom({ stageRef, panRef, imgRef, onTapOutside: requestClose });
+
+  useEffect(() => {
+    const el = closeRef.current;
+    if (!el) return;
+    return pinToVisualViewport(el);
+  }, []);
 
   const onDialogKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== "Tab") return;
@@ -95,6 +138,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
       role="dialog"
       aria-modal="true"
       aria-label={alt}
+      tabIndex={-1}
       onKeyDown={onDialogKeyDown}
     >
       <div ref={stageRef} className="cs-lightbox-stage">
@@ -117,7 +161,15 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
           />
         </div>
       </div>
-      <button ref={closeRef} type="button" className="cs-lightbox-close" onClick={requestClose} aria-label="Close enlarged image">
+      <button
+        ref={closeRef}
+        type="button"
+        className="cs-lightbox-close"
+        // Inline: Lightning CSS drops `-webkit-appearance` from the stylesheet.
+        style={{ WebkitAppearance: "none", appearance: "none" }}
+        onClick={requestClose}
+        aria-label="Close enlarged image"
+      >
         <svg viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
           <line x1="2" y1="2" x2="14" y2="14" />
           <line x1="14" y1="2" x2="2" y2="14" />
