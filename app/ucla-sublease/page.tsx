@@ -50,9 +50,10 @@ const PhoneMockup         = dynamic(() => import("@/components/PhoneMockup"));
 const PhoneMockupDevPanel = dynamic(() => import("@/components/PhoneMockupDevPanel"));
 const QuarterPicker       = dynamic(() => import("@/components/QuarterPicker"));
 const DevNavigator        = dynamic(() => import("@/components/DevNavigator"));
-const COLOR_WRONG   = "#C62828";
-const COLOR_RIGHT   = "#2E7D32";
-const COLOR_NEUTRAL = "#757575";
+const COLOR_WRONG   = "var(--color-negative, #C62828)";
+const COLOR_RIGHT_HEX = "#2E7D32";
+const COLOR_RIGHT   = `var(--color-positive, ${COLOR_RIGHT_HEX})`;
+const COLOR_NEUTRAL = "var(--color-text-3, #757575)";
 
 // ── Layout primitives ─────────────────────────────────────────────────────────
 
@@ -74,7 +75,8 @@ function SectionLabel({ children, as: Tag = "p" }: { children: React.ReactNode; 
       fontFamily: "var(--font-sans)",
       fontSize: "var(--fs-section-label)",
       fontWeight: 400,
-      letterSpacing: "0.02em",
+      lineHeight: "var(--type-sm-lh, var(--lh-body))",
+      letterSpacing: "var(--type-tracking-none, 0.02em)",
       color: "var(--color-text-tertiary)",
       margin: "0 0 var(--cs-para-gap)",
     }}>
@@ -117,10 +119,10 @@ function Stat({ value, label }: { value: string; label: string }) {
   const meta = STAT_ICON_META[value];
   const Icon = meta?.Icon;
   return (
-    <div style={{ background: "var(--color-accent-subtle)", borderRadius: "var(--radius-control)", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div className="cs-stat" style={{ background: "var(--color-surface-1, var(--color-accent-subtle))", borderRadius: "var(--radius-control)", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="cs-stat-head" style={{ display: "flex", alignItems: "center", gap: 10 }}>
         {Icon && (
-          <span style={{ display: "flex", flexShrink: 0, lineHeight: 0, color: meta.color }}>
+          <span style={{ display: "flex", flexShrink: 0, lineHeight: 0, color: `var(--color-text-3, ${meta.color})` }}>
             <Icon size={28} weight="light" aria-hidden={true} />
           </span>
         )}
@@ -128,8 +130,8 @@ function Stat({ value, label }: { value: string; label: string }) {
           fontFamily: "var(--font-sans-medium)",
           fontSize: "var(--fs-stat)",
           fontWeight: 500,
-          lineHeight: 1,
-          letterSpacing: "-0.5px",
+          lineHeight: "var(--type-h2-lh, 1)",
+          letterSpacing: "var(--type-tracking-h2, -0.5px)",
           fontVariantNumeric: "tabular-nums",
           color: "var(--color-text-primary)",
           margin: 0,
@@ -139,7 +141,7 @@ function Stat({ value, label }: { value: string; label: string }) {
       </div>
       <p style={{
         fontSize: "var(--fs-meta)",
-        lineHeight: 1.5,
+        lineHeight: "var(--type-sm-lh, 1.5)",
         color: "var(--color-text-secondary)",
         margin: 0,
       }}>
@@ -175,7 +177,7 @@ function NeutralIcon() {
 
 function PainPoint({ text }: { text: string }) {
   return (
-    <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+    <div style={{ display: "flex", gap: 12, alignItems: "flex-start", maxWidth: "var(--measure, none)" }}>
       <XIcon />
       <p style={{ fontSize: "var(--fs-body)", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0, fontWeight: 400 }}>{text}</p>
     </div>
@@ -196,7 +198,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p style={{ fontSize: "var(--fs-caption)", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{label}</p>
+      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{label}</p>
     </div>
   );
 }
@@ -262,10 +264,10 @@ const TOOL_LOGOS: Record<string, React.ReactNode> = {
 function ToolCard({ tool, desc }: { tool: string; desc: string }) {
   const logo = TOOL_LOGOS[tool];
   return (
-    <div style={{ background: "var(--color-accent-subtle)", borderRadius: 8, padding: "12px 16px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+    <div style={{ background: "var(--color-surface-1, var(--color-accent-subtle))", borderRadius: "var(--corner-md, 8px)", padding: "12px 16px" }}>
+      <div className="cs-tool-head" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
         {logo && <span style={{ display: "flex", flexShrink: 0, lineHeight: 0 }}>{logo}</span>}
-        <p style={{ fontFamily: "var(--font-sans-medium)", fontSize: "var(--fs-sm)", fontWeight: 500, color: "var(--color-text-primary)", margin: 0 }}>{tool}</p>
+        <p style={{ fontFamily: "var(--font-sans-medium)", fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-primary)", margin: 0 }}>{tool}</p>
       </div>
       <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-sm)", color: "var(--color-text-secondary)", margin: 0 }}>{desc}</p>
     </div>
@@ -597,14 +599,14 @@ async function BruinLeaseContent() {
                 ))}
               </div>
 
-              <p style={{ fontSize: "var(--fs-sm)", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "-0.1px" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
                 research insights drove key changes
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {d1Insights.map((point, i) => (
-                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%" }}>
-                    <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--fs-lg)", lineHeight: 1, marginTop: 3, flexShrink: 0 }}>•</span>
-                    <p style={{ fontSize: "var(--fs-meta)", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
+                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
+                    <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
+                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
                   </div>
                 ))}
               </div>
@@ -636,7 +638,7 @@ async function BruinLeaseContent() {
               <Body>{cs.d3Body}</Body>
 
               <div className="cs-quarter-picker" style={{ marginTop: 24 }}><QuarterPicker /></div>
-              <p style={{ fontSize: "var(--fs-caption)", color: "var(--color-text-muted)", textAlign: "center", margin: "8px 0 0" }}>
+              <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: "8px 0 0" }}>
                 Selecting a quarter autofills exact move-in and move-out dates.
               </p>
             </Section>
@@ -649,7 +651,7 @@ async function BruinLeaseContent() {
               {(cs.oldFlowVideo || cs.decision1Video) && (
                 <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", margin: "var(--space-4) 0", alignItems: "flex-start" }}>
                   {cs.oldFlowVideo && (
-                    <div className="pm-d4-wrap" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <PhoneMockup
                         videoSrc={cs.oldFlowVideo}
                         showFrame
@@ -657,19 +659,19 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3BeforePhonePos)}
                         style={{ border: "2px solid transparent" }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Before</p>
+                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Before</p>
                     </div>
                   )}
                   {cs.decision1Video && (
-                    <div className="pm-d4-wrap" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <PhoneMockup
                         videoSrc={cs.decision1Video}
                         showFrame
                         instanceKey="d4-after"
                         {...pp(cs.d3AfterPhonePos)}
-                        style={{ background: `${COLOR_RIGHT}18`, border: `2px solid ${COLOR_RIGHT}` }}
+                        style={{ background: `${COLOR_RIGHT_HEX}18`, border: `2px solid ${COLOR_RIGHT}` }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
+                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
                     </div>
                   )}
                 </div>
@@ -709,12 +711,12 @@ async function BruinLeaseContent() {
                       fontWeight: 500,
                       color: "var(--color-text-primary)",
                       margin: "0 0 8px",
-                      lineHeight: 1.35,
-                      letterSpacing: "-0.2px",
+                      lineHeight: "var(--type-lg-lh, 1.35)",
+                      letterSpacing: "var(--type-tracking-none, -0.2px)",
                     }}>
                       {heading}
                     </h3>
-                    <p style={{ fontSize: "var(--fs-meta)", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>
+                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>
                       {body}
                     </p>
                   </div>

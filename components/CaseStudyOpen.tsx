@@ -45,7 +45,7 @@ export default function CaseStudyOpen({
               fontFamily: "var(--font-doc-title)",
               fontSize: "var(--fs-hero)",
               fontWeight: "var(--fw-hero)" as CSSProperties["fontWeight"],
-              lineHeight: 1.1,
+              lineHeight: "var(--type-title-lh, 1.1)",
               letterSpacing: "var(--ls-hero)",
               color: "var(--color-text-primary)",
               margin: subtitle ? "0 0 12px" : "0 0 var(--space-4)",
@@ -60,7 +60,7 @@ export default function CaseStudyOpen({
             style={{
               fontSize: "var(--fs-body)",
               lineHeight: "var(--lh-body)",
-              letterSpacing: "0.1px",
+              letterSpacing: "var(--type-tracking-none, 0.1px)",
               color: "var(--color-text-secondary)",
               margin: "0 0 var(--space-4)",
             }}

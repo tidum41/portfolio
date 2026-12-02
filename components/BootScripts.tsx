@@ -14,6 +14,12 @@ const THEME_INTRO_BOOT = `(function(){var t=localStorage.getItem("theme");if(t==
 // poster images.
 const HLS_BOOT = `(function(){if(location.pathname!=="/")return;if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;function warm(){if(!document.querySelector("script[data-hls-light]")){var s=document.createElement("script");s.src="${HLS_LIGHT_SRC}";s.async=true;s.setAttribute("data-hls-light","1");document.head.appendChild(s)}try{var raw=document.getElementById("mux-card-warm");if(!raw||!raw.textContent)return;var map=JSON.parse(raw.textContent);var c=navigator.connection;var slow=Boolean(c&&(c.saveData||c.effectiveType==="slow-2g"||c.effectiveType==="2g"||c.effectiveType==="3g"||(typeof c.downlink==="number"&&c.downlink>0&&c.downlink<2)||(typeof c.rtt==="number"&&c.rtt>=250)));var narrow=window.innerWidth<800||slow;var keys=Object.keys(map);for(var i=0;i<keys.length;i++){if(narrow&&window.innerWidth<768&&i>0)break;var e=map[keys[i]];if(!e||typeof e!=="object")continue;var segs=narrow?(e.segs480||e.segs720):(e.segs720||e.segs480);if(!segs)continue;for(var j=0;j<segs.length;j++){var u=segs[j];if(document.head.querySelector('link[rel="preload"][href="'+u+'"]'))continue;var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href=u;document.head.appendChild(l)}}}catch(err){}}function schedule(){if(typeof requestIdleCallback==="function")requestIdleCallback(warm,{timeout:6000});else setTimeout(warm,1200)}function afterIntro(){var d=Math.max(900,3150-performance.now());setTimeout(schedule,d)}if(document.documentElement.getAttribute("data-intro")==="playing")window.addEventListener("intro-done",afterIntro,{once:true});else schedule()})()`;
 
+// Design-system preview gate: ?ds=1 sets <html data-ds="1"> before first
+// paint, so the reduced system in globals.css (html[data-ds="1"] …) applies
+// with no flash. Without the param nothing changes. Client navigation keeps
+// the attribute (<html> is never re-rendered); a hard reload needs ?ds=1.
+const DS_BOOT = `(function(){try{if(new URLSearchParams(location.search).get("ds")==="1")document.documentElement.setAttribute("data-ds","1")}catch(e){}})()`;
+
 // Copy-email works before hydration: a capture-phase listener handles clicks
 // until CopyEmail mounts and sets window.__copyEmailReady.
 const COPY_EMAIL_BOOT = `(function(){document.addEventListener("click",function(e){if(window.__copyEmailReady)return;var b=e.target&&e.target.closest&&e.target.closest(".copy-email-btn");if(!b||b.getAttribute("data-copied")==="true")return;try{navigator.clipboard&&navigator.clipboard.writeText(${JSON.stringify(CONTACT_EMAIL)})}catch(x){}b.setAttribute("data-copied","true");setTimeout(function(){b.setAttribute("data-copied","false")},1600)},true)})()`;
@@ -44,6 +50,10 @@ export default function BootScripts({
         <script
           id="theme-intro-boot"
           dangerouslySetInnerHTML={{ __html: THEME_INTRO_BOOT }}
+        />
+        <script
+          id="ds-boot"
+          dangerouslySetInnerHTML={{ __html: DS_BOOT }}
         />
         <script
           id="copy-email-boot"

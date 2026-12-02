@@ -76,9 +76,9 @@ export default function OutlineMorphWord({
     return (
       <span
         style={{
-          fontSize: "var(--fs-body)",
+          fontSize: "var(--type-sm, var(--fs-body))",
           fontWeight: 400,
-          lineHeight: "24px",
+          lineHeight: "var(--type-sm-lh, 24px)",
           color: (emphasized || active)
             ? "var(--color-text-primary)"
             : "var(--color-text-muted)",

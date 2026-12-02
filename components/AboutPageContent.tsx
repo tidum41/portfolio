@@ -21,7 +21,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
       fontSize: "var(--fs-h2)",
       fontWeight: 400,
       lineHeight: "var(--lh-h2)",
-      letterSpacing: "-0.8px",
+      letterSpacing: "var(--type-tracking-h2, -0.8px)",
       color: "var(--color-text-primary)",
       margin: "0 0 var(--cs-h2-mb)",
     }}>{children}</h2>
@@ -96,10 +96,10 @@ export default function AboutPageContent({
               <Enter playEnter={playEnter} enterEpoch={enterEpoch} delay={enterMs(0)}>
                 <h1 style={{
                   fontFamily: "var(--font-page-title)",
-                  fontSize: "var(--fs-h2)",
+                  fontSize: "var(--type-title, var(--fs-h2))",
                   fontWeight: 400,
-                  lineHeight: "var(--lh-h2)",
-                  letterSpacing: "-0.8px",
+                  lineHeight: "var(--type-title-lh, var(--lh-h2))",
+                  letterSpacing: "var(--type-tracking-title, -0.8px)",
                   color: "var(--color-text-primary)",
                   margin: "0 0 var(--space-2)",
                 }}>Hello, I&apos;m Mudit</h1>
@@ -146,7 +146,7 @@ export default function AboutPageContent({
                   margin: 0,
                   paddingLeft: 20,
                   listStyleType: "disc",
-                }}>
+                }} className="about-list">
                   {ABOUT_INTERESTS.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
@@ -155,7 +155,7 @@ export default function AboutPageContent({
             </div>
 
             <div className="about-hero-bento-col">
-              <Enter playEnter={playEnter} enterEpoch={enterEpoch} delay={enterMs(1)} style={{ marginBottom: 5 }}>
+              <Enter playEnter={playEnter} enterEpoch={enterEpoch} delay={enterMs(1)} style={{ marginBottom: "var(--space-05, 5px)" }}>
                 <BentoHero
                   featured={{ src: "/images/about/bento-large.jpg", alt: "Mudit in London" }}
                   top={{ src: "/images/about/bento-top-right.webp", alt: "Getty Villa courtyard" }}
@@ -177,7 +177,8 @@ export default function AboutPageContent({
                       className="nav-link about-social"
                       style={{
                         fontSize: "var(--fs-meta)",
-                        color: "var(--color-text-secondary)",
+                        lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                        color: "var(--color-text-3, var(--color-text-secondary))",
                       }}
                     >
                       {item.label}
@@ -191,7 +192,8 @@ export default function AboutPageContent({
                       className="nav-link about-social"
                       style={{
                         fontSize: "var(--fs-meta)",
-                        color: "var(--color-text-secondary)",
+                        lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                        color: "var(--color-text-3, var(--color-text-secondary))",
                       }}
                     >
                       {item.label}
@@ -217,17 +219,17 @@ export default function AboutPageContent({
               const { company, role, dates, description } = exp;
               const href = "href" in exp ? exp.href : undefined;
               return (
-                <StaggerItem key={company} style={{ padding: "20px 0" }}>
+                <StaggerItem key={company} className="about-exp-item" style={{ padding: "20px 0" }}>
                   <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 16 }}>
                     <p style={{ fontSize: "var(--fs-body)", fontWeight: 500, color: "var(--color-text-primary)", margin: 0, minWidth: 0 }}>
                       {href ? (
                         <a href={href} target="_blank" rel="noopener noreferrer" className="nav-link about-link" style={{ color: "inherit" }}>{company}</a>
                       ) : company}
                     </p>
-                    <p style={{ fontSize: "var(--fs-sm)", color: "var(--color-text-muted)", margin: 0, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{dates}</p>
+                    <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", margin: 0, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{dates}</p>
                   </div>
-                  <p style={{ fontSize: "var(--fs-sm)", color: "var(--color-text-muted)", margin: "2px 0 0" }}>{role}</p>
-                  <p style={{ fontSize: "var(--fs-meta)", lineHeight: 1.5, color: "var(--color-text-secondary)", margin: "8px 0 0", maxWidth: "52ch", textAlign: "left" }}>{description}</p>
+                  <p className="about-exp-role" style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", margin: "2px 0 0" }}>{role}</p>
+                  <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--type-base-lh, 1.5)", color: "var(--color-text-secondary)", margin: "8px 0 0", maxWidth: "52ch", textAlign: "left" }}>{description}</p>
                 </StaggerItem>
               );
             })}
@@ -270,7 +272,7 @@ export default function AboutPageContent({
                 ) : (
                   <p style={nameStyle}>{name}</p>
                 )}
-                <p style={{ fontSize: "var(--fs-sm)", color: "var(--color-text-muted)", margin: 0, textAlign: "right" }}>{role}</p>
+                <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", margin: 0, textAlign: "right" }}>{role}</p>
               </StaggerItem>
               );
             })}
