@@ -42,6 +42,17 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
     let tapStart: { x: number; y: number; t: number; id: number } | null = null;
     let lastTap: { x: number; y: number; t: number } | null = null;
     let moved = false;
+    let multi = false;
+    let suppressTap = false;
+    let suppressTimer: ReturnType<typeof setTimeout> | null = null;
+    const armSuppress = () => {
+      suppressTap = true;
+      if (suppressTimer) clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => {
+        suppressTap = false;
+        suppressTimer = null;
+      }, 500);
+    };
 
     // Stage content box (padding removed) and the rendered image rect inside it at scale 1.
     const geometry = () => {
@@ -49,9 +60,14 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
       // pan is transformed; read untransformed size from layout instead.
       const w = pan.offsetWidth;
       const h = pan.offsetHeight;
-      const img = imgRef.current;
-      const nw = img?.naturalWidth || w;
-      const nh = img?.naturalHeight || h;
+      const main = imgRef.current;
+      const preview = pan.querySelector("img.cs-lightbox-img--preview") as HTMLImageElement | null;
+      const img = main && main.naturalWidth ? main : preview && preview.naturalWidth ? preview : main;
+      const nw = img?.naturalWidth || 0;
+      const nh = img?.naturalHeight || 0;
+      if (!nw || !nh) {
+        return { w, h, cw: 0, ch: 0, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      }
       const fit = Math.min(w / nw, h / nh);
       return { w, h, cw: nw * fit, ch: nh * fit, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
     };
@@ -89,9 +105,17 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
 
     const hitsImage = (px: number, py: number) => {
       const g = geometry();
+      if (!g.cw || !g.ch) return false;
       const dx = Math.abs(px - g.cx);
       const dy = Math.abs(py - g.cy);
       return dx <= (g.cw * s) / 2 && dy <= (g.ch * s) / 2;
+    };
+
+    const closeIfBackdropTap = (px: number, py: number) => {
+      if (suppressTap || multi || moved) return;
+      if (s > 1.02) return;
+      if (hitsImage(px, py)) return;
+      tapOutside.current();
     };
 
     const dist = () => {
@@ -105,13 +129,21 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
 
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic or already-ended pointer */ }
+      if ((e.target as Element | null)?.closest?.(".cs-lightbox-close")) return;
+      // Mouse only: iOS setPointerCapture often swallows pointerup, so backdrop
+      // taps never close. Touch uses bubbling pointerup / click / touchend.
+      if (e.pointerType === "mouse") {
+        try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic or already-ended pointer */ }
+      }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) {
         tapStart = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
         moved = false;
+        multi = false;
       } else {
         tapStart = null;
+        multi = true;
+        armSuppress();
         if (pointers.size === 2) {
           const m = mid();
           const g = geometry();
@@ -128,7 +160,10 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
       const prev = pointers.get(e.pointerId);
       if (!prev) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > TAP_SLOP) moved = true;
+      if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > TAP_SLOP) {
+        moved = true;
+        if (s > 1 || pointers.size >= 2) armSuppress();
+      }
       if (pointers.size >= 2 && pinch) {
         const m = mid();
         const g = geometry();
@@ -152,7 +187,7 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
       if (!had) return;
       if (pointers.size < 2) pinch = null;
       if (s < 1.02) { s = 1; apply(true); }
-      if (pointers.size === 0 && tapStart && !moved && e.pointerId === tapStart.id) {
+      if (pointers.size === 0 && tapStart && !moved && !multi && e.pointerId === tapStart.id) {
         const now = performance.now();
         const onImg = hitsImage(e.clientX, e.clientY);
         if (lastTap && now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && onImg) {
@@ -160,7 +195,7 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
           lastTap = null;
         } else {
           lastTap = { x: e.clientX, y: e.clientY, t: now };
-          if (!onImg && s === 1) tapOutside.current();
+          closeIfBackdropTap(e.clientX, e.clientY);
         }
       }
       if (pointers.size === 1) {
@@ -206,19 +241,40 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
 
     const reflow = () => apply(false);
 
+    const click = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.(".cs-lightbox-close")) return;
+      closeIfBackdropTap(e.clientX, e.clientY);
+    };
+    const touchEnd = (e: TouchEvent) => {
+      if (e.touches.length > 0) return;
+      const t = e.changedTouches[0];
+      if (!t || !tapStart || tapStart.id === undefined) return;
+      closeIfBackdropTap(t.clientX, t.clientY);
+    };
+
     stage.addEventListener("pointerdown", down);
     stage.addEventListener("pointermove", move);
     stage.addEventListener("pointerup", up);
     stage.addEventListener("pointercancel", cancel);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    stage.addEventListener("touchend", touchEnd);
+    // iOS: an IDL onclick makes the overlay tappable; React delegation is not enough.
+    stage.onclick = click;
     stage.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("keydown", key);
     window.addEventListener("resize", reflow);
     apply(false);
     return () => {
+      if (suppressTimer) clearTimeout(suppressTimer);
       stage.removeEventListener("pointerdown", down);
       stage.removeEventListener("pointermove", move);
       stage.removeEventListener("pointerup", up);
       stage.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      stage.removeEventListener("touchend", touchEnd);
+      if (stage.onclick === click) stage.onclick = null;
       stage.removeEventListener("wheel", wheel);
       document.removeEventListener("keydown", key);
       window.removeEventListener("resize", reflow);

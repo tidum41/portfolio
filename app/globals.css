@@ -195,8 +195,8 @@
   /* Lightbox (full-screen image viewer). Scrim is a light --color-bg tint over a
      backdrop blur so the page stays visible behind the image in light and dark.
      --color-lightbox-scrim-fallback is the solid tint when backdrop-filter is missing. */
-  --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 48%, transparent);
-  --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 54%, transparent);
+  --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 94%, transparent);
   /* Subtle square fill: desktop hover / focus-visible only. Never a circle. */
   --color-lightbox-control-bg:   color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   --color-lightbox-control-bg-hover: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
@@ -204,6 +204,8 @@
   --lightbox-edge:               var(--space-1); /* gap between image area and screen / safe-area edge */
   --lightbox-enter:              180ms;
   --lightbox-blur:               16px;
+  /* Same hover motion as .nav-link / global `a` (`0.25s ease`). */
+  --lightbox-hover:              0.25s ease;
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
@@ -2111,7 +2113,7 @@ html[data-theme="dark"] .project-image {
   outline: none;
   outline-offset: 0;
   /* background-color only: transform is owned by visualViewport pinning. */
-  transition: background-color 120ms ease;
+  transition: background-color var(--lightbox-hover);
 }
 .cs-lightbox-close::-moz-focus-inner { border: 0; padding: 0; }
 /* iOS: programmatic focus on open, sticky :hover after tap, :active, and the
