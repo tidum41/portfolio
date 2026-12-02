@@ -54,12 +54,12 @@ export const tests = [
       const ripples = await page.evaluate(() => window.__ps3_metrics.rippleShockwaves);
       assertEqual(ripples, 0, "Step 5: Cursor produced unwanted donut ripples");
 
-      // 7. Inspect controls panel defaults: Halftone mode active, intensity 0.29
+      // 7. Inspect controls panel defaults: Halftone mode active, intensity 0.22
       const defaultIntensity = await page.evaluate(() => {
         const s = document.getElementById("slider-intensity");
         return s ? parseFloat(s.value) : null;
       });
-      assertEqual(defaultIntensity, SPEC_TIMINGS.defaultHalftoneIntensity, "Step 6: Default intensity not 0.29");
+      assertEqual(defaultIntensity, SPEC_TIMINGS.defaultHalftoneIntensity, "Step 6: Default intensity not 0.22");
 
       // 8. Soft navigate to /dialogue and back to /
       const dialogueUrl = new URL("/dialogue", ctx.targetUrl).toString();

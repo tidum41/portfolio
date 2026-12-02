@@ -13,7 +13,7 @@ export const tier = "tier3-pairwise";
 
 export const tests = [
   {
-    name: "PAIR-01.1: Reset button restores 0.29 intensity under reduced motion with static ribbons",
+    name: "PAIR-01.1: Reset button restores 0.22 intensity under reduced motion with static ribbons",
     fn: async (ctx) => {
       const page = await ctx.createPage({ reducedMotion: "reduce" });
       await page.goto(ctx.targetUrl);
@@ -33,7 +33,7 @@ export const tests = [
       await page.click("#panel-reset");
 
       const val = await page.evaluate(() => parseFloat(document.getElementById("slider-intensity").value));
-      assertEqual(val, SPEC_TIMINGS.defaultHalftoneIntensity, "Reset did not restore 0.29 under reduced motion");
+      assertEqual(val, SPEC_TIMINGS.defaultHalftoneIntensity, "Reset did not restore 0.22 under reduced motion");
 
       const uTime = await page.evaluate(() => window.__ps3_metrics ? window.__ps3_metrics.uTime : 0);
       assertEqual(uTime, 0, "Ribbons started moving after reset under reduced motion");

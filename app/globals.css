@@ -226,22 +226,22 @@
 /* ─── Base reset ──────────────────────────────────────────────────── */
 /* Horizontal pan lock lives on `.site-shell`, not html/body: overflow-x
    hidden/clip on the root kills Mac/iOS rubber-band. overscroll-behavior-x
-   still blocks sideways bounce. overflow-y: visible so this box is not a
-   sticky/fixed containing scrollport — Back (fixed) and TOC (sticky) stay
-   pinned during the bounce. */
+   still blocks sideways bounce. Body already does the sticky-footer
+   column (min-height: 100dvh); the shell is the flex child that replaces
+   main at that layer, so it must be a column with flex: 1 but must not
+   repeat 100dvh — that stacked with in-flow siblings and caused extra
+   scroll / layout jumps. */
 html,
 body {
   overscroll-behavior-x: none;
 }
 .site-shell {
   overflow-x: clip;
-  overflow-y: visible;
   min-width: 0;
   width: 100%;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
 }
 @media (max-width: 600px) {
   .work-hero {
@@ -351,6 +351,23 @@ p, li       { text-wrap: pretty; }
 @media (max-width: 640px) {
   .hero-sub-sep { display: none; }
   [data-hero-sub] > .hero-sub-end { display: block; }
+}
+
+/* Phones: the headline spans the full width, so the wave cannot sit beside
+   it as it does on desktop. It gets its own band instead, the hero's top
+   padding, and never runs behind type. The silk host is sized to that band
+   (over PersistentSilkLayer's measured hero height), fades out before the
+   headline, and the desktop legibility scrim is not needed. */
+@media (max-width: 640px) {
+  :root { --hero-pt: 144px; }
+  [data-silk-phase] {
+    height: var(--hero-pt) !important;
+    -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+    mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  }
+  .hero-scrim { display: none; }
+  /* Headline and role lines read as two blocks. */
+  .hero-heading-wrap { margin-bottom: var(--space-1); }
 }
 
 /* UI components, hero headline/subtitle, interactive widgets, cards, and chrome
@@ -528,17 +545,14 @@ html.theme-switching *::after {
 .site-nav {
   padding-top: calc(16px + env(safe-area-inset-top));
   padding-bottom: 16px;
-  /* Volume + theme + three words overflow ~320–392; clip here so the pan
-     lock is not only on `.site-shell`. */
-  overflow-x: clip;
-  min-width: 0;
 }
 /* Word gap on the item group (not the <nav>), so the case-study Back on the
-   left is spaced by free space alone. The group sits at the right edge. */
+   left is spaced by free space alone. The group sits at the right edge.
+   Do not min-width:0 / overflow-x clip this row: the words overflow into
+   --page-px (still on-screen) and clipping here cuts About at ~320. */
 .site-nav-items {
   gap: 32px;
   margin-left: auto;
-  min-width: 0;
 }
 @media (max-width: 479px) {
   .site-nav-items {

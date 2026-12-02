@@ -46,6 +46,8 @@ export interface PS3SilkProps {
   intensity?: number;
   mouseStrength?: number;
   yOffset?: number;
+  /** Replaces yOffset at phone widths, where the canvas is a short band. */
+  phoneYOffset?: number;
   waveColor?: string;
   mode?: number;
   style?: React.CSSProperties;
@@ -56,9 +58,10 @@ export interface PS3SilkProps {
 }
 
 export default function PS3Silk({
-  intensity = 0.29,
+  intensity = 0.22,
   mouseStrength = 0.11,
   yOffset = 49,
+  phoneYOffset,
   waveColor = "#ffffff",
   mode: initialMode = 1,
   style,
@@ -218,6 +221,9 @@ export default function PS3Silk({
 
     const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
     const ease3 = (t: number) => t * t * t;
+
+    // Same breakpoint as the phone hero band in globals.css.
+    const phone = window.matchMedia("(max-width: 640px)");
 
     let removeListeners = () => {};
     let glRef: WebGLRenderingContext | null = null;
@@ -525,7 +531,7 @@ void main() {
         gl.uniform1f(uIntLoc, intensityRef.current);
         gl.uniform1f(uMStrLoc, reducedMotion ? 0 : mouseStrRef.current);
         gl.uniform1f(uAspLoc, canvas.height > 0 ? canvas.width / canvas.height : 2.414);
-        gl.uniform1f(uYOfsLoc, yOffsetRef.current);
+        gl.uniform1f(uYOfsLoc, phone.matches && phoneYOffset !== undefined ? phoneYOffset : yOffsetRef.current);
         gl.uniform1i(uModeLoc, modeRef.current);
         gl.uniform1f(uHtSizeLoc, halftSizeRef.current);
         gl.uniform3f(uWaveColorLoc, wc[0], wc[1], wc[2]);
