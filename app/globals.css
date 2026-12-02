@@ -2202,8 +2202,9 @@ html[data-theme="dark"] .ps-polaroid-cap {
 }
 /* Under 768 the hint pill can't hide under the nav row, so the line comes
    first, fixed directly under the nav row, and the pill sits one --space-1
-   under the line (ArchivePageClient sets --archive-intro-bottom). The
-   margin reserves the pill plus --space-1 either side before the grid.
+   under the line (ArchivePageClient sets --archive-intro-bottom), overlaying
+   the grid. Margin is only a small gap so the grid sits just under the
+   title — not the pill's 44px reservation, which left a 164px hole at 392.
    Phones step the line down to the h3 role so it sets as two even lines. */
 @media (max-width: 767px) {
   .archive-intro {
@@ -2211,7 +2212,7 @@ html[data-theme="dark"] .ps-polaroid-cap {
        padding), so the line's cap ink sits about one page margin under
        the nav words' ink. */
     top: calc(var(--nav-row-h) - var(--space-2));
-    margin-bottom: calc(var(--space-1) * 2 + var(--archive-hint-h));
+    margin-bottom: var(--space-2);
   }
 }
 @media (max-width: 479px) {
@@ -2253,6 +2254,11 @@ html[data-theme="dark"] .ps-polaroid-cap {
     width: 14px !important;
     height: 28px !important;
   }
+}
+/* Narrow phones: drop the slider toward the footer so the last caption
+   ("yel") keeps clear air above the control. Do not shrink or inset the grid. */
+@media (max-width: 479px) {
+  .bento-zoom-panel { bottom: var(--space-3); }
 }
 
 /* ─── Mux player — fill the poster-sized slot, hide chrome ───────── */

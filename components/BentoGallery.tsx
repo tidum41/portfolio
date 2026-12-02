@@ -816,11 +816,14 @@ export default function BentoGallery({
             return { x: (vw - canvasW * s) / 2, y: (vh - canvasH * s) / 2, s };
         }
         // Canvas is laid out for the Work/Nav 1440 band — fill that band
-        // (scale 1 when layoutW matches), keep L/R gutters, pin to top.
+        // (scale 1 when layoutW matches), keep L/R gutters. Pin under
+        // topInset (Archive intro) instead of vertically centering a
+        // short canvas, which left a hole under the title on phones.
         const s = band / Math.max(1, canvasW);
-        const scaledH = canvasH * s;
         const x = (vw - canvasW * s) / 2;
-        const y = Math.max(scaledH <= vh ? (vh - scaledH) / 2 : 0, topInset);
+        const y = topInset > 0
+            ? topInset
+            : (canvasH * s <= vh ? (vh - canvasH * s) / 2 : 0);
         return { x, y, s };
     }, [vw, vh, canvasW, canvasH, overviewMode, topInset]);
 
