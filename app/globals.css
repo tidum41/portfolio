@@ -210,16 +210,19 @@
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
+/* Do not set overflow-x on html/body: hidden and clip both turn the root
+   into a non-bouncing scrollport, so Mac/iOS rubber-banding dies. Horizontal
+   pan is locked with overscroll-behavior-x; sideways overflow is clipped on
+   the element that actually overflows (.work-hero, the rabbit patrol). */
 html,
 body {
-  overflow-x: hidden;
-  overflow-x: clip;
   overscroll-behavior-x: none;
 }
-@media (max-width: 600px) {
-  .work-hero {
-    overflow-x: clip !important;
-  }
+.work-hero {
+  overflow-x: clip !important;
+}
+.site-header {
+  overflow-x: clip;
 }
 html {
   color-scheme: dark;
@@ -511,6 +514,14 @@ html.theme-switching *::after {
 @media (max-width: 479px) {
   .site-nav-items {
     gap: 24px;
+  }
+}
+/* 320px + scrollbar-gutter: the 24px phone gap lets the item group run
+   past the header and becomes a root x-scroll once html/body no longer
+   clip. Tighten so About stays fully visible. */
+@media (max-width: 359px) {
+  .site-nav > .site-nav-items {
+    gap: 16px;
   }
 }
 nav a,
