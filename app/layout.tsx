@@ -23,6 +23,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
+import { THEME_BG_DARK, THEME_BG_LIGHT } from "@/lib/themeColor";
 import { Analytics } from '@vercel/analytics/next';
 import MobileViewportPlayback from "@/components/MobileViewportPlayback";
 import { getMuxCardWarmup } from "@/lib/muxCardWarmup";
@@ -47,8 +48,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
+    { media: "(prefers-color-scheme: dark)", color: THEME_BG_DARK },
+    { media: "(prefers-color-scheme: light)", color: THEME_BG_LIGHT },
   ],
 };
 
@@ -194,23 +195,25 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <a href="#main-content" className="skip-link">Skip to content</a>
         <GlobalCustomCursor />
         <UiSoundRoot />
-        <NavFrame />
-        <PrimaryRouteWarmup />
-        <PrimaryTabSync />
-        <main id="main-content" style={{ position: "relative" }}>
-          {/* Mounted once, unconditionally, for the whole session — never
-              unmounted by route changes. See PersistentWorkShell for why. */}
-          <PersistentSilkLayer />
-          <PersistentWorkShell projects={projects} />
-          <PersistentAboutShell />
-          <PersistentArchiveShell />
-          <AnimationProvider>
-            {children}
-          </AnimationProvider>
-          <DevDialSlot />
-        </main>
-        <Footer />
-        <DevToolbarSlot />
+        <div className="site-shell">
+          <NavFrame />
+          <PrimaryRouteWarmup />
+          <PrimaryTabSync />
+          <main id="main-content" style={{ position: "relative" }}>
+            {/* Mounted once, unconditionally, for the whole session — never
+                unmounted by route changes. See PersistentWorkShell for why. */}
+            <PersistentSilkLayer />
+            <PersistentWorkShell projects={projects} />
+            <PersistentAboutShell />
+            <PersistentArchiveShell />
+            <AnimationProvider>
+              {children}
+            </AnimationProvider>
+            <DevDialSlot />
+          </main>
+          <Footer />
+          <DevToolbarSlot />
+        </div>
         <Analytics />
         <MobileViewportPlayback />
       </body>

@@ -38,18 +38,7 @@ function FooterShell({ children }: { children?: React.ReactNode }) {
         .footer-links li {
           line-height: var(--lh-body);
         }
-        /* Phone only. At 480px and up the row stays name-left, links-right. */
-        @media (max-width: 479px) {
-          .footer-inner {
-            flex-direction: column;
-            align-items: flex-start;
-            justify-content: flex-start;
-            gap: 8px;
-          }
-          .footer-links {
-            column-gap: 24px;
-          }
-        }
+        /* One row at every width: name left, links right. */
       `}</style>
       <div style={{ maxWidth: "var(--site-max-w)", margin: "0 auto" }}>
         <div className="footer-inner">{children}</div>
