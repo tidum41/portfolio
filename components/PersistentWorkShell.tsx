@@ -27,8 +27,10 @@ import { completeIntro, onIntroDone } from "@/lib/introReady";
 import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID, type SanityProject } from "@/lib/sanity/queries";
 import DialogueCardMedia from "@/components/DialogueCard";
 import DialogueCardTap, {
+  DIALOGUE_HOVER_LABEL,
   DIALOGUE_TAP_LABEL,
 } from "@/components/DialogueCardTap";
+import GridHoverPill from "@/components/GridHoverPill";
 
 /** Native media box for each home-grid card (width / height). */
 const GRID_MEDIA_ASPECTS: Record<string, { css: string; ratio: number }> = {
@@ -165,52 +167,30 @@ function EmbedPortal({ container, children }: { container: HTMLDivElement | null
 // Northeast arrow — shared glyph. Blue is reserved for external links only;
 // in-page popup tiles use currentColor so they match the title (not a hyperlink).
 function OpensInPopupIcon() {
-  return <NortheastArrow size={13} />;
+  return <NortheastArrow size={11} />;
 }
 
 // ─── Card label ────────────────────────────────────────────────────────
 function CardLabel({
-  title,
-  label,
+  name,
+  meta,
   showPopupIcon,
   external,
 }: {
-  title: string;
-  /** Quiet meta line above the main title (PS3 XMB hierarchy). */
-  label?: string;
+  name: string;
+  meta?: string;
   showPopupIcon?: boolean;
   /** External project link — blue northeast arrow. */
   external?: boolean;
 }) {
   return (
-    <div style={{ padding: "3px 0 0" }}>
-      {label && (
-        <p className="card-label-tag" style={{
-          fontFamily: "var(--font-sans)",
-          fontWeight: 400,
-          fontSize: "var(--fs-caption)",
-          lineHeight: 1.4,
-          color: "var(--color-text-muted)",
-          margin: "0 0 2px",
-          letterSpacing: "0.01em",
-        }}>{label}</p>
-      )}
-      <p style={{
-        fontFamily: "var(--font-sans-medium)",
-        fontWeight: "var(--fw-card-title)" as React.CSSProperties["fontWeight"],
-        fontSize: 18,
-        lineHeight: 1.4,
-        color: "var(--color-text-primary)",
-        margin: 0,
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        textWrap: "balance",
-      }}>
-        {title}
-        {external && <NortheastArrow size={13} color="var(--color-link-blue)" />}
+    <div className="project-card-meta">
+      <span className="project-card-name">
+        {name}
+        {external && <NortheastArrow size={11} color="var(--color-link-blue)" />}
         {showPopupIcon && <OpensInPopupIcon />}
-      </p>
+      </span>
+      {meta ? <span className="project-card-org">{meta}</span> : null}
     </div>
   );
 }
@@ -693,6 +673,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
               delay={rankDelay(HABIT_RANK)}
               className="project-card portfolio-grid-card"
               data-grid-card="habit"
+              data-hover-pill="Demo"
               role="button"
               tabIndex={0}
               aria-label="Open Habit tracker focused on offering less"
@@ -717,7 +698,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                     />
                   </div>
                 </div>
-                <CardLabel title="Habit tracker focused on offering less" label="Exploration" showPopupIcon />
+                <CardLabel name="Habit" meta="Exploration" showPopupIcon />
               </ProjectCardLift>
             </EntranceItem>
   );
@@ -727,7 +708,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     const aspect = gridAspect(p._id).css;
     if (p._id === DIALOGUE_PROJECT_ID) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={p.hoverPill ?? DIALOGUE_HOVER_LABEL} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
           <ProjectCardLift style={{ gap: 6 }}>
             <DialogueCardTap
               media={
@@ -738,7 +719,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                 </div>
               }
               blurLayer={DIALOGUE_BLUR_LAYER}
-              label={<CardLabel title={p.title} label={p.label} />}
+              label={<CardLabel name={p.name ?? p.title} meta={p.meta ?? p.label} />}
             />
           </ProjectCardLift>
         </EntranceItem>
@@ -746,14 +727,15 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.mediaType === "video" && p.muxPlaybackId) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank)}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} data-hover-pill={p.hoverPill ?? "Case Study"} style={gridCardStyle(rank)}>
           {hasEverBeenActive && (
             <MuxAutoplayCard
               playbackId={p.muxPlaybackId}
               href={p._id === "project-todolist" ? undefined : p.href}
               onOpen={p._id === "project-todolist" ? () => openPopupHandler("allinone") : undefined}
               title={p.title}
-              label={p.label}
+              name={p.name ?? p.title}
+              meta={p.meta ?? p.label}
               aspectRatio={aspect}
               objectFit="contain"
               active={heavyMediaLive}
@@ -766,7 +748,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.image?.asset?.url && p.href) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank, { gap: 8 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={p.hoverPill ?? "Case Study"} style={gridCardStyle(rank, { gap: 8 })}>
           <ProjectCardLift style={{ gap: 8 }}>
             <Link
               href={p.href}
@@ -789,7 +771,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                   />
                 </div>
               </div>
-              <CardLabel title={p.title} label={p.label} external={isExternalHref(p.href)} />
+              <CardLabel name={p.name ?? p.title} meta={p.meta ?? p.label} external={isExternalHref(p.href)} />
             </Link>
           </ProjectCardLift>
         </EntranceItem>
@@ -855,6 +837,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           </div>
         </CardFocusGrid>
         <span id="grid-pill-desc-dialogue" hidden>{DIALOGUE_TAP_LABEL}</span>
+        <GridHoverPill />
 
         {/* Keep the panel mounted across soft-nav — it portals to document.body
             so parent display:none cannot hide it; `visible` toggles the portal.
