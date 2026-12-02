@@ -62,6 +62,7 @@ export default function CaseStudyTOC({
   const posRef = useRef<Pos | null>(null);
   const lastActiveRef = useRef<string>("");
   const pinnedRef = useRef<string | null>(null);
+  const trailGenRef = useRef(0);
   // Defaults to the first section rather than "" — a fresh mount (client nav
   // or hard reload) is essentially always scrolled to the top, so this
   // matches what updateActive() would compute anyway. Without it, first
@@ -102,13 +103,14 @@ export default function CaseStudyTOC({
     const prev = posRef.current;
     posRef.current = next;
     sq.getAnimations().forEach((a) => a.cancel());
+    trailGenRef.current += 1;
     sq.style.transform = `translate(${next.x}px, ${next.y}px)`;
     writeFill(activeSection);
 
     const canGlide = glide && prev && (variant === "a" || variant === "b") && !reducedMotion();
     if (!canGlide || !prev) return;
 
-    sq.animate(
+    const anim = sq.animate(
       [
         { transform: `translate(${prev.x}px, ${prev.y}px) scale(1, 1)` },
         { transform: `translate(${(prev.x + next.x) / 2}px, ${(prev.y + next.y) / 2}px) scale(0.85, 1.55)`, offset: 0.45 },
@@ -118,19 +120,48 @@ export default function CaseStudyTOC({
     );
 
     if (variant !== "b") return;
-    const stamps = [0, 0.38, 0.72];
-    for (let i = 0; i < stamps.length; i++) {
-      const t = stamps[i];
+
+    stack.querySelectorAll(".cs-toc-trail").forEach((node) => node.remove());
+    const dist = Math.hypot(next.x - prev.x, next.y - prev.y);
+    if (dist < 8) return;
+
+    const wanted = dist > 72 ? 3 : 2;
+    const gap = dist / (wanted + 0.35);
+    const gen = trailGenRef.current;
+    let travelled = 0;
+    let lastX = prev.x;
+    let lastY = prev.y;
+    let left = wanted;
+
+    const stampAt = (x: number, y: number) => {
       const trail = document.createElement("span");
       trail.className = "cs-toc-trail";
       trail.setAttribute("aria-hidden", "true");
-      trail.style.transform = `translate(${prev.x + (next.x - prev.x) * t}px, ${prev.y + (next.y - prev.y) * t}px)`;
+      trail.style.transform = `translate(${x}px, ${y}px)`;
       stack.appendChild(trail);
-      trail.animate(
-        [{ opacity: 0.4 }, { opacity: 0 }],
-        { duration: 240, delay: TOC_MS * t * 0.45, easing: TOC_EASE, fill: "forwards" }
-      ).finished.then(() => trail.remove()).catch(() => trail.remove());
-    }
+      trail
+        .animate(
+          [{ opacity: 0.45 }, { opacity: 0 }],
+          { duration: 280, easing: TOC_EASE, fill: "forwards" }
+        )
+        .finished.then(() => trail.remove())
+        .catch(() => trail.remove());
+    };
+
+    const tick = () => {
+      if (gen !== trailGenRef.current || left <= 0 || !sq.isConnected) return;
+      const m = new DOMMatrix(getComputedStyle(sq).transform);
+      travelled += Math.hypot(m.e - lastX, m.f - lastY);
+      lastX = m.e;
+      lastY = m.f;
+      while (travelled >= gap && left > 0) {
+        travelled -= gap;
+        left -= 1;
+        stampAt(m.e, m.f);
+      }
+      if (left > 0 && anim.playState !== "finished") requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }, [activeSection, activeSections, variant, writeFill]);
 
   const updateActive = useCallback(() => {
@@ -161,6 +192,15 @@ export default function CaseStudyTOC({
     }
   }, [activeSections, writeFill]);
 
+  useLayoutEffect(() => {
+    pinnedRef.current = null;
+    posRef.current = null;
+    lastActiveRef.current = "";
+    trailGenRef.current += 1;
+    stackRef.current?.querySelectorAll(".cs-toc-trail").forEach((node) => node.remove());
+    updateActive();
+  }, [variant, updateActive]);
+
   // Layout effect (not a regular effect) so the initial `updateActive()` call
   // resolves the correct active section synchronously, before the browser
   // paints — a regular effect runs after paint, so the TOC would render with
@@ -172,26 +212,30 @@ export default function CaseStudyTOC({
     // Synchronous initial calculation before paint to avoid first-frame flicker
     updateActive();
 
-    const handleScrollOrResize = () => {
+    const handleScroll = () => {
       if (rafRef.current !== null) return;
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         updateActive();
       });
     };
+    const handleResize = () => {
+      handleScroll();
+      placeSquare(false);
+    };
 
-    window.addEventListener("scroll", handleScrollOrResize, { passive: true });
-    window.addEventListener("resize", handleScrollOrResize, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", handleScrollOrResize);
-      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
     };
-  }, [updateActive]);
+  }, [updateActive, placeSquare]);
 
   useLayoutEffect(() => {
     const moved = lastActiveRef.current !== "" && lastActiveRef.current !== activeSection;

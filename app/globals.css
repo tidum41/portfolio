@@ -1531,6 +1531,7 @@ html[data-theme="dark"] .project-image {
   height: 6px;
   background: var(--color-text-primary);
   pointer-events: none;
+  will-change: transform, opacity;
 }
 .cs-toc-trail { opacity: 0.4; }
 .cs-toc-square-fill {
