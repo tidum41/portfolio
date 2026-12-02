@@ -23,6 +23,7 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
+import { THEME_COLOR } from "@/lib/themeColor";
 import { Analytics } from '@vercel/analytics/next';
 import MobileViewportPlayback from "@/components/MobileViewportPlayback";
 import { getMuxCardWarmup } from "@/lib/muxCardWarmup";
@@ -47,8 +48,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f8" },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.dark },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR.light },
   ],
 };
 
