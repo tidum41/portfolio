@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from "react";
 
 // Pinch / double-tap / wheel zoom + pan for one image inside a full-screen stage.
 // Writes `transform` straight to the pan element (no React state per frame).
-// Scale 1 = image "contained" in the stage; pan is clamped so the image never
+// Scale 1 = image fitted in the stage (never past natural size); pan is clamped so the image never
 // leaves the stage once zoomed.
 
 export const ZOOM_MIN = 1;
@@ -68,7 +68,8 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
       if (!nw || !nh) {
         return { w, h, cw: 0, ch: 0, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
       }
-      const fit = Math.min(w / nw, h / nh);
+      // Mirrors the CSS: the large image is `scale-down`, the in-page preview `contain`.
+      const fit = Math.min(w / nw, h / nh, img === main ? 1 : Infinity);
       return { w, h, cw: nw * fit, ch: nh * fit, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
     };
 
@@ -130,8 +131,7 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
     const down = (e: PointerEvent) => {
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if ((e.target as Element | null)?.closest?.(".cs-lightbox-close")) return;
-      // Mouse only: iOS setPointerCapture often swallows pointerup, so backdrop
-      // taps never close. Touch uses bubbling pointerup / click / touchend.
+      // Mouse only: iOS setPointerCapture often swallows pointerup on touch.
       if (e.pointerType === "mouse") {
         try { stage.setPointerCapture(e.pointerId); } catch { /* synthetic or already-ended pointer */ }
       }
@@ -193,9 +193,11 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
         if (lastTap && now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30 && onImg) {
           zoomAt(s > 1.05 ? 1 : ZOOM_DOUBLE_TAP, e.clientX, e.clientY, true);
           lastTap = null;
+          // The click that follows belongs to the zoom: after zooming out, the same
+          // point may sit on the backdrop.
+          moved = true;
         } else {
           lastTap = { x: e.clientX, y: e.clientY, t: now };
-          closeIfBackdropTap(e.clientX, e.clientY);
         }
       }
       if (pointers.size === 1) {
@@ -241,15 +243,11 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
 
     const reflow = () => apply(false);
 
+    // Close on `click` only, the last event of a tap. Closing on pointerup / touchend
+    // removes the dialog first, so the click lands on the page and can reopen a figure.
     const click = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.(".cs-lightbox-close")) return;
       closeIfBackdropTap(e.clientX, e.clientY);
-    };
-    const touchEnd = (e: TouchEvent) => {
-      if (e.touches.length > 0) return;
-      const t = e.changedTouches[0];
-      if (!t || !tapStart || tapStart.id === undefined) return;
-      closeIfBackdropTap(t.clientX, t.clientY);
     };
 
     stage.addEventListener("pointerdown", down);
@@ -258,7 +256,6 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
     stage.addEventListener("pointercancel", cancel);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", cancel);
-    stage.addEventListener("touchend", touchEnd);
     // iOS: an IDL onclick makes the overlay tappable; React delegation is not enough.
     stage.onclick = click;
     stage.addEventListener("wheel", wheel, { passive: false });
@@ -273,7 +270,6 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
       stage.removeEventListener("pointercancel", cancel);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
-      stage.removeEventListener("touchend", touchEnd);
       if (stage.onclick === click) stage.onclick = null;
       stage.removeEventListener("wheel", wheel);
       document.removeEventListener("keydown", key);

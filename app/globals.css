@@ -197,15 +197,11 @@
      --color-lightbox-scrim-fallback is the solid tint when backdrop-filter is missing. */
   --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 54%, transparent);
   --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 94%, transparent);
-  /* Subtle square fill: desktop hover / focus-visible only. Never a circle. */
-  --color-lightbox-control-bg:   color-mix(in srgb, var(--color-text-primary) 8%, transparent);
-  --color-lightbox-control-bg-hover: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
   --color-lightbox-control-ink:  var(--color-text-primary);
-  --lightbox-edge:               var(--space-1); /* gap between image area and screen / safe-area edge */
+  --lightbox-edge:               var(--space-1); /* gap between Close and screen / safe-area edge */
+  --lightbox-close-band:         calc(var(--size-hit-min) + var(--lightbox-edge) * 2); /* room Close needs */
   --lightbox-enter:              180ms;
   --lightbox-blur:               16px;
-  /* Same hover motion as .nav-link / global `a` (`0.25s ease`). */
-  --lightbox-hover:              0.25s ease;
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
@@ -2009,10 +2005,10 @@ html[data-theme="dark"] .project-image {
 
 /* ─── Lightbox: full-screen image viewer ─────────────────────────────
    Portalled to <body>, page frozen behind it (lib/scrollLock). The stage is the whole
-   screen minus safe-area insets; the image is object-fit: contain inside it, so it is
-   as large as the screen allows at every size and orientation. Close lives in its own
-   corner and the stage reserves room for it, so the two never overlap: a strip above
-   the image in portrait, a column to its right in short landscape. */
+   screen minus safe-area insets and a gutter; the image is centred in what is left,
+   shrunk to fit (never cropped, never larger than its own pixels). Close lives in its
+   own corner inside the gutter, so the two never overlap at 1x: above the image in
+   portrait, to its right in short landscape. */
 .cs-lightbox {
   position: fixed;
   inset: 0;
@@ -2048,15 +2044,24 @@ html[data-theme="dark"] .project-image {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  padding-top: calc(env(safe-area-inset-top, 0px) + var(--size-hit-min) + var(--lightbox-edge) * 2);
-  padding-right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-edge));
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--lightbox-edge));
-  padding-left: calc(env(safe-area-inset-left, 0px) + var(--lightbox-edge));
+  /* Breathing room around the image, equal on opposite sides so it sits dead centre. */
+  --lightbox-gutter-x: var(--space-2);
+  --lightbox-gutter-y: max(var(--lightbox-close-band), 10vh);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-gutter-y));
+  padding-right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-gutter-x));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--lightbox-gutter-y));
+  padding-left: calc(env(safe-area-inset-left, 0px) + var(--lightbox-gutter-x));
+}
+@media (min-width: 768px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: var(--space-4); }
+}
+@media (min-width: 1024px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: 10vw; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .cs-lightbox-stage {
-    padding-top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-edge));
-    padding-right: calc(env(safe-area-inset-right, 0px) + var(--size-hit-min) + var(--lightbox-edge) * 2);
+    --lightbox-gutter-x: var(--lightbox-close-band);
+    --lightbox-gutter-y: var(--space-2);
   }
 }
 .cs-lightbox-pan {
@@ -2070,17 +2075,18 @@ html[data-theme="dark"] .project-image {
   transition: transform 220ms var(--ease-out);
 }
 .cs-lightbox-img {
-  object-fit: contain;
+  object-fit: scale-down; /* contain, but never past natural size */
   pointer-events: none;
-  transition: opacity var(--lightbox-enter) var(--ease-out);
 }
-/* Large image fades in over the already-cached in-page copy, so opening never shows a black wait. */
+/* Large image swaps in over the already-cached in-page copy, so opening never shows a black wait.
+   No opacity transition: the copy unmounts on load, and fading from 0 would blink. */
 .cs-lightbox-img[data-loaded="false"] { opacity: 0; }
 .cs-lightbox-img--preview {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain; /* the in-page copy can be smaller than the final box */
 }
 .cs-lightbox-close {
   position: absolute;
@@ -2094,12 +2100,6 @@ html[data-theme="dark"] .project-image {
   height: var(--size-hit-min);
   margin: 0;
   padding: 0;
-  border: 0;
-  /* Never a circle. Square fill (radius-card) only in the fine-pointer hover query. */
-  border-radius: 0;
-  background: transparent;
-  background-color: transparent;
-  box-shadow: none;
   color: var(--color-lightbox-control-ink);
   cursor: pointer;
   /* Lightning CSS drops `-webkit-appearance: none` and keeps only `appearance`,
@@ -2110,44 +2110,25 @@ html[data-theme="dark"] .project-image {
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   touch-action: none;
-  outline: none;
-  outline-offset: 0;
-  /* background-color only: transform is owned by visualViewport pinning. */
-  transition: background-color var(--lightbox-hover);
 }
 .cs-lightbox-close::-moz-focus-inner { border: 0; padding: 0; }
-/* iOS: programmatic focus on open, sticky :hover after tap, :active, and the
-   global :focus-visible ring all paint a disc when radius is 50% / UA button
-   chrome is intact. Kill every paint on every state; desktop re-adds a square. */
+/* A bare glyph with an invisible 44px target, in every state, on every device:
+   no fill, border, outline or shadow (UA button chrome, iOS programmatic focus,
+   sticky :hover and the global :focus-visible ring included). */
+.cs-lightbox-close,
 .cs-lightbox-close:hover,
 .cs-lightbox-close:active,
 .cs-lightbox-close:focus,
 .cs-lightbox-close:focus-visible {
   background: transparent;
-  background-color: transparent;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   outline: none;
-  color: var(--color-lightbox-control-ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  .cs-lightbox-close:hover,
-  .cs-lightbox-close:focus-visible {
-    background: var(--color-lightbox-control-bg);
-    background-color: var(--color-lightbox-control-bg);
-    border-radius: var(--radius-card);
-  }
-  .cs-lightbox-close:focus-visible {
-    outline: 2px solid var(--color-lightbox-control-ink);
-    outline-offset: 2px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-lightbox { animation: none; }
   .cs-lightbox-pan[data-animate="true"] { transition: none; }
-  .cs-lightbox-img { transition: none; }
-  .cs-lightbox-close { transition: none; }
 }
 
 /* No section nav: same lane (cols 3-10) with the TOC columns left empty;

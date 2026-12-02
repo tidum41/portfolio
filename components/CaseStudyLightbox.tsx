@@ -19,8 +19,15 @@ function pinToVisualViewport(el: HTMLElement) {
       el.style.transform = "";
       return;
     }
+    // The button is laid out against the layout viewport; move its top-right corner to
+    // the visual viewport's, keeping the same on-screen gap, then counter-scale it.
+    const k = 1 / view.scale;
+    const layoutWidth = el.offsetParent?.clientWidth ?? window.innerWidth;
+    const gapRight = layoutWidth - el.offsetLeft - el.offsetWidth;
+    const x = view.offsetLeft + view.width - layoutWidth + gapRight * (1 - k);
+    const y = view.offsetTop - el.offsetTop * (1 - k);
     el.style.transformOrigin = "top right";
-    el.style.transform = `translate3d(${view.offsetLeft}px, ${view.offsetTop}px, 0) scale(${1 / view.scale})`;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${k})`;
   };
   sync();
   vv?.addEventListener("resize", sync);
@@ -46,6 +53,15 @@ type Props = {
 };
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+// Sanity upscales to the requested width unless told otherwise; `fit=max` keeps
+// the delivered file at or below the asset's own pixels.
+function withoutUpscale(src: string): string {
+  if (!src.startsWith("https://cdn.sanity.io/")) return src;
+  const url = new URL(src);
+  url.searchParams.set("fit", "max");
+  return url.toString();
+}
 
 // Full-screen image viewer: portal to <body> (escapes transformed ancestors that would
 // break `position: fixed`), page frozen behind it, pinch / double-tap zoom, Close in its
@@ -151,11 +167,12 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
             ref={imgRef}
             data-loaded={loaded ? "true" : "false"}
             onLoad={() => setLoaded(true)}
-            src={src}
+            src={withoutUpscale(src)}
             alt={alt}
             fill
-            sizes="200vw"
-            quality={90}
+            // No srcset: width descriptors rescale `naturalWidth`, and `scale-down`
+            // (never upscale) plus the zoom hit test need the file's real pixels.
+            unoptimized
             draggable={false}
             className="cs-lightbox-img"
           />
