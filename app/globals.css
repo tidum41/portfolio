@@ -175,7 +175,6 @@
   --nav-h:           72px; /* 24+24 pad + ~24 line */
   /* Archive hint pill: top offset (desktop / phones) and height (BentoGallery). */
   --archive-hint-top:   46px;
-  --archive-hint-top-m: 88px;
   --archive-hint-h:     28px;
 
   /* Easing curves — exact from MotionWrappers.tsx */
@@ -544,13 +543,8 @@ nav button.footer-link {
 .footer-inner {
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
-/* Archive pins the footer and insets the gallery by the one-line bar.
-   The stacked phone footer is taller, so the gallery clears it. */
-@media (max-width: 479px) {
-  .archive-frame {
-    bottom: 86px !important;
-  }
-}
+/* Archive pins the footer and insets the gallery by the one-line bar
+   (FOOTER_H in ArchivePageClient); the footer is one row at every width. */
 
 /* ─── Project card hover ───────────────────────────────────────────
    Soft plate wraps the whole tile (media + label).
@@ -2224,11 +2218,26 @@ html[data-theme="dark"] .ps-polaroid-cap {
   pointer-events: none;
   user-select: none;
 }
-/* Starts one --space-2 below the hint pill so the two never touch; on
-   phones the pill drops under the nav, so the line follows it. */
+/* Under 768 the hint pill can't hide under the nav row, so the line comes
+   first, fixed directly under the nav row, and the pill sits one --space-1
+   under the line (ArchivePageClient sets --archive-intro-bottom), overlaying
+   the grid. Margin is only a small gap so the grid sits just under the
+   title — not the pill's 44px reservation, which left a 164px hole at 392.
+   Phones step the line down to the h3 role so it sets as two even lines. */
 @media (max-width: 767px) {
   .archive-intro {
-    top: calc(var(--archive-hint-top-m) + var(--archive-hint-h) + var(--space-2));
+    /* Bottom of the nav row's 44px links (the row's last --space-2 is
+       padding), so the line's cap ink sits about one page margin under
+       the nav words' ink. */
+    top: calc(var(--nav-row-h) - var(--space-2));
+    margin-bottom: var(--space-2);
+  }
+}
+@media (max-width: 479px) {
+  .archive-intro {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-xl);
+    letter-spacing: var(--ls-xl);
   }
 }
 
@@ -2251,7 +2260,7 @@ html[data-theme="dark"] .ps-polaroid-cap {
   touch-action: none;
 }
 @media (max-width: 767px) {
-  .bento-hint-pill { top: var(--archive-hint-top-m); }
+  .bento-hint-pill { top: calc(var(--archive-intro-bottom, var(--nav-row-h)) + var(--space-1)); }
   .bento-zoom-panel { bottom: 56px; height: 44px; min-height: 44px; box-sizing: border-box; }
   .bento-minimap { display: none !important; }
   .bento-zoom-track {
@@ -2263,6 +2272,11 @@ html[data-theme="dark"] .ps-polaroid-cap {
     width: 14px !important;
     height: 28px !important;
   }
+}
+/* Narrow phones: drop the slider toward the footer so the last caption
+   ("yel") keeps clear air above the control. Do not shrink or inset the grid. */
+@media (max-width: 479px) {
+  .bento-zoom-panel { bottom: var(--space-3); }
 }
 
 /* ─── Mux player — fill the poster-sized slot, hide chrome ───────── */

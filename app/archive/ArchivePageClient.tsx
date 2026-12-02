@@ -111,8 +111,10 @@ export default function PlaygroundPageClient({
 }) {
     const instanceKey = useRef<symbol | null>(null);
     const introRef = useRef<HTMLParagraphElement>(null);
-    // Grid starts below the intro line: its top + height + margin-bottom.
-    const [introInset, setIntroInset] = useState(0);
+    // The fixed intro line: its bottom edge (where the top fade stops being
+    // solid) and the grid's start (bottom + margin-bottom).
+    const [intro, setIntro] = useState({ bottom: 0, inset: 0 });
+    const introInset = intro.inset;
     if (items.length) rememberArchiveGallery(items);
     const resolved = items.length ? items : (peekArchiveGallery() ?? []);
 
@@ -156,13 +158,28 @@ export default function PlaygroundPageClient({
         if (!el || !visible) return;
         const measure = () => {
             const mb = parseFloat(getComputedStyle(el).marginBottom) || 0;
-            setIntroInset(Math.ceil(el.offsetTop + el.offsetHeight + mb));
+            const bottom = Math.ceil(el.offsetTop + el.offsetHeight);
+            const inset = Math.ceil(bottom + mb);
+            setIntro((p) => (p.bottom === bottom && p.inset === inset ? p : { bottom, inset }));
         };
         measure();
         const ro = new ResizeObserver(measure);
         ro.observe(el);
-        return () => ro.disconnect();
+        // offsetTop moves with media-query changes that don't resize the box.
+        window.addEventListener("resize", measure);
+        return () => {
+            ro.disconnect();
+            window.removeEventListener("resize", measure);
+        };
     }, [visible]);
+
+    // Top fade: solid page colour behind the fixed intro line, then a
+    // dissolve that ends exactly where the grid starts, so panned tiles
+    // slip under the title instead of reading as part of the canvas.
+    // Before the line is measured it falls back to the DialKit fade.
+    const fadeH = intro.inset > intro.bottom ? intro.inset : dk.topHeight;
+    const fadeSolidPct = intro.inset > intro.bottom ? (intro.bottom / intro.inset) * 100 : dk.topStartPct;
+    const fadeMaskMidPct = intro.inset > intro.bottom ? fadeSolidPct + (100 - fadeSolidPct) / 2 : dk.topMaskMidPct;
 
     const fadeBase: CSSProperties = {
         position: "absolute",
@@ -181,8 +198,10 @@ export default function PlaygroundPageClient({
             left: 0,
             right: 0,
             bottom: FOOTER_H,
-            // Load-time posters start below the intro line too.
+            // Load-time posters start below the intro line too; on phones the
+            // hint pill sits just under the line.
             ["--archive-intro-inset" as string]: `${introInset}px`,
+            ["--archive-intro-bottom" as string]: intro.bottom ? `${intro.bottom}px` : undefined,
         } as CSSProperties}
             data-ui-sound-scope="archive"
         >
@@ -201,7 +220,6 @@ export default function PlaygroundPageClient({
                   snap={snap}
                   enterEpoch={enterEpoch}
                   topInset={introInset}
-                  bottomInset={dk.bottomHeight}
               />
             )}
 
@@ -210,16 +228,16 @@ export default function PlaygroundPageClient({
             <p ref={introRef} className="archive-intro" data-archive-intro>
                 My photography, keyboards, and other explorations.
             </p>
-            {/* Top: solid for nav height, then long soft dissolve — fully dialkit-tunable */}
-            <div style={{ ...fadeBase, top: 0, height: dk.topHeight }}>
+            {/* Top: solid through the intro line, then dissolves to the grid's top edge */}
+            <div style={{ ...fadeBase, top: 0, height: fadeH }}>
                 <div style={{
                     position: "absolute", inset: 0,
                     backdropFilter: `blur(${dk.topBlur}px)`,
                     WebkitBackdropFilter: `blur(${dk.topBlur}px)`,
-                    maskImage: edgeMask("bottom", dk.topMaskAlpha, dk.topStartPct, dk.topMaskMidPct, dk.topMaskMidAlpha),
-                    WebkitMaskImage: edgeMask("bottom", dk.topMaskAlpha, dk.topStartPct, dk.topMaskMidPct, dk.topMaskMidAlpha),
+                    maskImage: edgeMask("bottom", dk.topMaskAlpha, fadeSolidPct, fadeMaskMidPct, dk.topMaskMidAlpha),
+                    WebkitMaskImage: edgeMask("bottom", dk.topMaskAlpha, fadeSolidPct, fadeMaskMidPct, dk.topMaskMidAlpha),
                 }} />
-                <div style={{ position: "absolute", inset: 0, background: solidEdgeGradient("bottom", dk.topStartPct, dk.topFalloff) }} />
+                <div style={{ position: "absolute", inset: 0, background: solidEdgeGradient("bottom", fadeSolidPct, dk.topFalloff) }} />
             </div>
 
             {/* Bottom: smooth dissolve right above footer — reversed mirror of the top fade */}
