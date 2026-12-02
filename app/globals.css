@@ -224,24 +224,11 @@
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
-/* Horizontal pan lock lives on `.site-shell`, not html/body: overflow-x
-   hidden/clip on the root kills Mac/iOS rubber-band. overscroll-behavior-x
-   still blocks sideways bounce. overflow-y: visible so this box is not a
-   sticky/fixed containing scrollport — Back (fixed) and TOC (sticky) stay
-   pinned during the bounce. */
 html,
 body {
-  overscroll-behavior-x: none;
-}
-.site-shell {
+  overflow-x: hidden;
   overflow-x: clip;
-  overflow-y: visible;
-  min-width: 0;
-  width: 100%;
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
+  overscroll-behavior-x: none;
 }
 @media (max-width: 600px) {
   .work-hero {
@@ -528,17 +515,12 @@ html.theme-switching *::after {
 .site-nav {
   padding-top: calc(16px + env(safe-area-inset-top));
   padding-bottom: 16px;
-  /* Volume + theme + three words overflow ~320–392; clip here so the pan
-     lock is not only on `.site-shell`. */
-  overflow-x: clip;
-  min-width: 0;
 }
 /* Word gap on the item group (not the <nav>), so the case-study Back on the
    left is spaced by free space alone. The group sits at the right edge. */
 .site-nav-items {
   gap: 32px;
   margin-left: auto;
-  min-width: 0;
 }
 @media (max-width: 479px) {
   .site-nav-items {
