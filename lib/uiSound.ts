@@ -3,10 +3,9 @@
  *
  * Taxonomy (XMB metaphor), from the official system-sound names:
  * - `cursor`  — highlighting (card / nav hover). SND Cursor.
- * - `confirm` — entering / confirming (click or tap on a link, card, or
- *               button). SND System Ok. The album's SND Decide file is
- *               byte-identical to SND Cursor in this rip, so System Ok is
- *               the distinct accept chime.
+ * - `confirm` — entering / confirming (click or tap, including empty
+ *               space). The pre-#226 click tick: `snd-option.mp3`
+ *               (SND Option), not SND System Ok.
  * - `cancel`  — leaving (Back, lightbox X, popup close). SND Cancel.
  *
  * Ambient bed (VolumeControl) is separate and off by default. UI ticks are
@@ -22,7 +21,7 @@ export type UiSoundId = "cursor" | "confirm" | "cancel";
 
 const SOURCES: Record<UiSoundId, string> = {
   cursor: "/audio/ui/snd_cursor.mp3",
-  confirm: "/audio/ui/snd-system-ok.mp3",
+  confirm: "/audio/ui/snd-option.mp3",
   cancel: "/audio/ui/snd-cancel.mp3",
 };
 
