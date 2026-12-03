@@ -11,12 +11,19 @@ const SHOT = {
   impV1: { src: "/images/joola/v62/imp-v1-dialog.webp", w: 1088, h: 588, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2: { src: "/images/joola/v54/imp-v2.webp", w: 1520, h: 960, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
   impFinal: { src: "/images/joola/v64/imp-final-b.webp", w: 1520, h: 1472, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
+  /* Phone captures (t444): the prototype's own phone layout at 3x. */
+  impV1M: { src: "/images/joola/v64/imp-v1-m.webp", w: 620, h: 588, alt: "Early Import order form dialog on a phone. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
+  impV2M: { src: "/images/joola/v64/imp-v2-m.webp", w: 620, h: 1504, alt: "Second version of the import preview on a phone. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as other rows. Row 22, product code 600565, reads SKU not found (skipped) in red." },
+  impFinalM: { src: "/images/joola/v64/imp-final-m.webp", w: 620, h: 2116, alt: "Final import preview for Dick's Sporting Goods on a phone. Autofilled order details, a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, row 18 in amber, and a quiet red line under the order total saying row 22, 600565, was not found and skipped." },
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
 /* SENTENCE (t378u, H1b sentence aim): down at "3,600" in the banner sentence "Scorpeus Pro V is 3,600. You usually order 36.",
    tip at the amber banner's top edge (y 538) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
 const SENTENCE = { x: 337, tipY: 538 } as const;
+/* The same two aims in the phone captures (imp-v2-m, imp-final-m). */
+const QTY_V2_M = { x: 543, tipY: 995 } as const;
+const SENTENCE_M = { x: 340, tipY: 808 } as const;
 
 function Decision({ n, name, why, children }: { n: number; name: string; why: string; children: ReactNode }) {
   return (
@@ -40,15 +47,18 @@ export default function UploadDecisions() {
               line: "Previously designed upload dialogue but didn't consider how details would sync or verify.",
               flow: ["Upload", "Error", "Leave to fix", "Re-upload"],
               shot: SHOT.impV1,
+              mShot: SHOT.impV1M,
               d: { crop: [0, 0, 1088, 588] },
+              m: { crop: [0, 0, 620, 588] },
             },
             {
               step: "Final", final: true,
               verdict: "Details synced and verified",
               line: "All inside the preview.",
               shot: SHOT.impFinal,
+              mShot: SHOT.impFinalM,
               d: { crop: [32, 166, 1456, 352] },
-              m: { crop: [40, 166, 1156, 352] },
+              m: { crop: [0, 194, 620, 608] },
             },
           ]}
         />
@@ -58,14 +68,14 @@ export default function UploadDecisions() {
           cols="minmax(0, 1fr)"
           cells={[
             {
-              step: "Before", shot: SHOT.impV2,
+              step: "Before", shot: SHOT.impV2, mShot: SHOT.impV2M,
               d: { crop: [32, 306, 1456, 332], ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
-              m: { crop: [330, 306, 920, 351], ann: { kind: "leader", ...QTY_V2, dir: "up", flip: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              m: { crop: [0, 640, 620, 388], ann: { kind: "leader", ...QTY_V2_M, dir: "up", flip: true, label: "Unusual for this buyer" } },
             },
             {
-              step: "Final", final: true, verdict: "Flagging potential risks", shot: SHOT.impFinal,
+              step: "Final", final: true, verdict: "Flagging potential risks", shot: SHOT.impFinal, mShot: SHOT.impFinalM,
               d: { crop: [32, 534, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 762, 1424, 160]] } },
-              m: { crop: [48, 534, 760, 136], ann: { kind: "leader", ...SENTENCE, dir: "down", wrap: true, label: "Buyer reviews against account history" } },
+              m: { crop: [0, 802, 620, 765], ann: { kind: "leader", ...SENTENCE_M, dir: "down", flip: true, wrap: true, label: "Buyer reviews against account history" } },
             },
           ]}
         />
@@ -74,8 +84,8 @@ export default function UploadDecisions() {
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
-            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [584, 710, 896, 96] } },
-            { step: "Final", final: true, verdict: "Quieter feedback", line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 1186, 1456, 140] }, m: { crop: [40, 1186, 640, 140] } },
+            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, mShot: SHOT.impV2M, d: { crop: [32, 710, 1456, 96] }, m: { crop: [0, 1184, 620, 160] } },
+            { step: "Final", final: true, verdict: "Quieter feedback", line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, mShot: SHOT.impFinalM, d: { crop: [32, 1186, 1456, 140] }, m: { crop: [0, 1680, 620, 228] } },
           ]}
         />
       </Decision>

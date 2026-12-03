@@ -3,7 +3,6 @@
 import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
-import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
 
 /**
  * v30 frame: one real prototype capture on the #EFEEEA plate.
@@ -16,6 +15,8 @@ export type Still = {
   readonly w: number;
   readonly h: number;
   readonly alt: string;
+  /** Phone capture, shown below 768px. w and h in 2x layout px; the file may be denser. */
+  readonly m?: { readonly src: string; readonly w: number; readonly h: number };
 };
 
 export type PlateMode = "page" | "dialog" | "bleed-top" | "bleed-bottom";
@@ -64,7 +65,7 @@ export function Plate({
   return (
     <div className="jv-figure">
       {note ? <p className="jv-note jv-note--above">{note.text}</p> : null}
-      <div className="jv-plate" style={{ aspectRatio: `${PLATE_W} / ${plateH}` }}>
+      <div className={`jv-plate${still.m ? " jv-plate--phone" : ""}`} style={{ aspectRatio: `${PLATE_W} / ${plateH}`, ...(still.m ? { "--jv-m-w": `${still.m.w / 2}px` } : {}) } as CSSProperties}>
         <button
           type="button"
           className={`jv-shot jv-shot--${mode}`}
@@ -72,14 +73,18 @@ export function Plate({
           onClick={() => setOpen(true)}
           aria-label={`Enlarge: ${still.alt}`}
         >
-          <Image
-            src={still.src}
-            alt={still.alt}
-            width={still.w}
-            height={still.h}
-            sizes={CASE_STUDY_MEDIA_SIZES}
-            preload={eager}
-          />
+          <picture>
+            {still.m ? <source media="(max-width: 767px)" srcSet={still.m.src} width={still.m.w / 2} height={still.m.h / 2} /> : null}
+            <Image
+              src={still.src}
+              alt={still.alt}
+              width={still.w}
+              height={still.h}
+              unoptimized
+              loading={eager ? "eager" : "lazy"}
+              fetchPriority={eager ? "high" : "auto"}
+            />
+          </picture>
         </button>
         {note ? (
           <>

@@ -87,6 +87,10 @@
   color: var(--jd-accent-ink);
 }
 
+.jrp-card--m {
+  display: none;
+}
+
 /* Numbered markers are phone only. Digits come from data-n so they add no page copy. */
 .jrp-num,
 .jrp-pin,
@@ -113,6 +117,16 @@
     padding-left: var(--jrp-gutter);
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+
+  .jrp-card--d {
+    display: none;
+  }
+
+  .jrp-card--m {
+    display: block;
+    justify-self: center;
+    max-width: 326px;
   }
 
   .jrp-lead {

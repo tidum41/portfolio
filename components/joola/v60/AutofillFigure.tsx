@@ -42,7 +42,7 @@ const BEFORE_D: CardSpec = {
 };
 
 const BEFORE_M: CardSpec = {
-  src: "/images/joola/v63/af-before-m.webp",
+  src: "/images/joola/v64/af-before-m3.webp",
   imgW: 652,
   imgH: 1048,
   viewW: 326,
@@ -71,7 +71,7 @@ const FINAL_D: CardSpec = {
 };
 
 const FINAL_M: CardSpec = {
-  src: "/images/joola/v63/af-final-m.webp",
+  src: "/images/joola/v64/af-final-m3.webp",
   imgW: 652,
   imgH: 1356,
   viewW: 326,
@@ -138,7 +138,7 @@ function CardView({ spec, alt, className }: { spec: CardSpec; alt: string; class
           alt={alt}
           width={spec.imgW}
           height={spec.imgH}
-          sizes="(max-width: 767px) 100vw, 814px"
+          unoptimized
         />
       </div>
       <Outline viewW={spec.viewW} viewH={spec.viewH} rects={spec.fields} kind="fields" />

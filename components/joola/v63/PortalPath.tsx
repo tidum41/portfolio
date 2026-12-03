@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
+import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import "./portal-path.css";
 
 /*
  * v63 portal location: one quiet line that says which portal screen a visual is.
  * The icon is the prototype's own nav icon (proto13-qty src/components/layout/NavIcon.tsx), so it reads as a
  * sidebar position. Names are the prototype's sidebar labels and screen titles only.
- * Chevrons are drawn in CSS.
+ * Separators are the site's Phosphor CaretRight.
  */
 export type PortalIcon = "list-plus" | "cart" | "approvals";
 export type PortalLocation = { readonly icon: PortalIcon; readonly path: readonly string[] };
@@ -46,8 +47,11 @@ export default function PortalPath({ at, width }: { at: PortalLocation; width?: 
         {PATHS[at.icon]}
       </svg>
       <ol className="jpl__path" aria-label="Portal location">
-        {at.path.map((name) => (
-          <li key={name}>{name}</li>
+        {at.path.map((name, i) => (
+          <li key={name}>
+            {i > 0 ? <CaretRight className="jpl__sep" size={12} weight="bold" aria-hidden="true" /> : null}
+            {name}
+          </li>
         ))}
       </ol>
     </div>

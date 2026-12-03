@@ -3,7 +3,8 @@
 .jpl__icon { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .jo-cs .jpl__path { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
 .jo-cs .jpl__path > li { display: flex; align-items: center; margin: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
-.jo-cs .jpl__path > li + li::before { content: ""; width: 5px; height: 5px; margin: 0 9px 0 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+/* The separator sits on the x-height centre of the 14px label, not the middle of the line box. */
+.jpl__sep { flex: none; margin: 0 4px; transform: translateY(0.5px); }
 
 /* Inside a frame: left edge matches the card and the caption below it. */
 .jpl--card { box-sizing: border-box; width: min(100%, var(--jpl-w)); margin: 0 auto 12px; }

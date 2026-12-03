@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import { ArrowDown, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import type { Rect, Shot } from "@/components/joola/v35/Frame";
 import "./upload-d1.css";
 
@@ -23,6 +24,7 @@ export type D1Item = {
   readonly line?: string;
   readonly flow?: readonly string[];
   readonly shot: Shot;
+  readonly mShot?: Shot;
   readonly d: D1View;
   readonly m?: D1View;
 };
@@ -53,7 +55,7 @@ function D1Card({
           alt={shot.alt}
           width={shot.w}
           height={shot.h}
-          sizes="(max-width: 767px) 100vw, 728px"
+          unoptimized
           style={{
             width: pct(shot.w, cw),
             marginLeft: pct(-cx, cw),
@@ -113,7 +115,7 @@ export default function UploadD1Figure({
                 className={item.m ? "ju-d1__view--d" : ""}
               />
               {item.m ? (
-                <D1Card shot={item.shot} view={item.m} className="ju-d1__view--m" />
+                <D1Card shot={item.mShot ?? item.shot} view={item.m} className="ju-d1__view--m" />
               ) : null}
               {item.flow && item.flow.length > 0 ? (
                 <ol
@@ -121,9 +123,15 @@ export default function UploadD1Figure({
                   aria-label="Before upload flow"
                   style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}
                 >
-                  {item.flow.map((label) => (
+                  {item.flow.map((label, i) => (
                     <li key={label} className="ju-d1__node">
                       <span>{label}</span>
+                      {i < item.flow!.length - 1 ? (
+                        <span className="ju-d1__arrow" aria-hidden="true">
+                          <ArrowRight className="ju-d1__arrow-x" size={16} />
+                          <ArrowDown className="ju-d1__arrow-y" size={16} />
+                        </span>
+                      ) : null}
                     </li>
                   ))}
                 </ol>

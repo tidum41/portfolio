@@ -10,7 +10,7 @@ import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPa
  * The crop and the verdict say it. Nothing is drawn on or beside Mudit's UI (t327u: keep it low complex).
  */
 
-/** A capture. w and h are the asset size in 2x px. */
+/** A capture. w and h are the layout size in 2x px; the file may be denser (phone captures are 3x). */
 export type Shot = { readonly src: string; readonly w: number; readonly h: number; readonly alt: string };
 /** [x, y, w, h] in the shot's 2x px. */
 export type Rect = readonly [number, number, number, number];
@@ -110,7 +110,7 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
           alt={shot.alt}
           width={shot.w}
           height={shot.h}
-          sizes="(max-width: 767px) 200vw, 1200px"
+          unoptimized
           preload={eager}
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
@@ -163,7 +163,7 @@ export function IterationSet({ label, steps }: { label: string; steps: readonly 
   );
 }
 
-export type PairCell = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
+export type PairCell = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string; readonly shot: Shot; readonly mShot?: Shot; readonly d?: View; readonly m?: View };
 
 /** Two captures in one frame. */
 export function FramePair({ cols, cells }: { cols?: string; cells: readonly [PairCell, PairCell] }) {
@@ -173,11 +173,11 @@ export function FramePair({ cols, cells }: { cols?: string; cells: readonly [Pai
         {cells.map((c, i) => (
           <div key={i} className="jf-cell">
             <div className="jf-body">
-              <Ui shot={c.shot} d={c.d ?? {}} m={c.m} />
+              <Ui shot={c.shot} mShot={c.mShot} d={c.d ?? {}} m={c.m} />
             </div>
             <Head
               head={{ step: c.step, final: c.final, verdict: c.verdict, line: c.line }}
-              capW={{ d: (c.d?.crop?.[2] ?? c.shot.w) / 2, m: c.m ? (c.m.crop?.[2] ?? c.shot.w) / 2 : undefined }}
+              capW={{ d: (c.d?.crop?.[2] ?? c.shot.w) / 2, m: c.m ? (c.m.crop?.[2] ?? c.mShot?.w ?? c.shot.w) / 2 : undefined }}
             />
           </div>
         ))}

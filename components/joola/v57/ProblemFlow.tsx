@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowRight, CaretRight, CaretUp } from "@phosphor-icons/react/dist/ssr";
 import { DiagramPanel, Node } from "@/components/joola/v32/Diagrams";
 
 /*
@@ -11,9 +12,22 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
       <div className="jd-flow">
         <div className="jd-flow__body">
           <div className="jd-flow__row">
-            {p.steps.map((s) => <Node key={s.title} title={s.title} sub={s.sub} tone={s.accent ? "accent" : undefined} />)}
+            {p.steps.map((s, i) => (
+              <div key={s.title} className="jd-flow__step">
+                <Node title={s.title} sub={s.sub} tone={s.accent ? "accent" : undefined} />
+                {i < p.steps.length - 1 ? (
+                  <span className="jd-flow__arrow">
+                    <ArrowRight className="jd-flow__arrow-x" size={16} />
+                    <ArrowDown className="jd-flow__arrow-y" size={16} />
+                  </span>
+                ) : null}
+              </div>
+            ))}
           </div>
-          <div className="jd-flow__loop" />
+          <div className="jd-flow__loop">
+            <CaretUp className="jd-flow__head jd-flow__head--up" size={16} />
+            <CaretRight className="jd-flow__head jd-flow__head--right" size={16} />
+          </div>
           <p className="jd-muted-label jd-flow__loop-label">{p.loop}</p>
         </div>
       </div>
@@ -22,10 +36,10 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
 }
 
 /** v57: where emailed orders stalled (deck #13), four plain boxes with no accent and no title. */
-export function StallPoints(p: { label: string; items: readonly { title: string }[] }) {
+export function StallPoints(p: { label: string; items: readonly { title: string }[]; cols?: 3 }) {
   return (
     <DiagramPanel label={p.label}>
-      <div className="jd-stalls">
+      <div className={p.cols === 3 ? "jd-stalls jd-stalls--3" : "jd-stalls"}>
         {p.items.map((it) => <Node key={it.title} title={it.title} />)}
       </div>
     </DiagramPanel>

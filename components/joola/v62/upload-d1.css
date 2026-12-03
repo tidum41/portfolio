@@ -106,26 +106,20 @@ html[data-theme="dark"] .ju-d1 {
   text-align: center;
 }
 
-.ju-d1__node:not(:last-child)::after {
-  content: "";
+/* Flow connectors are the site's Phosphor arrows (1px stroke at 16), centred in the gap on the node's text line. */
+.ju-d1__arrow {
   position: absolute;
   top: 50%;
-  left: 100%;
-  width: 24px;
-  height: 1px;
-  background: var(--jd-wire);
+  left: calc(100% + 5px);
+  display: flex;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--jd-wire);
 }
 
-.ju-d1__node:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: calc(50% - 3.5px);
-  left: calc(100% + 16px);
-  width: 6px;
-  height: 6px;
-  border-top: 1px solid var(--jd-wire);
-  border-right: 1px solid var(--jd-wire);
-  transform: rotate(45deg);
+.ju-d1__arrow-y {
+  display: none;
 }
 
 .ju-d1__caption {
@@ -185,23 +179,28 @@ html[data-theme="dark"] .ju-d1 {
 
   .ju-d1__flow {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 18px;
+    row-gap: 22px;
   }
 
   .ju-d1__node {
     min-height: 36px;
   }
 
-  .ju-d1__node:not(:last-child)::after {
-    top: 100%;
+  .ju-d1__arrow {
+    top: calc(100% + 4px);
     left: 50%;
-    width: 1px;
-    height: 18px;
+    transform: translateX(-50%);
   }
 
-  .ju-d1__node:not(:last-child)::before {
-    top: calc(100% + 10px);
-    left: calc(50% - 3px);
-    transform: rotate(135deg);
+  .ju-d1__arrow-x {
+    display: none;
+  }
+
+  .ju-d1__arrow-y {
+    display: block;
+  }
+
+  .ju-d1__caption {
+    width: min(100%, 310px);
   }
 }
