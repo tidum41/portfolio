@@ -152,7 +152,7 @@ export default function Nav({
       // so the fade stays visible across roughly the same real-time span
       // the (much slower, bouncier) settle physics below take to finish.
       hideDurationMs: [
-        typeof document !== "undefined" && document.documentElement.getAttribute("data-ds") === "1" ? 320 : 550,
+        320,
         50,
         2000,
         10,

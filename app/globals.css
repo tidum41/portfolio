@@ -594,7 +594,7 @@ nav button.footer-link {
   user-select: none;
   white-space: nowrap;
   border-radius: 0;
-  padding: 0.2rem 0.45rem 0.25rem;
+  padding: var(--space-05) var(--space-1);
   background: color-mix(in srgb, var(--color-bg) 85%, transparent);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -2832,11 +2832,9 @@ html[data-theme="dark"] {
 .cs-layout [id] { scroll-margin-top: var(--nav-row-h); }
 
 /* ═══════════════════════════════════════════════════════════════════
-   DESIGN SYSTEM v2 — PREVIEW (?ds=1)
-   Active only when <html data-ds="1"> (set before paint by DS_BOOT in
-   components/BootScripts.tsx from ?ds=1). Without it nothing below
-   applies and the live site renders as before. Plan and mapping:
-   /workspace/s55/out-ds/PLAN.md.
+   DESIGN SYSTEM v2 — site default
+   Always on: <html data-ds="1"> is set in app/layout.tsx. Plan and
+   mapping: /workspace/s55/out-ds/PLAN.md.
 
    Scale (7 sizes, one line-height each; + xs 12/16 gallery exception)
      sm 14/20 · chrome 15/20 · base 16/26 · lg 18/26 · xl 22/28 · 2xl 28/34 · 3xl 36/42

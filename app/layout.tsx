@@ -136,6 +136,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable}`}
       data-theme="dark"
+      data-ds="1"
       data-scroll-behavior="smooth"
       // Unconditionally "playing" in the static, server-rendered HTML — not
       // set by a client script checking location.pathname. This is a fixed

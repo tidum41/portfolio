@@ -1498,7 +1498,7 @@ export default function BentoGallery({
     const outlineHover = isDark ? "1.5px solid rgba(255,255,255,0.35)" : "1.5px solid rgba(0,0,0,0.3)";
     const selectorBorderColor = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.42)";
     const captionActive = isDark ? "var(--color-text-1, rgba(255,255,255,0.75))" : "var(--color-text-1, rgba(0,0,0,0.7))";
-    // ?ds=1: the three text greys (rest → hover → focus) so captions pass AA.
+    // The three text greys (rest → hover → focus) so captions pass AA.
     const captionHovered = isDark ? "var(--color-text-2, rgba(255,255,255,0.5))" : "var(--color-text-2, rgba(0,0,0,0.5))";
     const captionBase = isDark ? "var(--color-text-3, rgba(255,255,255,0.3))" : "var(--color-text-3, rgba(0,0,0,0.35))";
 

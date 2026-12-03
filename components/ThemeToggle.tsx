@@ -58,9 +58,8 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
 
   // Overlay can take the long hide tween; restore the solid icon faster so
   // the settle spring emptying the dots can't leave the control blank.
-  const dsOn = typeof document !== "undefined" && document.documentElement.getAttribute("data-ds") === "1";
   const showMs = dk?.showHideSpeed?.showDurationMs ?? 220;
-  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? (dsOn ? 320 : 550);
+  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? 320;
   const overlayMs = reduced ? 1 : active ? showMs : hideMs;
   const baseMs = reduced ? 1 : active ? showMs : Math.min(hideMs, 120);
   const overlayTransition = { duration: overlayMs / 1000, ease: "easeInOut" as const };

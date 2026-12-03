@@ -68,8 +68,6 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
   // Reduced-motion: skip trail/pill JS. Native OS cursor still applies.
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const dsOn = document.documentElement.getAttribute("data-ds") === "1";
-
   const getThemeColor = () =>
     document.documentElement.getAttribute("data-theme") === "dark" ? darkColor : lightColor;
 
@@ -237,11 +235,11 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
   Object.assign(textSpan.style, {
     position: "relative", zIndex: "1",
     color: getTextColor(),
-    fontSize: dsOn ? "14px" : "13.5px",
+    fontSize: "14px",
     fontWeight: "500",
-    letterSpacing: dsOn ? "0px" : "0.01em",
+    letterSpacing: "0px",
     lineHeight: "1",
-    marginRight: dsOn ? "0px" : "-0.01em",
+    marginRight: "0px",
     textAlign: "center",
     whiteSpace: "nowrap",
     opacity: "0",
@@ -403,7 +401,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
 
     const fillEffect = cfg.fillEffect ?? "solid";
 
-    const pillPad = dsOn ? "0 12px" : ((pillIsTimed || pillNoIcon) ? "0 12px" : "0 10px 0 12px");
+    const pillPad = "0 12px";
     // For timed / no-icon pills, remove the arrow from layout during
     // measurement so max-content doesn't include its invisible width + gap.
     if (pillIsTimed || pillNoIcon) arrowEl.style.display = "none";
@@ -937,8 +935,8 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
 }
 
 export default function GlobalCustomCursor({
-  color     = "#595959",
-  darkColor = "#EFEFEF",
+  color     = "#4A4A4A",
+  darkColor = "#EDEDEC",
   size      = 20,
   zIndex    = 999999,
 }: {
@@ -1049,10 +1047,7 @@ export default function GlobalCustomCursor({
   }, [dialSnapshot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const dsOn = document.documentElement.getAttribute("data-ds") === "1";
-    const effectiveColor = dsOn && color === "#595959" ? "#4A4A4A" : color;
-    const effectiveDarkColor = dsOn && darkColor === "#EFEFEF" ? "#EDEDEC" : darkColor;
-    return bootCursor(effectiveColor, effectiveDarkColor, dk.size, zIndex);
+    return bootCursor(color, darkColor, dk.size, zIndex);
   }, [color, darkColor, dk.size, zIndex]);
 
   return null;
