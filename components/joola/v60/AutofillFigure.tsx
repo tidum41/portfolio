@@ -36,7 +36,7 @@ const BEFORE_D: CardSpec = {
   imgH: 660,
   viewW: 814,
   viewH: 330,
-  fields: { x: 20.25, y: 20.25, w: 773.5, h: 159.5, rx: 11.75 },
+  fields: { x: 16, y: 18, w: 782, h: 166, rx: 12 },
   emails: { x: 20.25, y: 226.25, w: 251.58, h: 39.5, rx: 19.75 },
 };
 
@@ -46,7 +46,7 @@ const BEFORE_M: CardSpec = {
   imgH: 1156,
   viewW: 326,
   viewH: 578,
-  fields: { x: 12.25, y: 12.25, w: 301.5, h: 335.5, rx: 11.75 },
+  fields: { x: 9, y: 12, w: 308, h: 339, rx: 12 },
   emails: { x: 12.25, y: 394.25, w: 251.58, h: 39.5, rx: 19.75 },
 };
 
@@ -56,7 +56,7 @@ const FINAL_D: CardSpec = {
   imgH: 716,
   viewW: 814,
   viewH: 358,
-  fields: { x: 20.25, y: 20.25, w: 773.5, h: 159.5, rx: 11.75 },
+  fields: { x: 16, y: 18, w: 782, h: 166, rx: 12 },
   emails: { x: 20.25, y: 226.25, w: 379.91, h: 39.5, rx: 19.75 },
 };
 
@@ -66,7 +66,7 @@ const FINAL_M: CardSpec = {
   imgH: 1352,
   viewW: 326,
   viewH: 676,
-  fields: { x: 12.25, y: 12.25, w: 301.5, h: 335.5, rx: 11.75 },
+  fields: { x: 9, y: 12, w: 308, h: 339, rx: 12 },
   emails: { x: 12.25, y: 394.25, w: 251.58, h: 57.5, rx: 19.75 },
 };
 
