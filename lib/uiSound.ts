@@ -34,11 +34,15 @@ const LEGACY_IDS: Record<string, UiSoundId> = {
   cursor: "cursor",
 };
 
-/** Per-clip gain on top of the master slider. Click sits above hover. */
-const UI_GAIN: Record<UiSoundId, number> = {
+/**
+ * Per-clip gain on top of the master slider.
+ * `cancel` (snd-cancel.mp3) is mastered ~14.9 dB hotter in RMS / looped LUFS
+ * than `confirm` (snd-option.mp3), so 0.18 matches effective perceived loudness.
+ */
+export const UI_GAIN: Record<UiSoundId, number> = {
   cursor: 0.78,
   confirm: 1.0,
-  cancel: 0.9,
+  cancel: 0.18,
 };
 
 type Master = {
@@ -69,18 +73,39 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+function kickResumeSync(audioCtx: AudioContext): Promise<void> | null {
+  if (audioCtx.state === "running") {
+    unlocked = true;
+    return null;
+  }
+  if (audioCtx.state === "closed") return null;
+  try {
+    // Call resume() synchronously inside the user-gesture stack (no await before
+    // calling resume()) so iOS WebKit honors touchend/click activation.
+    return Promise.resolve(audioCtx.resume()).then(
+      () => {
+        unlocked = audioCtx.state === "running";
+      },
+      () => {
+        unlocked = audioCtx.state === "running";
+      },
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function resumeCtx(): Promise<AudioContext | null> {
   const audioCtx = getCtx();
   if (!audioCtx) return null;
-  if (audioCtx.state === "suspended") {
-    try {
-      await audioCtx.resume();
-    } catch {
-      return null;
-    }
-  }
+  const pending = kickResumeSync(audioCtx);
+  if (pending) await pending;
   unlocked = audioCtx.state === "running";
   return audioCtx;
+}
+
+export function isUiAudioRunning(): boolean {
+  return ctx?.state === "running";
 }
 
 async function fetchRawBuffer(id: UiSoundId): Promise<ArrayBuffer | null> {
@@ -188,32 +213,45 @@ export function warmUiSounds(options?: { allowContext?: boolean }) {
 
 /**
  * Play a UI tick. Prefer the sync hot path (cached buffer + running context)
- * so sound lands on the press frame. Cold path falls back to async load.
+ * so sound lands on the press frame. Cold/suspended path triggers synchronous
+ * resume() inside the caller's gesture stack and starts once ready.
+ * Returns true iff the BufferSource started synchronously.
  */
-export function playUiSound(id: UiSoundId): void {
-  if (!master.enabled || master.muted || master.volume <= 0) return;
+export function playUiSound(
+  id: UiSoundId,
+  opts?: { shouldPlay?: () => boolean; onPlay?: () => void },
+): boolean {
+  if (!master.enabled || master.muted || master.volume <= 0) return false;
 
   const audioCtx = getCtx();
-  if (!audioCtx) return;
+  if (!audioCtx) return false;
 
   if (audioCtx.state === "running") {
     unlocked = true;
     const buf = buffers.get(id);
     if (buf) {
+      if (opts?.shouldPlay && !opts.shouldPlay()) return false;
       startBuffer(audioCtx, buf, id);
-      return;
+      opts?.onPlay?.();
+      return true;
     }
   }
 
-  // Cold / suspended: resume + load, then start as soon as ready.
+  // Cold / suspended: start resume() synchronously inside the gesture, then load & play.
+  const resumePending = kickResumeSync(audioCtx);
   void (async () => {
-    const ready = await resumeCtx();
-    if (!ready || !unlocked) return;
+    if (resumePending) await resumePending;
+    unlocked = audioCtx.state === "running";
+    if (!unlocked) return;
     if (!master.enabled || master.muted || master.volume <= 0) return;
     const buf = await loadBuffer(id);
     if (!buf || !master.enabled || master.muted || master.volume <= 0) return;
-    startBuffer(ready, buf, id);
+    if (audioCtx.state !== "running") return;
+    if (opts?.shouldPlay && !opts.shouldPlay()) return;
+    startBuffer(audioCtx, buf, id);
+    opts?.onPlay?.();
   })();
+  return false;
 }
 
 const INTERACTIVE_SELECTOR = [

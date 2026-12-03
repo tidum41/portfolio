@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { afterIntroIdle } from "@/lib/introReady";
 import {
+  isUiAudioRunning,
   playUiSound,
   resolveUiSoundFromEventTarget,
   unlockUiSounds,
@@ -43,9 +44,13 @@ export default function UiSoundRoot() {
     // After a pointerdown play, skip the synthetic click for the same gesture
     // so we don't double-fire confirm/cancel.
     let suppressClickUntil = 0;
+    let currentGesture: { played: boolean; at: number } | null = null;
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      // Clear any suppression from a previous tap so a fast follow-up tap's
+      // click fallback is never blocked if AudioContext is still suspended.
+      suppressClickUntil = 0;
 
       unlockUiSounds();
       warmUiSounds({ allowContext: true });
@@ -58,20 +63,73 @@ export default function UiSoundRoot() {
         t instanceof Element &&
         t.closest("[data-ui-sound='off'], [data-sound='off']")
       ) {
+        currentGesture = null;
         return;
       }
       const id = resolveUiSoundFromEventTarget(t) ?? "confirm";
-      playUiSound(id);
-      suppressClickUntil = performance.now() + 450;
+      const gesture = { played: false, at: performance.now() };
+      currentGesture = gesture;
+      const playedSync = playUiSound(id, {
+        shouldPlay: () => !gesture.played && currentGesture === gesture,
+        onPlay: () => {
+          gesture.played = true;
+          suppressClickUntil = performance.now() + 450;
+        },
+      });
+      if (playedSync) {
+        suppressClickUntil = performance.now() + 450;
+      }
+    };
+
+    const onTouchEnd = () => {
+      // iOS WebKit ignores AudioContext.resume() during pointerdown/touchstart
+      // but honors touchend/click. Resume synchronously here so click and
+      // subsequent taps run with an unlocked AudioContext.
+      if (!isUiAudioRunning()) {
+        unlockUiSounds();
+      }
+    };
+
+    const onPointerCancel = () => {
+      currentGesture = null;
     };
 
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0) return;
-      if (performance.now() < suppressClickUntil) return;
-      // Keyboard / assistive activation — no preceding pointerdown.
-      const id = resolveUiSoundFromEventTarget(e.target);
+      const now = performance.now();
+      if (now < suppressClickUntil) return;
+
+      const t = e.target;
+      if (
+        t instanceof Element &&
+        t.closest("[data-ui-sound='off'], [data-sound='off']")
+      ) {
+        return;
+      }
+
+      const activeGesture =
+        e.detail !== 0 && currentGesture && now - currentGesture.at < 1500
+          ? currentGesture
+          : null;
+      if (activeGesture?.played) return;
+
+      // Fallback when pointerdown did not play (e.g. iOS Safari where
+      // pointerdown cannot unlock Web Audio) OR keyboard activation (detail === 0).
+      const id = activeGesture
+        ? (resolveUiSoundFromEventTarget(t) ?? "confirm")
+        : resolveUiSoundFromEventTarget(t);
       if (!id) return;
-      playUiSound(id);
+
+      unlockUiSounds();
+      const gesture = activeGesture ?? { played: false, at: now };
+      currentGesture = gesture;
+      playUiSound(id, {
+        shouldPlay: () => !gesture.played && currentGesture === gesture,
+        onPlay: () => {
+          gesture.played = true;
+          suppressClickUntil = performance.now() + 450;
+        },
+      });
     };
 
     const onPointerOver = (e: PointerEvent) => {
@@ -97,12 +155,16 @@ export default function UiSoundRoot() {
     };
 
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    document.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
+    document.addEventListener("pointercancel", onPointerCancel, { capture: true, passive: true });
     document.addEventListener("click", onClick, true);
     document.addEventListener("pointerover", onPointerOver, { capture: true, passive: true });
     document.addEventListener("pointerout", onPointerOut, { capture: true, passive: true });
     return () => {
       cancelIdle();
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("touchend", onTouchEnd, true);
+      document.removeEventListener("pointercancel", onPointerCancel, true);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerover", onPointerOver, true);
       document.removeEventListener("pointerout", onPointerOut, true);

@@ -2441,10 +2441,8 @@ html[data-theme="dark"] .ps-polaroid-cap {
    Phones step the line down to the h3 role so it sets as two even lines. */
 @media (max-width: 767px) {
   .archive-intro {
-    /* Bottom of the nav row's 44px links (the row's last --space-2 is
-       padding), so the line's cap ink sits about one page margin under
-       the nav words' ink. */
-    top: calc(var(--nav-row-h) - var(--space-2));
+    /* Match About's first-content top (--space-5 below the in-flow nav row). */
+    top: calc(var(--nav-row-h) + var(--space-5));
     margin-bottom: var(--space-2);
   }
 }
