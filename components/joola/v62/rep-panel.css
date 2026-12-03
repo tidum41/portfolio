@@ -73,7 +73,7 @@
 .jrp-callout__tick {
   flex: 0 0 24px;
   height: 0;
-  border-top: 1.5px dashed var(--jd-accent-ink);
+  border-top: 1.5px solid var(--jd-accent-ink);
   margin-left: 8px;
 }
 

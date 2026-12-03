@@ -23,55 +23,67 @@ type CardSpec = {
 };
 
 const BEFORE_ALT =
-  "First version of the Review form. Ship to shows the account address with no tag. Customer PO and Requested ship date carry a From order form tag, and Cancel if not shipped by is empty. Send confirmation to carries one From your sheet tag, and orders@dickssportinggoods.com looks like the account emails, with no Add email control.";
+  "Before version of the Review form. Ship to shows Distribution center, 800 Alder Ave, truncated with (default) and no tag. Customer PO and Requested ship date carry an Autofilled from import tag, and Cancel if not shipped by is empty. Send confirmation to carries one From your sheet tag, and orders@dickssportinggoods.com looks identical to the account emails, with no Add email control or save option.";
 
 const FINAL_ALT =
-  "Final version. Every filled field says Autofilled from import, including Ship to, now West distribution center, and the cancel date Dec 12, 2026. In Send confirmation to, orders@dickssportinggoods.com is tagged Autofilled from import, the account emails are tagged Default, Add email is available, and a checkbox offers to save orders@dickssportinggoods.com to the account.";
+  "Final version of the Review form. Ship to shows Distribution center, 800 Alder Ave, truncated with (default) and no tag, while Customer PO, Requested ship date, and Cancel if not shipped by (Dec 12, 2026) carry Autofilled from import. In Send confirmation to, orders@dickssportinggoods.com is tagged Autofilled from import, account emails are tagged Default, Add email is available, and a checkbox offers to save orders@dickssportinggoods.com to account.";
 
 const BEFORE_D: CardSpec = {
-  src: "/images/joola/v62/af-before-d.webp",
+  src: "/images/joola/v63/af-before-d.webp",
   imgW: 1628,
-  imgH: 660,
+  imgH: 628,
   viewW: 814,
-  viewH: 330,
+  viewH: 314,
   fields: [
-    { x: 410, y: 18, w: 205, h: 29, rx: 7 },
-    { x: 19, y: 106, w: 250, h: 29, rx: 7 },
+    { x: 411, y: 16, w: 383, h: 72, rx: 10 },
+    { x: 20, y: 104, w: 383, h: 72, rx: 10 },
   ],
-  emails: [{ x: 17, y: 194, w: 549, h: 119, rx: 12 }],
+  emails: [],
 };
 
 const BEFORE_M: CardSpec = {
-  src: "/images/joola/v62/af-before-m.webp",
+  src: "/images/joola/v63/af-before-m.webp",
   imgW: 652,
-  imgH: 1068,
+  imgH: 1048,
   viewW: 326,
-  viewH: 534,
+  viewH: 524,
   fields: [
-    { x: 11, y: 98, w: 205, h: 29, rx: 7 },
-    { x: 11, y: 186, w: 250, h: 29, rx: 7 },
+    { x: 8, y: 95, w: 310, h: 78, rx: 10 },
+    { x: 8, y: 179, w: 310, h: 96, rx: 10 },
   ],
-  emails: [{ x: 10, y: 362, w: 292, h: 163, rx: 12 }],
+  emails: [],
 };
 
 const FINAL_D: CardSpec = {
-  src: "/images/joola/v60/af-final-d.webp",
+  src: "/images/joola/v63/af-final-d.webp",
   imgW: 1628,
-  imgH: 716,
+  imgH: 696,
   viewW: 814,
-  viewH: 358,
-  fields: [{ x: 16, y: 18, w: 782, h: 166, rx: 12 }],
-  emails: [{ x: 16, y: 196, w: 726, h: 150, rx: 12 }],
+  viewH: 348,
+  fields: [
+    { x: 411, y: 16, w: 383, h: 72, rx: 10 },
+    { x: 20, y: 104, w: 383, h: 72, rx: 10 },
+  ],
+  emails: [
+    { x: 20, y: 254, w: 380, h: 40, rx: 20 },
+    { x: 20, y: 304, w: 334, h: 24, rx: 6 },
+  ],
 };
 
 const FINAL_M: CardSpec = {
-  src: "/images/joola/v60/af-final-m.webp",
+  src: "/images/joola/v63/af-final-m.webp",
   imgW: 652,
-  imgH: 1352,
+  imgH: 1356,
   viewW: 326,
-  viewH: 676,
-  fields: [{ x: 9, y: 12, w: 308, h: 339, rx: 12 }],
-  emails: [{ x: 9, y: 364, w: 294, h: 303, rx: 12 }],
+  viewH: 678,
+  fields: [
+    { x: 8, y: 95, w: 310, h: 78, rx: 10 },
+    { x: 8, y: 179, w: 310, h: 96, rx: 10 },
+  ],
+  emails: [
+    { x: 10, y: 520, w: 258, h: 56, rx: 16 },
+    { x: 8, y: 623, w: 310, h: 42, rx: 8 },
+  ],
 };
 
 function Outline({
@@ -85,6 +97,7 @@ function Outline({
   rects: readonly OutlineSpec[];
   kind: OutlineKind;
 }) {
+  if (rects.length === 0) return null;
   return (
     <svg
       className={`jaf-outline jaf-st-${kind}`}
@@ -175,11 +188,7 @@ export default function AutofillFigure() {
           desktop={BEFORE_D}
           mobile={BEFORE_M}
           alt={BEFORE_ALT}
-          captionLine={
-            <>
-              Fields tagged, but with <span className="jaf-key">inconsistent wording</span> and unclear which email was imported.
-            </>
-          }
+          captionLine="Imported fields tagged, but unclear which email was imported or how to save it."
         />
 
         <FrameSurface
@@ -188,11 +197,7 @@ export default function AutofillFigure() {
           desktop={FINAL_D}
           mobile={FINAL_M}
           alt={FINAL_ALT}
-          captionLine={
-            <>
-              Every imported field <span className="jaf-key">shares one tag</span>; emails mark imported vs Default, with Add email and save-to-account.
-            </>
-          }
+          captionLine="Cleaner indication across imported fields and specifics, with defaults more clear. Prompting to save the imported email helps customers moving to the portal keep it ready for future orders."
         />
       </div>
     </div>

@@ -32,26 +32,28 @@ function Decision({ n, name, why, children }: { n: number; name: string; why: st
 export default function UploadDecisions() {
   return (
     <div className="jd-decisions">
-      <Decision n={1} name="Fill in the order details from the sheet" why="Early import was just a file dialog. It added lines without syncing or verifying sheet details.">
+      <Decision n={1} name="Fill in the order details from the sheet" why="Sync header details into the preview.">
         <UploadD1Figure
           items={[
             {
               step: "Before",
-              line: "Upload dialog only. Shipping details skipped, no sync or verification.",
+              line: "Previously designed upload dialogue but didn't consider how details would sync or verify.",
+              flow: ["Upload", "Error", "Leave to fix", "Re-upload"],
               shot: SHOT.impV1,
-              d: { crop: [0, 0, 1088, 588], outline: { x: 14, y: 55, w: 516, h: 224, rx: 10 } },
+              d: { crop: [0, 0, 1088, 588] },
             },
             {
               step: "Final", final: true,
               verdict: "Details synced and verified",
+              line: "Details sync and verify inside the preview.",
               shot: SHOT.impFinal,
-              d: { crop: [32, 166, 1456, 316], outline: { x: 6, y: 4, w: 716, h: 150, rx: 10 } },
-              m: { crop: [40, 166, 1156, 316], outline: { x: 4, y: 4, w: 570, h: 150, rx: 10 } },
+              d: { crop: [32, 166, 1456, 316] },
+              m: { crop: [40, 166, 1156, 316] },
             },
           ]}
         />
       </Decision>
-      <Decision n={2} name="Flag a quantity this buyer doesn't usually order" why="Before, 3,600 showed as Ready for a buyer who usually orders 36. The check is on by default in settings.">
+      <Decision n={2} name="Flag unusual order quantities" why="Default check compares each line to account history.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
@@ -68,12 +70,12 @@ export default function UploadDecisions() {
           ]}
         />
       </Decision>
-      <Decision n={3} name="Keep an unknown product code out of the way" why="Missing codes are rare, so a red row in the table was louder than the problem.">
+      <Decision n={3} name="Designing for an edge case that is less likely" why="I wanted to design flags that minimize risk for buyers and for JOOLA sales team intervention, however missing SKUs are rare.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
-            { step: "Before", verdict: "A red row in the table", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [584, 710, 896, 96] } },
-            { step: "Final", final: true, verdict: "Quiet red line under totals", shot: SHOT.impFinal, d: { crop: [32, 1150, 1456, 140] }, m: { crop: [40, 1150, 640, 140] } },
+            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [584, 710, 896, 96] } },
+            { step: "Final", final: true, verdict: "Quieter feedback", line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 1150, 1456, 140] }, m: { crop: [40, 1150, 640, 140] } },
           ]}
         />
       </Decision>

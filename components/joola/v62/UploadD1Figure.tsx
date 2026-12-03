@@ -13,7 +13,7 @@ export type D1Outline = {
 
 export type D1View = {
   readonly crop: Rect;
-  readonly outline: D1Outline;
+  readonly outline?: D1Outline;
 };
 
 export type D1Item = {
@@ -21,6 +21,7 @@ export type D1Item = {
   readonly final?: true;
   readonly verdict?: string;
   readonly line?: string;
+  readonly flow?: readonly string[];
   readonly shot: Shot;
   readonly d: D1View;
   readonly m?: D1View;
@@ -40,7 +41,6 @@ function D1Card({
   const [cx, cy, cw, ch] = view.crop;
   const viewW = cw / 2;
   const viewH = ch / 2;
-  const { x, y, w, h, rx } = view.outline;
   return (
     <div
       className={`ju-d1__card ${className}`}
@@ -61,29 +61,31 @@ function D1Card({
           }}
         />
       </div>
-      <svg
-        className="ju-d1__outline"
-        data-d1-outline="true"
-        aria-hidden="true"
-        focusable="false"
-        viewBox={`0 0 ${viewW} ${viewH}`}
-        fill="none"
-      >
-        <rect
-          x={x}
-          y={y}
-          width={w}
-          height={h}
-          rx={rx}
-          ry={rx}
+      {view.outline ? (
+        <svg
+          className="ju-d1__outline"
+          data-d1-outline="true"
+          aria-hidden="true"
+          focusable="false"
+          viewBox={`0 0 ${viewW} ${viewH}`}
           fill="none"
-          stroke="var(--ann-on-light)"
-          strokeWidth={1.5}
-          strokeDasharray="4 3"
-          strokeLinecap="butt"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+        >
+          <rect
+            x={view.outline.x}
+            y={view.outline.y}
+            width={view.outline.w}
+            height={view.outline.h}
+            rx={view.outline.rx}
+            ry={view.outline.rx}
+            fill="none"
+            stroke="var(--ann-on-light)"
+            strokeWidth={1.5}
+            strokeDasharray="4 3"
+            strokeLinecap="butt"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      ) : null}
     </div>
   );
 }
@@ -112,6 +114,19 @@ export default function UploadD1Figure({
               />
               {item.m ? (
                 <D1Card shot={item.shot} view={item.m} className="ju-d1__view--m" />
+              ) : null}
+              {item.flow && item.flow.length > 0 ? (
+                <ol
+                  className="ju-d1__flow"
+                  aria-label="Before upload flow"
+                  style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}
+                >
+                  {item.flow.map((label) => (
+                    <li key={label} className="ju-d1__node">
+                      <span>{label}</span>
+                    </li>
+                  ))}
+                </ol>
               ) : null}
               <div className="ju-d1__caption" style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}>
                 <p className={`ju-d1__kicker${isFinal ? " ju-d1__kicker--final" : ""}`}>

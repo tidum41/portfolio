@@ -3,7 +3,6 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import type { Still } from "@/components/joola/v30/Plate";
 import { Frame, type Shot } from "@/components/joola/v35/Frame";
-import { Compare } from "@/components/joola/v32/Diagrams";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
@@ -22,7 +21,6 @@ export const JOOLA_PARTIAL_TOC = [
   { id: "import", label: "1. Upload" },
   { id: "autofill", label: "2. Autofill" },
   { id: "rep", label: "3. Approval" },
-  { id: "outcome", label: "Outcome" },
   { id: "learnings", label: "Learnings" },
 ];
 
@@ -38,7 +36,8 @@ export const HERO_STILL: Still = {
 const SHOT = {
   sheet: { src: "/images/joola/v55/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, West distribution center and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
   impFinal: { src: "/images/joola/v62/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet and a quiet red skipped-code note under the total." },
-  repOrders: { src: "/images/joola/v35/rep-orders.webp", w: 1428, h: 1043, alt: "Rep Orders list. Sports Basement's SO-57266 reads Pending approval, over the credit limit. Orders from Dick's Sporting Goods, Big 5 and Baseline Pickleball Co. read Confirmed with a ship date, and Baseline's SO-57321 is marked Order form." },
+  afFinalD: { src: "/images/joola/v63/af-final-d.webp", w: 1628, h: 696, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
+  afFinalM: { src: "/images/joola/v63/af-final-m.webp", w: 652, h: 1356, alt: "Mobile Review screen fields autofilled from the imported sheet, showing the default Ship to address, Autofilled from import tags on Customer PO and ship dates, Default vs Autofilled from import email chips, and the Save to account checkbox." },
   panel: { src: "/images/joola/v55/panel-decision.webp", w: 888, h: 1221, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
 } satisfies Record<string, Shot>;
 
@@ -129,7 +128,7 @@ export default function JoolaPartialBody() {
       <Section id="problem" noReveal>
         <SectionLabel>Problem</SectionLabel>
         <H2 id="problem">{`Wholesale orders arrived by email and were typed into NetSuite, JOOLA's order system, by hand.`}</H2>
-        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale to distributors and retailers. Each emailed order took 2 to 3 days, even a small one.`}</CaseStudyBody>
+        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale. Each emailed order took 2 to 3 days.`}</CaseStudyBody>
         <div className="jv-body-frame jv-problem-flow">
           <ProblemFlow
             label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and card questions went back over email."
@@ -143,11 +142,11 @@ export default function JoolaPartialBody() {
           />
         </div>
         <div className="jv-body-frame">
-          <Frame shot={SHOT.sheet} head={{ step: "Before", verdict: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 452] }} />
+          <Frame shot={SHOT.sheet} head={{ step: "Before", line: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 452] }} />
         </div>
         <div className="jv-beats" style={{ gap: 28 }}>
-          <Beat label="Goal" skim="Let buyers keep using the order form, and bring reps in only when an order needs review." />
-          <Beat label="Hard part" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
+          <Beat label="Goal" skim="Let buyers keep using the order form, and let JOOLA reps approve or reject when an order needs review." />
+          <Beat label="Challenge" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
         </div>
       </Section>
 
@@ -155,10 +154,12 @@ export default function JoolaPartialBody() {
         <SectionLabel>Solution</SectionLabel>
         <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
         <div className="jv-beats" style={{ marginTop: 12 }}>
-          <Beat skim="Buyers review their sheet in the portal before lines are added.">
+          <Beat skim="Review the sheet, confirm autofilled details, and approve exceptions.">
             <div className="jf-set">
               <Frame shot={SHOT.impFinal} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 1130, 316] }} />
               <Frame shot={SHOT.impFinal} only="m" d={{ crop: [40, 490, 1030, 143] }} />
+              <Frame shot={SHOT.afFinalD} mShot={SHOT.afFinalM} d={{ crop: [0, 0, 1628, 696] }} m={{ crop: [0, 0, 652, 1356] }} />
+              <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
             </div>
           </Beat>
         </div>
@@ -166,29 +167,26 @@ export default function JoolaPartialBody() {
 
       <Section id="research">
         <SectionLabel>Research</SectionLabel>
-        <H2 id="research">{`Buyers trusted the order form they already emailed, so I designed the portal around it.`}</H2>
-        <CaseStudyBody>{`The existing Shopify B2B store was unreliable, so buyers emailed their spreadsheet instead.`}</CaseStudyBody>
-        <div className="jv-beats" style={{ gap: 36, marginTop: 32 }}>
-          <Beat skim="I learned from the sales team directly where hiccups occurred.">
+        <H2 id="research">{`Shopify B2B was unreliable, so buyers emailed their own order form.`}</H2>
+        <div className="jv-beats" style={{ marginTop: 32 }}>
+          <Beat skim="Sales showed where orders stalled:">
             <StallPoints
               label="Where emailed orders got stuck, from the sales team: payment processing issues, out of stock, no backorder, and email back-and-forth."
               items={[{ title: "Payment processing issues" }, { title: "Out of stock" }, { title: "No backorder" }, { title: "Email back‑and‑forth" }]}
             />
           </Beat>
-          <Beat skim="Later I went through the public docs of B2B portals like NetSuite and BigCommerce." />
         </div>
       </Section>
 
       <Section id="import" iter>
         <SectionLabel>Decision 1: Upload</SectionLabel>
-        <H2 id="import">{`Buyers already send the form. I wanted the problems in it to be visible at upload, before a rep retypes the sheet.`}</H2>
+        <H2 id="import">{`Catch order form issues at upload before a rep retypes the sheet.`}</H2>
         <UploadDecisions />
       </Section>
 
       <Section id="autofill" iter>
         <SectionLabel>Decision 2: Autofill</SectionLabel>
-        <H2 id="autofill">{`Autofilling from an imported order form should separate new sheet info from account details.`}</H2>
-        <CaseStudyBody>{`Imported details can differ from what is already saved on the account.`}</CaseStudyBody>
+        <H2 id="autofill">{`Separate imported sheet details from saved account defaults.`}</H2>
         <div className="jv-body-frame">
           <AutofillFigure />
         </div>
@@ -197,43 +195,33 @@ export default function JoolaPartialBody() {
       <Section id="rep" iter>
         <SectionLabel>Decision 3: Approval</SectionLabel>
         <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-        <CaseStudyBody>{`I designed these rep screens during the internship for payment and credit approvals.`}</CaseStudyBody>
         <div className="jv-beats">
-          <Beat skim="Orders over the credit limit go to a rep, since blocking them would lose the sale.">
-            <Compare
-              label="Three ways to handle an order over the credit limit. Stopping the order loses the sale. Paying the gap by card confuses buyers who pay later. Asking the rep keeps the sale. Asking the rep was chosen."
-              flag="Chosen"
-              items={[
-                { title: "Stop the order", sub: "Sale lost" },
-                { title: "Pay by card", sub: "Buyer confused" },
-                { title: "Ask the rep", sub: "Sale kept", accent: true },
-              ]}
-            />
+          <Beat skim="Put credit risk, history, and policy above Reject and Approve so reps decide fast.">
+            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
           </Beat>
-          <Beat skim="Pending orders flag in the queue, and the panel puts credit context above the decision.">
-            <div className="jf-set">
-              <Frame shot={SHOT.repOrders} d={{ crop: [30, 262, 1040, 360] }} m={{ crop: [30, 262, 1040, 360] }} />
-              <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
-            </div>
-          </Beat>
-        </div>
-      </Section>
-
-      <Section id="outcome">
-        <SectionLabel>Outcome</SectionLabel>
-        <H2 id="outcome">{`Demoed, then put on the roadmap.`}</H2>
-        <CaseStudyBody>{`Demoed to JOOLA's head of digital and creative director. Next steps are confidential; backend integration and more design remain.`}</CaseStudyBody>
-        <div className="jv-beats" style={{ marginTop: 32 }}>
-          <Beat label="How I'd measure success" skim="If built, I'd track order turnaround, sheet-import completion, and errors caught before a rep steps in." />
         </div>
       </Section>
 
       <Section id="learnings">
         <SectionLabel>Learnings</SectionLabel>
-        <H2 id="learnings">{`Prototyping in code made edge cases real in three weeks.`}</H2>
-        <div className="jv-beats" style={{ gap: 28, marginTop: 32 }}>
-          <Beat skim="Building interactive flows in code exposed messy spreadsheets, empty states, and keyboard gaps early." />
-          <Beat skim="Keeping buyers' trusted workflow mattered more than redesigning every screen." />
+        <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
+        <CaseStudyBody>{`It became easier to recognize challenges. I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and challenge my thinking. Building in code is part of my always non-linear process; using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles. I enjoyed considering various users and was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</CaseStudyBody>
+        <div className="jv-beat" style={{ marginTop: 32 }}>
+          <p
+            className="jv-beat__label"
+            style={{
+              fontFamily: "var(--font-sans-medium)",
+              fontSize: "13px",
+              lineHeight: "18px",
+              fontWeight: 500,
+              letterSpacing: "0.01em",
+              color: "var(--color-text-tertiary)",
+              margin: "0 0 6px",
+            }}
+          >
+            Measuring success
+          </p>
+          <CaseStudyBody style={{ marginBottom: 0 }}>{`A tight timeline led to a well-thought-out prototype, but no testing and performance data. I wanted to measure order turnaround, track how often importing was used vs quick order and catalog features, and types of errors caught. I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</CaseStudyBody>
         </div>
       </Section>
     </article>

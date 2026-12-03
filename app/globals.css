@@ -3907,9 +3907,6 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); }
 .jf-frame--head { padding-top: var(--jf-pad-top-head); }
 .jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
-.jf-head { display: flex; align-items: center; gap: 8px; height: var(--jf-head-h); margin-bottom: var(--jf-head-gap); }
-.jf-verdict { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
-.jf-verdict svg { flex: none; }
 .jf-body { position: relative; }
 .jf-wrap { position: relative; width: min(100%, var(--ui-w)); }
 .jf-ui { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--jf-ui-edge);
@@ -3917,11 +3914,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jf-ui img { display: block; height: auto; }
 .jf-pair { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 16px; align-items: center; }
 .jf-cell { min-width: 0; }
-.jf-cell .jf-head { margin-bottom: 10px; }
 @container (max-width: 599px) { .jf-pair { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
-@media (max-width: 767px) {
-  .jf-verdict { font-size: 12px; line-height: 16px; }
-}
 /* Diagrams sit on the same frame */
 .jd-panel { position: relative; }
 .jd-panel.jf-frame--diagram .jd-head { text-align: left; }
@@ -3934,7 +3927,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jf-frame:not(.jf-frame--diagram) { padding: var(--jf-card-pad); }
 .jf-frame--head:not(.jf-frame--diagram) { padding-top: 24px; }
 @media (max-width: 767px) { .jf-frame--head:not(.jf-frame--diagram) { padding-top: 12px; } }
-.jf-pair { align-items: start; gap: 24px; }
+.jf-pair { align-items: start; gap: 32px; }
 .jf-wrap { margin: 0 auto; }
 .jf-wrap--m { display: none; }
 @media (max-width: 767px) {
@@ -3952,14 +3945,16 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   .jf-mark { top: calc(100% + 16px); font-size: 12px; line-height: 16px; }
   .jf-mark::before { top: -12px; width: 1.5px; height: 10px; }
 }
-/* v38 (t331u): no pill badges or check/cross icons. A quiet step label (01, 02, Final) and one line on the ground show the order. */
-.jf-head { align-items: baseline; gap: 12px; height: auto; min-height: 18px; }
-.jf-step { font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-tertiary); }
-.jf-head .jf-verdict { font-size: 13px; line-height: 18px; color: var(--color-text-secondary); }
-.jf-head.is-final .jf-step, .jf-head.is-final .jf-verdict { color: var(--color-text-primary); }
+/* v38/v63 (t435u #12): unified caption below every frame card (matches UploadD1Figure and AutofillFigure). */
+:root { --jf-kicker-before: #6C6C6C; }
+html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
+.jf-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: auto; width: min(100%, var(--jf-cap-w, 100%)); margin: 18px auto 0; }
+.jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--jf-kicker-before); }
+.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 26px; letter-spacing: 0; color: var(--color-text-secondary); }
+.jf-head.is-final .jf-step { color: var(--color-text-primary); }
 @media (max-width: 767px) {
-  .jf-head { gap: 8px; }
-  .jf-step, .jf-head .jf-verdict { font-size: 12px; line-height: 16px; }
+  .jf-head { width: min(100%, var(--jf-cap-w-m, var(--jf-cap-w, 100%))); margin-top: 14px; }
+  .jf-head .jf-verdict { font-size: 16px; line-height: 24px; }
 }
 /* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,

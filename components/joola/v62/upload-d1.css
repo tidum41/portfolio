@@ -77,6 +77,57 @@ html[data-theme="dark"] .ju-d1 {
   display: none;
 }
 
+.ju-d1__flow {
+  width: min(100%, var(--ju-cap-w, 728px));
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+}
+
+.ju-d1__node {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--jd-line);
+  border-radius: 8px;
+  background: var(--jd-node);
+  font-family: var(--font-sans-medium);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+.ju-d1__node:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 24px;
+  height: 1px;
+  background: var(--jd-wire);
+}
+
+.ju-d1__node:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3.5px);
+  left: calc(100% + 16px);
+  width: 6px;
+  height: 6px;
+  border-top: 1px solid var(--jd-wire);
+  border-right: 1px solid var(--jd-wire);
+  transform: rotate(45deg);
+}
+
 .ju-d1__caption {
   width: min(100%, var(--ju-cap-w, 728px));
   margin: 0 auto;
@@ -130,5 +181,27 @@ html[data-theme="dark"] .ju-d1 {
   .ju-d1__line {
     font-size: 16px;
     line-height: 24px;
+  }
+
+  .ju-d1__flow {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+
+  .ju-d1__node {
+    min-height: 36px;
+  }
+
+  .ju-d1__node:not(:last-child)::after {
+    top: 100%;
+    left: 50%;
+    width: 1px;
+    height: 18px;
+  }
+
+  .ju-d1__node:not(:last-child)::before {
+    top: calc(100% + 10px);
+    left: calc(50% - 3px);
+    transform: rotate(135deg);
   }
 }

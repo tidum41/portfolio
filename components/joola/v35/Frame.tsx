@@ -27,7 +27,7 @@ export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: 
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
-export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string };
+export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
@@ -82,12 +82,16 @@ function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
   );
 }
 
-function Head({ head }: { head?: FrameHead }) {
-  if (!head || (!head.step && !head.verdict)) return null;
+function Head({ head, capW }: { head?: FrameHead; capW?: { d: number; m?: number } }) {
+  if (!head || (!head.step && !head.verdict && !head.line)) return null;
+  const kicker = head.step ? (head.verdict ? `${head.step}: ${head.verdict}` : head.step) : head.verdict;
+  const vars = capW
+    ? ({ "--jf-cap-w": `${capW.d}px`, ...(capW.m ? { "--jf-cap-w-m": `${capW.m}px` } : {}) } as CSSProperties)
+    : undefined;
   return (
-    <div className={`jf-head${head.final ? " is-final" : ""}`}>
-      {head.step ? <span className="jf-step">{head.step}</span> : null}
-      {head.verdict ? <span className="jf-verdict">{head.verdict}</span> : null}
+    <div className={`jf-head${head.final ? " is-final" : ""}`} style={vars}>
+      {kicker ? <p className="jf-step">{kicker}</p> : null}
+      {head.line ? <p className="jf-verdict">{head.line}</p> : null}
     </div>
   );
 }
@@ -122,24 +126,23 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
 }
 
 /** Desktop view (d) and phone view (m). With no phone view, the desktop view is reused. */
-function Ui({ shot, d, m, eager }: { shot: Shot; d: View; m?: View; eager?: boolean }) {
+function Ui({ shot, mShot, d, m, eager }: { shot: Shot; mShot?: Shot; d: View; m?: View; eager?: boolean }) {
   return (
     <>
       <Window shot={shot} view={d} cap={1} className={m ? "jf-wrap--d" : ""} eager={eager} />
-      {m ? <Window shot={shot} view={m} cap={1} className="jf-wrap--m" /> : null}
+      {m ? <Window shot={mShot ?? shot} view={m} cap={1} className="jf-wrap--m" /> : null}
     </>
   );
 }
 
 /** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). */
-export function Frame({ shot, head, d = {}, m, eager, only }: { shot: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m" }) {
-  const hasHead = Boolean(head && (head.step || head.verdict));
+export function Frame({ shot, mShot, head, d = {}, m, eager, only }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m" }) {
   return (
-    <figure className={`jf-frame${hasHead ? " jf-frame--head" : ""}${only === "m" ? " jf-frame--m-only" : ""}`}>
-      <Head head={head} />
+    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}`}>
       <div className="jf-body">
-        <Ui shot={shot} d={d} m={m} eager={eager} />
+        <Ui shot={shot} mShot={mShot} d={d} m={m} eager={eager} />
       </div>
+      <Head head={head} capW={{ d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined }} />
     </figure>
   );
 }
@@ -157,7 +160,7 @@ export function IterationSet({ label, steps }: { label: string; steps: readonly 
   );
 }
 
-export type PairCell = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
+export type PairCell = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string; readonly shot: Shot; readonly d?: View; readonly m?: View };
 
 /** Two captures in one frame. */
 export function FramePair({ cols, cells }: { cols?: string; cells: readonly [PairCell, PairCell] }) {
@@ -166,10 +169,13 @@ export function FramePair({ cols, cells }: { cols?: string; cells: readonly [Pai
       <div className="jf-pair">
         {cells.map((c, i) => (
           <div key={i} className="jf-cell">
-            <Head head={{ step: c.step, final: c.final, verdict: c.verdict }} />
             <div className="jf-body">
               <Ui shot={c.shot} d={c.d ?? {}} m={c.m} />
             </div>
+            <Head
+              head={{ step: c.step, final: c.final, verdict: c.verdict, line: c.line }}
+              capW={{ d: (c.d?.crop?.[2] ?? c.shot.w) / 2, m: c.m ? (c.m.crop?.[2] ?? c.shot.w) / 2 : undefined }}
+            />
           </div>
         ))}
       </div>
