@@ -3949,7 +3949,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 :root { --jf-kicker-before: #6C6C6C; }
 html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 .jf-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: auto; width: min(100%, var(--jf-cap-w, 100%)); margin: 18px auto 0; }
-.jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--jf-kicker-before); }
+.jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--color-text-primary); } /* t452u-#17: Before and Final kickers share one type */
 .jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 26px; letter-spacing: 0; color: var(--color-text-secondary); }
 .jf-head.is-final .jf-step { color: var(--color-text-primary); }
 @media (max-width: 767px) {
@@ -3987,12 +3987,14 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jd-flow__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }
 .jd-flow__step { position: relative; display: grid; }
 .jd-flow__step > .jd-node { min-height: 72px; }
-/* Connectors and arrowheads are the site's Phosphor icons (1px stroke at 16), never border shapes. */
-.jd-flow__arrow { position: absolute; top: 50%; left: calc(100% + 16px); display: flex; transform: translateY(-50%); color: var(--jd-wire); }
-.jd-flow__head { position: absolute; display: block; color: var(--jd-wire); }
-.jd-flow__arrow-y, .jd-flow__head.jd-flow__head--right { display: none; }
-.jd-flow__head--up { top: -5px; left: -8.5px; }
-.jd-flow__loop { position: relative; box-sizing: border-box; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); border: 1px solid var(--jd-wire); border-top: 0; border-radius: 0 0 8px 8px; }
+/* t452 #5: connectors are the shared FlowArrow svg (components/joola/v65), attached node to node; the return path is one
+   wire from fixed-size corner svgs and straight runs (no border shapes, no icon carets). */
+.jd-flow__step { --fa-gap: 48px; }
+.jd-flow .jd-flow__y, .jd-flow .jd-flow__loop--m { display: none; }
+.jd-flow__loop { position: relative; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); }
+.jd-flow .jd-flow__lp-l { left: 0; top: 0; }
+.jd-flow .jd-flow__lp-r { left: calc(100% - 16px); top: 0; }
+.jd-flow .jd-flow__lp-run { left: 8px; top: 19px; width: calc(100% - 16px); height: 10px; }
 .jd-flow__loop-label { margin: 8px 0 0; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); text-align: center; }
 .jf-frame--m-only { display: none; }
 @media (max-width: 767px) { .jf-frame--m-only { display: block; } }
@@ -4000,26 +4002,54 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
   /* t381u: a left rail holds the return path and its label. Boxes sit to the right. */
   .jd-flow__body { position: relative; padding-left: 120px; }
   .jd-flow__row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+  .jd-flow__step { --fa-gap: 24px; }
   .jd-flow__step > .jd-node { min-height: 0; height: 64px; }
-  .jd-flow__arrow { top: calc(100% + 4px); left: 50%; transform: translateX(-50%); }
-  .jd-flow__arrow-x, .jd-flow__head.jd-flow__head--up { display: none; }
-  .jd-flow__arrow-y, .jd-flow__head.jd-flow__head--right { display: block; }
-  .jd-flow__head--right { top: -8.5px; right: -5px; }
-  /* the return runs up the left edge, from Rep (3rd box) back to Buyer (1st box) */
-  .jd-flow__loop { position: absolute; left: 0; top: 32px; width: 120px; height: 176px; margin: 0; border: 1px solid var(--jd-wire); border-right: 0; border-radius: 8px 0 0 8px; }
-  .jd-flow__loop-label { position: absolute; left: 0; top: 218px; width: 104px; margin: 0; text-align: left; }
+  .jd-flow .jd-flow__x, .jd-flow .jd-flow__loop--d { display: none; }
+  .jd-flow .jd-flow__y { display: block; }
+  /* the return runs from Rep's left edge, out to the rail, up, and back right into Buyer's left edge */
+  .jd-flow .jd-flow__loop.jd-flow__loop--m { display: block; position: absolute; left: 0; top: 32px; width: 120px; height: 176px; margin: 0; }
+  .jd-flow .jd-flow__lm-side { left: 0; top: 0; }
+  .jd-flow .jd-flow__lm-top { left: 8px; top: -5px; width: 112px; height: 10px; }
+  .jd-flow .jd-flow__lm-bot { left: 8px; top: 171px; width: 112px; height: 10px; }
+  .jd-flow__loop-label { position: absolute; left: 16px; top: 32px; width: 96px; height: 176px; margin: 0; display: flex; align-items: center; text-align: left; }
 }
 .jd-stalls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
 @media (max-width: 767px) { .jd-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .jd-stalls .jd-node { padding: 12px 10px; } }
 .jd-stalls--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 767px) { .jd-stalls--3 { grid-template-columns: minmax(0, 1fr); } }
-/* t446 A3: Learnings as three chunks, lead line (500) over a body line (400). */
-.jv-learn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 0; }
-.jv-learn__item { border-top: 1px solid var(--jd-line); padding-top: 16px; }
+.jd-stalls__cell { position: relative; display: grid; }
+.jd-stalls--tied { position: relative; }
+/* t452 #10: the four hiccups tied to one total. Stems drop into one rail (r8 at its ends), one arrow lands on the total node. */
+.jd-tie { --tie-c: calc((100% - 48px) / 8); }
+.jd-tie__rail { position: relative; height: 48px; }
+.jd-tie .jd-tie__s { top: 0; left: calc(var(--tie-c) + var(--k) * ((100% - 48px) / 4 + 16px)); }
+.jd-tie .jd-tie__run { top: 19px; left: calc(var(--tie-c) + 8px); width: calc(100% - 2 * var(--tie-c) - 16px); height: 10px; }
+.jd-tie .jd-tie__drop { top: 24px; left: calc(50% - 5px); width: 10px; height: 24px; }
+.jd-tie__total { width: calc((100% - 48px) / 4); margin: 0 auto; }
+.jd-tie__total .jd-node { display: flex; align-items: center; min-height: 64px; }
+.jd-tie .jd-tie__spine, .jd-tie .jd-tie__side { display: none; }
+@media (max-width: 767px) {
+  .jd-stalls--tied { column-gap: 16px; row-gap: 16px; }
+  .jd-tie .jd-tie__rail { display: none; }
+  .jd-tie .jd-tie__spine { position: absolute; display: block; grid-column: 1 / -1; pointer-events: none; }
+  .jd-tie .jd-tie__spine--a { grid-row: 1 / 2; inset: 0; }
+  .jd-tie .jd-tie__spine--b { grid-row: 2 / 3; inset: 0; }
+  .jd-tie .jd-tie__spine--a .jd-tie__spine-line { left: calc(50% - 5px); top: 50%; width: 10px; height: calc(50% + 16px); }
+  .jd-tie .jd-tie__spine--b .jd-tie__spine-line { left: calc(50% - 5px); top: 0; width: 10px; height: calc(100% + 24px); }
+  .jd-tie .jd-tie__side { display: block; top: 50%; margin-top: -5px; width: 8px; height: 10px; }
+  .jd-tie .jd-stalls__cell:nth-child(odd) .jd-tie__side { left: 100%; }
+  .jd-tie .jd-stalls__cell:nth-child(even) .jd-tie__side { right: 100%; }
+  .jd-tie__total { width: calc((100% - 16px) / 2); margin-top: 24px; }
+}
+/* t446 A3, t452 #24: Learnings as three node cards on one frame ground panel: icon, lead (500), body (400). */
+.jv-learn-panel { margin-top: var(--jf-text-gap); }
+.jv-learn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.jv-learn__item { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
+.jv-learn__icon { display: block; flex: none; margin-bottom: 16px; color: var(--jd-wire); }
 .jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
-.jv-learn__body { margin: 4px 0 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
-@media (max-width: 1023px) { .jv-learn { gap: 24px; } }
+.jv-learn__body { margin: 8px 0 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+@media (max-width: 1023px) { .jv-learn__item { padding: 20px; } }
 @media (max-width: 767px) { .jv-learn { grid-template-columns: minmax(0, 1fr); } }
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {

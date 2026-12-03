@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { FlowArrow } from "@/components/joola/v65/FlowArrow";
 import type { Rect, Shot } from "@/components/joola/v35/Frame";
+import { fileW, fileH } from "@/components/joola/v65/shot";
 import "./upload-d1.css";
 
 export type D1Outline = {
@@ -53,8 +54,8 @@ function D1Card({
           className="ju-d1__img"
           src={shot.src}
           alt={shot.alt}
-          width={shot.w}
-          height={shot.h}
+          width={fileW(shot)}
+          height={fileH(shot)}
           unoptimized
           style={{
             width: pct(shot.w, cw),
@@ -127,10 +128,10 @@ export default function UploadD1Figure({
                     <li key={label} className="ju-d1__node">
                       <span>{label}</span>
                       {i < item.flow!.length - 1 ? (
-                        <span className="ju-d1__arrow" aria-hidden="true">
-                          <ArrowRight className="ju-d1__arrow-x" size={16} />
-                          <ArrowDown className="ju-d1__arrow-y" size={16} />
-                        </span>
+                        <>
+                          <FlowArrow dir="x" className="ju-d1__arrow-x" />
+                          <FlowArrow dir="y" className="ju-d1__arrow-y" />
+                        </>
                       ) : null}
                     </li>
                   ))}

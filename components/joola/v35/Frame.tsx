@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import FlagClip, { type Clip } from "@/components/joola/v64/FlagClip";
 import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
+import { fileW, fileH } from "@/components/joola/v65/shot";
 
 /*
  * v36 frame system (Rachel Chen / Caleb Wu study, V36-ANNOTATION-STUDY.md): layout only.
@@ -12,7 +13,9 @@ import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPa
  */
 
 /** A capture. w and h are the layout size in 2x px; the file may be denser (phone captures are 3x). */
-export type Shot = { readonly src: string; readonly w: number; readonly h: number; readonly alt: string };
+/* w/h and every crop are in the capture's 2x coordinate units. scale (t452u-#9): file px per unit (1.5 = a DPR 3 capture). */
+export type Shot = { readonly src: string; readonly w: number; readonly h: number; readonly alt: string; readonly scale?: number };
+
 /** [x, y, w, h] in the shot's 2x px. */
 export type Rect = readonly [number, number, number, number];
 /** A ground mark (v37 trial): a short accent tick and a few words on the ground under the card, at x in the shot's 2x px. */
@@ -109,8 +112,8 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
         <Image
           src={shot.src}
           alt={shot.alt}
-          width={shot.w}
-          height={shot.h}
+          width={fileW(shot)}
+          height={fileH(shot)}
           unoptimized
           preload={eager}
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
@@ -139,10 +142,11 @@ function Ui({ shot, mShot, d, m, eager }: { shot: Shot; mShot?: Shot; d: View; m
 }
 
 /** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). at: the portal screen, above the card. */
-export function Frame({ shot, mShot, head, d = {}, m, eager, only, at }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation }) {
+/** iter (t452u-#16): the Before container is outlined, the Final container filled, as in Upload 1.1 and Autofill. */
+export function Frame({ shot, mShot, head, d = {}, m, eager, only, at, iter }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation; iter?: boolean }) {
   const capW = { d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined };
   return (
-    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}`}>
+    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}${iter ? " jf-frame--iter" : ""}`}>
       {at ? <PortalPath at={at} width={capW} /> : null}
       <div className="jf-body">
         <Ui shot={shot} mShot={mShot} d={d} m={m} eager={eager} />

@@ -39,7 +39,7 @@ html[data-theme="dark"] .jaf {
 }
 
 .jaf-block {
-  width: min(100%, 814px);
+  width: min(100%, 836px); /* widest card (Before desktop); every card is --jaf-k of this */
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,8 @@ html[data-theme="dark"] .jaf {
 .jaf-card {
   position: relative;
   box-sizing: border-box;
-  width: 100%;
+  width: calc(100% * var(--jaf-k, 1));
+  margin-inline: auto; /* t452: a narrower card (same type scale) stays centred, like every frame card */
   border: 1px solid var(--jf-ui-edge);
   border-radius: var(--jf-ui-radius);
   background: #FFFFFF;
@@ -97,7 +98,7 @@ html[data-theme="dark"] .jaf {
   line-height: 20px;
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--jaf-kicker-before);
+  color: var(--color-text-primary); /* t452u-#17 */
 }
 
 .jaf-kicker--final {
@@ -132,7 +133,7 @@ html[data-theme="dark"] .jaf {
 
   .jaf-block {
     width: 100%;
-    max-width: 326px;
+    max-width: 352px;
     gap: 16px;
   }
 

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { Rect, Shot } from "@/components/joola/v35/Frame";
+import { fileW, fileH } from "@/components/joola/v65/shot";
 import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 import "./rep-panel.css";
 
@@ -67,8 +68,8 @@ function Card({ shot, crop, zones, className }: { shot: Shot; crop: Rect; zones:
           className="jrp-card__img"
           src={shot.src}
           alt={shot.alt}
-          width={shot.w}
-          height={shot.h}
+          width={fileW(shot)}
+          height={fileH(shot)}
           unoptimized
           style={{
             width: pct(shot.w, cw),

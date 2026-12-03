@@ -4,6 +4,7 @@ import CaseStudyBody from "@/components/CaseStudyBody";
 import type { Still } from "@/components/joola/v30/Plate";
 import { Frame, type Shot } from "@/components/joola/v35/Frame";
 import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
+import { Flask, ToggleLeft, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
@@ -37,14 +38,15 @@ export const HERO_STILL: Still = {
 
 const SHOT = {
   /* Phone captures (t444): the prototype's own phone layout at 3x, shown near 1:1. */
-  sheetM: { src: "/images/joola/v64/order-sheet-m.webp", w: 622, h: 1016, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, shipping address Distribution center, 800 Alder Ave, Pittsburgh PA and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
-  impFinalM: { src: "/images/joola/v64/imp-final-m.webp", w: 620, h: 2116, alt: "Final import review for Dick's Sporting Goods on a phone. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600." },
+  sheetM: { src: "/images/joola/v65/order-sheet-m2-3x.webp", w: 620, h: 914, scale: 1.5, alt: "A mock of JOOLA's emailed order form for Dick's Sporting Goods, as a spreadsheet: account name, internal ID, contact Maya Collins, PO DSG-31807, requested ship and cancel dates, today's date, terms Net 30, orders@dickssportinggoods.com, a billing address that runs across empty cells, the shipping address Distribution center, 800 Alder Ave, Pittsburgh PA and the dock 3 comment, a blank row, then item number, description, MSRP, paid and free quantity columns with three paddles, including 3600 Scorpeus Pro V." },
   panelM: { src: "/images/joola/v64/panel-m.webp", w: 680, h: 1576, alt: "Rep decision panel for Sports Basement on a phone. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
-  sheet: { src: "/images/joola/v64/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, shipping address Distribution center, 800 Alder Ave, Pittsburgh PA and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
-  impFinal: { src: "/images/joola/v64/imp-final-b.webp", w: 1520, h: 1472, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet and a quiet red skipped-code note under the total." },
-  afFinalD: { src: "/images/joola/v63/af-final-d.webp", w: 1628, h: 696, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
+  sheet: { src: "/images/joola/v65/order-sheet-3x.webp", w: 1520, h: 916, scale: 1.5, alt: "A mock of JOOLA's emailed order form for Dick's Sporting Goods, as a spreadsheet: account name, internal ID, contact Maya Collins, PO DSG-31807, requested ship and cancel dates, today's date, terms Net 30, orders@dickssportinggoods.com, a billing address that runs across empty cells, the shipping address Distribution center, 800 Alder Ave, Pittsburgh PA and the dock 3 comment, a blank row, then item number, description, MSRP, paid and free quantity columns with three paddles, including 3600 Scorpeus Pro V." },
+  /* t452u-#8: the whole portal (sidebar, New order behind) with Import order form open as a modal. */
+  portal: { src: "/images/joola/v65/portal-import-d.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale portal with its sidebar navigation (New order selected) and Maya Collins of Dick's Sporting Goods signed in. Import order form is open as a modal over the New order screen: Autofilled from import lists ship to, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com and the dock 3 comment, a banner reads Scorpeus Pro V is 3,600. You usually order 36 with Use 36 and Keep 3,600, then the rows from the sheet and the order total." },
+  portalM: { src: "/images/joola/v65/portal-import-m.webp", w: 780, h: 1688, scale: 1.5, alt: "The JOOLA portal on a phone with Import order form open as a modal over New order: Autofilled from import details, the Scorpeus Pro V 3,600 banner with Use 36 and Keep 3,600, and the first rows from the sheet." },
+  afFinalD: { src: "/images/joola/v65/af-final-d-3x.webp", w: 1628, h: 696, scale: 1.5, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
   afFinalM: { src: "/images/joola/v64/af-final-m3.webp", w: 652, h: 1356, alt: "Mobile Review screen fields autofilled from the imported sheet, showing the default Ship to address, Autofilled from import tags on Customer PO and ship dates, Default vs Autofilled from import email chips, and the Save to account checkbox." },
-  panel: { src: "/images/joola/v55/panel-decision.webp", w: 888, h: 1221, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
+  panel: { src: "/images/joola/v65/panel-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
 } satisfies Record<string, Shot>;
 
 /* Portal location per screen: buyer sidebar item, then screen title (proto13-qty BuyerShell.tsx, AdminShell.tsx, screens/). */
@@ -140,18 +142,14 @@ function Beat({ label, skim, detail, children }: { label?: string; skim: string;
 export default function JoolaPartialBody() {
   return (
     <article className="jo-cs jv" style={{ minWidth: 0 }}>
-      <p className="cs-figcaption" style={{ margin: "24px 0 var(--cs-section-gap)" }}>
-        {`Names and numbers in these screens are mocked. Real wholesale numbers can't be disclosed.`}
-      </p>
-
       <Section id="problem" noReveal>
         <SectionLabel>Problem</SectionLabel>
         <H2 id="problem">{`Wholesale orders arrived by email and were typed into NetSuite, JOOLA's order system, by hand.`}</H2>
-        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear wholesale. Each emailed order took 2 to 3 days.`}</CaseStudyBody>
+        <CaseStudyBody>{`JOOLA sells pickleball and table tennis gear globally. I focused on the wholesale flow, where each emailed order took 2 to 3 days.`}</CaseStudyBody>
         <div className="jv-body-frame jv-problem-flow">
           <ProblemFlow
-            label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and card questions went back over email."
-            loop="Stock and card questions go back over email"
+            label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and payment processing issues needed email."
+            loop="Stock and payment processing issues need email"
             steps={[
               { title: "Buyer", sub: "Fills the order form" },
               { title: "Email", sub: "Goes to a rep" },
@@ -164,7 +162,7 @@ export default function JoolaPartialBody() {
           <Beat label="Challenge" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
         </div>
         <div className="jv-body-frame">
-          <Frame shot={SHOT.sheet} mShot={SHOT.sheetM} head={{ step: "Before", line: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 622, 1016] }} />
+          <Frame shot={SHOT.sheet} mShot={SHOT.sheetM} head={{ step: "Before", line: "The emailed order form" }} d={{ crop: [0, 0, 1520, 916] }} m={{ crop: [0, 0, 620, 914] }} />
         </div>
         <div className="jv-beats" style={{ gap: 28 }}>
           <Beat label="Goal" skim="Let buyers keep using the order form, and let JOOLA reps approve or reject when an order needs review." />
@@ -177,8 +175,7 @@ export default function JoolaPartialBody() {
         <div className="jv-beats" style={{ marginTop: 12 }}>
           <Beat skim="Review the sheet, confirm autofilled details, and approve exceptions.">
             <div className="jf-set">
-              <Frame shot={SHOT.impFinal} mShot={SHOT.impFinalM} at={AT.import} d={{ crop: [32, 30, 1456, 1046] }} m={{ crop: [0, 194, 620, 608] }} />
-              <Frame shot={SHOT.impFinalM} only="m" d={{ crop: [0, 802, 620, 265] }} />
+              <Frame shot={SHOT.portal} mShot={SHOT.portalM} at={AT.import} eager d={{ crop: [0, 0, 2540, 1600] }} m={{ crop: [0, 0, 760, 1688] }} />
               <Frame shot={SHOT.afFinalD} at={AT.review} mShot={SHOT.afFinalM} d={{ crop: [0, 0, 1628, 696] }} m={{ crop: [0, 0, 652, 1356] }} />
               <Frame shot={SHOT.panel} mShot={SHOT.panelM} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} m={{ crop: [0, 0, 680, 1576] }} />
             </div>
@@ -192,7 +189,8 @@ export default function JoolaPartialBody() {
         <div className="jv-beats" style={{ marginTop: 32 }}>
           <Beat skim="Sales showed where orders stalled:">
             <StallPoints
-              label="Where emailed orders got stuck, from the sales team: payment processing issues, out of stock, no backorder, and email back-and-forth."
+              label="Where emailed orders got stuck, from the sales team: payment processing issues, out of stock, no backorder, and email back-and-forth, which added up to 2 to 3 days."
+              total="2 to 3 days"
               items={[{ title: "Payment processing issues" }, { title: "Out of stock" }, { title: "No backorder" }, { title: "Email back‑and‑forth" }]}
             />
           </Beat>
@@ -218,28 +216,31 @@ export default function JoolaPartialBody() {
       <Section id="rep" iter>
         <SectionLabel>Decision 3: Approval</SectionLabel>
         <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-        <div className="jv-beats">
-          <Beat skim="Put credit context above Reject and Approve so reps decide fast.">
-            <RepPanelFigure shot={SHOT.panel} mShot={SHOT.panelM} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} m={{ crop: [0, 0, 680, 1576] }} />
-          </Beat>
+        <div className="jv-body-frame" style={{ marginTop: "calc(var(--jf-text-gap) + 8px)" }}>
+          <RepPanelFigure shot={SHOT.panel} mShot={SHOT.panelM} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} m={{ crop: [0, 0, 680, 1576] }} />
         </div>
       </Section>
 
       <Section id="learnings">
         <SectionLabel>Learnings</SectionLabel>
         <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
-        <div className="jv-learn">
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
-            <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
-          </div>
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`Building in code is part of my always non-linear process.`}</p>
-            <p className="jv-learn__body">{`Utilizing Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
-          </div>
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`I enjoyed considering various users.`}</p>
-            <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
+        <div className="jd-panel jf-frame jf-frame--diagram jv-learn-panel">
+          <div className="jv-learn">
+            <div className="jv-learn__item">
+              <Flask className="jv-learn__icon" size={24} aria-hidden="true" />
+              <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
+              <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
+            </div>
+            <div className="jv-learn__item">
+              <ToggleLeft className="jv-learn__icon" size={24} aria-hidden="true" />
+              <p className="jv-learn__lead">{`Building in code is part of my always non-linear process.`}</p>
+              <p className="jv-learn__body">{`Utilizing Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
+            </div>
+            <div className="jv-learn__item">
+              <UsersThree className="jv-learn__icon" size={24} aria-hidden="true" />
+              <p className="jv-learn__lead">{`I enjoyed considering various users.`}</p>
+              <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
+            </div>
           </div>
         </div>
         <div className="jv-beat" style={{ marginTop: 64 }}>
