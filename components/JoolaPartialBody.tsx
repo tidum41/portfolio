@@ -3,6 +3,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import type { Still } from "@/components/joola/v30/Plate";
 import { Frame, type Shot } from "@/components/joola/v35/Frame";
+import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
@@ -40,6 +41,15 @@ const SHOT = {
   afFinalM: { src: "/images/joola/v63/af-final-m.webp", w: 652, h: 1356, alt: "Mobile Review screen fields autofilled from the imported sheet, showing the default Ship to address, Autofilled from import tags on Customer PO and ship dates, Default vs Autofilled from import email chips, and the Save to account checkbox." },
   panel: { src: "/images/joola/v55/panel-decision.webp", w: 888, h: 1221, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
 } satisfies Record<string, Shot>;
+
+/* Portal location per screen: buyer sidebar item, then screen title (proto13-qty BuyerShell.tsx, AdminShell.tsx, screens/). */
+const AT = {
+  import: { icon: "list-plus", path: ["New order", "Import order form"] },
+  /* No sidebar item: Review is reached from Cart ("Continue to review", CartPage.tsx). */
+  review: { icon: "cart", path: ["Cart", "Review and place order"] },
+  /* The rep sidebar (AdminShell.tsx). */
+  approval: { icon: "approvals", path: ["Approval queue"] },
+} as const satisfies Record<string, PortalLocation>;
 
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -156,10 +166,10 @@ export default function JoolaPartialBody() {
         <div className="jv-beats" style={{ marginTop: 12 }}>
           <Beat skim="Review the sheet, confirm autofilled details, and approve exceptions.">
             <div className="jf-set">
-              <Frame shot={SHOT.impFinal} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 1130, 316] }} />
+              <Frame shot={SHOT.impFinal} at={AT.import} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 1130, 316] }} />
               <Frame shot={SHOT.impFinal} only="m" d={{ crop: [40, 490, 1030, 143] }} />
-              <Frame shot={SHOT.afFinalD} mShot={SHOT.afFinalM} d={{ crop: [0, 0, 1628, 696] }} m={{ crop: [0, 0, 652, 1356] }} />
-              <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
+              <Frame shot={SHOT.afFinalD} at={AT.review} mShot={SHOT.afFinalM} d={{ crop: [0, 0, 1628, 696] }} m={{ crop: [0, 0, 652, 1356] }} />
+              <Frame shot={SHOT.panel} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} />
             </div>
           </Beat>
         </div>
@@ -181,12 +191,14 @@ export default function JoolaPartialBody() {
       <Section id="import" iter>
         <SectionLabel>Decision 1: Upload</SectionLabel>
         <H2 id="import">{`Catch order form issues at upload before a rep retypes the sheet.`}</H2>
+        <PortalPath at={AT.import} />
         <UploadDecisions />
       </Section>
 
       <Section id="autofill" iter>
         <SectionLabel>Decision 2: Autofill</SectionLabel>
         <H2 id="autofill">{`Separate imported sheet details from saved account defaults.`}</H2>
+        <PortalPath at={AT.review} />
         <div className="jv-body-frame">
           <AutofillFigure />
         </div>
@@ -196,8 +208,8 @@ export default function JoolaPartialBody() {
         <SectionLabel>Decision 3: Approval</SectionLabel>
         <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
         <div className="jv-beats">
-          <Beat skim="Put credit risk, history, and policy above Reject and Approve so reps decide fast.">
-            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
+          <Beat skim="Put credit context above Reject and Approve so reps decide fast.">
+            <RepPanelFigure shot={SHOT.panel} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} />
           </Beat>
         </div>
       </Section>
@@ -205,7 +217,7 @@ export default function JoolaPartialBody() {
       <Section id="learnings">
         <SectionLabel>Learnings</SectionLabel>
         <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
-        <CaseStudyBody>{`It became easier to recognize challenges. I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and challenge my thinking. Building in code is part of my always non-linear process; using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles. I enjoyed considering various users and was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</CaseStudyBody>
+        <CaseStudyBody>{`It became easier to recognize challenges. I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking. Building in code is part of my always non-linear process; utilizing Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles. I enjoyed considering various users and was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</CaseStudyBody>
         <div className="jv-beat" style={{ marginTop: 32 }}>
           <p
             className="jv-beat__label"

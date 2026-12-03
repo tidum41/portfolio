@@ -32,7 +32,7 @@ function Decision({ n, name, why, children }: { n: number; name: string; why: st
 export default function UploadDecisions() {
   return (
     <div className="jd-decisions">
-      <Decision n={1} name="Fill in the order details from the sheet" why="Sync header details into the preview.">
+      <Decision n={1} name="Fill in the order details from the sheet" why="Sync header details.">
         <UploadD1Figure
           items={[
             {
@@ -45,7 +45,7 @@ export default function UploadDecisions() {
             {
               step: "Final", final: true,
               verdict: "Details synced and verified",
-              line: "Details sync and verify inside the preview.",
+              line: "All inside the preview.",
               shot: SHOT.impFinal,
               d: { crop: [32, 166, 1456, 316] },
               m: { crop: [40, 166, 1156, 316] },
@@ -53,7 +53,7 @@ export default function UploadDecisions() {
           ]}
         />
       </Decision>
-      <Decision n={2} name="Flag unusual order quantities" why="Default check compares each line to account history.">
+      <Decision n={2} name="Flag unusual order quantities" why="Checks each line by default.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[
@@ -70,7 +70,7 @@ export default function UploadDecisions() {
           ]}
         />
       </Decision>
-      <Decision n={3} name="Designing for an edge case that is less likely" why="I wanted to design flags that minimize risk for buyers and for JOOLA sales team intervention, however missing SKUs are rare.">
+      <Decision n={3} name="Designing for an edge case that is less likely" why="I wanted to design flags that minimize risk for buyers and for JOOLA sales team intervention; however, missing SKUs are rare.">
         <FramePair
           cols="minmax(0, 1fr)"
           cells={[

@@ -1,0 +1,14 @@
+/* v63 portal location line: Medium 14/20 tertiary ink, no fill, no border. Sits above what it locates. */
+.jpl { display: flex; align-items: flex-start; gap: 8px; color: var(--color-text-tertiary); }
+.jpl__icon { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.jo-cs .jpl__path { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jo-cs .jpl__path > li { display: flex; align-items: center; margin: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
+.jo-cs .jpl__path > li + li::before { content: ""; width: 5px; height: 5px; margin: 0 9px 0 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); }
+
+/* Inside a frame: left edge matches the card and the caption below it. */
+.jpl--card { box-sizing: border-box; width: min(100%, var(--jpl-w)); margin: 0 auto 12px; }
+@media (max-width: 767px) { .jpl--card { width: min(100%, var(--jpl-w-m)); margin-bottom: 10px; } }
+.jf-frame.jf-frame--at:not(.jf-frame--diagram) { padding-top: 24px; }
+@media (max-width: 767px) { .jf-frame.jf-frame--at:not(.jf-frame--diagram) { padding-top: 12px; } }
+.jrp-surface.jrp-surface--at { padding-top: 24px; }
+@media (max-width: 767px) { .jrp-surface.jrp-surface--at { padding-top: 12px; } }

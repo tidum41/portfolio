@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { Rect, Shot } from "@/components/joola/v35/Frame";
+import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 import "./rep-panel.css";
 
 type Zone = {
@@ -49,16 +50,19 @@ const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 export default function RepPanelFigure({
   shot,
   d,
+  at,
 }: {
   shot: Shot;
   d: { readonly crop: Rect };
+  at?: PortalLocation;
 }) {
   const [cx, cy, cw, ch] = d.crop;
   const viewW = cw / 2;
   const viewH = ch / 2;
 
   return (
-    <figure className="jrp-surface" data-rep-panel="true">
+    <figure className={`jrp-surface${at ? " jrp-surface--at" : ""}`} data-rep-panel="true">
+      {at ? <PortalPath at={at} width={{ d: 716 }} /> : null}
       <div className="jrp-stage">
         <div className="jrp-card">
           <div className="jrp-card__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>

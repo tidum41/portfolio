@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 
 /*
  * v36 frame system (Rachel Chen / Caleb Wu study, V36-ANNOTATION-STUDY.md): layout only.
@@ -135,14 +136,16 @@ function Ui({ shot, mShot, d, m, eager }: { shot: Shot; mShot?: Shot; d: View; m
   );
 }
 
-/** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). */
-export function Frame({ shot, mShot, head, d = {}, m, eager, only }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m" }) {
+/** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). at: the portal screen, above the card. */
+export function Frame({ shot, mShot, head, d = {}, m, eager, only, at }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation }) {
+  const capW = { d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined };
   return (
-    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}`}>
+    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}`}>
+      {at ? <PortalPath at={at} width={capW} /> : null}
       <div className="jf-body">
         <Ui shot={shot} mShot={mShot} d={d} m={m} eager={eager} />
       </div>
-      <Head head={head} capW={{ d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined }} />
+      <Head head={head} capW={capW} />
     </figure>
   );
 }
