@@ -13,7 +13,7 @@
 }
 
 html[data-theme="dark"] .jaf {
-  --jaf-iter-edge: rgba(255, 255, 255, 0.10);
+  --jaf-iter-edge: rgba(255, 255, 255, 0.16);
   --jaf-tab-track: rgba(255, 255, 255, 0.06);
   --jaf-tab-active-bg: rgba(255, 255, 255, 0.12);
   --jaf-tab-active-ring: none;
@@ -70,7 +70,7 @@ html[data-theme="dark"] .jaf {
 .jaf-panel {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 40px;
   outline: none;
   border-radius: var(--jf-radius);
 }
@@ -168,10 +168,10 @@ html[data-theme="dark"] .jaf {
 
 .jaf-kicker {
   margin: 0;
-  font-family: var(--font-sans);
+  font-family: var(--font-sans-medium);
   font-size: 14px;
   line-height: 20px;
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
   color: var(--jaf-kicker-before);
 }
@@ -203,9 +203,12 @@ html[data-theme="dark"] .jaf {
 }
 
 @media (max-width: 767px) {
-  .jaf,
-  .jaf-panel {
+  .jaf {
     gap: 16px;
+  }
+
+  .jaf-panel {
+    gap: 28px;
   }
 
   .jaf-block {
