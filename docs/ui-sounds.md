@@ -5,10 +5,10 @@ Clips from the [PlayStation 3 System Sounds](https://downloads.khinsider.com/gam
 | ID | File | PS3 track | Use when |
 | --- | --- | --- | --- |
 | `cursor` | `public/audio/ui/snd_cursor.mp3` | SND Cursor | Hover over project cards and primary nav words (desktop / fine pointer only) |
-| `confirm` | `public/audio/ui/snd-system-ok.mp3` | SND System Ok | Any click or tap, including empty space; theme toggle; volume unmute. Cancel hosts play cancel instead. Volume slider stays silent. |
+| `confirm` | `public/audio/ui/snd-option.mp3` | SND Option | Any click or tap, including empty space; theme toggle; volume unmute. This is the click tick the site used before #226, not SND System Ok. Cancel hosts play cancel instead. Volume slider stays silent. |
 | `cancel` | `public/audio/ui/snd-cancel.mp3` | SND Cancel | Back, lightbox X, project popup close |
 
-SND Decide, SND Option, SND Category Decide, and SND Oskenter in this rip are byte-identical to SND Cursor (MP3 and FLAC), so they can't be used as a distinct confirm. SND System Ok is the album's distinct accept chime (~100ms after trimming the silent tail). Click is peak-normalized louder than hover.
+Click uses the original `snd-option.mp3` file from before #226 (blob `88dfa25`, also identical to the #217 hover file). That is a different encode than the later `snd_cursor.mp3` rip, and it is not SND System Ok. Hover still uses `snd_cursor.mp3`; Back/close still use `snd-cancel.mp3`.
 
 **Copyright:** these are Sony's official PS3 XMB sounds, ripped from system firmware.
 
