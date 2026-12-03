@@ -167,7 +167,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
     if (!nextAmbientMuted) {
       tryPlayAmbient(true);
       warmUiSounds();
-      if (wasAmbientMuted) void playUiSound("option");
+      if (wasAmbientMuted) void playUiSound("confirm");
     }
     setVolume(nextVolume);
     setAmbientMuted(nextAmbientMuted);
@@ -179,7 +179,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
       applyAmbientState(false, nextVolume);
       tryPlayAmbient(true);
       warmUiSounds();
-      void playUiSound("option");
+      void playUiSound("confirm");
       setVolume(nextVolume);
       setAmbientMuted(false);
     } else {
@@ -219,6 +219,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   return (
     <div
       className="volume-control"
+      data-ui-sound="off"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       style={{

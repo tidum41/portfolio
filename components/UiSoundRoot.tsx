@@ -2,7 +2,12 @@
 
 import { useEffect } from "react";
 import { afterIntroIdle } from "@/lib/introReady";
-import { playUiSound, unlockUiSounds, warmUiSounds } from "@/lib/uiSound";
+import {
+  playUiSound,
+  resolveUiSoundFromEventTarget,
+  unlockUiSounds,
+  warmUiSounds,
+} from "@/lib/uiSound";
 
 const HOVER_THROTTLE_MS = 80;
 
@@ -12,7 +17,7 @@ function canFineHover() {
 
 /**
  * Closest card or primary-nav word for hover ticks. Back, theme, volume,
- * footer, and everything else stay silent.
+ * footer, and everything else stay silent on hover.
  */
 function findHoverSoundHost(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null;
@@ -25,9 +30,9 @@ function findHoverSoundHost(target: EventTarget | null): Element | null {
 }
 
 /**
- * Hover-only PS3 XMB cursor ticks on cards and nav words.
- * Unlock still happens on the first pointerdown (Web Audio gesture).
- * No click / Back sounds. Never on touch.
+ * PS3 XMB ticks: cursor on card/nav hover (desktop only), confirm on click
+ * or tap, cancel on Back and close. Unlock on the first pointerdown.
+ * No sounds on page load. No hover ticks on touch.
  */
 export default function UiSoundRoot() {
   useEffect(() => {
@@ -37,11 +42,32 @@ export default function UiSoundRoot() {
 
     let lastPlayAt = 0;
     let lastHost: Element | null = null;
+    // After a pointerdown play, skip the synthetic click for the same gesture
+    // so we don't double-fire confirm/cancel.
+    let suppressClickUntil = 0;
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+
       if (!reducedMotion) unlockUiSounds();
       warmUiSounds({ allowContext: true });
+
+      if (reducedMotion) return;
+      const id = resolveUiSoundFromEventTarget(e.target);
+      if (!id) return;
+
+      playUiSound(id);
+      suppressClickUntil = performance.now() + 450;
+    };
+
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      if (performance.now() < suppressClickUntil) return;
+      // Keyboard / assistive activation — no preceding pointerdown.
+      if (reducedMotion) return;
+      const id = resolveUiSoundFromEventTarget(e.target);
+      if (!id) return;
+      playUiSound(id);
     };
 
     const onPointerOver = (e: PointerEvent) => {
@@ -68,11 +94,13 @@ export default function UiSoundRoot() {
     };
 
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
+    document.addEventListener("click", onClick, true);
     document.addEventListener("pointerover", onPointerOver, { capture: true, passive: true });
     document.addEventListener("pointerout", onPointerOut, { capture: true, passive: true });
     return () => {
       cancelIdle();
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerover", onPointerOver, true);
       document.removeEventListener("pointerout", onPointerOut, true);
     };
