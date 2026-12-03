@@ -36,8 +36,6 @@ function findHoverSoundHost(target: EventTarget | null): Element | null {
  */
 export default function UiSoundRoot() {
   useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     const cancelIdle = afterIntroIdle(() => warmUiSounds({ allowContext: false }), 6000);
 
     let lastPlayAt = 0;
@@ -49,10 +47,9 @@ export default function UiSoundRoot() {
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
 
-      if (!reducedMotion) unlockUiSounds();
+      unlockUiSounds();
       warmUiSounds({ allowContext: true });
 
-      if (reducedMotion) return;
       // Volume slider stays silent (data-ui-sound="off"); unmute plays
       // confirm itself. Cancel hosts play cancel. Everything else,
       // including empty space, plays confirm once.
@@ -72,14 +69,12 @@ export default function UiSoundRoot() {
       if (e.button !== 0) return;
       if (performance.now() < suppressClickUntil) return;
       // Keyboard / assistive activation — no preceding pointerdown.
-      if (reducedMotion) return;
       const id = resolveUiSoundFromEventTarget(e.target);
       if (!id) return;
       playUiSound(id);
     };
 
     const onPointerOver = (e: PointerEvent) => {
-      if (reducedMotion) return;
       if (e.pointerType === "touch") return;
       if (!canFineHover()) return;
 

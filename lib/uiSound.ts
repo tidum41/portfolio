@@ -9,9 +9,10 @@
  *               the distinct accept chime.
  * - `cancel`  — leaving (Back, lightbox X, popup close). SND Cancel.
  *
- * Ambient bed (VolumeControl) is separate. UI ticks respect the site mute
- * (ambient muted or volume 0), never play on page load, and hover never
- * plays on touch.
+ * Ambient bed (VolumeControl) is separate and off by default. UI ticks are
+ * on by default after the first gesture, respect an explicit UI mute or
+ * volume 0, never play on page load, and hover never plays on touch.
+ * They are not gated by prefers-reduced-motion or the ambient/music mute.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
  * fully synchronous (no await) so ticks land on the same frame as the press.
@@ -43,13 +44,13 @@ const UI_GAIN: Record<UiSoundId, number> = {
 
 type Master = {
   volume: number;
-  /** Unlocked on first pointerdown (gesture); off when prefers-reduced-motion. */
+  /** Unlocked on first pointerdown (gesture). */
   enabled: boolean;
-  /** Mirrors the nav mute (ambient muted). Ticks stay silent while muted. */
+  /** Explicit UI-tick mute (slider at 0). Independent of the ambient/music mute. */
   muted: boolean;
 };
 
-let master: Master = { volume: 0.4, enabled: false, muted: true };
+let master: Master = { volume: 0.4, enabled: false, muted: false };
 let ctx: AudioContext | null = null;
 const rawBuffers = new Map<UiSoundId, ArrayBuffer>();
 const rawInflight = new Map<UiSoundId, Promise<ArrayBuffer | null>>();
