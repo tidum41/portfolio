@@ -38,7 +38,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
                       {person.name}
                     </a>
                     {" "}
-                    <span style={{ color: "var(--color-text-muted)" }}>{person.role}</span>
+                    <span className="cs-meta-role" style={{ color: "var(--color-text-muted)" }}>{person.role}</span>
                   </span>
                 )),
               },

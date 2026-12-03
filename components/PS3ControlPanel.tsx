@@ -217,7 +217,7 @@ function getGeometry(
 
   const w = isOpen ? PANEL_W : PILL_W;
   const maxH = isOpen ? PILL_H + clampedBodyH : PILL_H;
-  const r = isOpen ? 14 : 8;
+  const r: React.CSSProperties["borderRadius"] = isOpen ? "var(--ds-menu-open-r, 14px)" : 8;
 
   const targetLeft = pillPos.x;
   const left = Math.max(EDGE_PAD, Math.min(targetLeft, docW - w - (isOpen ? EDGE_PAD : 0)));
@@ -976,7 +976,7 @@ export default function PS3ControlPanel({
   const pillBg     = `rgba(${bgR},${bgG},${bgB},${isDark ? "0.93" : "0.82"})`;
   const pillBorder = isDark
     ? "rgba(255,255,255,0.14)"
-    : (isDefaultWave ? "rgba(0,0,0,0.28)" : `rgba(${Math.round(wr*0.3)},${Math.round(wg*0.3)},${Math.round(wb*0.3)},0.32)`);
+    : (isDefaultWave ? "var(--ds-pill-border, rgba(0,0,0,0.28))" : `rgba(${Math.round(wr*0.3)},${Math.round(wg*0.3)},${Math.round(wb*0.3)},0.32)`);
   const pillShadow = isDark
     ? "inset 0 1px 0 rgba(255,255,255,0.10)"
     : "inset 0 1px 0 rgba(255,255,255,0.60)";
@@ -996,7 +996,7 @@ export default function PS3ControlPanel({
     setAndDispatch({ waveColor: preset.wave, intensity: nextIntensity });
   };
 
-  const labelSt: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: isDark ? "rgba(255,255,255,0.50)" : "rgba(0,0,0,0.50)", letterSpacing: "0.01em" };
+  const labelSt: React.CSSProperties = { fontSize: "var(--ds-menu-fs, 11px)", fontWeight: 500, color: isDark ? "rgba(255,255,255,0.50)" : "rgba(0,0,0,0.50)", letterSpacing: "var(--ds-menu-ls2, 0.01em)" };
   const valueSt: React.CSSProperties = { fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.35)", fontFamily: "monospace" };
   const rowSt: React.CSSProperties   = { display: "flex", flexDirection: "column", gap: 2 };
   const rowH: React.CSSProperties    = { display: "flex", alignItems: "center", justifyContent: "space-between" };
@@ -1067,9 +1067,9 @@ export default function PS3ControlPanel({
             <span
               ref={menuLabelRef}
               style={{
-                fontSize: 11,
+                fontSize: "var(--ds-menu-fs, 11px)",
                 fontWeight: 500,
-                letterSpacing: "0.03em",
+                letterSpacing: "var(--ds-menu-ls, 0.03em)",
                 color: accentCol,
                 transition: "color 200ms ease",
                 lineHeight: 1,
@@ -1179,9 +1179,9 @@ export default function PS3ControlPanel({
                       : isDark
                         ? "rgba(255,255,255,0.45)"
                         : "rgba(0,0,0,0.45)",
-                    fontSize: 11,
-                    fontWeight: active ? 550 : 450,
-                    letterSpacing: "0.01em",
+                    fontSize: "var(--ds-menu-fs, 11px)",
+                    fontWeight: (active ? "var(--ds-w-strong, 550)" : "var(--ds-w-body, 450)") as React.CSSProperties["fontWeight"],
+                    letterSpacing: "var(--ds-menu-ls2, 0.01em)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -1228,9 +1228,31 @@ export default function PS3ControlPanel({
     </div>
   );
 
+  const hitH = Math.max(44, geo.maxH + 16);
+  const hitMarkup = (
+    <div
+      className="ps3cp-hit"
+      aria-hidden="true"
+      data-open={isOpen ? "1" : "0"}
+      onClick={() => {
+        if (isOpen) setIsOpen(false);
+        else { setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current)); setIsOpen(true); }
+      }}
+      style={{
+        position: "absolute",
+        left: geo.left - 8,
+        top: geo.top - (hitH - geo.maxH) / 2,
+        width: geo.w + 16,
+        height: hitH,
+        zIndex: 48,
+        pointerEvents: panelHidden ? "none" : "auto",
+      }}
+    />
+  );
+
   return (
     <div style={{ position: "relative", width: 0, height: 0, overflow: "visible" }}>
-      {portalEl && createPortal(panelMarkup, portalEl)}
+      {portalEl && createPortal(<>{hitMarkup}{panelMarkup}</>, portalEl)}
     </div>
   );
 }

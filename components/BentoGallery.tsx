@@ -1481,7 +1481,7 @@ export default function BentoGallery({
         background: panelBg,
         border: panelBorder,
         boxShadow: panelShadow,
-        borderRadius: 6,
+        borderRadius: "var(--corner-md, 6px)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
     };
@@ -1491,15 +1491,16 @@ export default function BentoGallery({
     const thumbBase = isDark ? "#ffffff" : "#000000";
     const thumbNormalOpacity = isDark ? 0.62 : 0.55;
     const thumbHoverOpacityVal = isDark ? 0.85 : 0.8;
-    const zpBtnColor = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.45)";
-    const zpBtnHoverColor = isDark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.85)";
+    const zpBtnColor = isDark ? "var(--color-text-3, rgba(255,255,255,0.45))" : "var(--color-text-3, rgba(0,0,0,0.45))";
+    const zpBtnHoverColor = isDark ? "var(--color-text-1, rgba(255,255,255,0.85))" : "var(--color-text-1, rgba(0,0,0,0.85))";
     const trackLineColor = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)";
     const outlineNormal = isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.1)";
     const outlineHover = isDark ? "1.5px solid rgba(255,255,255,0.35)" : "1.5px solid rgba(0,0,0,0.3)";
     const selectorBorderColor = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.42)";
-    const captionActive = isDark ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.7)";
-    const captionHovered = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)";
-    const captionBase = isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.35)";
+    const captionActive = isDark ? "var(--color-text-1, rgba(255,255,255,0.75))" : "var(--color-text-1, rgba(0,0,0,0.7))";
+    // The three text greys (rest → hover → focus) so captions pass AA.
+    const captionHovered = isDark ? "var(--color-text-2, rgba(255,255,255,0.5))" : "var(--color-text-2, rgba(0,0,0,0.5))";
+    const captionBase = isDark ? "var(--color-text-3, rgba(255,255,255,0.3))" : "var(--color-text-3, rgba(0,0,0,0.35))";
 
     const zpBtn: CSSProperties = {
         width: zoomBtnW,
@@ -1510,7 +1511,7 @@ export default function BentoGallery({
         fontFamily: "var(--font-sans)",
         fontSize: 18,
         fontWeight: 400,
-        lineHeight: 1,
+        lineHeight: "var(--type-lg-lh, 1)",
         cursor: "pointer",
         padding: 0,
         WebkitTapHighlightColor: "transparent",
@@ -1655,7 +1656,7 @@ export default function BentoGallery({
                                             color: isDark
                                                 ? "rgba(255,255,255,0.15)"
                                                 : "rgba(0,0,0,0.15)",
-                                            fontSize: "var(--fs-caption)",
+                                            fontSize: "var(--type-xs, var(--fs-caption))",
                                             fontFamily: "var(--font-sans)",
                                             letterSpacing: "0.08em",
                                         }}
@@ -1678,10 +1679,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
-                                        letterSpacing: "0.02em",
-                                        lineHeight: 1.3,
+                                        letterSpacing: "var(--type-tracking-none, 0.02em)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         // Hide truncated preview while focused overlay is up
                                         visibility: isActive ? "hidden" : "visible",
                                         // Linked tiles: blue on focus (and a
@@ -1765,10 +1766,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
-                                        letterSpacing: "0.02em",
-                                        lineHeight: 1.3,
+                                        letterSpacing: "var(--type-tracking-none, 0.02em)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         color: item.link
                                           ? "var(--color-link-blue)"
                                           : captionActive,
@@ -1870,7 +1871,8 @@ export default function BentoGallery({
                 <span style={{
                     fontFamily: "var(--font-sans)",
                     fontSize: "var(--fs-caption)",
-                    letterSpacing: "0.01em",
+                    lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                    letterSpacing: "var(--type-tracking-none, 0.01em)",
                     color: hintTextColor,
                     whiteSpace: "nowrap",
                 }}>Drag · Scroll</span>
@@ -1884,7 +1886,8 @@ export default function BentoGallery({
                 <span style={{
                     fontFamily: "var(--font-sans)",
                     fontSize: "var(--fs-caption)",
-                    letterSpacing: "0.01em",
+                    lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                    letterSpacing: "var(--type-tracking-none, 0.01em)",
                     color: hintTextColor,
                     whiteSpace: "nowrap",
                 }}>Tap to focus</span>

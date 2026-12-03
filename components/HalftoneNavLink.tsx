@@ -244,9 +244,9 @@ export default function HalftoneNavLink({
       style={{
         position: "relative",
         textDecoration: "none",
-        fontSize: "var(--fs-body)",
+        fontSize: "var(--type-chrome, var(--fs-body))",
         fontWeight: 400,
-        lineHeight: "24px",
+        lineHeight: "var(--type-chrome-lh, 24px)",
         userSelect: "none",
         WebkitTapHighlightColor: "transparent",
         // Drops the old 300ms double-tap-zoom delay and reduces gesture

@@ -9,8 +9,8 @@ const isDev = process.env.NODE_ENV === "development";
 
 const linkStyle = {
   fontFamily: "var(--font-sans)",
-  fontSize: "var(--fs-body)",
-  lineHeight: "var(--lh-body)",
+  fontSize: "var(--type-chrome, var(--fs-body))",
+  lineHeight: "var(--type-chrome-lh, var(--lh-body))",
   letterSpacing: "var(--ls-body)",
   textDecoration: "none" as const,
 };
@@ -79,7 +79,7 @@ export default function Footer() {
                 <CopyEmail
                   unstyled
                   className="footer-link"
-                  style={{ ...linkStyle, color: "var(--color-text-primary)" }}
+                  style={{ ...linkStyle, color: "var(--color-text-3, var(--color-text-primary))" }}
                 >
                   {item.label}
                 </CopyEmail>
@@ -89,7 +89,7 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-link"
-                  style={{ ...linkStyle, color: "var(--color-text-primary)" }}
+                  style={{ ...linkStyle, color: "var(--color-text-3, var(--color-text-primary))" }}
                 >
                   {item.label}
                 </a>
