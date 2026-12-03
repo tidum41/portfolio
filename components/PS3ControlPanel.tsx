@@ -524,7 +524,8 @@ export default function PS3ControlPanel({
   const dragRef        = useRef<{startX:number;startY:number;origX:number;origY:number} | null>(null);
   const didDragRef     = useRef(false);
   const dragStartedRef = useRef(false);
-  const dragInHeaderRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
+  const suppressClickTimerRef = useRef(0);
 
   const isVeryFirstLoad = useRef(!_ps3cpHasLoaded);
   const savedPos        = useRef<{x:number;y:number} | null>(typeof window !== "undefined" ? readSavedPos() : null);
@@ -585,7 +586,10 @@ export default function PS3ControlPanel({
     el.style.fontFamily = getComputedStyle(document.body).fontFamily;
     document.body.appendChild(el);
     setPortalEl(el);
-    return () => { try { el.remove(); } catch {} };
+    return () => {
+      window.clearTimeout(suppressClickTimerRef.current);
+      try { el.remove(); } catch {}
+    };
   }, []);
 
   // Soft-nav leave/return: hide body portal without remounting (remount was a
@@ -874,30 +878,41 @@ export default function PS3ControlPanel({
     setAndDispatch({ intensity: DEFAULT_MODE === 1 ? DEFAULT_INTENSITY_HT : DEFAULT_INTENSITY_WV, mouseStrength: DEFAULT_MOUSE_STR, waveColor: DEFAULT_WAVE_COLOR, mode: DEFAULT_MODE, halftoneSize: DEFAULT_HALFTONE_SIZE, speed: DEFAULT_SPEED });
   }
 
+  const togglePanel = useCallback(() => {
+    if (isOpen) setIsOpen(false);
+    else {
+      setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current));
+      setIsOpen(true);
+    }
+  }, [isOpen, pillPos.y]);
+
   // Drag logic — only flip `isDragging` once past the click threshold.
-  // Setting it on pointerdown used to force `transition: none` for the
-  // subsequent open/close toggle, so the pill→panel morph snapped instead
-  // of animating (isOpen committed while isDragging was still true).
+  // Open/close toggling is owned solely by `handleRootClick` (and keyboard
+  // activation) so `pointerup` never enables the header's Reset/Minimize
+  // buttons before the synthetic `click` of the same touch tap arrives.
   // Listeners are bound synchronously here (not via useEffect) so a quick
-  // click can't miss pointerup before React re-renders.
+  // press-release can't miss pointerup before React re-renders.
   const startDrag = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     if ((e.target as Element).closest("button, label, input")) return;
     if (dragStartedRef.current) return;
     // On touch only the header drags. A swipe on the body scrolls the body.
     if (e.pointerType === "touch" && !headerRef.current?.contains(e.target as Node)) return;
+    suppressNextClickRef.current = false;
+    window.clearTimeout(suppressClickTimerRef.current);
     didDragRef.current = false;
     dragStartedRef.current = true;
-    dragInHeaderRef.current = headerRef.current?.contains(e.target as Node) ?? false;
     const origX = pillPos.x;
     const origY = pillPos.y;
     const openAtStart = isOpen;
+    const dragThreshold = e.pointerType === "touch" ? 10 : 4;
     dragRef.current = { startX: e.pageX, startY: e.pageY, origX, origY };
 
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return;
       const dx = ev.pageX - dragRef.current.startX;
       const dy = ev.pageY - dragRef.current.startY;
-      if (Math.abs(dx) + Math.abs(dy) > 4) {
+      if (Math.abs(dx) + Math.abs(dy) > dragThreshold) {
         if (!didDragRef.current) {
           didDragRef.current = true;
           setIsDragging(true);
@@ -916,30 +931,47 @@ export default function PS3ControlPanel({
       setPillPos(dragged);
     };
 
-    const onUp = () => {
+    const finishDrag = () => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
       if (!dragStartedRef.current) return;
       dragStartedRef.current = false;
-      // Clear drag flag synchronously *before* toggling open so morphT
-      // still includes width/height when isOpen flips in this same turn.
       setIsDragging(false);
       const wasDrag = didDragRef.current;
-      const wasHeader = dragInHeaderRef.current;
       dragRef.current = null;
       didDragRef.current = false;
-      dragInHeaderRef.current = false;
-      if (wasDrag) return;
-      if (!wasHeader) return;
-      if (openAtStart) setIsOpen(false);
-      else { setFlipped(shouldFlip(origY, contentBodyHRef.current)); setIsOpen(true); }
+      if (wasDrag) {
+        suppressNextClickRef.current = true;
+        suppressClickTimerRef.current = window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 400);
+      }
     };
 
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
   }, [pillPos, isOpen]);
+
+  const handleRootClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      window.clearTimeout(suppressClickTimerRef.current);
+      return;
+    }
+    const target = e.target as Element | null;
+    if (target?.closest("button, label, input")) return;
+    if (
+      target === e.currentTarget ||
+      target?.closest(".ps3cp-hit") ||
+      (headerRef.current && target && headerRef.current.contains(target)) ||
+      (!isOpen && panelRef.current && target && panelRef.current.contains(target))
+    ) {
+      togglePanel();
+    }
+  }, [isOpen, togglePanel]);
 
   const dur = isOpen ? `${OPEN_MS}ms ${OPEN_EASE}` : `${CLOSE_MS}ms ${CLOSE_EASE}`;
   // Keep morph transitions on their own string — never share a node with
@@ -1035,15 +1067,14 @@ export default function PS3ControlPanel({
       // uses the shared 8px fade-up.
       transform: shown || revealKindRef.current === "first" ? "translateY(0px)" : `translateY(${REVEAL_Y}px)`,
       WebkitTapHighlightColor: "transparent",
-    }} onClick={e => e.stopPropagation()} onPointerDown={startDrag}>
+    }} onPointerDown={startDrag}>
 
       {/* Header / pill */}
       <div ref={headerRef} className="ps3cp-header" style={{ position: "relative", height: PILL_H, flexShrink: 0, touchAction: "none", WebkitTapHighlightColor: "transparent" }} role="button" tabIndex={0} aria-label="Drag or click to toggle panel" aria-expanded={isOpen}
         onKeyDown={e => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          if (isOpen) setIsOpen(false);
-          else { setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current)); setIsOpen(true); }
+          togglePanel();
         }}
       >
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
@@ -1234,10 +1265,6 @@ export default function PS3ControlPanel({
       className="ps3cp-hit"
       aria-hidden="true"
       data-open={isOpen ? "1" : "0"}
-      onClick={() => {
-        if (isOpen) setIsOpen(false);
-        else { setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current)); setIsOpen(true); }
-      }}
       style={{
         position: "absolute",
         left: geo.left - 8,
@@ -1246,13 +1273,20 @@ export default function PS3ControlPanel({
         height: hitH,
         zIndex: 48,
         pointerEvents: panelHidden ? "none" : "auto",
+        touchAction: "manipulation",
       }}
     />
   );
 
   return (
     <div style={{ position: "relative", width: 0, height: 0, overflow: "visible" }}>
-      {portalEl && createPortal(<>{hitMarkup}{panelMarkup}</>, portalEl)}
+      {portalEl && createPortal(
+        <div className="ps3cp-root" onClick={handleRootClick}>
+          {hitMarkup}
+          {panelMarkup}
+        </div>,
+        portalEl,
+      )}
     </div>
   );
 }
