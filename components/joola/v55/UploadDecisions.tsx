@@ -74,7 +74,7 @@ export default function UploadDecisions() {
             },
             {
               step: "Final", final: true, verdict: "Flagging potential risks", shot: SHOT.impFinal, mShot: SHOT.impFinalM,
-              d: { clip: { mp4: "/images/joola/v64/flag-use36.mp4", webm: "/images/joola/v64/flag-use36.webm", label: "Use 36 interaction" }, crop: [32, 534, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 762, 1424, 160]] } },
+              d: { clip: { mp4: "/images/joola/v64/flag-use36-b.mp4", webm: "/images/joola/v64/flag-use36-b.webm", label: "Use 36 interaction" }, crop: [32, 534, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 762, 1424, 160]] } },
               m: { crop: [0, 802, 620, 765], ann: { kind: "leader", ...SENTENCE_M, dir: "down", flip: true, wrap: true, label: "Buyer reviews against account history" } },
             },
           ]}

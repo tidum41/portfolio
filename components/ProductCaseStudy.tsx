@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyTOC from "@/components/CaseStudyTOC";
 import CaseStudyPager from "@/components/CaseStudyPager";
-import JoolaPartialBody, { HERO_STILL, JOOLA_PARTIAL_TOC } from "@/components/JoolaPartialBody";
-import { Plate } from "@/components/joola/v30/Plate";
+import JoolaPartialBody, { JOOLA_PARTIAL_TOC } from "@/components/JoolaPartialBody";
+import HeroStage from "@/components/joola/v64/HeroStage";
 import { JOOLA_TITLE } from "@/lib/caseStudies/joola";
 
 const TEAM = [
@@ -58,7 +58,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
               },
             ]}
           >
-            <Plate still={HERO_STILL} plateH={736} mode="page" eager hint={false} />
+            <HeroStage />
           </CaseStudyOpen>
 
           {body ?? <JoolaPartialBody />}

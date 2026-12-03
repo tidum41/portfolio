@@ -1,0 +1,30 @@
+/* JOOLA hero stage: portal softened behind, one crisp moment in front. Flat: no shadow, no gradient. */
+.jh-stage {
+  --jh-veil: .62;
+  position: relative; overflow: hidden; margin: 0; width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--jf-radius); background: var(--jf-ground);
+}
+html[data-theme="dark"] .jh-stage { --jh-veil: .86; }
+.jh-stage img { max-width: none; }
+.jh-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+.jh-veil { position: absolute; inset: 0; background: var(--jf-ground); opacity: var(--jh-veil); animation: jh-veil 600ms cubic-bezier(0.2, 0, 0, 1) 150ms both; /* t446: the veil lands first so the dialog never ghosts over sharp rows */ }
+.jh-fg {
+  position: absolute; width: 72%; left: 14%; top: 9%; height: auto;
+  border: 1px solid var(--jf-ui-edge); border-bottom: 0; box-sizing: border-box;
+  border-radius: var(--jf-ui-radius) var(--jf-ui-radius) 0 0;
+  animation: jh-rise 1000ms cubic-bezier(0.2, 0, 0, 1) 450ms both;
+}
+.jh-stage .jh-d { display: block; }
+.jh-stage .jh-m { display: none; }
+@media (max-width: 767px) {
+  .jh-stage { aspect-ratio: 2 / 3; } /* 4:5 cannot hold the wrapped banner and its buttons at a readable scale */
+  .jh-stage .jh-d { display: none; }
+  .jh-stage .jh-m { display: block; }
+  .jh-fg.jh-m { width: 86%; left: 7%; top: 7.6%; }
+}
+@keyframes jh-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes jh-veil { from { opacity: 0; } to { opacity: var(--jh-veil); } }
+@media (prefers-reduced-motion: reduce) {
+  .jh-veil, .jh-fg { animation: none; }
+}
