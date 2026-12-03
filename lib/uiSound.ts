@@ -9,9 +9,15 @@
  *               the distinct accept chime.
  * - `cancel`  — leaving (Back, lightbox X, popup close). SND Cancel.
  *
- * Ambient bed (VolumeControl) is separate. UI ticks respect the site mute
- * (ambient muted or volume 0), never play on page load, and hover never
- * plays on touch.
+ * UI ticks are on by default after the first user gesture (browser autoplay
+ * rules). They are independent of the nav music icon, which only toggles
+ * the background XMB bed. They do not follow prefers-reduced-motion. They
+ * stay silent when the tab is hidden or the AudioContext is interrupted
+ * (OS / browser mute or preemption). Nothing plays on page load. Hover
+ * never plays on touch.
+ *
+ * One shared GainNode, hard-capped, and one voice at a time so rapid
+ * hovers cannot stack.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
  * fully synchronous (no await) so ticks land on the same frame as the press.
@@ -34,23 +40,28 @@ const LEGACY_IDS: Record<string, UiSoundId> = {
   cursor: "cursor",
 };
 
-/** Per-clip gain on top of the master slider. Click sits above hover. */
-const UI_GAIN: Record<UiSoundId, number> = {
-  cursor: 0.78,
-  confirm: 1.0,
-  cancel: 0.9,
+/**
+ * Hard ceiling on the shared output gain. The music slider does not touch
+ * this — even "max volume" in the nav cannot make ticks louder.
+ */
+const UI_MASTER_CAP = 1;
+
+/** Extra relative trim. Hover stays clearly quieter than click. */
+const CLIP_GAIN: Record<UiSoundId, number> = {
+  cursor: 0.72,
+  confirm: 1,
+  cancel: 0.85,
 };
 
 type Master = {
-  volume: number;
-  /** Unlocked on first pointerdown (gesture); off when prefers-reduced-motion. */
+  /** Unlocked on first pointerdown (gesture). */
   enabled: boolean;
-  /** Mirrors the nav mute (ambient muted). Ticks stay silent while muted. */
-  muted: boolean;
 };
 
-let master: Master = { volume: 0.4, enabled: false, muted: true };
+let master: Master = { enabled: false };
 let ctx: AudioContext | null = null;
+let masterGain: GainNode | null = null;
+let currentSource: AudioBufferSourceNode | null = null;
 const rawBuffers = new Map<UiSoundId, ArrayBuffer>();
 const rawInflight = new Map<UiSoundId, Promise<ArrayBuffer | null>>();
 const buffers = new Map<UiSoundId, AudioBuffer>();
@@ -67,6 +78,22 @@ function getCtx(): AudioContext | null {
     ctx = new AC();
   }
   return ctx;
+}
+
+function getMasterGain(audioCtx: AudioContext): GainNode {
+  if (!masterGain || masterGain.context !== audioCtx) {
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = UI_MASTER_CAP;
+    masterGain.connect(audioCtx.destination);
+  }
+  return masterGain;
+}
+
+/** Tab hidden or AudioContext preempted — treat as OS / browser mute. */
+function isOutputBlocked(audioCtx?: AudioContext | null): boolean {
+  if (typeof document !== "undefined" && document.hidden) return true;
+  if (audioCtx && (audioCtx.state === "closed" || (audioCtx.state as string) === "interrupted")) return true;
+  return false;
 }
 
 async function resumeCtx(): Promise<AudioContext | null> {
@@ -131,31 +158,37 @@ async function loadBuffer(id: UiSoundId): Promise<AudioBuffer | null> {
   return promise;
 }
 
+function stopCurrentVoice() {
+  if (!currentSource) return;
+  try {
+    currentSource.stop();
+  } catch {
+    // Already stopped.
+  }
+  currentSource = null;
+}
+
 function startBuffer(audioCtx: AudioContext, buf: AudioBuffer, id: UiSoundId) {
+  stopCurrentVoice();
   const src = audioCtx.createBufferSource();
   src.buffer = buf;
-  const gain = audioCtx.createGain();
-  gain.gain.value = Math.min(1, master.volume * UI_GAIN[id]);
-  src.connect(gain);
-  gain.connect(audioCtx.destination);
+  const clip = audioCtx.createGain();
+  clip.gain.value = Math.min(UI_MASTER_CAP, CLIP_GAIN[id]);
+  src.connect(clip);
+  clip.connect(getMasterGain(audioCtx));
+  src.onended = () => {
+    if (currentSource === src) currentSource = null;
+  };
+  currentSource = src;
   try {
     src.start(0);
   } catch {
-    // Ignored — overlapping starts are fine; rare InvalidStateError if closed.
+    currentSource = null;
   }
-}
-
-/** Master volume for UI ticks (slider in nav). Not tied to ambient mute. */
-export function setUiSoundVolume(volume: number) {
-  master = { ...master, volume };
 }
 
 export function setUiSoundEnabled(enabled: boolean) {
   master = { ...master, enabled };
-}
-
-export function setUiSoundMuted(muted: boolean) {
-  master = { ...master, muted };
 }
 
 export function getUiSoundMaster(): Master {
@@ -191,10 +224,11 @@ export function warmUiSounds(options?: { allowContext?: boolean }) {
  * so sound lands on the press frame. Cold path falls back to async load.
  */
 export function playUiSound(id: UiSoundId): void {
-  if (!master.enabled || master.muted || master.volume <= 0) return;
+  if (!master.enabled) return;
 
   const audioCtx = getCtx();
   if (!audioCtx) return;
+  if (isOutputBlocked(audioCtx)) return;
 
   if (audioCtx.state === "running") {
     unlocked = true;
@@ -209,9 +243,9 @@ export function playUiSound(id: UiSoundId): void {
   void (async () => {
     const ready = await resumeCtx();
     if (!ready || !unlocked) return;
-    if (!master.enabled || master.muted || master.volume <= 0) return;
+    if (!master.enabled || isOutputBlocked(ready)) return;
     const buf = await loadBuffer(id);
-    if (!buf || !master.enabled || master.muted || master.volume <= 0) return;
+    if (!buf || !master.enabled || isOutputBlocked(ready)) return;
     startBuffer(ready, buf, id);
   })();
 }
