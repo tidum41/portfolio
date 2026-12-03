@@ -220,8 +220,9 @@
   --lightbox-edge:               var(--space-1); /* gap between Close and screen / safe-area edge */
   --lightbox-close-band:         calc(var(--size-hit-min) + var(--lightbox-edge) * 2); /* room Close needs */
   --lightbox-enter:              180ms;
-  --lightbox-vt-duration:        0.25s;
-  --lightbox-vt-ease:            ease;
+  --lightbox-vt-open:            120ms;
+  --lightbox-vt-close:           90ms;
+  --lightbox-vt-ease:            var(--ease-out);
   --lightbox-blur:               16px;
 }
 
@@ -2053,21 +2054,31 @@ html[data-theme="dark"] .project-image {
 }
 /* View Transition morph (lib/lightboxTransition.ts): morphs the visible image box between
    figure and lightbox while the root snapshot cross-fades the blurred scrim and Close.
-   Scoped to html[data-lightbox-vt] so fallback fade (cs-lightbox-in) is unchanged. */
-html[data-lightbox-vt] .cs-lightbox {
+   Enter fade is suppressed per dialog via [data-morph="true"] (stable until unmount) so
+   removing html[data-lightbox-vt] on finish never restarts cs-lightbox-in. */
+.cs-lightbox[data-morph="true"] {
   animation: none;
 }
 html[data-lightbox-vt] .cs-lightbox-hero {
   view-transition-name: cs-lightbox-hero;
 }
-html[data-lightbox-vt]::view-transition-group(cs-lightbox-hero) {
-  animation-duration: var(--lightbox-vt-duration);
-  animation-timing-function: var(--lightbox-vt-ease);
-}
+html[data-lightbox-vt]::view-transition-group(root),
+html[data-lightbox-vt]::view-transition-group(cs-lightbox-hero),
 html[data-lightbox-vt]::view-transition-old(root),
 html[data-lightbox-vt]::view-transition-new(root) {
-  animation-duration: var(--lightbox-vt-duration);
   animation-timing-function: var(--lightbox-vt-ease);
+}
+html[data-lightbox-vt="open"]::view-transition-group(root),
+html[data-lightbox-vt="open"]::view-transition-group(cs-lightbox-hero),
+html[data-lightbox-vt="open"]::view-transition-old(root),
+html[data-lightbox-vt="open"]::view-transition-new(root) {
+  animation-duration: var(--lightbox-vt-open);
+}
+html[data-lightbox-vt="close"]::view-transition-group(root),
+html[data-lightbox-vt="close"]::view-transition-group(cs-lightbox-hero),
+html[data-lightbox-vt="close"]::view-transition-old(root),
+html[data-lightbox-vt="close"]::view-transition-new(root) {
+  animation-duration: var(--lightbox-vt-close);
 }
 html[data-lightbox-vt]::view-transition-image-pair(cs-lightbox-hero) {
   isolation: auto;

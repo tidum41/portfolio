@@ -64,6 +64,8 @@ type Props = {
   returnFocusRef?: RefObject<HTMLElement | null>;
   /** In-page visible-image wrapper to morph back to on close. */
   sourceRef?: RefObject<HTMLElement | null>;
+  /** True when this open uses a View Transition morph; suppresses the fallback enter fade until unmount. */
+  morph?: boolean;
 };
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -77,6 +79,21 @@ function withoutUpscale(src: string): string {
   return url.toString();
 }
 
+const preloadedLightboxUrls = new Set<string>();
+
+/** Warm and decode the full-size lightbox image before click so open avoids a mid-flight swap. */
+export function preloadLightboxImage(src: string): void {
+  if (typeof window === "undefined" || !src) return;
+  const url = withoutUpscale(src);
+  if (preloadedLightboxUrls.has(url)) return;
+  preloadedLightboxUrls.add(url);
+  const img = new window.Image();
+  img.src = url;
+  if (typeof img.decode === "function") {
+    void img.decode().catch(() => {});
+  }
+}
+
 // Full-screen image viewer: portal to <body> (escapes transformed ancestors that would
 // break `position: fixed`), page frozen behind it, pinch / double-tap zoom, Close in its
 // own corner outside the image area. Layout + tokens: .cs-lightbox* in app/globals.css.
@@ -87,7 +104,7 @@ export default function CaseStudyLightbox({ open, ...rest }: Props) {
   return createPortal(<LightboxDialog {...rest} />, document.body);
 }
 
-function LightboxDialog({ src, alt, onClose, returnFocusRef, sourceRef, previewSrc, previewSize }: Omit<Props, "open">) {
+function LightboxDialog({ src, alt, onClose, returnFocusRef, sourceRef, previewSrc, previewSize, morph }: Omit<Props, "open">) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -102,6 +119,15 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, sourceRef, previewS
   });
   const opener = useRef<HTMLElement | null>(null);
   const [loaded, setLoaded] = useState(false);
+
+  // If the full image is already cached/decoded (e.g. from hover/focus preload),
+  // promote synchronously on mount inside `flushSync` before the VT captures the new state.
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, []);
 
   const requestClose = useCallback(() => {
     const sourceEl = isPanZoomed(panRef.current) ? null : (sourceRefLatest.current?.current ?? null);
@@ -220,6 +246,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, sourceRef, previewS
     <div
       ref={dialogRef}
       className="cs-lightbox"
+      data-morph={morph ? "true" : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={alt}

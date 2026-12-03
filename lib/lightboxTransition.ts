@@ -78,6 +78,21 @@ function tightenFillSource(el: HTMLElement): (() => void) | undefined {
 }
 
 /**
+ * Whether `runLightboxTransition` will morph via the View Transition API for
+ * `sourceEl` right now (as opposed to falling back to a direct `update()`).
+ */
+export function canMorphLightbox(sourceEl: HTMLElement | null): boolean {
+  return Boolean(
+    !inFlight &&
+      sourceEl &&
+      sourceEl.isConnected &&
+      typeof document !== "undefined" &&
+      typeof document.startViewTransition === "function" &&
+      !(typeof window !== "undefined" && window.matchMedia(REDUCED_MOTION).matches),
+  );
+}
+
+/**
  * Run a lightbox open or close inside `document.startViewTransition` so the
  * visible image box morphs smoothly between the in-page figure and the
  * lightbox stage. Falls back to calling `update()` directly when View
@@ -89,14 +104,7 @@ export function runLightboxTransition(
   update: () => void,
   opts: LightboxTransitionOptions,
 ): void {
-  if (
-    inFlight ||
-    !sourceEl ||
-    !sourceEl.isConnected ||
-    typeof document === "undefined" ||
-    typeof document.startViewTransition !== "function" ||
-    (typeof window !== "undefined" && window.matchMedia(REDUCED_MOTION).matches)
-  ) {
+  if (!sourceEl || !canMorphLightbox(sourceEl)) {
     update();
     return;
   }
@@ -124,7 +132,7 @@ export function runLightboxTransition(
   };
 
   inFlight = true;
-  root.dataset.lightboxVt = "1";
+  root.dataset.lightboxVt = opts.direction;
 
   try {
     if (opts.direction === "open") {

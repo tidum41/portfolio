@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import CaseStudyLightbox from "@/components/CaseStudyLightbox";
+import CaseStudyLightbox, { preloadLightboxImage } from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
 import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
-import { runLightboxTransition } from "@/lib/lightboxTransition";
+import { canMorphLightbox, runLightboxTransition } from "@/lib/lightboxTransition";
 
 type Base = {
   src: string;
@@ -43,6 +43,7 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
   } = props;
 
   const [open, setOpen] = useState(false);
+  const [morph, setMorph] = useState(false);
   const [previewSrc, setPreviewSrc] = useState<string | undefined>();
   const [previewSize, setPreviewSize] = useState<{ width: number; height: number } | undefined>();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -79,16 +80,22 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       ref={triggerRef}
       type="button"
       className="cs-figure-zoom-trigger"
+      onPointerEnter={() => preloadLightboxImage(src)}
+      onFocus={() => preloadLightboxImage(src)}
+      onTouchStart={() => preloadLightboxImage(src)}
       onClick={(e) => {
         const img = e.currentTarget.querySelector("img");
         const ready = Boolean(img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0);
         const nextPreview = img?.currentSrc || undefined;
         const nextSize = ready && img ? { width: img.naturalWidth, height: img.naturalHeight } : undefined;
+        const sourceEl = ready ? sourceRef.current : null;
+        const willMorph = canMorphLightbox(sourceEl);
         runLightboxTransition(
-          ready ? sourceRef.current : null,
+          sourceEl,
           () => {
             setPreviewSrc(nextPreview);
             setPreviewSize(nextSize);
+            setMorph(willMorph);
             setOpen(true);
           },
           { direction: "open" },
@@ -116,6 +123,7 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
           sourceRef={sourceRef}
           previewSrc={previewSrc}
           previewSize={previewSize}
+          morph={morph}
         />
       )}
     </figure>
