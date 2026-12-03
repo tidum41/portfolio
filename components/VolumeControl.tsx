@@ -6,6 +6,7 @@ import { VOLUME_MASK_SVG, MUTED_MASK_SVG, VOLUME_CLONE_INNER, MUTED_CLONE_INNER 
 import { useHalftoneMorph } from "./useHalftoneMorph";
 import { useIsMobile } from "./useIsMobile";
 import { motion, useReducedMotion } from "framer-motion";
+import { playUiSound, setUiSoundMuted, setUiSoundVolume, warmUiSounds } from "@/lib/uiSound";
 
 const ICON_SIZE = 17;
 const SLIDER_WIDTH = 72;
@@ -16,8 +17,6 @@ const STORAGE_AMBIENT_MUTED = "site-ambient-muted";
 
 const DEFAULT_AMBIENT_MUTED = true;
 const DEFAULT_VOLUME = 0.4;
-/** Fade the XMB bed in or out when the music icon is toggled. */
-const AMBIENT_FADE_MS = 400;
 
 function readStoredVolume(): number {
   try {
@@ -105,88 +104,56 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   const volumeRef = useRef(volume);
   const reduced = useReducedMotion();
 
-  const fadeToken = useRef(0);
-  const fadeRaf = useRef<number | null>(null);
-
-  const cancelFade = useCallback(() => {
-    fadeToken.current += 1;
-    if (fadeRaf.current != null) {
-      cancelAnimationFrame(fadeRaf.current);
-      fadeRaf.current = null;
-    }
-  }, []);
-
-  const fadeAmbientVolume = useCallback((to: number, ms: number = AMBIENT_FADE_MS) => {
-    const audio = audioRef.current;
-    if (!audio) return Promise.resolve();
-    cancelFade();
-    const token = fadeToken.current;
-    const from = audio.volume;
-    const start = performance.now();
-    return new Promise<void>((resolve) => {
-      const step = (now: number) => {
-        if (token !== fadeToken.current) {
-          resolve();
-          return;
-        }
-        const t = Math.min(1, (now - start) / ms);
-        const eased = t * t * (3 - 2 * t);
-        audio.volume = from + (to - from) * eased;
-        if (t < 1) {
-          fadeRaf.current = requestAnimationFrame(step);
-        } else {
-          fadeRaf.current = null;
-          resolve();
-        }
-      };
-      fadeRaf.current = requestAnimationFrame(step);
-    });
-  }, [cancelFade]);
-
-  const startAmbient = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.muted = false;
-    audio.volume = 0;
-    void audio.play().catch(() => {
-      // Blocked or not ready yet.
-    });
-    void fadeAmbientVolume(volumeRef.current);
-  }, [fadeAmbientVolume]);
-
-  const stopAmbient = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    void fadeAmbientVolume(0).then(() => {
-      if (!ambientMutedRef.current) return;
-      audio.pause();
-      audio.muted = true;
-    });
-  }, [fadeAmbientVolume]);
-
-  const persistAmbient = (nextMuted: boolean, nextVolume: number) => {
+  const applyAmbientState = useCallback((nextMuted: boolean, nextVolume: number) => {
     ambientMutedRef.current = nextMuted;
     volumeRef.current = nextVolume;
+    setUiSoundVolume(nextVolume);
+    setUiSoundMuted(nextMuted);
     persistVolume(nextVolume);
     persistAmbientMuted(nextMuted);
-  };
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = nextMuted;
+    audio.volume = nextVolume;
+  }, []);
+
+  useEffect(() => {
+    setUiSoundVolume(volume);
+  }, [volume]);
+
+  useEffect(() => {
+    setUiSoundMuted(ambientMuted);
+  }, [ambientMuted]);
+
+  const tryPlayAmbient = useCallback((audible = false) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audible) {
+      audio.muted = ambientMutedRef.current;
+      audio.volume = volumeRef.current;
+    }
+    audio.play().catch(() => {
+      // Blocked or not ready yet.
+    });
+  }, []);
 
   const setAudioNode = useCallback((node: HTMLAudioElement | null) => {
     audioRef.current = node;
     if (!node) return;
     node.muted = ambientMutedRef.current;
-    node.volume = ambientMutedRef.current ? 0 : volumeRef.current;
+    node.volume = volumeRef.current;
   }, []);
 
   useEffect(() => {
     ambientMutedRef.current = ambientMuted;
+    if (!audioRef.current) return;
+    audioRef.current.muted = ambientMuted;
   }, [ambientMuted]);
 
   useEffect(() => {
     volumeRef.current = volume;
+    if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
-
-  useEffect(() => () => cancelFade(), [cancelFade]);
 
   const sliderValue = ambientMuted ? 0 : volume;
 
@@ -196,13 +163,11 @@ export default function VolumeControl({ dk }: { dk?: any }) {
     const nextVolume = v > 0 ? v : preVolume.current;
     if (v > 0) preVolume.current = v;
     const wasAmbientMuted = ambientMutedRef.current;
-    persistAmbient(nextAmbientMuted, nextVolume);
-    if (nextAmbientMuted) {
-      stopAmbient();
-    } else if (wasAmbientMuted) {
-      startAmbient();
-    } else {
-      void fadeAmbientVolume(nextVolume, 80);
+    applyAmbientState(nextAmbientMuted, nextVolume);
+    if (!nextAmbientMuted) {
+      tryPlayAmbient(true);
+      warmUiSounds();
+      if (wasAmbientMuted) void playUiSound("confirm");
     }
     setVolume(nextVolume);
     setAmbientMuted(nextAmbientMuted);
@@ -211,14 +176,15 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   const handleMuteToggle = () => {
     if (ambientMuted) {
       const nextVolume = preVolume.current;
-      persistAmbient(false, nextVolume);
-      startAmbient();
+      applyAmbientState(false, nextVolume);
+      tryPlayAmbient(true);
+      warmUiSounds();
+      void playUiSound("confirm");
       setVolume(nextVolume);
       setAmbientMuted(false);
     } else {
       if (volume > 0) preVolume.current = volume;
-      persistAmbient(true, volume);
-      stopAmbient();
+      applyAmbientState(true, volume);
       setAmbientMuted(true);
     }
   };
@@ -253,6 +219,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   return (
     <div
       className="volume-control"
+      data-ui-sound="off"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       style={{
@@ -278,7 +245,6 @@ export default function VolumeControl({ dk }: { dk?: any }) {
             value={sliderValue}
             onChange={handleSliderChange}
             className="volume-slider"
-            data-ui-sound="off"
             aria-label="Background music volume"
             style={{ width: 64 }}
           />
@@ -287,7 +253,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
       <button
         onClick={handleMuteToggle}
         className="nav-link volume-toggle-btn"
-        aria-label={ambientMuted ? "Play background music" : "Pause background music"}
+        aria-label={ambientMuted ? "Unmute background music" : "Mute background music"}
         style={{
           background: "none",
           border: "none",

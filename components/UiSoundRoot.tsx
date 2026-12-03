@@ -9,7 +9,7 @@ import {
   warmUiSounds,
 } from "@/lib/uiSound";
 
-const HOVER_THROTTLE_MS = 90;
+const HOVER_THROTTLE_MS = 80;
 
 function canFineHover() {
   return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -30,13 +30,14 @@ function findHoverSoundHost(target: EventTarget | null): Element | null {
 }
 
 /**
- * PS3 XMB ticks: cursor on card/nav hover (desktop only), confirm on click
- * or tap, cancel on Back and close. Unlock on the first pointerdown.
- * On by default after that gesture — not tied to reduced-motion or the
- * music icon. No sounds on page load. No hover ticks on touch.
+ * PS3 XMB ticks: cursor on card/nav hover (desktop only), confirm on any
+ * click or tap (including empty space), cancel on Back and close. Unlock
+ * on the first pointerdown. No sounds on page load. No hover ticks on touch.
  */
 export default function UiSoundRoot() {
   useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const cancelIdle = afterIntroIdle(() => warmUiSounds({ allowContext: false }), 6000);
 
     let lastPlayAt = 0;
@@ -48,12 +49,21 @@ export default function UiSoundRoot() {
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
 
-      unlockUiSounds();
+      if (!reducedMotion) unlockUiSounds();
       warmUiSounds({ allowContext: true });
 
-      const id = resolveUiSoundFromEventTarget(e.target);
-      if (!id) return;
-
+      if (reducedMotion) return;
+      // Volume slider stays silent (data-ui-sound="off"); unmute plays
+      // confirm itself. Cancel hosts play cancel. Everything else,
+      // including empty space, plays confirm once.
+      const t = e.target;
+      if (
+        t instanceof Element &&
+        t.closest("[data-ui-sound='off'], [data-sound='off']")
+      ) {
+        return;
+      }
+      const id = resolveUiSoundFromEventTarget(t) ?? "confirm";
       playUiSound(id);
       suppressClickUntil = performance.now() + 450;
     };
@@ -62,12 +72,14 @@ export default function UiSoundRoot() {
       if (e.button !== 0) return;
       if (performance.now() < suppressClickUntil) return;
       // Keyboard / assistive activation — no preceding pointerdown.
+      if (reducedMotion) return;
       const id = resolveUiSoundFromEventTarget(e.target);
       if (!id) return;
       playUiSound(id);
     };
 
     const onPointerOver = (e: PointerEvent) => {
+      if (reducedMotion) return;
       if (e.pointerType === "touch") return;
       if (!canFineHover()) return;
 
