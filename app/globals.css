@@ -1555,17 +1555,56 @@ html[data-theme="dark"] .project-image {
   line-height: 1.5;
 }
 .cs-toc-stack {
+  --toc-mark: 5px;
+  --toc-gap: var(--space-1);
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin: 0;
-  padding: 0;
+  /* Gutter = mark + --space-1 air. JS nudges the square by the label's left
+     sidebearing so the air from square right edge to ink is uniform. */
+  padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
+  position: relative;
 }
 .cs-toc-nav .cs-toc-label {
   font-family: var(--font-sans);
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
   line-height: 1.5;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
+}
+/* Reserve 500-weight width so active font-weight toggle causes zero reflow. */
+.cs-toc-nav .cs-toc-label::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+.cs-toc-square,
+.cs-toc-trail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--toc-mark);
+  height: var(--toc-mark);
+  background: var(--color-text-primary);
+  pointer-events: none;
+}
+.cs-toc-square { opacity: 0; will-change: transform; }
+.cs-toc-trail { opacity: 0; }
+@media (max-width: 1199px) {
+  .cs-toc-square,
+  .cs-toc-trail { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-toc-label { transition: none !important; }
+  .cs-toc-trail { display: none; }
 }
 /* Below 1200px: TOC aside hidden; single full-width track, 750px lane for
    Back, title, hero, and metadata. */
@@ -2786,6 +2825,15 @@ html[data-theme="dark"] {
   flex: none;
   display: block;
   overflow: visible;
+  transition: transform var(--ds-chrome-t, 0.25s) ease;
+}
+.cs-back:focus-visible .cs-back-icon {
+  transform: translateX(-2px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cs-back:hover .cs-back-icon {
+    transform: translateX(-2px);
+  }
 }
 /* Below 1200 the content column runs under Back. Once the nav row has
    scrolled away, a page-colour feather fades in along the top edge so text
@@ -2823,7 +2871,7 @@ html[data-theme="dark"] {
   .cs-back-frame[data-scrolled-away]:not(:focus-within)::before { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
+  .cs-back, .cs-back-icon, .cs-back-frame::before, .cs-back-band { transition: none; }
   .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
 }
 /* Anchor jumps on case studies land below the fixed Back. */
@@ -3055,8 +3103,17 @@ html[data-ds="1"] .footer-link {
   html[data-ds="1"] .footer-link:hover,
   html[data-ds="1"] .about-social:hover { color: var(--color-text-1) !important; }
 }
+@media (min-width: 1200px) {
+  html[data-ds="1"] .cs-back,
+  .cs-back {
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-meta);
+    line-height: var(--type-sm-lh, 1.5);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html[data-ds="1"] .cs-back,
+  html[data-ds="1"] .cs-back-icon,
   html[data-ds="1"] .footer-link { transition: none; }
 }
 
