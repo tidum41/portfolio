@@ -45,7 +45,7 @@ export const tests = [
     },
   },
   {
-    name: "PAIR-04.3: Clicking Reset after preset selection restores canonical 0.29 default",
+    name: "PAIR-04.3: Clicking Reset after preset selection restores canonical 0.22 default",
     fn: async (ctx) => {
       const page = await ctx.createPage();
       await page.goto(ctx.targetUrl);
@@ -55,7 +55,7 @@ export const tests = [
       await page.click("#panel-reset");
 
       const resetVal = await page.evaluate(() => parseFloat(document.getElementById("slider-intensity").value));
-      assertEqual(resetVal, SPEC_TIMINGS.defaultHalftoneIntensity, "Reset did not restore 0.29 default");
+      assertEqual(resetVal, SPEC_TIMINGS.defaultHalftoneIntensity, "Reset did not restore 0.22 default");
     },
   },
   {

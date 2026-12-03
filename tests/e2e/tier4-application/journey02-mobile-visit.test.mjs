@@ -65,10 +65,10 @@ export const tests = [
       const touchedIntensity = await page.evaluate(() => parseFloat(document.getElementById("slider-intensity").value));
       assert(touchedIntensity > 0, "Step 4: Slider did not update value upon mobile touch tap");
 
-      // 7. Tap Reset button to restore Halftone mode and 0.29 intensity
+      // 7. Tap Reset button to restore Halftone mode and 0.22 intensity
       await page.tap("#panel-reset");
       const restoredIntensity = await page.evaluate(() => parseFloat(document.getElementById("slider-intensity").value));
-      assertEqual(restoredIntensity, SPEC_TIMINGS.defaultHalftoneIntensity, "Step 5: Reset did not restore 0.29");
+      assertEqual(restoredIntensity, SPEC_TIMINGS.defaultHalftoneIntensity, "Step 5: Reset did not restore 0.22");
 
       // 8. Re-verify horizontal pan remains locked after panel interaction
       const postLock = await page.evaluate(() => {

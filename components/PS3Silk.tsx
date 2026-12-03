@@ -56,7 +56,7 @@ export interface PS3SilkProps {
 }
 
 export default function PS3Silk({
-  intensity = 0.29,
+  intensity = 0.22,
   mouseStrength = 0.11,
   yOffset = 49,
   waveColor = "#ffffff",

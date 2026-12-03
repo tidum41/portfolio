@@ -43,6 +43,7 @@ const BODY_MODE_H = 65;
 const BODY_DOT_H = 49;
 const BODY_SLIDER_H = 55;
 const BODY_PAD_BOTTOM = 2;
+const PHONE_MIN_BODY_H = 200;
 
 function estimateBodyH(mode: number) {
   return (
@@ -58,7 +59,7 @@ const POS_KEY         = "ps3cp_pos";
 const WAVE_COLOR_KEY  = "ps3cp_wave_color";
 const MODE_KEY        = "ps3cp_mode";
 
-const DEFAULT_INTENSITY_HT = 0.29; // halftone mode default
+const DEFAULT_INTENSITY_HT = 0.22; // halftone mode default
 const DEFAULT_INTENSITY_WV = 0.04; // wave mode default
 const DEFAULT_MOUSE_STR    = 0.11;
 const DEFAULT_WAVE_COLOR: [number, number, number] = [1, 1, 1];
@@ -192,6 +193,9 @@ function shouldFlip(pillY: number, openBodyH: number) {
   const needed = PILL_H + openBodyH + EDGE_PAD * 2;
   const spaceBelow = window.innerHeight - (vy + PILL_H) - EDGE_PAD * 2;
   const spaceAbove = vy - EDGE_PAD * 2;
+  // On a phone, flipping up covers the wave these controls tune. Open
+  // downward while there is room to work in; the body scrolls.
+  if (spaceBelow >= PHONE_MIN_BODY_H && window.matchMedia("(max-width: 640px)").matches) return false;
   return spaceBelow < needed && spaceAbove > spaceBelow;
 }
 
@@ -222,6 +226,27 @@ function getGeometry(
     : Math.max(EDGE_PAD, pillPos.y);
 
   return { w, maxH, r, left, top, clampedBodyH };
+}
+
+/** Closing on pointerdown does not cancel the click that follows, so a
+ *  dismissing tap on the hero also cycled the wave mode. Eat that one click.
+ *  Links and controls keep their single tap; a swipe sends no click. */
+function swallowDismissClick(target: EventTarget | null) {
+  if (target instanceof Element && target.closest("a, button, input, label, [role='button']")) return;
+  let timer = 0;
+  const done = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerup", release, true);
+    window.removeEventListener("pointercancel", done, true);
+    window.removeEventListener("pointerdown", done, true);
+  };
+  const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); done(); };
+  const release = () => { timer = window.setTimeout(done, 400); };
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerup", release, true);
+  window.addEventListener("pointercancel", done, true);
+  window.addEventListener("pointerdown", done, true);
 }
 
 // ── Color math ─────────────────────────────────────────────────────────────
@@ -801,10 +826,21 @@ export default function PS3ControlPanel({
     const handleOutside = (e: PointerEvent) => {
       if (panelRef.current?.contains(e.target as Node)) return;
       e.stopPropagation(); e.preventDefault();
+      if (e.pointerType === "touch") swallowDismissClick(e.target);
       startTransition(() => setIsOpen(false));
     };
     document.addEventListener("pointerdown", handleOutside, true);
     return () => document.removeEventListener("pointerdown", handleOutside, true);
+  }, [isOpen]);
+
+  // The open panel is sized to the viewport it opened in. A rotated phone left
+  // it hanging off the new one, so it closes and the pill re-docks.
+  useEffect(() => {
+    if (!isOpen || !window.matchMedia("(pointer: coarse)").matches) return;
+    const mq = window.matchMedia("(orientation: portrait)");
+    const close = () => setIsOpen(false);
+    mq.addEventListener("change", close);
+    return () => mq.removeEventListener("change", close);
   }, [isOpen]);
 
   // Dispatch helper
@@ -847,6 +883,8 @@ export default function PS3ControlPanel({
   const startDrag = useCallback((e: React.PointerEvent) => {
     if ((e.target as Element).closest("button, label, input")) return;
     if (dragStartedRef.current) return;
+    // On touch only the header drags. A swipe on the body scrolls the body.
+    if (e.pointerType === "touch" && !headerRef.current?.contains(e.target as Node)) return;
     didDragRef.current = false;
     dragStartedRef.current = true;
     dragInHeaderRef.current = headerRef.current?.contains(e.target as Node) ?? false;
@@ -926,6 +964,7 @@ export default function PS3ControlPanel({
   const contentBodyH = measuredBodyH > 80 ? measuredBodyH : estimateBodyH(mode);
   contentBodyHRef.current = contentBodyH;
   const geo = getGeometry(pillPos, isOpen, flipped, contentBodyH);
+  const bodyScrolls = isOpen && geo.clampedBodyH < contentBodyH - 1;
 
   const isDefaultWave = waveColor[0] > 0.9 && waveColor[1] > 0.9 && waveColor[2] > 0.9;
   const wr = Math.round(waveColor[0] * 255), wg = Math.round(waveColor[1] * 255), wb = Math.round(waveColor[2] * 255);
@@ -984,7 +1023,7 @@ export default function PS3ControlPanel({
       WebkitBackdropFilter: "blur(28px) saturate(180%)",
       border: `1px solid ${pillBorder}`,
       boxShadow: pillShadow,
-      touchAction: "none", color: isDark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.65)", userSelect: "none",
+      color: isDark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.65)", userSelect: "none",
       display: "flex", flexDirection: flipped ? "column-reverse" : "column",
       opacity: panelHidden ? 0 : 1,
       // Hidden until revealed. Same contract as the intro's `.intro-hide`
@@ -999,7 +1038,7 @@ export default function PS3ControlPanel({
     }} onClick={e => e.stopPropagation()} onPointerDown={startDrag}>
 
       {/* Header / pill */}
-      <div ref={headerRef} className="ps3cp-header" style={{ position: "relative", height: PILL_H, flexShrink: 0, WebkitTapHighlightColor: "transparent" }} role="button" tabIndex={0} aria-label="Drag or click to toggle panel" aria-expanded={isOpen}
+      <div ref={headerRef} className="ps3cp-header" style={{ position: "relative", height: PILL_H, flexShrink: 0, touchAction: "none", WebkitTapHighlightColor: "transparent" }} role="button" tabIndex={0} aria-label="Drag or click to toggle panel" aria-expanded={isOpen}
         onKeyDown={e => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
@@ -1054,8 +1093,11 @@ export default function PS3ControlPanel({
         pointerEvents: isOpen ? "auto" : "none",
         flex: "0 0 auto",
         height: isOpen ? geo.clampedBodyH : 0,
-        overflow: isOpen && geo.clampedBodyH < contentBodyH - 1 ? "auto" : "hidden",
+        overflow: bodyScrolls ? "auto" : "hidden",
         overflowX: "hidden",
+        // A swipe here scrolls the controls or does nothing; never the page.
+        touchAction: bodyScrolls ? "pan-y" : "none",
+        overscrollBehavior: "contain",
         opacity: isOpen ? 1 : 0,
         transition: isOpen
           ? `height ${OPEN_MS}ms ${OPEN_EASE}, opacity 160ms ${OPEN_EASE} 50ms`
