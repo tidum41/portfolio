@@ -23,7 +23,7 @@ const ZONES: readonly Zone[] = [
     w: 428,
     h: 263,
     rx: 10,
-    label: "Credit gap, history, and policy first",
+    label: "Credit gap, history, policy first",
   },
   {
     id: "lines",
@@ -46,6 +46,7 @@ const ZONES: readonly Zone[] = [
 ];
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+const zoneCenter = (z: Zone, viewH: number) => `${(((z.y + z.h / 2) / viewH) * 100).toFixed(2)}%`;
 
 export default function RepPanelFigure({
   shot,
@@ -89,6 +90,19 @@ export default function RepPanelFigure({
             fill="none"
           >
             {ZONES.map((z) => (
+              <line
+                key={`lead-${z.id}`}
+                className="jrp-lead"
+                x1={0}
+                x2={z.x}
+                y1={z.y + z.h / 2}
+                y2={z.y + z.h / 2}
+                stroke="var(--ann-on-light)"
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            {ZONES.map((z) => (
               <rect
                 key={z.id}
                 data-rep-outline={z.id}
@@ -107,23 +121,33 @@ export default function RepPanelFigure({
               />
             ))}
           </svg>
+          {ZONES.map((z, i) => (
+            <span
+              key={z.id}
+              className="jrp-pin"
+              data-rep-pin={z.id}
+              aria-hidden="true"
+              style={{ "--jrp-y": zoneCenter(z, viewH) } as CSSProperties}
+            >
+              <span className="jrp-num" data-n={i + 1} />
+              <span className="jrp-pin__lead" />
+            </span>
+          ))}
         </div>
 
         <ol className="jrp-rail" aria-label="Rep decision panel structure">
-          {ZONES.map((z) => {
-            const centerPct = `${(((z.y + z.h / 2) / viewH) * 100).toFixed(2)}%`;
-            return (
-              <li
-                key={z.id}
-                className="jrp-callout"
-                data-rep-callout={z.id}
-                style={{ "--jrp-y": centerPct } as CSSProperties}
-              >
-                <span className="jrp-callout__tick" aria-hidden="true" />
-                <span className="jrp-callout__label">{z.label}</span>
-              </li>
-            );
-          })}
+          {ZONES.map((z, i) => (
+            <li
+              key={z.id}
+              className="jrp-callout"
+              data-rep-callout={z.id}
+              style={{ "--jrp-y": zoneCenter(z, viewH) } as CSSProperties}
+            >
+              <span className="jrp-callout__tick" aria-hidden="true" />
+              <span className="jrp-num" data-n={i + 1} aria-hidden="true" />
+              <span className="jrp-callout__label">{z.label}</span>
+            </li>
+          ))}
         </ol>
       </div>
     </figure>

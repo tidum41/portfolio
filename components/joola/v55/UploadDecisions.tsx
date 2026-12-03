@@ -10,13 +10,13 @@ import UploadD1Figure from "@/components/joola/v62/UploadD1Figure";
 const SHOT = {
   impV1: { src: "/images/joola/v62/imp-v1-dialog.webp", w: 1088, h: 588, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2: { src: "/images/joola/v54/imp-v2.webp", w: 1520, h: 960, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
-  impFinal: { src: "/images/joola/v62/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
+  impFinal: { src: "/images/joola/v64/imp-final-b.webp", w: 1520, h: 1472, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
 /* SENTENCE (t378u, H1b sentence aim): down at "3,600" in the banner sentence "Scorpeus Pro V is 3,600. You usually order 36.",
-   tip at the amber banner's top edge (y 502) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
-const SENTENCE = { x: 337, tipY: 502 } as const;
+   tip at the amber banner's top edge (y 538) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
+const SENTENCE = { x: 337, tipY: 538 } as const;
 
 function Decision({ n, name, why, children }: { n: number; name: string; why: string; children: ReactNode }) {
   return (
@@ -47,8 +47,8 @@ export default function UploadDecisions() {
               verdict: "Details synced and verified",
               line: "All inside the preview.",
               shot: SHOT.impFinal,
-              d: { crop: [32, 166, 1456, 316] },
-              m: { crop: [40, 166, 1156, 316] },
+              d: { crop: [32, 166, 1456, 352] },
+              m: { crop: [40, 166, 1156, 352] },
             },
           ]}
         />
@@ -64,8 +64,8 @@ export default function UploadDecisions() {
             },
             {
               step: "Final", final: true, verdict: "Flagging potential risks", shot: SHOT.impFinal,
-              d: { crop: [32, 498, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 726, 1424, 160]] } },
-              m: { crop: [48, 498, 760, 136], ann: { kind: "leader", ...SENTENCE, dir: "down", wrap: true, label: "Buyer reviews against account history" } },
+              d: { crop: [32, 534, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 762, 1424, 160]] } },
+              m: { crop: [48, 534, 760, 136], ann: { kind: "leader", ...SENTENCE, dir: "down", wrap: true, label: "Buyer reviews against account history" } },
             },
           ]}
         />
@@ -75,7 +75,7 @@ export default function UploadDecisions() {
           cols="minmax(0, 1fr)"
           cells={[
             { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] }, m: { crop: [584, 710, 896, 96] } },
-            { step: "Final", final: true, verdict: "Quieter feedback", line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 1150, 1456, 140] }, m: { crop: [40, 1150, 640, 140] } },
+            { step: "Final", final: true, verdict: "Quieter feedback", line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 1186, 1456, 140] }, m: { crop: [40, 1186, 640, 140] } },
           ]}
         />
       </Decision>

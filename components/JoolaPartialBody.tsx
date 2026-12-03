@@ -35,8 +35,8 @@ export const HERO_STILL: Still = {
 };
 
 const SHOT = {
-  sheet: { src: "/images/joola/v55/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, West distribution center and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
-  impFinal: { src: "/images/joola/v62/imp-final-b.webp", w: 1520, h: 1436, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to West distribution center, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet and a quiet red skipped-code note under the total." },
+  sheet: { src: "/images/joola/v64/order-sheet.webp", w: 1508, h: 702, alt: "A mock of the emailed order form for Dick's Sporting Goods: account name, contact Maya Collins, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com, shipping address Distribution center, 800 Alder Ave, Pittsburgh PA and the dock 3 comment, then item numbers, descriptions and quantities, including 3600 Scorpeus Pro V paddles." },
+  impFinal: { src: "/images/joola/v64/imp-final-b.webp", w: 1520, h: 1472, alt: "Final import review for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807 and ship dates Nov 24 and Dec 12, 2026. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, above the rows from the sheet and a quiet red skipped-code note under the total." },
   afFinalD: { src: "/images/joola/v63/af-final-d.webp", w: 1628, h: 696, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
   afFinalM: { src: "/images/joola/v63/af-final-m.webp", w: 652, h: 1356, alt: "Mobile Review screen fields autofilled from the imported sheet, showing the default Ship to address, Autofilled from import tags on Customer PO and ship dates, Default vs Autofilled from import email chips, and the Save to account checkbox." },
   panel: { src: "/images/joola/v55/panel-decision.webp", w: 888, h: 1221, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
@@ -48,7 +48,7 @@ const AT = {
   /* No sidebar item: Review is reached from Cart ("Continue to review", CartPage.tsx). */
   review: { icon: "cart", path: ["Cart", "Review and place order"] },
   /* The rep sidebar (AdminShell.tsx). */
-  approval: { icon: "approvals", path: ["Approval queue"] },
+  approval: { icon: "approvals", path: ["Rep", "Approval queue"] },
 } as const satisfies Record<string, PortalLocation>;
 
 
@@ -102,25 +102,29 @@ function H2({ id, children }: { id: string; children: ReactNode }) {
   );
 }
 
+/* Sub-labels (Goal, Challenge, Measuring success): same type as the section label (Regular 400), tighter below. */
+function SubLabel({ children }: { children: ReactNode }) {
+  return (
+    <p
+      className="jv-beat__label"
+      style={{
+        fontFamily: "var(--font-sans)",
+        fontSize: "var(--fs-section-label)",
+        fontWeight: 400,
+        letterSpacing: "0.02em",
+        color: "var(--color-text-tertiary)",
+        margin: "0 0 6px",
+      }}
+    >
+      {children}
+    </p>
+  );
+}
+
 function Beat({ label, skim, detail, children }: { label?: string; skim: string; detail?: string; children?: ReactNode }) {
   return (
     <div className="jv-beat">
-      {label ? (
-        <p
-          className="jv-beat__label"
-          style={{
-            fontFamily: "var(--font-sans-medium)",
-            fontSize: "13px",
-            lineHeight: "18px",
-            fontWeight: 500,
-            letterSpacing: "0.01em",
-            color: "var(--color-text-tertiary)",
-            margin: "0 0 6px",
-          }}
-        >
-          {label}
-        </p>
-      ) : null}
+      {label ? <SubLabel>{label}</SubLabel> : null}
       <p className="jv-skim jv-beat__skim">{skim}</p>
       {children}
       {detail ? <p className="jv-detail jv-beat__detail">{detail}</p> : null}
@@ -145,18 +149,20 @@ export default function JoolaPartialBody() {
             loop="Stock and card questions go back over email"
             steps={[
               { title: "Buyer", sub: "Fills the order form" },
-              { title: "Email", sub: "Sends it to a rep" },
+              { title: "Email", sub: "Goes to a rep" },
               { title: "Rep", sub: "Retypes every line", accent: true },
               { title: "NetSuite", sub: "Order entered" },
             ]}
           />
+        </div>
+        <div className="jv-beats">
+          <Beat label="Challenge" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
         </div>
         <div className="jv-body-frame">
           <Frame shot={SHOT.sheet} head={{ step: "Before", line: "The emailed order form" }} d={{ crop: [0, 0, 1316, 702] }} m={{ crop: [0, 0, 980, 452] }} />
         </div>
         <div className="jv-beats" style={{ gap: 28 }}>
           <Beat label="Goal" skim="Let buyers keep using the order form, and let JOOLA reps approve or reject when an order needs review." />
-          <Beat label="Challenge" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
         </div>
       </Section>
 
@@ -166,8 +172,8 @@ export default function JoolaPartialBody() {
         <div className="jv-beats" style={{ marginTop: 12 }}>
           <Beat skim="Review the sheet, confirm autofilled details, and approve exceptions.">
             <div className="jf-set">
-              <Frame shot={SHOT.impFinal} at={AT.import} d={{ crop: [32, 30, 1456, 1010] }} m={{ crop: [40, 166, 1130, 316] }} />
-              <Frame shot={SHOT.impFinal} only="m" d={{ crop: [40, 490, 1030, 143] }} />
+              <Frame shot={SHOT.impFinal} at={AT.import} d={{ crop: [32, 30, 1456, 1046] }} m={{ crop: [40, 166, 1130, 352] }} />
+              <Frame shot={SHOT.impFinal} only="m" d={{ crop: [40, 526, 1030, 143] }} />
               <Frame shot={SHOT.afFinalD} at={AT.review} mShot={SHOT.afFinalM} d={{ crop: [0, 0, 1628, 696] }} m={{ crop: [0, 0, 652, 1356] }} />
               <Frame shot={SHOT.panel} at={AT.approval} d={{ crop: [0, 0, 888, 1220] }} />
             </div>
@@ -219,20 +225,7 @@ export default function JoolaPartialBody() {
         <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
         <CaseStudyBody>{`It became easier to recognize challenges. I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking. Building in code is part of my always non-linear process; utilizing Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles. I enjoyed considering various users and was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</CaseStudyBody>
         <div className="jv-beat" style={{ marginTop: 32 }}>
-          <p
-            className="jv-beat__label"
-            style={{
-              fontFamily: "var(--font-sans-medium)",
-              fontSize: "13px",
-              lineHeight: "18px",
-              fontWeight: 500,
-              letterSpacing: "0.01em",
-              color: "var(--color-text-tertiary)",
-              margin: "0 0 6px",
-            }}
-          >
-            Measuring success
-          </p>
+          <SubLabel>Measuring success</SubLabel>
           <CaseStudyBody style={{ marginBottom: 0 }}>{`A tight timeline led to a well-thought-out prototype, but no testing and performance data. I wanted to measure order turnaround, track how often importing was used vs quick order and catalog features, and types of errors caught. I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</CaseStudyBody>
         </div>
       </Section>

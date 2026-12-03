@@ -38,7 +38,7 @@ const BEFORE_D: CardSpec = {
     { x: 411, y: 16, w: 383, h: 72, rx: 10 },
     { x: 20, y: 104, w: 383, h: 72, rx: 10 },
   ],
-  emails: [],
+  emails: [{ x: 20, y: 192, w: 537, h: 102, rx: 10 }],
 };
 
 const BEFORE_M: CardSpec = {
@@ -51,7 +51,7 @@ const BEFORE_M: CardSpec = {
     { x: 8, y: 95, w: 310, h: 78, rx: 10 },
     { x: 8, y: 179, w: 310, h: 96, rx: 10 },
   ],
-  emails: [],
+  emails: [{ x: 8, y: 368, w: 310, h: 144, rx: 10 }],
 };
 
 const FINAL_D: CardSpec = {
