@@ -149,7 +149,7 @@ export default function HeroLegibilityScrim() {
   });
 
   return (
-    <div className="hero-scrim" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {/* Only rendered once a real data URL exists — an <img> with no src but
           an explicit (and deliberately oversized/off-center, see centered())
           box still gets the browser's "no image loaded" placeholder box
