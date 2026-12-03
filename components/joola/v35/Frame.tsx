@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Image from "next/image";
+import FlagClip, { type Clip } from "@/components/joola/v64/FlagClip";
 import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 
 /*
@@ -26,7 +27,7 @@ export type GroundMark = { readonly x: number; readonly text: string };
  */
 export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
+export type View = { readonly clip?: Clip; readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
@@ -115,6 +116,7 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
+        {view.clip ? <FlagClip clip={view.clip} /> : null}
       </div>
       {view.ann ? <Leader ann={view.ann} crop={crop} /> : null}
       {view.mark ? (

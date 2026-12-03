@@ -28,6 +28,7 @@ const BEFORE_ALT =
 const FINAL_ALT =
   "Final version of the Review form. Ship to shows Distribution center, 800 Alder Ave, truncated with (default) and no tag, while Customer PO, Requested ship date, and Cancel if not shipped by (Dec 12, 2026) carry Autofilled from import. In Send confirmation to, orders@dickssportinggoods.com is tagged Autofilled from import, account emails are tagged Default, Add email is available, and a checkbox offers to save orders@dickssportinggoods.com to account.";
 
+/* t446: outlines sit about 7px clear of labels and field edges (they read as touching at 3-5px). */
 const BEFORE_D: CardSpec = {
   src: "/images/joola/v63/af-before-d.webp",
   imgW: 1628,
@@ -35,10 +36,10 @@ const BEFORE_D: CardSpec = {
   viewW: 814,
   viewH: 314,
   fields: [
-    { x: 411, y: 16, w: 383, h: 72, rx: 10 },
-    { x: 20, y: 104, w: 383, h: 72, rx: 10 },
+    { x: 406, y: 12, w: 393, h: 80, rx: 10 },
+    { x: 14, y: 100, w: 391, h: 80, rx: 10 },
   ],
-  emails: [{ x: 20, y: 192, w: 537, h: 102, rx: 10 }],
+  emails: [{ x: 14, y: 188, w: 549, h: 110, rx: 10 }],
 };
 
 const BEFORE_M: CardSpec = {
@@ -48,10 +49,10 @@ const BEFORE_M: CardSpec = {
   viewW: 326,
   viewH: 524,
   fields: [
-    { x: 8, y: 95, w: 310, h: 78, rx: 10 },
-    { x: 8, y: 179, w: 310, h: 96, rx: 10 },
+    { x: 4, y: 95, w: 318, h: 78, rx: 10 },
+    { x: 4, y: 179, w: 318, h: 96, rx: 10 },
   ],
-  emails: [{ x: 8, y: 368, w: 310, h: 144, rx: 10 }],
+  emails: [{ x: 4, y: 368, w: 318, h: 144, rx: 10 }],
 };
 
 const FINAL_D: CardSpec = {
@@ -61,12 +62,12 @@ const FINAL_D: CardSpec = {
   viewW: 814,
   viewH: 348,
   fields: [
-    { x: 411, y: 16, w: 383, h: 72, rx: 10 },
-    { x: 20, y: 104, w: 383, h: 72, rx: 10 },
+    { x: 406, y: 12, w: 393, h: 80, rx: 10 },
+    { x: 14, y: 100, w: 391, h: 80, rx: 10 },
   ],
   emails: [
-    { x: 20, y: 254, w: 380, h: 40, rx: 20 },
-    { x: 20, y: 304, w: 334, h: 24, rx: 6 },
+    { x: 14, y: 249, w: 394, h: 48, rx: 24 },
+    { x: 14, y: 300, w: 346, h: 30, rx: 6 },
   ],
 };
 
@@ -77,12 +78,12 @@ const FINAL_M: CardSpec = {
   viewW: 326,
   viewH: 678,
   fields: [
-    { x: 8, y: 95, w: 310, h: 78, rx: 10 },
-    { x: 8, y: 179, w: 310, h: 96, rx: 10 },
+    { x: 4, y: 95, w: 318, h: 78, rx: 10 },
+    { x: 4, y: 179, w: 318, h: 96, rx: 10 },
   ],
   emails: [
-    { x: 10, y: 520, w: 258, h: 56, rx: 16 },
-    { x: 8, y: 623, w: 310, h: 42, rx: 8 },
+    { x: 4, y: 518, w: 266, h: 60, rx: 18 },
+    { x: 4, y: 623, w: 318, h: 42, rx: 8 },
   ],
 };
 
