@@ -31,6 +31,7 @@ Click uses the original `snd-option.mp3` file from before #226 (blob `88dfa25`, 
 ## Performance
 
 - Web Audio: decode each file **once**, replay via `AudioBufferSourceNode`
-- Prefetch/decode on idle (works while AudioContext is still suspended); unlock on first pointerdown
-- Play click/tap on **pointerdown** (sync hot path when buffer is warm); click is the keyboard fallback only
+- Prefetch/decode on idle (works while AudioContext is still suspended); unlock synchronously in `pointerdown` / `touchend` / `click` (required for iOS WebKit, which ignores `resume()` inside `pointerdown`)
+- Play click/tap on **pointerdown** when `AudioContext` is running (sync hot path when buffer is warm); `click` plays as the fallback when `pointerdown` did not unlock/play, plus keyboard activation
+- `UI_GAIN`: `confirm: 1.0`, `cursor: 0.78`, `cancel: 0.18` (trimming `snd-cancel.mp3` by ~14.9 dB so Back/close matches click loudness)
 - Clips are under 3KB and under 100ms — no streaming, no HTMLAudio pools
