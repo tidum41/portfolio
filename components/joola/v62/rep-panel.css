@@ -1,0 +1,115 @@
+/* v62 (t431 #24): Annotated Rep decision panel in Direction A language.
+   Dashed rose outlines (#8E0F60, 4 3) on the white UI card; structured rose-ink callouts
+   aligned on the right rail on desktop and stacked cleanly below on mobile. */
+.jrp-surface {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border-radius: var(--jf-radius);
+  background: var(--jf-ground);
+  padding: var(--jf-card-pad);
+}
+
+.jrp-stage {
+  width: min(100%, 716px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 444px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+}
+
+.jrp-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--jf-ui-edge);
+  border-radius: var(--jf-ui-radius);
+  background: #FFFFFF;
+}
+
+.jrp-card__clip {
+  position: relative;
+  width: 100%;
+  border-radius: calc(var(--jf-ui-radius) - 1px);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.jrp-card__img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.jrp-outlines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+}
+
+.jrp-rail {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jrp-callout {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--jrp-y);
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.jrp-callout__tick {
+  flex: 0 0 24px;
+  height: 0;
+  border-top: 1.5px dashed var(--jd-accent-ink);
+  margin-left: 8px;
+}
+
+.jrp-callout__label {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--jd-accent-ink);
+}
+
+@media (max-width: 767px) {
+  .jrp-stage {
+    width: min(100%, 326px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .jrp-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .jrp-callout {
+    position: static;
+    transform: none;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .jrp-callout__tick {
+    flex: 0 0 14px;
+    margin-left: 0;
+    transform: translateY(-4px);
+  }
+}

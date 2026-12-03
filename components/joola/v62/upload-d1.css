@@ -1,0 +1,134 @@
+/* v62 (t431 #10): Upload Decision 1.1 Before/Final pair in Direction A language.
+   Outlined Before surface + filled Final surface, one dashed rose outline (#8E0F60, 4 3) per card,
+   caption line below each card. */
+.ju-d1 {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  --ju-iter-edge: rgba(16, 18, 20, 0.10);
+  --ju-kicker-before: #6C6C6C;
+}
+
+html[data-theme="dark"] .ju-d1 {
+  --ju-iter-edge: rgba(255, 255, 255, 0.16);
+  --ju-kicker-before: #8A8A8A;
+}
+
+.ju-d1__surface {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: var(--jf-radius);
+}
+
+.ju-d1__surface--iter {
+  background: transparent;
+  border: 1px solid var(--ju-iter-edge);
+  padding: calc(var(--jf-card-pad) - 1px);
+}
+
+.ju-d1__surface--final {
+  background: var(--jf-ground);
+  padding: var(--jf-card-pad);
+}
+
+.ju-d1__block {
+  width: min(100%, 728px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ju-d1__card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, var(--ju-w, 728px));
+  margin: 0 auto;
+  border: 1px solid var(--jf-ui-edge);
+  border-radius: var(--jf-ui-radius);
+  background: #FFFFFF;
+}
+
+.ju-d1__clip {
+  position: relative;
+  width: 100%;
+  border-radius: calc(var(--jf-ui-radius) - 1px);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.ju-d1__img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.ju-d1__outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+}
+
+.ju-d1__view--m {
+  display: none;
+}
+
+.ju-d1__caption {
+  width: min(100%, var(--ju-cap-w, 728px));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.ju-d1__kicker {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ju-kicker-before);
+}
+
+.ju-d1__kicker--final {
+  color: var(--color-text-primary);
+}
+
+.ju-d1__line {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .ju-d1 {
+    gap: 20px;
+  }
+
+  .ju-d1__block {
+    gap: 14px;
+  }
+
+  .ju-d1__view--d {
+    display: none;
+  }
+
+  .ju-d1__view--m {
+    display: block;
+  }
+
+  .ju-d1__line {
+    font-size: 16px;
+    line-height: 24px;
+  }
+}
