@@ -2,21 +2,23 @@
  * PS3-style UI sound engine (Web Audio).
  *
  * Taxonomy (XMB metaphor):
- * - `option` — selecting / navigating (nav, footer, external links, unmute)
- * - `push`   — entering / confirming (project cards, archive opens)
+ * - `cursor` — highlighting (card / nav hover)
+ * - `option` — selecting / navigating (kept for unmute feedback)
+ * - `push`   — entering / confirming (file kept; not used on click in this preview)
  *
- * Ambient bed (VolumeControl) is separate — UI ticks unlock on first gesture
- * and play even when background music is muted.
+ * Ambient bed (VolumeControl) is separate. Hover ticks respect the site mute
+ * (ambient muted or volume 0) and never play on touch.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
  * fully synchronous (no await) so ticks land on the same frame as the press.
  */
 
-export type UiSoundId = "option" | "push";
+export type UiSoundId = "option" | "push" | "cursor";
 
 const SOURCES: Record<UiSoundId, string> = {
   option: "/audio/ui/snd-option.mp3",
   push: "/audio/ui/button-push.wav",
+  cursor: "/audio/ui/snd_cursor.mp3",
 };
 
 /** UI SFX sit above ambient music; kept under 1.0 at full master volume. */
@@ -26,9 +28,11 @@ type Master = {
   volume: number;
   /** Unlocked on first pointerdown (gesture); off when prefers-reduced-motion. */
   enabled: boolean;
+  /** Mirrors the nav mute (ambient muted). Hover ticks stay silent while muted. */
+  muted: boolean;
 };
 
-let master: Master = { volume: 0.4, enabled: false };
+let master: Master = { volume: 0.4, enabled: false, muted: true };
 let ctx: AudioContext | null = null;
 const rawBuffers = new Map<UiSoundId, ArrayBuffer>();
 const rawInflight = new Map<UiSoundId, Promise<ArrayBuffer | null>>();
@@ -131,6 +135,10 @@ export function setUiSoundEnabled(enabled: boolean) {
   master = { ...master, enabled };
 }
 
+export function setUiSoundMuted(muted: boolean) {
+  master = { ...master, muted };
+}
+
 export function getUiSoundMaster(): Master {
   return master;
 }
@@ -152,10 +160,12 @@ export function unlockUiSounds() {
 export function warmUiSounds(options?: { allowContext?: boolean }) {
   const allowContext = options?.allowContext ?? false;
   if (allowContext) {
+    void loadBuffer("cursor");
     void loadBuffer("option");
     void loadBuffer("push");
     void resumeCtx();
   } else {
+    void fetchRawBuffer("cursor");
     void fetchRawBuffer("option");
     void fetchRawBuffer("push");
   }
@@ -166,7 +176,7 @@ export function warmUiSounds(options?: { allowContext?: boolean }) {
  * so sound lands on the press frame. Cold path falls back to async load.
  */
 export function playUiSound(id: UiSoundId): void {
-  if (!master.enabled || master.volume <= 0) return;
+  if (!master.enabled || master.muted || master.volume <= 0) return;
 
   const audioCtx = getCtx();
   if (!audioCtx) return;
@@ -184,9 +194,9 @@ export function playUiSound(id: UiSoundId): void {
   void (async () => {
     const ready = await resumeCtx();
     if (!ready || !unlocked) return;
-    if (!master.enabled || master.volume <= 0) return;
+    if (!master.enabled || master.muted || master.volume <= 0) return;
     const buf = await loadBuffer(id);
-    if (!buf || !master.enabled || master.volume <= 0) return;
+    if (!buf || !master.enabled || master.muted || master.volume <= 0) return;
     startBuffer(ready, buf);
   })();
 }

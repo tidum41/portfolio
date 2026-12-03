@@ -27,8 +27,16 @@ import { completeIntro, onIntroDone } from "@/lib/introReady";
 import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID, type SanityProject } from "@/lib/sanity/queries";
 import DialogueCardMedia from "@/components/DialogueCard";
 import DialogueCardTap, {
+  DIALOGUE_HOVER_LABEL,
   DIALOGUE_TAP_LABEL,
 } from "@/components/DialogueCardTap";
+import GridHoverPill from "@/components/GridHoverPill";
+
+/** Home-grid hover pill copy, by project id. */
+function hoverPillLabel(id: string) {
+  if (id === DIALOGUE_PROJECT_ID) return DIALOGUE_HOVER_LABEL;
+  return id === "project-todolist" ? "Demo" : "Case Study";
+}
 
 /** Native media box for each home-grid card (width / height). */
 const GRID_MEDIA_ASPECTS: Record<string, { css: string; ratio: number }> = {
@@ -693,6 +701,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
               delay={rankDelay(HABIT_RANK)}
               className="project-card portfolio-grid-card"
               data-grid-card="habit"
+              data-hover-pill="Demo"
               role="button"
               tabIndex={0}
               aria-label="Open Habit tracker focused on offering less"
@@ -727,7 +736,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     const aspect = gridAspect(p._id).css;
     if (p._id === DIALOGUE_PROJECT_ID) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
           <ProjectCardLift style={{ gap: 6 }}>
             <DialogueCardTap
               media={
@@ -746,7 +755,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.mediaType === "video" && p.muxPlaybackId) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank)}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} style={gridCardStyle(rank)}>
           {hasEverBeenActive && (
             <MuxAutoplayCard
               playbackId={p.muxPlaybackId}
@@ -766,7 +775,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.image?.asset?.url && p.href) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank, { gap: 8 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} style={gridCardStyle(rank, { gap: 8 })}>
           <ProjectCardLift style={{ gap: 8 }}>
             <Link
               href={p.href}
@@ -855,6 +864,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           </div>
         </CardFocusGrid>
         <span id="grid-pill-desc-dialogue" hidden>{DIALOGUE_TAP_LABEL}</span>
+        <GridHoverPill />
 
         {/* Keep the panel mounted across soft-nav — it portals to document.body
             so parent display:none cannot hide it; `visible` toggles the portal.

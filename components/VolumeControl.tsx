@@ -6,7 +6,7 @@ import { VOLUME_MASK_SVG, MUTED_MASK_SVG, VOLUME_CLONE_INNER, MUTED_CLONE_INNER 
 import { useHalftoneMorph } from "./useHalftoneMorph";
 import { useIsMobile } from "./useIsMobile";
 import { motion, useReducedMotion } from "framer-motion";
-import { playUiSound, setUiSoundVolume, warmUiSounds } from "@/lib/uiSound";
+import { playUiSound, setUiSoundMuted, setUiSoundVolume, warmUiSounds } from "@/lib/uiSound";
 
 const ICON_SIZE = 17;
 const SLIDER_WIDTH = 72;
@@ -108,6 +108,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
     ambientMutedRef.current = nextMuted;
     volumeRef.current = nextVolume;
     setUiSoundVolume(nextVolume);
+    setUiSoundMuted(nextMuted);
     persistVolume(nextVolume);
     persistAmbientMuted(nextMuted);
     const audio = audioRef.current;
@@ -119,6 +120,10 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   useEffect(() => {
     setUiSoundVolume(volume);
   }, [volume]);
+
+  useEffect(() => {
+    setUiSoundMuted(ambientMuted);
+  }, [ambientMuted]);
 
   const tryPlayAmbient = useCallback((audible = false) => {
     const audio = audioRef.current;
