@@ -128,7 +128,7 @@ export default function CaseStudyTOC({
                   cursor: "pointer", textAlign: "left",
                   color: (isActive || isHovered) ? COLOR_ACTIVE : COLOR_INACTIVE,
                   fontWeight: isActive ? 500 : 400,
-                  transition: "color 0.15s ease, font-weight 0.15s ease",
+                  transition: "color var(--ds-chrome-t, 0.15s) ease, font-weight 0.15s ease",
                   whiteSpace: "normal",
                 }}
               >

@@ -198,7 +198,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p style={{ fontSize: "var(--fs-caption)", fontWeight: "var(--ds-d1-label-fw, 400)" as React.CSSProperties["fontWeight"], lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{label}</p>
+      <p style={{ fontSize: "var(--fs-caption)", fontWeight: "var(--ds-d1-label-fw, 400)" as React.CSSProperties["fontWeight"], lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "var(--ds-d1-label-ta, center)" as React.CSSProperties["textAlign"], margin: 0 }}>{label}</p>
     </div>
   );
 }

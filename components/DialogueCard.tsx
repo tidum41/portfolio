@@ -127,9 +127,9 @@ const previewStyle: CSSProperties = {
   borderRadius: "var(--corner-md, 8px)",
   boxShadow: "0 1px 2px rgba(0, 0, 0, 0.03)",
   fontFamily: "var(--font-sans)",
-  fontSize: "var(--type-sm, 12px)",
+  fontSize: "var(--type-xs, 12px)",
   fontWeight: 500,
-  lineHeight: "var(--type-sm-lh, 16px)",
+  lineHeight: "var(--type-xs-lh, 16px)",
   color: "var(--color-text-card-sub)",
   whiteSpace: "nowrap",
 };

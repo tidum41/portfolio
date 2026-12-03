@@ -151,7 +151,12 @@ export default function Nav({
       // Same, but for fading back on mouse-out — slower than showDurationMs
       // so the fade stays visible across roughly the same real-time span
       // the (much slower, bouncier) settle physics below take to finish.
-      hideDurationMs: [550, 50, 2000, 10],
+      hideDurationMs: [
+        typeof document !== "undefined" && document.documentElement.getAttribute("data-ds") === "1" ? 320 : 550,
+        50,
+        2000,
+        10,
+      ],
       // Debug-only: stretches the whole physics timeline by this factor (1
       // = normal speed) so the transition can be watched frame by frame
       // instead of happening in a blink. Does not affect showDurationMs/

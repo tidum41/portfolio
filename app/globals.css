@@ -2848,7 +2848,7 @@ html[data-theme="dark"] {
      h2           2xl / xl <768  (HN 500 case studies, Georgia About) text-1
      h3           lg 500                                             text-1
      lead         lg 400                                             text-2
-     body         base 400, max 60ch in case studies                 text-2
+     body         base 400, max 72ch in case studies                 text-2
      body-strong  base 500                                           text-1
      small        sm 400                                     text-2 (values text-1)
      label        sm 500                                     text-3 (in cards text-1)
@@ -2868,7 +2868,7 @@ html[data-theme="dark"] {
    ═══════════════════════════════════════════════════════════════════ */
 html[data-ds="1"] {
   /* Scale */
-  --type-xs: 12px;     --type-xs-lh: 16px; /* BentoGallery local exception only */
+  --type-xs: 12px;     --type-xs-lh: 16px; /* BentoGallery + Dialogue Preview chip only */
   --type-sm: 14px;     --type-sm-lh: 20px;
   --type-chrome: 15px; --type-chrome-lh: 20px;
   --type-base: 16px;   --type-base-lh: 26px;
@@ -2887,15 +2887,24 @@ html[data-ds="1"] {
   --type-display: var(--type-3xl); --type-display-lh: var(--type-3xl-lh); --type-tracking-display: var(--type-tracking-tighter);
 
   /* Measure */
-  --measure: 60ch;
+  --measure: 72ch;
 
   /* Component DS tokens (undefined on default site) */
   --size-stat-icon: 20px;
   --ow-def-display: none;
   --ow-ds-display: inline-flex;
   --ds-preview-inset: var(--space-1);
-  --ds-preview-pad: var(--space-1) var(--space-15);
+  --ds-preview-pad: 4px 10px;
   --ds-d1-label-fw: 500;
+  --ds-d1-label-ta: left;
+  --ds-chrome-t: 0.25s;
+  --ds-menu-fs: 12px;
+  --ds-menu-ls: 0px;
+  --ds-menu-ls2: 0px;
+  --ds-w-strong: 500;
+  --ds-w-body: 400;
+  --ds-menu-open-r: 8px;
+  --ds-pill-border: var(--color-border-strong);
   --cs-align-d-title: -1px;
   --cs-align-m-title: -0.5px;
 
@@ -3053,7 +3062,7 @@ html[data-ds="1"] .footer-link {
   html[data-ds="1"] .footer-link { transition: none; }
 }
 
-/* ── Pretty typography (pretty prose/captions/lists/cards, balanced headings) ── */
+/* ── Typography wrapping (body wraps normally, headings balance) ── */
 html[data-ds="1"] p:not(.hero-sub):not(.archive-intro),
 html[data-ds="1"] li,
 html[data-ds="1"] figcaption,
@@ -3069,7 +3078,7 @@ html[data-ds="1"] .card-label-tag,
 html[data-ds="1"] .about-hero-bio p,
 html[data-ds="1"] .about-list li,
 html[data-ds="1"] .about-exp-item p {
-  text-wrap: pretty;
+  text-wrap: wrap;
 }
 html[data-ds="1"] h1,
 html[data-ds="1"] h2,
@@ -3108,7 +3117,8 @@ html[data-ds="1"] .cs-meta-label { line-height: var(--type-sm-lh); }
 html[data-ds="1"] .cs-meta-role,
 html[data-ds="1"] .cs-person-link + span { white-space: nowrap; }
 @media (min-width: 1200px) {
-  html[data-ds="1"] .cs-meta-item { padding-right: var(--space-2); }
+  html[data-ds="1"] .cs-meta-item { padding-right: var(--space-3); }
+  html[data-ds="1"] .cs-meta-grid { grid-template-columns: 1fr 1fr 1.35fr 1fr; }
 }
 html[data-ds="1"] .cs-toc-nav,
 html[data-ds="1"] .cs-toc-nav .cs-toc-label { line-height: var(--type-sm-lh); }
@@ -3119,10 +3129,13 @@ html[data-ds="1"] .cs-reflection-heading {
   line-height: var(--type-h2-lh) !important;
   letter-spacing: var(--type-tracking-h2) !important;
   color: var(--color-text-1) !important;
-  margin: 0 0 var(--cs-h2-mb) !important;
+  margin: 0 0 var(--space-4) !important;
 }
 html[data-ds="1"] .cs-request-label { line-height: var(--type-sm-lh); }
-html[data-ds="1"] .cs-request-action { line-height: var(--type-sm-lh); }
+html[data-ds="1"] .cs-request-action {
+  line-height: var(--type-sm-lh);
+  border-color: var(--color-border-strong);
+}
 html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !important; border-radius: var(--corner-full) !important; }
 
 /* ── Spacing orphans snapped to the ladder ── */
@@ -3175,3 +3188,9 @@ html[data-ds="1"] .archive-intro {
 html[data-ds="1"] [class*="CdPlayerApp_"] { --color-text-muted: #727272; }
 html[data-ds="1"][data-theme="dark"] [class*="CdPlayerApp_"] { --color-text-muted: #828282; }
 html[data-ds="1"] .cs-quarter-picker { line-height: 1.72; }
+
+/* ── Hero Menu pill coarse-pointer 44px touch target (DS only) ── */
+.ps3cp-hit { display: none; }
+@media (pointer: coarse) {
+  html[data-ds="1"] .ps3cp-hit:not([data-open="1"]) { display: block; }
+}

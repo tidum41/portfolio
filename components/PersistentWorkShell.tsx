@@ -712,7 +712,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
               <ProjectCardLift style={{ gap: 6 }}>
                 <div className="project-media">
                   <div className="project-img-wrap" style={{ borderRadius: "var(--radius-card)", overflow: "hidden", background: "var(--color-phone-bg)", position: "relative", aspectRatio: gridAspect("habit").css }}>
-                    <div style={{ position: "absolute", top: 5, right: 5, zIndex: 10, pointerEvents: "none" }}>
+                    <div style={{ position: "absolute", top: "var(--ds-preview-inset, 5px)", right: "var(--ds-preview-inset, 5px)", zIndex: 10, pointerEvents: "none" }}>
                       <InteractiveBadge />
                     </div>
                     <PhonePoster
