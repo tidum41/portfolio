@@ -2898,6 +2898,8 @@ html[data-ds="1"] {
   --ds-d1-label-fw: 500;
   --ds-d1-label-ta: left;
   --ds-chrome-t: 0.25s;
+  --ds-tap-pill-fs: 12px;
+  --ds-tap-pill-pad: 4px 10px;
   --ds-menu-fs: 12px;
   --ds-menu-ls: 0px;
   --ds-menu-ls2: 0px;
@@ -3094,7 +3096,7 @@ html[data-ds="1"] .card-title {
 }
 html[data-ds="1"] .card-title svg {
   display: inline-block !important;
-  vertical-align: 1.5px;
+  vertical-align: 0; /* ink centre on the cap-height middle, same as the old flex centring */
   margin-inline-start: 6px;
 }
 
@@ -3135,24 +3137,32 @@ html[data-ds="1"] .cs-request-label { line-height: var(--type-sm-lh); }
 html[data-ds="1"] .cs-request-action {
   line-height: var(--type-sm-lh);
   border-color: var(--color-border-strong);
+  transition: background-color var(--ds-chrome-t) ease, border-color var(--ds-chrome-t) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-ds="1"] .cs-request-action:hover {
+    background: var(--color-surface-1);
+    border-color: var(--color-text-3);
+  }
 }
 html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !important; border-radius: var(--corner-full) !important; }
 
 /* ── Spacing orphans snapped to the ladder ── */
 html[data-ds="1"] .cs-figure { margin: var(--space-3) 0 var(--space-4); }
 html[data-ds="1"] .cs-d1-columns { margin: var(--space-4) 0 !important; }
-html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; }
+html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
 html[data-ds="1"] .cs-tool-head { gap: var(--space-1) !important; }
-html[data-ds="1"] .cs-before-after { gap: var(--space-05) !important; }
+html[data-ds="1"] .cs-before-after { gap: var(--space-1) !important; }
 html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
 html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
 html[data-ds="1"] .card-title { gap: var(--space-1) !important; }
 /* Grid cards: media→text gap was 6 on video cards and 8 on image cards. */
 html[data-ds="1"] .project-card,
-html[data-ds="1"] .project-card-lift { gap: var(--space-1) !important; }
+html[data-ds="1"] .project-card-lift,
+html[data-ds="1"] .project-card-lift > [role="button"] { gap: var(--space-1) !important; }
 html[data-ds="1"] .about-list { padding-left: var(--space-2) !important; }
 html[data-ds="1"] .about-exp-item { padding: var(--space-3) 0 !important; }
 html[data-ds="1"] .about-exp-item:first-child { padding-top: var(--space-0) !important; }
@@ -3161,7 +3171,6 @@ html[data-ds="1"] .about-exp-role { margin-top: var(--space-05) !important; }
 html[data-ds="1"] .bento-hint-pill { gap: var(--space-1) !important; }
 @media (max-width: 767px) {
   html[data-ds="1"] .cs-d1-columns { gap: var(--space-4) !important; }
-  html[data-ds="1"] .bento-hint-pill { gap: 6px !important; }
   html[data-ds="1"] .bento-hint-pill span {
     font-size: var(--type-xs) !important;
     line-height: var(--type-xs-lh) !important;
@@ -3194,3 +3203,23 @@ html[data-ds="1"] .cs-quarter-picker { line-height: 1.72; }
 @media (pointer: coarse) {
   html[data-ds="1"] .ps3cp-hit:not([data-open="1"]) { display: block; }
 }
+
+/* ── Second sweep: optical + surface details (DS only) ── */
+/* Archive caption link icon: centre the 10px glyph on the 16px caption line. */
+html[data-ds="1"] .bento-cell a { margin-top: 3px !important; }
+/* Archive zoom bar + hint pill share the minimap surface and border. */
+html[data-ds="1"] .bento-hint-pill,
+html[data-ds="1"] .bento-zoom-panel {
+  background: color-mix(in srgb, var(--color-surface-2) 94%, transparent) !important;
+  border-color: var(--color-border-strong) !important;
+}
+html[data-ds="1"] .bento-hint-pill > div,
+html[data-ds="1"] .bento-zoom-panel > div:not(.bento-zoom-track) { background: var(--color-border-strong) !important; }
+html[data-ds="1"] .bento-zoom-panel button { transition: color var(--ds-chrome-t) ease !important; }
+/* Keyboard focus matches hover ink and ring strength everywhere. */
+html[data-ds="1"] .cs-toc-label:focus-visible,
+html[data-ds="1"] .bento-zoom-panel button:focus-visible { color: var(--color-text-1) !important; }
+html[data-ds="1"] .cs-figure-zoom-trigger:focus-visible,
+html[data-ds="1"] .cs-pill-btn:focus-visible { outline-color: var(--color-text-1); outline-offset: 3px; }
+/* sviz media frame hairline matches every other frame (1px). */
+html[data-ds="1"] .cs-hero-media-frame { box-shadow: inset 0 0 0 1px var(--color-border-subtle) !important; }
