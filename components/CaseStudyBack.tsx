@@ -91,7 +91,7 @@ export default function CaseStudyBack() {
       data-scrolled-away={scrolledAway ? "" : undefined}>
       <div className="cs-back-band">
         <nav className="site-nav cs-back-row" aria-label="Case study">
-          <Link href="/" onClick={onClick} className="nav-link cs-back" aria-label="Back to work" data-ui-sound="off">
+          <Link href="/" onClick={onClick} className="nav-link cs-back" aria-label="Back to work" data-ui-sound="cancel">
             <svg
               className="cs-back-icon"
               viewBox="0 0 12 10"

@@ -1,34 +1,51 @@
 /**
  * PS3-style UI sound engine (Web Audio).
  *
- * Taxonomy (XMB metaphor):
- * - `cursor` — highlighting (card / nav hover)
- * - `option` — selecting / navigating (kept for unmute feedback)
- * - `push`   — entering / confirming (file kept; not used on click in this preview)
+ * Taxonomy (XMB metaphor), from the official system-sound names:
+ * - `cursor`  — highlighting (card / nav hover). SND Cursor.
+ * - `confirm` — entering / confirming (click or tap on a link, card, or
+ *               button). SND System Ok. The album's SND Decide file is
+ *               byte-identical to SND Cursor in this rip, so System Ok is
+ *               the distinct accept chime.
+ * - `cancel`  — leaving (Back, lightbox X, popup close). SND Cancel.
  *
- * Ambient bed (VolumeControl) is separate. Hover ticks respect the site mute
- * (ambient muted or volume 0) and never play on touch.
+ * Ambient bed (VolumeControl) is separate. UI ticks respect the site mute
+ * (ambient muted or volume 0), never play on page load, and hover never
+ * plays on touch.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
  * fully synchronous (no await) so ticks land on the same frame as the press.
  */
 
-export type UiSoundId = "option" | "push" | "cursor";
+export type UiSoundId = "cursor" | "confirm" | "cancel";
 
 const SOURCES: Record<UiSoundId, string> = {
-  option: "/audio/ui/snd-option.mp3",
-  push: "/audio/ui/button-push.wav",
   cursor: "/audio/ui/snd_cursor.mp3",
+  confirm: "/audio/ui/snd-system-ok.mp3",
+  cancel: "/audio/ui/snd-cancel.mp3",
 };
 
-/** UI SFX sit above ambient music; kept under 1.0 at full master volume. */
-const UI_GAIN = 0.96;
+/** Legacy attribute values from earlier previews, mapped onto the new IDs. */
+const LEGACY_IDS: Record<string, UiSoundId> = {
+  option: "confirm",
+  push: "confirm",
+  confirm: "confirm",
+  cancel: "cancel",
+  cursor: "cursor",
+};
+
+/** Per-clip gain on top of the master slider. Click sits above hover. */
+const UI_GAIN: Record<UiSoundId, number> = {
+  cursor: 0.78,
+  confirm: 1.0,
+  cancel: 0.9,
+};
 
 type Master = {
   volume: number;
   /** Unlocked on first pointerdown (gesture); off when prefers-reduced-motion. */
   enabled: boolean;
-  /** Mirrors the nav mute (ambient muted). Hover ticks stay silent while muted. */
+  /** Mirrors the nav mute (ambient muted). Ticks stay silent while muted. */
   muted: boolean;
 };
 
@@ -39,6 +56,8 @@ const rawInflight = new Map<UiSoundId, Promise<ArrayBuffer | null>>();
 const buffers = new Map<UiSoundId, AudioBuffer>();
 const inflight = new Map<UiSoundId, Promise<AudioBuffer | null>>();
 let unlocked = false;
+
+const ALL_IDS: UiSoundId[] = ["cursor", "confirm", "cancel"];
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -112,11 +131,11 @@ async function loadBuffer(id: UiSoundId): Promise<AudioBuffer | null> {
   return promise;
 }
 
-function startBuffer(audioCtx: AudioContext, buf: AudioBuffer) {
+function startBuffer(audioCtx: AudioContext, buf: AudioBuffer, id: UiSoundId) {
   const src = audioCtx.createBufferSource();
   src.buffer = buf;
   const gain = audioCtx.createGain();
-  gain.gain.value = Math.min(1, master.volume * UI_GAIN);
+  gain.gain.value = Math.min(1, master.volume * UI_GAIN[id]);
   src.connect(gain);
   gain.connect(audioCtx.destination);
   try {
@@ -160,14 +179,10 @@ export function unlockUiSounds() {
 export function warmUiSounds(options?: { allowContext?: boolean }) {
   const allowContext = options?.allowContext ?? false;
   if (allowContext) {
-    void loadBuffer("cursor");
-    void loadBuffer("option");
-    void loadBuffer("push");
+    for (const id of ALL_IDS) void loadBuffer(id);
     void resumeCtx();
   } else {
-    void fetchRawBuffer("cursor");
-    void fetchRawBuffer("option");
-    void fetchRawBuffer("push");
+    for (const id of ALL_IDS) void fetchRawBuffer(id);
   }
 }
 
@@ -185,7 +200,7 @@ export function playUiSound(id: UiSoundId): void {
     unlocked = true;
     const buf = buffers.get(id);
     if (buf) {
-      startBuffer(audioCtx, buf);
+      startBuffer(audioCtx, buf, id);
       return;
     }
   }
@@ -197,7 +212,7 @@ export function playUiSound(id: UiSoundId): void {
     if (!master.enabled || master.muted || master.volume <= 0) return;
     const buf = await loadBuffer(id);
     if (!buf || !master.enabled || master.muted || master.volume <= 0) return;
-    startBuffer(ready, buf);
+    startBuffer(ready, buf, id);
   })();
 }
 
@@ -212,6 +227,8 @@ const INTERACTIVE_SELECTOR = [
   "[data-ui-sound]",
   "[data-sound]",
 ].join(",");
+
+const CANCEL_SELECTOR = ".cs-back, .cs-lightbox-close, .popup-close-btn";
 
 function labelControlsSomething(label: HTMLLabelElement): boolean {
   if (label.control) return true;
@@ -234,7 +251,7 @@ export function findUiSoundInteractiveHost(target: EventTarget | null): Element 
     host.getAttribute("data-ui-sound") || host.getAttribute("data-sound");
 
   if (host instanceof HTMLLabelElement) {
-    if (hostExplicit !== "option" && hostExplicit !== "push" && !labelControlsSomething(host)) {
+    if (hostExplicit !== "off" && !LEGACY_IDS[hostExplicit ?? ""] && !labelControlsSomething(host)) {
       return null;
     }
   }
@@ -255,7 +272,7 @@ export function findUiSoundInteractiveHost(target: EventTarget | null): Element 
   return host;
 }
 
-/** Resolve which sound a click target should play, if any. */
+/** Resolve which sound a click / tap target should play, if any. */
 export function resolveUiSoundFromEventTarget(target: EventTarget | null): UiSoundId | null {
   const host = findUiSoundInteractiveHost(target);
   if (!host) return null;
@@ -263,17 +280,10 @@ export function resolveUiSoundFromEventTarget(target: EventTarget | null): UiSou
   const explicit =
     host.closest<HTMLElement>("[data-ui-sound]") || host.closest<HTMLElement>("[data-sound]");
   const value = explicit?.getAttribute("data-ui-sound") || explicit?.getAttribute("data-sound");
-  if (value === "option" || value === "push") return value;
   if (value === "off") return null;
+  if (value && LEGACY_IDS[value]) return LEGACY_IDS[value];
 
-  // Entering a project / archive tile — push. Only after an interactive host
-  // matched above, so empty gaps and pan gestures stay silent.
-  if (host.closest(".portfolio-grid-card, .project-card, [data-grid-card]")) {
-    return "push";
-  }
-  if (host.closest("[data-ui-sound-scope='archive']")) {
-    return "push";
-  }
+  if (host.closest(CANCEL_SELECTOR)) return "cancel";
 
-  return "option";
+  return "confirm";
 }

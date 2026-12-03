@@ -182,6 +182,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
         ref={closeRef}
         type="button"
         className="cs-lightbox-close"
+        data-ui-sound="cancel"
         // Inline: Lightning CSS drops `-webkit-appearance` from the stylesheet.
         style={{ WebkitAppearance: "none", appearance: "none" }}
         onClick={requestClose}

@@ -240,7 +240,7 @@ export default function HalftoneNavLink({
       aria-current={isActive ? "page" : undefined}
       className="nav-link"
       data-nav-word=""
-      data-ui-sound="option"
+      data-ui-sound="confirm"
       style={{
         position: "relative",
         textDecoration: "none",

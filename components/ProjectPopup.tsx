@@ -312,6 +312,7 @@ export default function ProjectPopup({
   const closeButton = (
     <button
       className="popup-close-btn"
+      data-ui-sound="cancel"
       onClick={() => {
         // Large variant: dismiss the info sheet first (matches Esc / scrim),
         // then close the dialog on a second tap.
