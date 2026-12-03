@@ -220,6 +220,9 @@
   --lightbox-edge:               var(--space-1); /* gap between Close and screen / safe-area edge */
   --lightbox-close-band:         calc(var(--size-hit-min) + var(--lightbox-edge) * 2); /* room Close needs */
   --lightbox-enter:              180ms;
+  --lightbox-vt-open:            120ms;
+  --lightbox-vt-close:           90ms;
+  --lightbox-vt-ease:            var(--ease-out);
   --lightbox-blur:               16px;
 }
 
@@ -1804,6 +1807,10 @@ html[data-theme="dark"] .project-image {
   position: relative;
   width: 100%;
 }
+.cs-figure-fill-inner {
+  position: absolute;
+  inset: 0;
+}
 .cs-figure {
   margin: 24px 0 28px;
   min-width: 0;
@@ -2040,6 +2047,9 @@ html[data-theme="dark"] .project-image {
 }
 .cs-lightbox-pan {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   transform-origin: 50% 50%;
@@ -2047,6 +2057,12 @@ html[data-theme="dark"] .project-image {
 }
 .cs-lightbox-pan[data-animate="true"] {
   transition: transform 220ms var(--ease-out);
+}
+.cs-lightbox-hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 0 0 auto;
 }
 .cs-lightbox-img {
   object-fit: scale-down; /* contain, but never past natural size */
@@ -2103,6 +2119,48 @@ html[data-theme="dark"] .project-image {
 @media (prefers-reduced-motion: reduce) {
   .cs-lightbox { animation: none; }
   .cs-lightbox-pan[data-animate="true"] { transition: none; }
+}
+/* View Transition morph (lib/lightboxTransition.ts): morphs the visible image box between
+   figure and lightbox while the root snapshot cross-fades the blurred scrim and Close.
+   Enter fade is suppressed per dialog via [data-morph="true"] (stable until unmount) so
+   removing html[data-lightbox-vt] on finish never restarts cs-lightbox-in. */
+.cs-lightbox[data-morph="true"] {
+  animation: none;
+}
+html[data-lightbox-vt] .cs-lightbox-hero {
+  view-transition-name: cs-lightbox-hero;
+}
+html[data-lightbox-vt]::view-transition-group(root),
+html[data-lightbox-vt]::view-transition-group(cs-lightbox-hero),
+html[data-lightbox-vt]::view-transition-old(root),
+html[data-lightbox-vt]::view-transition-new(root) {
+  animation-timing-function: var(--lightbox-vt-ease);
+}
+html[data-lightbox-vt="open"]::view-transition-group(root),
+html[data-lightbox-vt="open"]::view-transition-group(cs-lightbox-hero),
+html[data-lightbox-vt="open"]::view-transition-old(root),
+html[data-lightbox-vt="open"]::view-transition-new(root) {
+  animation-duration: var(--lightbox-vt-open);
+}
+html[data-lightbox-vt="close"]::view-transition-group(root),
+html[data-lightbox-vt="close"]::view-transition-group(cs-lightbox-hero),
+html[data-lightbox-vt="close"]::view-transition-old(root),
+html[data-lightbox-vt="close"]::view-transition-new(root) {
+  animation-duration: var(--lightbox-vt-close);
+}
+html[data-lightbox-vt]::view-transition-image-pair(cs-lightbox-hero) {
+  isolation: auto;
+}
+html[data-lightbox-vt]::view-transition-old(cs-lightbox-hero),
+html[data-lightbox-vt]::view-transition-new(cs-lightbox-hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: normal;
+  animation: none;
+}
+html[data-lightbox-vt]::view-transition-old(cs-lightbox-hero) {
+  opacity: 0;
 }
 
 /* No section nav: same lane (cols 3-10) with the TOC columns left empty;
