@@ -64,13 +64,6 @@
   display: block;
 }
 
-.jaf-key {
-  font-family: var(--font-sans-medium);
-  font-weight: 500;
-  color: var(--color-text-primary);
-  white-space: nowrap;
-}
-
 @media (max-width: 767px) {
   .jaf {
     gap: 16px;

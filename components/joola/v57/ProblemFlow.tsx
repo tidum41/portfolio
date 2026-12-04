@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { DiagramPanel, Node } from "@/components/joola/v32/Diagrams";
-import { FlowArrow, FlowWire } from "@/components/joola/v65/FlowArrow";
+import { FlowArrow, FlowCorner, FlowWire } from "@/components/joola/v65/FlowArrow";
 
 /*
  * v57 (Mudit t379u, t380u): the v32 old order flow, rebuilt in the current diagram style. Four boxes in order, the one
@@ -27,19 +27,12 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
           </div>
           {/* t452 #5: one continuous wire built from fixed-size corner svgs and straight runs, so it cannot distort. */}
           <div className="jd-flow__loop jd-flow__loop--d">
-            <svg className="fa-s jd-flow__lp-l" width="16" height="24" aria-hidden="true" focusable="false">
-              <path d="M0 0 V16 A8 8 0 0 0 8 24" />
-              <path d="M-4.5 4.5 L0 0 L4.5 4.5" />
-            </svg>
+            <FlowCorner kind="down-left" chev className="jd-flow__lp-l" />
             <FlowWire dir="x" className="jd-flow__lp-run" />
-            <svg className="fa-s jd-flow__lp-r" width="16" height="24" aria-hidden="true" focusable="false">
-              <path d="M16 0 V16 A8 8 0 0 1 8 24" />
-            </svg>
+            <FlowCorner kind="down-right" className="jd-flow__lp-r" />
           </div>
           <div className="jd-flow__loop jd-flow__loop--m">
-            <svg className="fa-s jd-flow__lm-side" width="16" height="176" aria-hidden="true" focusable="false">
-              <path d="M16 0 H8 A8 8 0 0 0 0 8 V168 A8 8 0 0 0 8 176 H16" />
-            </svg>
+            <FlowCorner kind="side" className="jd-flow__lm-side" />
             <FlowArrow dir="x" free className="jd-flow__lm-top" />
             <FlowWire dir="x" className="jd-flow__lm-bot" />
           </div>
@@ -76,10 +69,10 @@ export function StallPoints(p: { label: string; items: readonly { title: string 
         {p.total ? (
           <>
             <div className="jd-tie__rail">
-              <svg className="fa-s jd-tie__s" style={{ "--k": 0 } as CSSProperties} width="16" height="24" aria-hidden="true" focusable="false"><path d="M0 0 V16 A8 8 0 0 0 8 24" /></svg>
-              <svg className="fa-s jd-tie__s" style={{ "--k": 1 } as CSSProperties} width="16" height="24" aria-hidden="true" focusable="false"><path d="M0 0 V24" /></svg>
-              <svg className="fa-s jd-tie__s" style={{ "--k": 2 } as CSSProperties} width="16" height="24" aria-hidden="true" focusable="false"><path d="M0 0 V24" /></svg>
-              <svg className="fa-s jd-tie__s" style={{ "--k": 3 } as CSSProperties} width="16" height="24" aria-hidden="true" focusable="false"><path d="M0 0 V16 A8 8 0 0 1 -8 24" /></svg>
+              <FlowCorner kind="down-left" className="jd-tie__s" style={{ "--k": 0 } as CSSProperties} />
+              <FlowCorner kind="stem" className="jd-tie__s" style={{ "--k": 1 } as CSSProperties} />
+              <FlowCorner kind="stem" className="jd-tie__s" style={{ "--k": 2 } as CSSProperties} />
+              <FlowCorner kind="down-right-out" className="jd-tie__s" style={{ "--k": 3 } as CSSProperties} />
               <FlowWire dir="x" className="jd-tie__run" />
               <FlowArrow dir="y" free className="jd-tie__drop" />
             </div>

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import "./flow-arrow.css";
 
 /*
@@ -26,5 +27,27 @@ export function FlowWire({ dir, className }: { dir: "x" | "y"; className?: strin
     <svg className={`fa fa--free${className ? ` ${className}` : ""}`} aria-hidden="true" focusable="false"><line x1="0" y1="5" x2="100%" y2="5" /></svg>
   ) : (
     <svg className={`fa fa--free${className ? ` ${className}` : ""}`} aria-hidden="true" focusable="false"><line x1="5" y1="0" x2="5" y2="100%" /></svg>
+  );
+}
+
+/*
+ * Fixed-size corner pieces (rounded corners, radius 8) that join straight FlowWire runs into one continuous wire.
+ * `chev` adds the open chevron at the top end (loop return arrowhead).
+ */
+const CORNERS = {
+  "down-left": { w: 16, h: 24, d: "M0 0 V16 A8 8 0 0 0 8 24" },
+  "down-right": { w: 16, h: 24, d: "M16 0 V16 A8 8 0 0 1 8 24" },
+  "down-right-out": { w: 16, h: 24, d: "M0 0 V16 A8 8 0 0 1 -8 24" },
+  "stem": { w: 16, h: 24, d: "M0 0 V24" },
+  "side": { w: 16, h: 176, d: "M16 0 H8 A8 8 0 0 0 0 8 V168 A8 8 0 0 0 8 176 H16" },
+} as const;
+
+export function FlowCorner({ kind, chev, className, style }: { kind: keyof typeof CORNERS; chev?: boolean; className?: string; style?: CSSProperties }) {
+  const c = CORNERS[kind];
+  return (
+    <svg className={`fa-s${className ? ` ${className}` : ""}`} style={style} width={c.w} height={c.h} aria-hidden="true" focusable="false">
+      <path d={c.d} />
+      {chev ? <path d="M-4.5 4.5 L0 0 L4.5 4.5" /> : null}
+    </svg>
   );
 }
