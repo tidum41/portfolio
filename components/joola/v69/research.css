@@ -1,5 +1,5 @@
-/* t468 S1: Caleb Wu style anatomy. One CSS-drawn email thread, a title above it, three callouts with caret pointers, matching rose badges (CSS counters, no DOM words). All px for the 846 desktop layout; heights pinned because Chrome zoom keeps borders at 1 device px on phone. */
-.jd-thread__stage { position: relative; box-sizing: border-box; width: 846px; height: 304px; counter-reset: jdrow jdcall; }
+/* t468: Caleb Wu style anatomy. One CSS-drawn email thread, a title above it, three callouts with caret pointers. No numbered badges (CANON L102). All px for the 846 desktop layout; heights pinned because Chrome zoom keeps borders at 1 device px on phone. */
+.jd-thread__stage { position: relative; box-sizing: border-box; width: 846px; height: 304px; }
 .jd-thread__title { position: absolute; left: 0; right: 0; top: 14px; margin: 0; height: 18px; text-align: center; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
 .jd-thread__stack { position: absolute; left: 253px; top: 44px; width: 340px; height: 156px; }
 .jd-thread__card, .jd-thread__peek { position: absolute; box-sizing: border-box; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
@@ -7,7 +7,7 @@
 .jd-thread__peek--1 { left: 6px; top: 6px; width: 328px; height: 150px; }
 .jd-thread__peek--2 { left: 12px; top: 12px; width: 316px; height: 150px; }
 .jd-thread__reply { position: absolute; right: 38px; top: 17px; color: var(--color-text-tertiary); }
-.jd-thread__row { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 40px 0 14px; }
+.jd-thread__row { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; }
 .jd-thread__row + .jd-thread__row { border-top: 1px solid var(--jd-line); }
 .jd-thread__row:first-of-type { height: 49px; }
 .jd-thread__avatar { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--jf-ground); }
@@ -19,18 +19,13 @@
 .jd-thread__row:nth-of-type(2) .jd-thread__bars i:nth-child(2) { width: 52%; }
 .jd-thread__row:nth-of-type(3) .jd-thread__bars i:nth-child(1) { width: 48%; }
 .jd-thread__row:nth-of-type(3) .jd-thread__bars i:nth-child(2) { width: 66%; }
-.jd-thread__row::after, .jd-thread__call::before { content: counter(jdrow); counter-increment: jdrow; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--jd-accent-node); color: #fff; font-family: var(--font-sans-medium); font-size: 10px; font-weight: 500; line-height: 16px; }
-.jd-thread__row::after { position: absolute; right: 12px; top: 50%; margin-top: -8px; }
-.jd-thread__call::before { content: counter(jdcall); counter-increment: jdcall; margin: 0 auto 6px; }
 .jd-thread__call { position: absolute; box-sizing: border-box; width: 200px; margin: 0; text-align: center; font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 400; line-height: 18px; color: var(--color-text-secondary); }
 .jd-thread__call::after { content: ""; position: absolute; width: 0; height: 0; border: 5px solid transparent; }
-/* Side callouts sit level with the row they name (row centres 68.5 and 118), badge on the card side, caret 6px off the card. */
-.jd-thread__call--1, .jd-thread__call--2 { display: flex; align-items: center; gap: 10px; width: 210px; }
-.jd-thread__call--1::before, .jd-thread__call--2::before { flex: none; margin: 0; }
-.jd-thread__call--1 { left: 23px; top: 50.5px; flex-direction: row-reverse; text-align: right; }
+/* Side callouts sit level with the row they name (row centres 68.5 and 118), caret 6px off the card. */
+.jd-thread__call--1, .jd-thread__call--2 { width: 210px; }
+.jd-thread__call--1 { left: 23px; top: 50.5px; text-align: right; }
 .jd-thread__call--1::after { right: -16px; top: 13px; border-left-color: var(--color-text-tertiary); border-right-width: 0; }
 .jd-thread__call--2 { left: 613px; top: 100px; text-align: left; }
 .jd-thread__call--2::after { left: -16px; top: 13px; border-right-color: var(--color-text-tertiary); border-left-width: 0; }
 .jd-thread__call--3 { left: 323px; top: 230px; }
-.jd-thread__call--3::before { margin-top: 0; }
 .jd-thread__call--3::after { left: 50%; top: -14px; margin-left: -5px; border-bottom-color: var(--color-text-tertiary); border-top-width: 0; }

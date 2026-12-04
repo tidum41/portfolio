@@ -34,7 +34,7 @@ const SHOT = {
   /* t468u #4-#6: one real board cut from Mudit's Paper States and Component library pages, almost no copy. DialKit kept per t471u. */
   learnStates: { src: "/images/joola/v70/learn-board-2x.webp", w: 1628, h: 1320, scale: 1, alt: "Design system board from the Paper working file: a loading skeleton table, a saving row, a server error card, a disabled quantity stepper with Add to cart, busy progress buttons, the primary Place order button in six states, and status chips." },
   /* t471u: DialKit kept. The real panel in the real prototype (light theme, bottom-right, as shipped); capture-only font map system-ui -> Inter (no SF Pro on this box). */
-  learnDial: { src: "/images/joola/v70/learn-dialkit-2x.webp", w: 776, h: 1800, scale: 1, alt: "The DialKit Prototype panel open over the JOOLA prototype's New order screen: an iteration viewer set to Final with Go there, Undo and Redo, View set to Buyer, Screen set to New order, State set to Default, a Walk step with Back, Replay and Next, and a motion speed control." },
+  learnDial: { src: "/images/joola/v70/learn-dialkit-2x.webp", w: 652, h: 1732, scale: 1, alt: "The DialKit Prototype panel, iteration viewer set to Final, with Go there, Undo and Redo, View set to Buyer, Screen set to New order, State set to Default, a Walk step with Back, Replay and Next, and a motion speed control." },
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -208,7 +208,7 @@ export default function JoolaPartialBody() {
             <p className="jv-learn__lead">{`Building in code is part of my always non-linear process.`}</p>
             <p className="jv-learn__body">{`Using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
             <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnDial} head={{ line: "DialKit panel" }} d={{ crop: [0, 90, 776, 1700] }} />
+              <Frame shot={SHOT.learnDial} head={{ line: "DialKit panel" }} />
             </div>
           </div>
           <div className="jv-learn__item">
