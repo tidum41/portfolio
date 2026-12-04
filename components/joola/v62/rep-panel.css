@@ -1,14 +1,6 @@
 /* v62 (t431 #24): Annotated Rep decision panel in Direction A language.
    Dashed rose outlines (#8E0F60, 4 3) on the white UI card; structured rose-ink callouts
    aligned on the right rail on desktop; numbered markers and a stacked legend on phone. */
-.jrp-surface {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  border-radius: var(--jf-radius);
-  background: var(--jf-ground);
-  padding: var(--jf-card-pad);
-}
 
 .jrp-stage {
   width: min(100%, 716px);
@@ -104,7 +96,6 @@
   .jrp-surface {
     --jrp-gutter: 28px;
     --jrp-num: 18px;
-    padding-inline: 8px;
   }
 
   .jrp-surface .jpl--card {

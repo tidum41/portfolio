@@ -42,7 +42,7 @@ const ZONES: readonly Zone[] = [
     w: 428,
     h: 197,
     rx: 10,
-    label: "Internal reason and decision last",
+    label: "Reason and decision last",
   },
 ];
 
@@ -150,7 +150,7 @@ export default function RepPanelFigure({
   const viewH = d.crop[3] / 2;
 
   return (
-    <figure className={`jrp-surface${at ? " jrp-surface--at" : ""}`} data-rep-panel="true">
+    <figure className={`jf-frame jrp-surface${at ? " jrp-surface--at" : ""}`} data-rep-panel="true">
       {at ? <PortalPath at={at} width={{ d: 716 }} /> : null}
       <div className="jrp-stage">
         <Card shot={shot} crop={d.crop} zones={ZONES} className={mShot ? "jrp-card--d" : ""} />

@@ -3891,12 +3891,12 @@ html[data-theme="dark"] {
   --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
   --jf-head-h: 24px; --jf-head-gap: 16px;
   --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
-  --jf-set-gap: 16px; --jf-text-gap: 20px; --jf-beat-gap: 96px;
+  --jf-set-gap: 16px; --jf-text-gap: 20px; --jf-beat-gap: 96px; --jf-pair-gap: 28px;
 }
 html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
 @media (max-width: 767px) {
   :root { --jf-radius: 10px; --jf-ui-radius: 6px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
-    --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; }
+    --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
 }
 .jv-beats { gap: var(--jf-beat-gap); margin-top: 48px; }
 @media (max-width: 767px) { .jv-beats { gap: var(--jf-beat-gap); margin-top: 32px; } }
@@ -4049,6 +4049,11 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-learn__icon { display: block; flex: none; margin-bottom: 16px; color: var(--jd-wire); }
 .jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
 .jv-learn__body { margin: 8px 0 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+/* t458 #24 A: each card body as short lines in Mudit's words; the list rides a short wire tick, no bullet glyphs. */
+.jv-learn__body + .jv-learn__body { margin-top: 4px; }
+.jv-learn__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.jv-learn__list li { position: relative; padding-left: 18px; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+.jv-learn__list li::before { content: ""; position: absolute; left: 0; top: calc(0.86em - 0.75px); width: 8px; height: 1.5px; border-radius: 1px; background: var(--jd-wire); }
 @media (max-width: 1023px) { .jv-learn__item { padding: 20px; } }
 @media (max-width: 767px) { .jv-learn { grid-template-columns: minmax(0, 1fr); } }
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */

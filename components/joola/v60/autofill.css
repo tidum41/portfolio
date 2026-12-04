@@ -1,41 +1,17 @@
 /* v62 (t431): Autofill source-indication figure.
-   Two separated surfaces (Before outlined, Final filled), static dashed rose outlines
+   Two separated surfaces (the shared .jf-frame), static dashed rose outlines
    (Fields | Emails toggle removed per t431u #17), and one unified caption below each card. */
 .jaf {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  --jaf-iter-edge: rgba(16, 18, 20, 0.10);
-  --jaf-kicker-before: #6C6C6C;
-}
-
-html[data-theme="dark"] .jaf {
-  --jaf-iter-edge: rgba(255, 255, 255, 0.16);
-  --jaf-kicker-before: #8A8A8A;
 }
 
 .jaf-panel {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: var(--jf-pair-gap);
   border-radius: var(--jf-radius);
-}
-
-.jaf-surface {
-  box-sizing: border-box;
-  width: 100%;
-  border-radius: var(--jf-radius);
-}
-
-.jaf-surface--iter {
-  background: transparent;
-  border: 1px solid var(--jaf-iter-edge);
-  padding: calc(var(--jf-card-pad) - 1px);
-}
-
-.jaf-surface--final {
-  background: var(--jf-ground);
-  padding: var(--jf-card-pad);
 }
 
 .jaf-block {
@@ -43,7 +19,12 @@ html[data-theme="dark"] .jaf {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.jaf-block .jf-head {
+  margin-top: 0;
+  width: calc(100% * var(--jaf-kd));
 }
 
 .jaf-card {
@@ -83,38 +64,6 @@ html[data-theme="dark"] .jaf {
   display: block;
 }
 
-.jaf-caption {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-  max-width: 600px;
-}
-
-.jaf-kicker {
-  margin: 0;
-  font-family: var(--font-sans-medium);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--color-text-primary); /* t452u-#17 */
-}
-
-.jaf-kicker--final {
-  color: var(--color-text-primary);
-}
-
-.jaf-line {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 17px;
-  line-height: 26px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--color-text-secondary);
-}
-
 .jaf-key {
   font-family: var(--font-sans-medium);
   font-weight: 500;
@@ -127,14 +76,14 @@ html[data-theme="dark"] .jaf {
     gap: 16px;
   }
 
-  .jaf-panel {
-    gap: 28px;
-  }
-
   .jaf-block {
     width: 100%;
     max-width: 352px;
-    gap: 16px;
+    gap: 14px;
+  }
+
+  .jaf-block .jf-head {
+    width: calc(100% * var(--jaf-km));
   }
 
   .jaf-view--d {
@@ -145,8 +94,4 @@ html[data-theme="dark"] .jaf {
     display: block;
   }
 
-  .jaf-line {
-    font-size: 16px;
-    line-height: 24px;
-  }
 }

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { FlowArrow } from "@/components/joola/v65/FlowArrow";
-import type { Rect, Shot } from "@/components/joola/v35/Frame";
+import { FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import "./upload-d1.css";
 
@@ -104,9 +104,9 @@ export default function UploadD1Figure({
         const isFinal = Boolean(item.final);
         const kicker = item.verdict ? `${item.step}: ${item.verdict}` : item.step;
         return (
-          <div
+          <figure
             key={item.step}
-            className={`ju-d1__surface ju-d1__surface--${isFinal ? "final" : "iter"}`}
+            className="jf-frame ju-d1__surface"
             data-d1-surface={isFinal ? "final" : "iter"}
           >
             <div className="ju-d1__block" data-d1-frame={isFinal ? "final" : "before"}>
@@ -137,14 +137,14 @@ export default function UploadD1Figure({
                   ))}
                 </ol>
               ) : null}
-              <div className="ju-d1__caption" style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}>
-                <p className={`ju-d1__kicker${isFinal ? " ju-d1__kicker--final" : ""}`}>
-                  {kicker}
-                </p>
-                {item.line ? <p className="ju-d1__line">{item.line}</p> : null}
-              </div>
+              <FigureCaption
+                kicker={kicker}
+                line={item.line}
+                final={isFinal}
+                capW={{ d: item.d.crop[2] / 2, m: item.m ? item.m.crop[2] / 2 : undefined }}
+              />
             </div>
-          </div>
+          </figure>
         );
       })}
     </div>

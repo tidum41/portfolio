@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import FlagClip, { type Clip } from "@/components/joola/v64/FlagClip";
 import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
@@ -28,7 +28,7 @@ export type GroundMark = { readonly x: number; readonly text: string };
  * flip: the run and label go left of x instead of right (mirrored, for narrow phone crops).
  * wrap: the label breaks onto two lines with its last line on the run (phone only, when one line cannot fit the frame).
  */
-export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down" | "left"; readonly flip?: boolean; readonly wrap?: boolean; readonly oncard?: boolean; readonly stem?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 export type View = { readonly clip?: Clip; readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
@@ -49,8 +49,26 @@ function annBox(r: Rect, crop: Rect): CSSProperties {
  * up: tip to run 25.41px. down: 18.75px. Stroke 1.5, round caps and joins. Ink lands 5px short of the target.
  */
 const HW = 0.75, RUN = 18, R = 8, ARM = 4.5, LABEL_DY = 10.41, LABEL_X = 23.2;
-function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
+export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
   const [cx, cy, cw, ch] = crop;
+  if (ann.dir === "left") {
+    /* t452 1R-S3: horizontal leader. Chevron tip points left (ink 5px short of x), straight 26px stem to the right, label 8px past the stem. */
+    const apex = 5 + HW, end = apex + (ann.stem ?? 26);
+    const bx = apex - HW - 2, bw = end - bx + 2, by = -ARM - 2, bh = 2 * ARM + 4;
+    const lv = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
+    return (
+      <div className={`jf-leader jf-leader--left-dir${ann.oncard ? " jf-leader--oncard" : ""}`} style={ann.oncard ? { ...lv, color: "var(--ann-on-light)" } : lv} aria-hidden="true">
+        <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
+          style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)` }}>
+          <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+            <path className="jf-leader__path" d={`M${end},0 L${apex},0`} />
+            <path className="jf-leader__chevron" d={`M${apex + ARM},${-ARM} L${apex},0 L${apex + ARM},${ARM}`} />
+          </g>
+        </svg>
+        <span className="jf-leader__label" data-annot="label" style={{ top: "calc(var(--ld-t) - 10px)", left: `calc(var(--ld-x) + ${end + 8}px)` }}>{ann.label}</span>
+      </div>
+    );
+  }
   const up = ann.dir === "up";
   const d = up ? 1 : -1;
   const S = up ? 25.41 : 18.75;
@@ -79,10 +97,24 @@ function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
     </svg>
   );
   return (
-    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}`} style={vars} aria-hidden="true">
+    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.oncard ? " jf-leader--oncard" : ""}`} style={ann.oncard ? { ...vars, color: "var(--ann-on-light)" } : vars} aria-hidden="true">
       {mark("jf-leader__mark", true)}
-      <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>
+      {ann.oncard ? null : <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>}
       <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
+    </div>
+  );
+}
+
+/** t452 1R-S1: the ONE figure caption (kicker + line) under every case-study card. capW is the card's CSS width. */
+export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; line?: ReactNode; capW?: { d: number; m?: number }; final?: boolean }) {
+  if (!kicker && !line) return null;
+  const vars = capW
+    ? ({ "--jf-cap-w": `${capW.d}px`, ...(capW.m ? { "--jf-cap-w-m": `${capW.m}px` } : {}) } as CSSProperties)
+    : undefined;
+  return (
+    <div className={`jf-head${final ? " is-final" : ""}`} style={vars}>
+      {kicker ? <p className="jf-step">{kicker}</p> : null}
+      {line ? <p className="jf-verdict">{line}</p> : null}
     </div>
   );
 }
@@ -90,15 +122,7 @@ function Leader({ ann, crop }: { ann: Ann; crop: Rect }) {
 function Head({ head, capW }: { head?: FrameHead; capW?: { d: number; m?: number } }) {
   if (!head || (!head.step && !head.verdict && !head.line)) return null;
   const kicker = head.step ? (head.verdict ? `${head.step}: ${head.verdict}` : head.step) : head.verdict;
-  const vars = capW
-    ? ({ "--jf-cap-w": `${capW.d}px`, ...(capW.m ? { "--jf-cap-w-m": `${capW.m}px` } : {}) } as CSSProperties)
-    : undefined;
-  return (
-    <div className={`jf-head${head.final ? " is-final" : ""}`} style={vars}>
-      {kicker ? <p className="jf-step">{kicker}</p> : null}
-      {head.line ? <p className="jf-verdict">{head.line}</p> : null}
-    </div>
-  );
+  return <FigureCaption kicker={kicker} line={head.line} capW={capW} final={head.final} />;
 }
 
 /** The shot seen through a crop window, scaled to the column but never past `cap` times its 1x size. */
@@ -121,7 +145,7 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
         {view.clip ? <FlagClip clip={view.clip} /> : null}
       </div>
-      {view.ann ? <Leader ann={view.ann} crop={crop} /> : null}
+      {view.ann ? <AnnLeader ann={view.ann} crop={crop} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
           {view.mark.text}
@@ -142,11 +166,10 @@ function Ui({ shot, mShot, d, m, eager }: { shot: Shot; mShot?: Shot; d: View; m
 }
 
 /** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). at: the portal screen, above the card. */
-/** iter (t452u-#16): the Before container is outlined, the Final container filled, as in Upload 1.1 and Autofill. */
-export function Frame({ shot, mShot, head, d = {}, m, eager, only, at, iter }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation; iter?: boolean }) {
+export function Frame({ shot, mShot, head, d = {}, m, eager, only, at }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation }) {
   const capW = { d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined };
   return (
-    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}${iter ? " jf-frame--iter" : ""}`}>
+    <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}`}>
       {at ? <PortalPath at={at} width={capW} /> : null}
       <div className="jf-body">
         <Ui shot={shot} mShot={mShot} d={d} m={m} eager={eager} />

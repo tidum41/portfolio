@@ -43,7 +43,6 @@ function SplitPair({ cells }: { cells: readonly [PairCell, PairCell] }) {
       {cells.map((c) => (
         <Frame
           key={c.step}
-          iter={!c.final}
           shot={c.shot}
           mShot={c.mShot}
           d={c.d ?? {}}
@@ -58,7 +57,7 @@ function SplitPair({ cells }: { cells: readonly [PairCell, PairCell] }) {
 export default function UploadDecisions() {
   return (
     <div className="jd-decisions">
-      <Decision n={1} name="Fill in the order details from the sheet" why="Sync header details.">
+      <Decision n={1} name="Fill in the order details from the sheet" why="Sync header details already on their sheet.">
         <UploadD1Figure
           items={[
             {
@@ -76,12 +75,12 @@ export default function UploadDecisions() {
               shot: SHOT.impFinal,
               mShot: SHOT.impFinalM,
               d: { crop: [20, 152, 1480, 384] }, /* t452u-#15: the Autofilled block with an even 14px of white on every side */
-              m: { crop: [0, 194, 620, 608] },
+              m: { crop: [0, 180, 620, 636] },
             },
           ]}
         />
       </Decision>
-      <Decision n={2} name="Flag unusual order quantities" why="Checks each line by default.">
+      <Decision n={2} name="Flag unusual order quantities" why="On by default.">
         <SplitPair
           cells={[
             {
