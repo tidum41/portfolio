@@ -7,6 +7,7 @@ import { SmileySad, SealCheck, Chats } from "@phosphor-icons/react/dist/ssr";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyFigure from "@/components/CaseStudyFigure";
+import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import { getCaseStudy } from "@/lib/sanity/queries";
@@ -500,8 +501,8 @@ async function BruinLeaseContent() {
                     src={cs.problemImage}
                     alt="Fragmented subleasing platforms"
                     caption={cs.problemImageCaption}
-                    fill
-                    aspectRatio="16/7"
+                    width={1920}
+                    height={922}
                     sizes={CASE_STUDY_MEDIA_SIZES}
                   />
                 )
@@ -509,7 +510,7 @@ async function BruinLeaseContent() {
                   <div
                     style={{
                       width: "100%",
-                      aspectRatio: "16/7",
+                      aspectRatio: "1920 / 922",
                       background: "var(--color-placeholder)",
                       borderRadius: "var(--radius-control)",
                       margin: "24px 0 8px",
@@ -546,27 +547,7 @@ async function BruinLeaseContent() {
               <H2>{cs.processHeading}</H2>
               <Body>{cs.processBody}</Body>
 
-              {cs.figmaComparison
-                ? (
-                  <CaseStudyFigure
-                    src={cs.figmaComparison}
-                    alt="Early layout exploration in Figma"
-                    caption="Early layout exploration in Figma"
-                    width={1600}
-                    height={900}
-                  />
-                )
-                : (
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "16/9",
-                      background: "var(--color-placeholder)",
-                      borderRadius: "var(--radius-control)",
-                      margin: "24px 0 8px",
-                    }}
-                  />
-                )}
+              <ProcessFlowDiagram />
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} className="cs-process-tools">
                 {processTools.map(({ _key, tool, desc }) => (
