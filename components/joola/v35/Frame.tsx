@@ -30,7 +30,7 @@ export type GroundMark = { readonly x: number; readonly text: string };
  */
 export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[] };
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect; readonly rx?: number }[] };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
@@ -126,6 +126,13 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
+        {view.outline?.length ? (
+          <svg className="jf-outline" aria-hidden="true" focusable="false" viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
+            {view.outline.map((o, i) => (
+              <rect key={i} x={o.r[0]} y={o.r[1]} width={o.r[2]} height={o.r[3]} rx={o.rx ?? 10} ry={o.rx ?? 10} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+            ))}
+          </svg>
+        ) : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
       </div>
       {view.ann ? <AnnLeader ann={view.ann} crop={crop} /> : null}

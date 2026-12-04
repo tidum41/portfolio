@@ -16,6 +16,8 @@
 .jf-zoom { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 8px;
   background: transparent; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .jf-zoom:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+/* t468u #0: focus handed back after a pointer-opened lightbox closes paints no ring (cleared on the next blur). */
+.jf-zoom[data-quiet-focus]:focus-visible { outline: none; }
 
 /* Lightbox: the same composition on its ground, filling the fitted frame (captures are 3x, so scaling up stays sharp). */
 .jf-zoomed { background: var(--jf-ground); text-align: left; }

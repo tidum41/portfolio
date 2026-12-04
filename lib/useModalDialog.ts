@@ -34,6 +34,9 @@ export function useModalDialog({ open, containerRef, onEscape, initialFocus }: M
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
 
     const trigger = document.activeElement as HTMLElement | null;
+    /* t468u #0: a pointer-opened overlay returns focus without painting a ring on the opener, whether it closes by
+       Close, Escape or the backdrop. A keyboard-opened one keeps the ring so the place is still visible. */
+    const triggerRing = trigger?.matches?.(":focus-visible") ?? false;
     if (initialFocusRef.current) initialFocusRef.current();
     else containerRef.current?.focus();
 
@@ -116,7 +119,11 @@ export function useModalDialog({ open, containerRef, onEscape, initialFocus }: M
       body.style.colorScheme = prev.bodyScheme;
       window.scrollTo({ top: scrollY, left: 0, behavior: "instant" });
       document.removeEventListener("keydown", onKeyDown);
-      trigger?.focus?.({ preventScroll: true });
+      if (trigger && !triggerRing) {
+        trigger.setAttribute("data-quiet-focus", "");
+        trigger.addEventListener("blur", () => trigger.removeAttribute("data-quiet-focus"), { once: true });
+      }
+      trigger?.focus?.({ preventScroll: true, focusVisible: triggerRing } as FocusOptions);
     };
   }, [open, containerRef]);
 }

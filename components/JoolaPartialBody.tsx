@@ -6,6 +6,7 @@ import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
 import RepPanelFigure from "@/components/joola/v62/RepPanelFigure";
+import "@/components/joola/v70/success.css";
 
 /**
  * JOOLA case study, v36: one frame system. Every capture is a real prototype screen
@@ -30,10 +31,10 @@ const SHOT = {
   portal: { src: "/images/joola/v65/portal-import-d.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale portal with its sidebar navigation (New order selected) and Maya Collins of Dick's Sporting Goods signed in. Import order form is open as a modal over the New order screen: Autofilled from import lists ship to, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com and the dock 3 comment, a banner reads Scorpeus Pro V is 3,600. You usually order 36 with Use 36 and Keep 3,600, then the rows from the sheet and the order total." },
   afFinalD: { src: "/images/joola/v65/af-final-d-3x.webp", w: 1628, h: 696, scale: 1.5, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
   panel: { src: "/images/joola/v65/panel-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
-  /* t466: real artifacts for Learnings (Paper States page, prototype DialKit panel over New order, Paper Component library). */
-  learnStates: { src: "/images/joola/v69/learn-states-2x.webp", w: 2880, h: 2288, scale: 1, alt: "The States page of the Paper working file: Loading keeps skeleton rows 48 tall, Syncing shows Saving this order, empty states, an Error reading The server did not respond with Try again, Disabled waiting with qty 0 and Add to cart, and Progress buttons reading Approving order and Placing order." },
-  learnDial: { src: "/images/joola/v69/learn-dialkit-3x.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale prototype's New order screen for Maya Collins of Dick's Sporting Goods with the DialKit Prototype panel open on the right: an iteration viewer set to Final, Go there, Undo and Redo, View set to Buyer, Screen set to New order, State set to Default, a Walk step with Back, Replay and Next, and a motion speed control." },
-  learnLibrary: { src: "/images/joola/v69/learn-library-2x.webp", w: 1640, h: 1072, scale: 1, alt: "The Component library page of the Paper working file: real controls at the prototype sizes, and the primary Place order button shown as Default, Hover, Focus, Pressed 0.97, Disabled and Loading." },
+  /* t468u #4-#6: one real board cut from Mudit's Paper States and Component library pages, almost no copy. DialKit kept per t471u. */
+  learnStates: { src: "/images/joola/v70/learn-board-2x.webp", w: 1628, h: 1320, scale: 1, alt: "Design system board from the Paper working file: a loading skeleton table, a saving row, a server error card, a disabled quantity stepper with Add to cart, busy progress buttons, the primary Place order button in six states, and status chips." },
+  /* t471u: DialKit kept. The real panel in the real prototype (light theme, bottom-right, as shipped); capture-only font map system-ui -> Inter (no SF Pro on this box). */
+  learnDial: { src: "/images/joola/v70/learn-dialkit-2x.webp", w: 776, h: 1800, scale: 1, alt: "The DialKit Prototype panel open over the JOOLA prototype's New order screen: an iteration viewer set to Final with Go there, Undo and Redo, View set to Buyer, Screen set to New order, State set to Default, a Walk step with Back, Replay and Next, and a motion speed control." },
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -200,15 +201,14 @@ export default function JoolaPartialBody() {
             <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
             <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
             <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnStates} head={{ line: "Paper states" }} d={{ crop: [0, 0, 2880, 2288] }} />
+              <Frame shot={SHOT.learnStates} head={{ line: "Paper states and components" }} d={{ crop: [0, 0, 1628, 1320] }} />
             </div>
           </div>
           <div className="jv-learn__item">
             <p className="jv-learn__lead">{`Building in code is part of my always non-linear process.`}</p>
             <p className="jv-learn__body">{`Using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
             <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnDial} head={{ line: "DialKit panel" }} d={{ crop: [0, 0, 2560, 1600] }} />
-              <Frame shot={SHOT.learnLibrary} head={{ line: "Paper components" }} d={{ crop: [0, 0, 1640, 1072] }} />
+              <Frame shot={SHOT.learnDial} head={{ line: "DialKit panel" }} d={{ crop: [0, 90, 776, 1700] }} />
             </div>
           </div>
           <div className="jv-learn__item">
@@ -216,16 +216,17 @@ export default function JoolaPartialBody() {
             <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
           </div>
         </div>
-        <div className="jv-beat" style={{ marginTop: 64 }}>
+        {/* t468u #7: hierarchy and chunking, his words only. Lead in 500, the three measures as numbered tiles (CSS counters), the wish as the closing note. */}
+        <div className="jv-beat jv-success">
           <SubLabel>Measuring success</SubLabel>
-          <CaseStudyBody>{`A tight timeline led to a well-thought-out prototype, but no testing and performance data.`}</CaseStudyBody>
-          <CaseStudyBody style={{ marginBottom: 0 }}>{`I wanted to measure:`}</CaseStudyBody>
+          <p className="jv-success__lead">{`A tight timeline led to a well-thought-out prototype, but no testing and performance data.`}</p>
+          <p className="jv-success__kicker">{`I wanted to measure:`}</p>
           <ul className="jv-measure">
             <li>{`Order turnaround`}</li>
             <li>{`How often importing was used vs quick order and catalog features`}</li>
             <li>{`Types of errors caught`}</li>
           </ul>
-          <CaseStudyBody style={{ marginBottom: 0, marginTop: 24 }}>{`I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</CaseStudyBody>
+          <p className="jv-success__note">{`I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</p>
         </div>
       </Section>
     </article>

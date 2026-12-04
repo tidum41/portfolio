@@ -26,7 +26,7 @@ type CardSpec = {
 };
 
 const BEFORE_ALT =
-  "Before version of the Review form, the earlier design. Ship to, Customer PO, and Requested ship date each carry a From order form tag, and Send confirmation to carries a From your sheet tag. Ship to shows Distribution center, 800 Alder Ave, Pittsburgh PA with no default marked. Cancel if not shipped by is empty. The three emails, orders@dickssportinggoods.com, maya.collins@dickssportinggoods.com, and purchasing@dickssportinggoods.com, appear as identical chips beside an Add email button, followed by the line Your sheet lists orders@dickssportinggoods.com, which is not on your account, and a Use sheet or Use account default switch. There is no option to save the email.";
+  "Before version of the Review form, the earlier design. Ship to, Customer PO, and Requested ship date each carry a From order form tag, and Send confirmation to carries a From your sheet tag. Ship to shows Distribution center, 800 Alder Ave, Pittsburgh PA with no default marked. Cancel if not shipped by is empty. The three emails, orders@dickssportinggoods.com, maya.collins@dickssportinggoods.com, and purchasing@dickssportinggoods.com, appear as identical chips beside an Add email button, followed by the line Your sheet lists orders@dickssportinggoods.com, which is not on your account. There is no option to save the email.";
 
 const FINAL_ALT =
   "Final version of the Review form. Ship to shows Distribution center, 800 Alder Ave, truncated with (default) and no tag, while Customer PO, Requested ship date, and Cancel if not shipped by (Dec 12, 2026) carry Autofilled from import. In Send confirmation to, orders@dickssportinggoods.com is tagged Autofilled from import, account emails are tagged Default, Add email is available, and a checkbox offers to save orders@dickssportinggoods.com to account. Dashed outlines mark Requested ship date and the imported email. Two labelled arrows from below the card point to the Default tag on purchasing@dickssportinggoods.com and to the save checkbox.";
@@ -38,11 +38,11 @@ const BLOCK_W = 814;
 
 /* t446: field outlines sit about 7px clear of labels and field edges. Email outlines sit between neighbouring chips. */
 const BEFORE_D: CardSpec = {
-  src: "/images/joola/v65/af-before-old-d.webp",
+  src: "/images/joola/v70/af-before-d.webp",
   imgW: 2508,
-  imgH: 1236,
+  imgH: 1110,
   viewW: 836,
-  viewH: 412,
+  viewH: 370,
   fields: [{ x: 17, y: 97, w: 400, h: 78, rx: 10 }],
   /* Only the identical email chips: which one came from the sheet? */
   emails: [{ x: 20, y: 242.5, w: 537, h: 77.5, rx: 20 }],

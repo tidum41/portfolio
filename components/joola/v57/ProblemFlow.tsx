@@ -40,13 +40,24 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
 export function StallPoints(p: { label: string; channel: string; items: readonly { title: string }[] }) {
   return (
     <DiagramPanel label={p.label} zoom={FLOW_W}>
-      <div className="jd-node jd-thread__box">
-        <p className="jd-node__title">{p.channel}</p>
-        <div className="jd-thread__grid">
-          {p.items.map((it) => (
-            <p key={it.title} className="jd-thread__item">{it.title}</p>
-          ))}
+      <div className="jd-thread__stage">
+        <p className="jd-thread__title">{p.channel}</p>
+        <div className="jd-thread__stack">
+          <span className="jd-thread__peek jd-thread__peek--2" />
+          <span className="jd-thread__peek jd-thread__peek--1" />
+          <div className="jd-thread__card">
+            <svg className="jd-thread__reply" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 3 2 6.5 5.5 10" /><path d="M2 6.5h6a4 4 0 0 1 4 4V11" /></svg>
+            {p.items.map((it) => (
+              <div key={it.title} className="jd-thread__row">
+                <span className="jd-thread__avatar" />
+                <span className="jd-thread__bars"><i /><i /></span>
+              </div>
+            ))}
+          </div>
         </div>
+        {p.items.map((it, i) => (
+          <p key={it.title} className={`jd-thread__call jd-thread__call--${i + 1}`}>{it.title}</p>
+        ))}
       </div>
     </DiagramPanel>
   );

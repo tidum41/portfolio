@@ -103,6 +103,7 @@ if (typeof window !== "undefined") {
 }
 
 import MuxAutoplayCard from "@/components/MuxAutoplayCard";
+import { JOOLA_CARD_STILL_SRC } from "@/lib/caseStudies/joola";
 
 const PS3ControlPanel = dynamic(() => import("@/components/PS3ControlPanel"));
 const PhoneEmbed      = dynamic(() => import("@/components/PhoneEmbed"));
@@ -783,6 +784,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                     src={p.image.asset.url}
                     alt={p.title}
                     fill
+                    quality={p.image.asset.url === JOOLA_CARD_STILL_SRC ? 92 : undefined}
                     className="project-image"
                     style={{ objectFit: "contain" }}
                     sizes="(max-width: 767px) calc(100vw - 48px), 55vw"
