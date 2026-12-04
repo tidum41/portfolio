@@ -16,6 +16,7 @@ const fit = (w: number) => ({ "--jf-fit-w": `${w}px` }) as CSSProperties;
  */
 export default function FigureZoom({
   width,
+  frame,
   name,
   caption,
   fluid,
@@ -24,6 +25,8 @@ export default function FigureZoom({
 }: {
   /** The visual's desktop layout width in CSS px. */
   width: number;
+  /** Desktop width of the inline canvas; the visual is centered inside it. Defaults to width. */
+  frame?: number;
   /** Short accessible name for the trigger and the dialog. */
   name: string;
   caption?: string;
@@ -37,14 +40,16 @@ export default function FigureZoom({
   const [ratio, setRatio] = useState<number | null>(null);
 
   const open = () => {
-    const r = canvas.current?.getBoundingClientRect();
-    if (!r || !r.height) return;
-    const height = (width * r.height) / r.width;
+    /* The canvas height keeps the visual's own margins (leader room); the visual's width sets the scale. */
+    const c = canvas.current?.getBoundingClientRect();
+    const v = (frame ? canvas.current?.firstElementChild : canvas.current)?.getBoundingClientRect();
+    if (!c || !v || !c.height || !v.width) return;
+    const height = (width * c.height) / v.width;
     setRatio((width + 2 * pad) / (height + 2 * pad));
   };
 
   return (
-    <div className={fluid ? "jf-fit jf-fit--fluid" : "jf-fit"} style={fit(width)}>
+    <div className={fluid ? "jf-fit jf-fit--fluid" : "jf-fit"} style={fit(frame ?? width)}>
       <div className="jf-fit__scale">
         <div ref={canvas} className="jf-fit__canvas">{children}</div>
       </div>

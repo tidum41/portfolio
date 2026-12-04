@@ -87,10 +87,13 @@ export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
   );
 }
 
+/* The widest visual in the 910px desktop column (910 minus the 48px card pads). Wider captures scale to it. */
+export const DESKTOP_W = 814;
+
 /** t452 1R-S1: the ONE figure caption (kicker + line) under every case-study card. capW is the card's CSS width. */
 export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; line?: ReactNode; capW?: { d: number }; final?: boolean }) {
   if (!kicker && !line) return null;
-  const vars = capW ? ({ "--jf-cap-w": `${capW.d}px` } as CSSProperties) : undefined;
+  const vars = capW ? ({ "--jf-cap-w": `${(capW.d / DESKTOP_W) * 100}%` } as CSSProperties) : undefined;
   return (
     <div className={`jf-head${final ? " is-final" : ""}`} style={vars}>
       {kicker ? <p className="jf-step">{kicker}</p> : null}
@@ -134,15 +137,13 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
   );
 }
 
-/* The widest visual in the 910px desktop column (910 minus the 48px card pads). Wider captures scale to it. */
-export const DESKTOP_W = 814;
 const shotWidth = (shot: Shot, view: View) => (view.crop?.[2] ?? shot.w) / 2;
 
 /* t462u: the one desktop view at every width, scaled as a whole (FigureZoom). */
 function Ui({ shot, d, eager, name }: { shot: Shot; d: View; eager?: boolean; name: string }) {
   const width = Math.min(shotWidth(shot, d), DESKTOP_W);
   return (
-    <FigureZoom width={width} name={name} caption={name}>
+    <FigureZoom width={width} frame={DESKTOP_W} name={name} caption={name}>
       <Window shot={shot} view={d} cap={1} eager={eager} />
     </FigureZoom>
   );
