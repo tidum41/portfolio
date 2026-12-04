@@ -15,10 +15,10 @@ export const JOOLA_MUX_PLAYBACK_ID =
 export const JOOLA_CARD_MEDIA: "video" | "image" = "image";
 
 /**
- * Homepage card still (v64): the hero composition, New order page softened behind the crisp Import order form review
- * (Autofilled from import, 3,600 banner), composed from the hero layers, 2272x1704 (1136x852 at 2x), 4:3.
+ * Homepage card still (v67): the static hero composition (New order, Import review, Autofill fields, rep panel),
+ * composed from the hero layers, 2272x1704 (1136x852 at 2x), 4:3.
  * The folder name is the cache key: a new still gets a new file name, never an overwrite.
  */
-export const JOOLA_CARD_STILL_SRC = "/images/joola/v64/card-v64-4x3.webp";
+export const JOOLA_CARD_STILL_SRC = "/images/joola/v67/card-v67-4x3.webp";
 
 export const JOOLA_TITLE = "B2B ordering for JOOLA";

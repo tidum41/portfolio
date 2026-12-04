@@ -8,11 +8,11 @@ import UploadD1Figure from "@/components/joola/v62/UploadD1Figure";
  * system (Before / Final), Replace file folded into decision 1, the mock email is orders@ to match Autofill.
  */
 const SHOT = {
-  impV1: { src: "/images/joola/v65/imp-v1-dialog-3x.webp", w: 1120, h: 620, scale: 1.5, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
+  impV1: { src: "/images/joola/v65/imp-v1-dialog-3x-b.webp", w: 1120, h: 620, scale: 1.5, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2: { src: "/images/joola/v65/imp-v2-3x.webp", w: 1520, h: 960, scale: 1.5, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
   impFinal: { src: "/images/joola/v65/imp-final-3x.webp", w: 1520, h: 1472, scale: 1.5, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
   /* Phone captures (t444): the prototype's own phone layout at 3x. */
-  impV1M: { src: "/images/joola/v64/imp-v1-m.webp", w: 620, h: 588, alt: "Early Import order form dialog on a phone. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
+  impV1M: { src: "/images/joola/v64/imp-v1-m-b.webp", w: 620, h: 588, alt: "Early Import order form dialog on a phone. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2M: { src: "/images/joola/v64/imp-v2-m.webp", w: 620, h: 1504, alt: "Second version of the import preview on a phone. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as other rows. Row 22, product code 600565, reads SKU not found (skipped) in red." },
   impFinalM: { src: "/images/joola/v64/imp-final-m.webp", w: 620, h: 2116, alt: "Final import preview for Dick's Sporting Goods on a phone. Autofilled order details, a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600, row 18 in amber, and a quiet red line under the order total saying row 22, 600565, was not found and skipped." },
 } satisfies Record<string, Shot>;

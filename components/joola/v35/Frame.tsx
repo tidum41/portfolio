@@ -106,10 +106,10 @@ export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
 }
 
 /** t452 1R-S1: the ONE figure caption (kicker + line) under every case-study card. capW is the card's CSS width. */
-export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; line?: ReactNode; capW?: { d: number; m?: number }; final?: boolean }) {
+export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; line?: ReactNode; capW?: { d: number; m?: number; t?: number }; final?: boolean }) {
   if (!kicker && !line) return null;
   const vars = capW
-    ? ({ "--jf-cap-w": `${capW.d}px`, ...(capW.m ? { "--jf-cap-w-m": `${capW.m}px` } : {}) } as CSSProperties)
+    ? ({ "--jf-cap-w": `${capW.d}px`, ...(capW.m ? { "--jf-cap-w-m": `${capW.m}px` } : {}), ...(capW.t ? { "--jf-cap-w-t": `${capW.t}px` } : {}) } as CSSProperties)
     : undefined;
   return (
     <div className={`jf-head${final ? " is-final" : ""}`} style={vars}>
@@ -119,7 +119,7 @@ export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; 
   );
 }
 
-function Head({ head, capW }: { head?: FrameHead; capW?: { d: number; m?: number } }) {
+function Head({ head, capW }: { head?: FrameHead; capW?: { d: number; m?: number; t?: number } }) {
   if (!head || (!head.step && !head.verdict && !head.line)) return null;
   const kicker = head.step ? (head.verdict ? `${head.step}: ${head.verdict}` : head.step) : head.verdict;
   return <FigureCaption kicker={kicker} line={head.line} capW={capW} final={head.final} />;
@@ -155,24 +155,25 @@ function Window({ shot, view, cap, className, eager }: { shot: Shot; view: View;
   );
 }
 
-/** Desktop view (d) and phone view (m). With no phone view, the desktop view is reused. */
-function Ui({ shot, mShot, d, m, eager }: { shot: Shot; mShot?: Shot; d: View; m?: View; eager?: boolean }) {
+/** Desktop view (d), phone view (m, under 768px) and an optional tablet view (t, 768 to 1023px, of tShot or the shot). With no phone or tablet view, the desktop view is reused. */
+function Ui({ shot, mShot, tShot, d, m, t, eager }: { shot: Shot; mShot?: Shot; tShot?: Shot; d: View; m?: View; t?: View; eager?: boolean }) {
   return (
     <>
-      <Window shot={shot} view={d} cap={1} className={m ? "jf-wrap--d" : ""} eager={eager} />
+      <Window shot={shot} view={d} cap={1} className={`${m ? "jf-wrap--d" : ""}${t ? " jf-wrap--dt" : ""}`.trim()} eager={eager} />
+      {t ? <Window shot={tShot ?? shot} view={t} cap={1} className="jf-wrap--t" /> : null}
       {m ? <Window shot={mShot ?? shot} view={m} cap={1} className="jf-wrap--m" /> : null}
     </>
   );
 }
 
 /** only="m": the frame exists on phone only (a second crop of the same capture, stacked in a jf-set). at: the portal screen, above the card. */
-export function Frame({ shot, mShot, head, d = {}, m, eager, only, at }: { shot: Shot; mShot?: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean; only?: "m"; at?: PortalLocation }) {
-  const capW = { d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined };
+export function Frame({ shot, mShot, tShot, head, d = {}, m, t, eager, only, at }: { shot: Shot; mShot?: Shot; tShot?: Shot; head?: FrameHead; d?: View; m?: View; t?: View; eager?: boolean; only?: "m"; at?: PortalLocation }) {
+  const capW = { d: (d.crop?.[2] ?? shot.w) / 2, m: m ? (m.crop?.[2] ?? mShot?.w ?? shot.w) / 2 : undefined, t: t ? (t.crop?.[2] ?? tShot?.w ?? shot.w) / 2 : undefined };
   return (
     <figure className={`jf-frame${only === "m" ? " jf-frame--m-only" : ""}${at ? " jf-frame--at" : ""}`}>
       {at ? <PortalPath at={at} width={capW} /> : null}
       <div className="jf-body">
-        <Ui shot={shot} mShot={mShot} d={d} m={m} eager={eager} />
+        <Ui shot={shot} mShot={mShot} tShot={tShot} d={d} m={m} t={t} eager={eager} />
       </div>
       <Head head={head} capW={capW} />
     </figure>

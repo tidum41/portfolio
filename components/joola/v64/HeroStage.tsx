@@ -1,19 +1,34 @@
 import "./hero-stage.css";
 
 const ALT =
-  "JOOLA wholesale portal, New order page softened behind the Import order form review for Dick's Sporting Goods: details Autofilled from import, and a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600.";
+  "JOOLA wholesale portal for Maya Collins at Dick's Sporting Goods: the New order page; the Import order form review with details Autofilled from import and a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600; the Review fields tagged Autofilled from import with orders@dickssportinggoods.com; and the rep decision panel for Sports Basement, over the limit by $7,800.00.";
 
-const P = "/images/joola/v64/";
+const V = "/images/joola/v67/";
+const V64 = "/images/joola/v64/";
+const V65 = "/images/joola/v65/";
 
-/* Plain img layers on purpose: static webp, no optimizer, CSS-only settle. */
+/* Static HTML hero: four screens as .jf-ui cards on the figure ground. Theme comes from tokens. */
 export default function HeroStage() {
   return (
     <figure className="jh-stage" role="img" aria-label={ALT}>
-      <img className="jh-bg jh-d" src={`${P}hero-bg-d.webp`} width={2560} height={1600} alt="" aria-hidden="true" decoding="async" />
-      <img className="jh-bg jh-m" src={`${P}hero-bg-m.webp`} width={1170} height={2532} alt="" aria-hidden="true" decoding="async" />
-      <span className="jh-veil" aria-hidden="true" />
-      <img className="jh-fg jh-d" src={`${P}hero-fg-d.webp`} width={2280} height={2205} alt="" aria-hidden="true" decoding="async" fetchPriority="high" loading="eager" />
-      <img className="jh-fg jh-m" src={`${P}hero-fg-m.webp`} width={996} height={1618} alt="" aria-hidden="true" decoding="async" loading="eager" />
+      <div className="jf-ui jh-c jh-portal">
+        <picture>
+          <source media="(max-width: 767px)" srcSet={`${V64}hero-phone.webp`} width={1080} height={1770} />
+          <img src={`${V}hero-portal.webp`} width={2400} height={1846} alt="" decoding="async" />
+        </picture>
+      </div>
+      <div className="jf-ui jh-c jh-import">
+        <picture>
+          <source media="(max-width: 767px)" srcSet={`${V}hero-import-m.webp`} width={996} height={1618} />
+          <img src={`${V65}imp-final-3x.webp`} width={2280} height={2208} alt="" decoding="async" fetchPriority="high" loading="eager" />
+        </picture>
+      </div>
+      <div className="jf-ui jh-c jh-autofill">
+        <img src={`${V65}af-final-d-3x.webp`} width={2442} height={1044} alt="" decoding="async" loading="lazy" />
+      </div>
+      <div className="jf-ui jh-c jh-rep">
+        <img src={`${V65}panel-3x.webp`} width={1332} height={1832} alt="" decoding="async" loading="lazy" />
+      </div>
     </figure>
   );
 }

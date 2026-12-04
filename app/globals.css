@@ -2923,6 +2923,12 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
   .jf-wrap--d { display: none; }
   .jf-wrap--m { display: block; }
 }
+/* t452 hero-s5: optional tablet view (Frame t prop), 768 to 1023px only. */
+.jf-wrap--t { display: none; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .jf-wrap--dt { display: none; }
+  .jf-wrap--t { display: block; }
+}
 /* v37 trial (t328u, t329u; spec /workspace/joola-page/v37/V37-NEON-ANNOTATIONS.md): one ground mark, Upload Version 2 only.
    A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
 .jf-wrap--mark { margin-bottom: 12px; }
@@ -2945,6 +2951,7 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
   .jf-head { width: min(100%, var(--jf-cap-w-m, var(--jf-cap-w, 100%))); margin-top: 14px; }
   .jf-head .jf-verdict { font-size: 16px; line-height: 24px; }
 }
+@media (min-width: 768px) and (max-width: 1023px) { .jf-head { width: min(100%, var(--jf-cap-w-t, var(--jf-cap-w, 100%))); } }
 /* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
    including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
