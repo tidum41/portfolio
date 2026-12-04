@@ -30,7 +30,7 @@ export type GroundMark = { readonly x: number; readonly text: string };
  */
 export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann };
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[] };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
@@ -126,6 +126,7 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
+        {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
       </div>
       {view.ann ? <AnnLeader ann={view.ann} crop={crop} /> : null}
       {view.mark ? (

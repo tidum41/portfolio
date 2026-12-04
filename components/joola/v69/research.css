@@ -1,0 +1,6 @@
+/* t466 #4-#7: one email thread box (same Node chrome as the Problem flow) holding the three issues that travel through it. */
+.jd-thread { display: block; }
+/* Height pinned to the desktop layout: under the phone zoom Chrome keeps borders at 1 device px, which would grow the box and change its proportions. */
+.jd-thread__box { box-sizing: border-box; height: 144px; padding: 16px; }
+.jd-thread__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.jd-thread__item { box-sizing: border-box; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--jf-ground); border: 1px solid var(--jf-ui-edge); font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 400; line-height: 18px; color: var(--color-text-secondary); overflow-wrap: break-word; }

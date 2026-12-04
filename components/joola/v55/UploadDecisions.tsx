@@ -84,8 +84,8 @@ export default function UploadDecisions() {
       <Decision n={3} name="Designing for an edge case that is less likely" why="I wanted to design flags that minimize risk for buyers and for JOOLA sales team intervention; however, missing SKUs are rare.">
         <SplitPair
           cells={[
-            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 710, 1456, 96] } },
-            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 1186, 1456, 140] } },
+            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 330, 1456, 598], veil: [[32, 330, 1456, 390], [32, 800, 1456, 128]] } },
+            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 694, 1456, 746], veil: [[32, 694, 1456, 504], [32, 1330, 1456, 110]] } },
           ]}
         />
       </Decision>

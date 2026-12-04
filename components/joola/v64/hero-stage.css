@@ -1,4 +1,4 @@
-/* JOOLA hero stage: static composition of four screens on the figure ground. Flat: no shadow, no gradient, no motion. */
+/* JOOLA hero stage: static composition of two screens on the figure ground. Flat: no shadow, no gradient, no motion. */
 .jh-stage {
   position: relative; overflow: hidden; margin: 0; width: 100%;
   aspect-ratio: 16 / 10; container-type: inline-size;
@@ -7,8 +7,5 @@
 /* Card corners shrink with the stage, up to the 8px they have in the 910px column. */
 .jh-stage .jh-c { position: absolute; margin: 0; border-radius: min(8px, calc(100cqw * 8 / 910)); }
 .jh-stage .jh-c img { display: block; width: 100%; height: auto; max-width: none; }
-.jh-stage .jh-portal { left: 4%; top: 8%; width: 62.4%; }
-/* The import card is cut at 760 x 549; height in stage %, since WebKit sizes an aspect-ratio box here from its image. */
-.jh-stage .jh-import { left: 50.4%; top: 4%; width: 45.6%; height: 52.704%; }
-.jh-stage .jh-autofill { left: 18%; top: 62.6%; width: 48.8%; }
-.jh-stage .jh-rep { left: 69.4%; top: 60.5%; width: 26.6%; }
+.jh-stage .jh-import { left: 5%; top: 5.5%; width: 57.5%; }
+.jh-stage .jh-rep { left: 66.5%; top: 18%; width: 28.5%; }

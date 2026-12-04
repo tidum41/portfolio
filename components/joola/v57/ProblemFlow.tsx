@@ -1,3 +1,4 @@
+import "@/components/joola/v69/research.css";
 import { DiagramPanel, Node } from "@/components/joola/v32/Diagrams";
 import { FlowArrow, FlowCorner, FlowWire } from "@/components/joola/v65/FlowArrow";
 
@@ -35,16 +36,17 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
   );
 }
 
-/** v57: where emailed orders stalled (deck #13), four plain boxes with no accent and no title. */
-export function StallPoints(p: { label: string; items: readonly { title: string }[] }) {
+/** t466: the email back-and-forth as one Node-styled box (same chrome as the Problem flow's Email step) holding the three issues that travel through it. */
+export function StallPoints(p: { label: string; channel: string; items: readonly { title: string }[] }) {
   return (
     <DiagramPanel label={p.label} zoom={FLOW_W}>
-      <div className="jd-stalls">
-        {p.items.map((it) => (
-          <div key={it.title} className="jd-stalls__cell">
-            <Node title={it.title} />
-          </div>
-        ))}
+      <div className="jd-node jd-thread__box">
+        <p className="jd-node__title">{p.channel}</p>
+        <div className="jd-thread__grid">
+          {p.items.map((it) => (
+            <p key={it.title} className="jd-thread__item">{it.title}</p>
+          ))}
+        </div>
       </div>
     </DiagramPanel>
   );

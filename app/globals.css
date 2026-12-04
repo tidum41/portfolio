@@ -2989,14 +2989,13 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
 .jd-stalls__cell { display: grid; }
 /* t462u: Learnings in three chunks and the three measures as plain type under hairlines (no cards, icons or ground). */
-.jv-learn, .jv-measure { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
-.jv-learn { row-gap: 24px; margin: 32px 0 0; }
-.jv-learn__item { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 8px; align-content: start; padding-top: 16px; border-top: 1px solid var(--jd-line); }
+.jv-learn { display: flex; flex-direction: column; gap: 56px; margin: 32px 0 0; }
+.jv-learn__item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jv-learn__figs { margin-top: 24px; gap: 40px; }
 .jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); text-wrap: pretty; }
 .jv-learn__body { margin: 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
-.jo-cs .jv-measure { row-gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
-.jo-cs .jv-measure > li { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--jd-line); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
-@media (max-width: 767px) { .jv-learn, .jo-cs .jv-measure { grid-template-columns: minmax(0, 1fr); } .jo-cs .jv-measure { row-gap: 12px; } }
+.jo-cs .jv-measure { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.jo-cs .jv-measure > li { margin: 0; padding: 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {
   .jv-plate.jv-plate--phone { aspect-ratio: auto !important; padding: var(--jf-card-pad); border-radius: var(--jf-radius); background: var(--jf-ground); }
