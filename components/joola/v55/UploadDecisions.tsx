@@ -10,7 +10,7 @@ import UploadD1Figure from "@/components/joola/v62/UploadD1Figure";
 const SHOT = {
   impV1: { src: "/images/joola/v65/imp-v1-dialog-3x-b.webp", w: 1120, h: 620, scale: 1.5, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2: { src: "/images/joola/v65/imp-v2-3x.webp", w: 1520, h: 960, scale: 1.5, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
-  impFinal: { src: "/images/joola/v65/imp-final-3x.webp", w: 1520, h: 1472, scale: 1.5, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
+  impFinal: { src: "/images/joola/v65/imp-final-3x.webp", w: 1520, h: 1392, scale: 1.5, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
@@ -85,7 +85,7 @@ export default function UploadDecisions() {
         <SplitPair
           cells={[
             { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 330, 1456, 598], outline: [{ r: [62, 730, 1393, 59] }] } },
-            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 694, 1456, 746], outline: [{ r: [62, 1279, 418, 37] }] } },
+            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 694, 1456, 666], outline: [{ r: [59, 1199, 423, 37] }] } },
           ]}
         />
       </Decision>

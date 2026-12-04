@@ -16,7 +16,7 @@ export default function HeroStage() {
     <FigureZoom width={STAGE_W} name="Two portal screens" fluid pad={0}>
       <figure className="jh-stage" role="img" aria-label={ALT}>
         <div className="jf-ui jh-c jh-import">
-          <img src={`${V}hero-import-3x.webp`} width={2274} height={2202} alt="" decoding="async" fetchPriority="high" loading="eager" />
+          <img src={`${V}hero-import-3x.webp`} width={2274} height={2082} alt="" decoding="async" fetchPriority="high" loading="eager" />
         </div>
         <div className="jf-ui jh-c jh-rep">
           <img src={`${V}hero-panel-3x.webp`} width={1332} height={1832} alt="" decoding="async" />
