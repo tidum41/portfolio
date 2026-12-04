@@ -2,7 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import { Frame, type Shot } from "@/components/joola/v35/Frame";
-import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
 import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
@@ -36,16 +35,6 @@ const SHOT = {
   learnDial: { src: "/images/joola/v69/learn-dialkit-3x.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale prototype's New order screen for Maya Collins of Dick's Sporting Goods with the DialKit Prototype panel open on the right: an iteration viewer set to Final, Go there, Undo and Redo, View set to Buyer, Screen set to New order, State set to Default, a Walk step with Back, Replay and Next, and a motion speed control." },
   learnLibrary: { src: "/images/joola/v69/learn-library-2x.webp", w: 1640, h: 1072, scale: 1, alt: "The Component library page of the Paper working file: real controls at the prototype sizes, and the primary Place order button shown as Default, Hover, Focus, Pressed 0.97, Disabled and Loading." },
 } satisfies Record<string, Shot>;
-
-/* Portal location per screen: buyer sidebar item, then screen title (proto13-qty BuyerShell.tsx, AdminShell.tsx, screens/). */
-const AT = {
-  import: { icon: "list-plus", path: ["New order", "Import order form"] },
-  /* No sidebar item: Review is reached from Cart ("Continue to review", CartPage.tsx). */
-  review: { icon: "cart", path: ["Cart", "Review and place order"] },
-  /* The rep sidebar (AdminShell.tsx). */
-  approval: { icon: "approvals", path: ["Rep", "Approval queue"] },
-} as const satisfies Record<string, PortalLocation>;
-
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
   return (
@@ -137,7 +126,7 @@ export default function JoolaPartialBody() {
         <div className="jv-body-frame jv-problem-flow">
           <ProblemFlow
             label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and payment processing issues needed email."
-            loop="Stock and payment processing issues need email"
+            loop="Email back‑and‑forth"
             steps={[
               { title: "Buyer", sub: "Fills the order form" },
               { title: "Email", sub: "Goes to a rep" },
@@ -151,7 +140,7 @@ export default function JoolaPartialBody() {
           <Beat label="Challenge" skim="Catching and fixing order issues before they reach a rep, without adding steps to a form buyers trust." />
         </div>
         <div className="jv-body-frame">
-          <Frame shot={SHOT.sheet} head={{ step: "Before", line: "The emailed order form" }} d={{ crop: [0, 0, 1672, 1234] }} />
+          <Frame shot={SHOT.sheet} head={{ step: "Before", line: "Emailed order form" }} d={{ crop: [0, 0, 1672, 1234] }} />
         </div>
       </Section>
 
@@ -161,8 +150,8 @@ export default function JoolaPartialBody() {
         {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
         <div className="jf-set jv-body-frame">
           <Frame shot={SHOT.portal} eager head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
-          <Frame shot={SHOT.afFinalD} head={{ line: "Imported details tagged, defaults marked." }} d={{ crop: [0, 0, 1628, 696] }} />
-          <Frame shot={SHOT.panel} head={{ line: "Reps approve or reject flagged orders." }} d={{ crop: [0, 0, 888, 1220] }} />
+          <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
+          <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
         </div>
       </Section>
 
@@ -183,14 +172,12 @@ export default function JoolaPartialBody() {
       <Section id="import" iter>
         <SectionLabel>Decision 1: Upload</SectionLabel>
         <H2 id="import">{`Catch order form issues at upload before a rep retypes the sheet.`}</H2>
-        <PortalPath at={AT.import} />
         <UploadDecisions />
       </Section>
 
       <Section id="autofill" iter>
         <SectionLabel>Decision 2: Autofill</SectionLabel>
         <H2 id="autofill">{`Make clear which details came from the sheet and which are defaults.`}</H2>
-        <PortalPath at={AT.review} />
         <div className="jv-body-frame">
           <AutofillFigure />
         </div>
@@ -199,7 +186,6 @@ export default function JoolaPartialBody() {
       <Section id="rep" iter>
         <SectionLabel>Decision 3: Approval</SectionLabel>
         <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-        <PortalPath at={AT.approval} />
         <div className="jv-body-frame">
           <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
         </div>
@@ -214,15 +200,15 @@ export default function JoolaPartialBody() {
             <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
             <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
             <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnStates} head={{ line: "Design states in Paper" }} d={{ crop: [0, 0, 2880, 2288] }} />
+              <Frame shot={SHOT.learnStates} head={{ line: "Paper states" }} d={{ crop: [0, 0, 2880, 2288] }} />
             </div>
           </div>
           <div className="jv-learn__item">
             <p className="jv-learn__lead">{`Building in code is part of my always non-linear process.`}</p>
             <p className="jv-learn__body">{`Using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
             <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnDial} head={{ line: "Prototyping panel with DialKit" }} d={{ crop: [0, 0, 2560, 1600] }} />
-              <Frame shot={SHOT.learnLibrary} head={{ line: "Component library in Paper" }} d={{ crop: [0, 0, 1640, 1072] }} />
+              <Frame shot={SHOT.learnDial} head={{ line: "DialKit panel" }} d={{ crop: [0, 0, 2560, 1600] }} />
+              <Frame shot={SHOT.learnLibrary} head={{ line: "Paper components" }} d={{ crop: [0, 0, 1640, 1072] }} />
             </div>
           </div>
           <div className="jv-learn__item">
