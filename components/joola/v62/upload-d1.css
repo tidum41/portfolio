@@ -7,6 +7,12 @@
   gap: var(--jf-pair-gap);
 }
 
+.ju-d1__visual {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .ju-d1__block {
   width: min(100%, 728px);
   margin: 0 auto;
@@ -49,10 +55,6 @@
   display: block;
 }
 
-.ju-d1__view--m {
-  display: none;
-}
-
 .ju-d1__flow {
   width: min(100%, var(--ju-cap-w, 728px));
   margin: 0 auto;
@@ -61,10 +63,16 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   column-gap: 24px;
+  isolation: isolate;
 }
 
+/* t462: the li is borderless so its connector measures from the box's outer edge; the box carries the border. */
 .ju-d1__node {
   position: relative;
+  display: grid;
+}
+
+.ju-d1__box {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -82,11 +90,8 @@
   text-align: center;
 }
 
-/* t452 #11: connectors are the shared FlowArrow svg (v65), attached node to node across the 24px gap. */
+/* t452 #11: connectors are the shared FlowArrow svg (v65), spanning the 24px gap node to node. */
 .ju-d1__node { --fa-gap: 24px; }
-.ju-d1__node .ju-d1__arrow-y {
-  display: none;
-}
 
 /* caption: the shared FigureCaption (.jf-head); the block gap is the card to caption gap. */
 .ju-d1__block .jf-head {
@@ -96,35 +101,6 @@
 @media (max-width: 767px) {
   .ju-d1__block {
     gap: 14px;
-  }
-
-  .ju-d1__view--d {
-    display: none;
-  }
-
-  .ju-d1__view--m {
-    display: block;
-  }
-
-  .ju-d1__flow {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 22px;
-  }
-
-  .ju-d1__node {
-    min-height: 36px;
-  }
-
-  .ju-d1__node {
-    --fa-gap: 22px;
-  }
-
-  .ju-d1__node .ju-d1__arrow-x {
-    display: none;
-  }
-
-  .ju-d1__node .ju-d1__arrow-y {
-    display: block;
   }
 }
 

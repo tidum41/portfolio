@@ -3,6 +3,7 @@ import Image from "next/image";
 import { FlowArrow } from "@/components/joola/v65/FlowArrow";
 import { FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
+import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./upload-d1.css";
 
 export type D1Outline = {
@@ -25,28 +26,21 @@ export type D1Item = {
   readonly line?: string;
   readonly flow?: readonly string[];
   readonly shot: Shot;
-  readonly mShot?: Shot;
   readonly d: D1View;
-  readonly m?: D1View;
 };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
-function D1Card({
-  shot,
-  view,
-  className,
-}: {
-  shot: Shot;
-  view: D1View;
-  className: string;
-}) {
+/* The pair's desktop width; both visuals are laid out in it, so they share one scale. */
+const BLOCK_W = 728;
+
+function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
   const [cx, cy, cw, ch] = view.crop;
   const viewW = cw / 2;
   const viewH = ch / 2;
   return (
     <div
-      className={`ju-d1__card ${className}`}
+      className="ju-d1__card"
       style={{ "--ju-w": `${viewW}px` } as CSSProperties}
     >
       <div className="ju-d1__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>
@@ -103,6 +97,26 @@ export default function UploadD1Figure({
       {items.map((item) => {
         const isFinal = Boolean(item.final);
         const kicker = item.verdict ? `${item.step}: ${item.verdict}` : item.step;
+        const name = item.line ? `${kicker}: ${item.line}` : kicker;
+        const visual = (
+          <div className="ju-d1__visual">
+            <D1Card shot={item.shot} view={item.d} />
+            {item.flow && item.flow.length > 0 ? (
+              <ol
+                className="ju-d1__flow"
+                aria-label="Before upload flow"
+                style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}
+              >
+                {item.flow.map((label, i) => (
+                  <li key={label} className="ju-d1__node">
+                    <div className="ju-d1__box"><span>{label}</span></div>
+                    {i < item.flow!.length - 1 ? <FlowArrow dir="x" /> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </div>
+        );
         return (
           <figure
             key={item.step}
@@ -110,39 +124,11 @@ export default function UploadD1Figure({
             data-d1-surface={isFinal ? "final" : "iter"}
           >
             <div className="ju-d1__block" data-d1-frame={isFinal ? "final" : "before"}>
-              <D1Card
-                shot={item.shot}
-                view={item.d}
-                className={item.m ? "ju-d1__view--d" : ""}
-              />
-              {item.m ? (
-                <D1Card shot={item.mShot ?? item.shot} view={item.m} className="ju-d1__view--m" />
-              ) : null}
-              {item.flow && item.flow.length > 0 ? (
-                <ol
-                  className="ju-d1__flow"
-                  aria-label="Before upload flow"
-                  style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}
-                >
-                  {item.flow.map((label, i) => (
-                    <li key={label} className="ju-d1__node">
-                      <span>{label}</span>
-                      {i < item.flow!.length - 1 ? (
-                        <>
-                          <FlowArrow dir="x" className="ju-d1__arrow-x" />
-                          <FlowArrow dir="y" className="ju-d1__arrow-y" />
-                        </>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
-              <FigureCaption
-                kicker={kicker}
-                line={item.line}
-                final={isFinal}
-                capW={{ d: item.d.crop[2] / 2, m: item.m ? item.m.crop[2] / 2 : undefined }}
-              />
+              <FigureZoom width={BLOCK_W} name={name} caption={name}>{visual}</FigureZoom>
+              {/* The caption starts on the card's left edge at every scale. */}
+              <div style={{ width: pct(Math.min(item.d.crop[2] / 2, BLOCK_W), BLOCK_W), margin: "0 auto" }}>
+                <FigureCaption kicker={kicker} line={item.line} final={isFinal} />
+              </div>
             </div>
           </figure>
         );

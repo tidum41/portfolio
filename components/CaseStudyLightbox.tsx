@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useModalDialog } from "@/lib/useModalDialog";
 import { usePinchZoom } from "@/lib/usePinchZoom";
 
 type Props = {
-  src: string;
+  /** The image to show. Not needed when `children` renders the visual. */
+  src?: string;
   alt: string;
+  /** A live visual (a case-study figure with its annotations) shown instead of an image. */
+  children?: ReactNode;
   open: boolean;
   onClose: () => void;
   /** Image width / height, so the image fits the window with no scroll. */
@@ -32,7 +35,7 @@ function CloseGlyph() {
  * is fitted below it with its caption. Portaled to <body> so a ScrollReveal transform
  * on an ancestor can't become the fixed overlay's containing block.
  */
-export default function CaseStudyLightbox({ src, alt, open, onClose, aspectRatio, caption }: Props) {
+export default function CaseStudyLightbox({ src, alt, open, onClose, aspectRatio, caption, children }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [visible, setVisible] = useState(false);
@@ -92,8 +95,8 @@ export default function CaseStudyLightbox({ src, alt, open, onClose, aspectRatio
       </div>
       <div ref={stageRef} className="cs-lightbox-stage">
         <div className="cs-lightbox-frame">
-          <div ref={mediaRef} className="cs-lightbox-media">
-            <Image src={src} alt={alt} width={2400} height={Math.round(2400 / aspectRatio)} sizes="(max-width: 1248px) 100vw, 1200px" />
+          <div ref={mediaRef} className={`cs-lightbox-media${children ? " cs-lightbox-media--live" : ""}`}>
+            {children ?? (src ? <Image src={src} alt={alt} width={2400} height={Math.round(2400 / aspectRatio)} sizes="(max-width: 1248px) 100vw, 1200px" /> : null)}
           </div>
           <div className="cs-lightbox-meta">
             <span>{caption}</span>

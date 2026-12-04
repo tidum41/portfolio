@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 import "./portal-path.css";
 
@@ -37,12 +37,9 @@ const PATHS: Record<PortalIcon, ReactNode> = {
   ),
 };
 
-export default function PortalPath({ at, width }: { at: PortalLocation; width?: { d: number; m?: number } }) {
-  const vars = width
-    ? ({ "--jpl-w": `${width.d}px`, "--jpl-w-m": `${width.m ?? width.d}px` } as CSSProperties)
-    : undefined;
+export default function PortalPath({ at }: { at: PortalLocation }) {
   return (
-    <div className={`jpl${width ? " jpl--card" : ""}`} style={vars} data-portal-loc={at.path.join(" / ")}>
+    <div className="jpl" data-portal-loc={at.path.join(" / ")}>
       <svg className="jpl__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         {PATHS[at.icon]}
       </svg>

@@ -1,23 +1,33 @@
 import type { CSSProperties, ReactNode } from "react";
+import FigureZoom from "@/components/joola/v68/FigureZoom";
 
 /* v33 diagrams: layout only. Copy comes in as props from JoolaPartialBody; colors live in globals.css tokens. */
 
 export type DiagramHead = { step?: string; final?: boolean; verdict?: string };
 
 /** v35: every diagram sits on the shared frame (.jf-frame), with an optional step label and verdict (v38: no pill or icon). */
-export function DiagramPanel({ label, className, head, children }: { label: string; className?: string; head?: DiagramHead; children: ReactNode }) {
-  return (
-    <figure className={`jd-panel jf-frame jf-frame--diagram${head ? " jf-frame--head" : ""} ${className ?? ""}`} role="img" aria-label={label}>
-      <div aria-hidden="true">
-        {head ? (
-          <div className={`jf-head${head.final ? " is-final" : ""}`}>
-            {head.step ? <span className="jf-step">{head.step}</span> : null}
-            {head.verdict ? <span className="jf-verdict">{head.verdict}</span> : null}
-          </div>
-        ) : null}
-        {children}
-      </div>
+/* zoom (t462u): the diagram's desktop width. It then scales as one image at narrower widths and opens in the lightbox. */
+export function DiagramPanel({ label, className, head, zoom, children }: { label: string; className?: string; head?: DiagramHead; zoom?: number; children: ReactNode }) {
+  const body = (
+    <div aria-hidden="true">
+      {head ? (
+        <div className={`jf-head${head.final ? " is-final" : ""}`}>
+          {head.step ? <span className="jf-step">{head.step}</span> : null}
+          {head.verdict ? <span className="jf-verdict">{head.verdict}</span> : null}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+  const cls = `jd-panel jf-frame jf-frame--diagram${head ? " jf-frame--head" : ""} ${className ?? ""}`;
+  return zoom ? (
+    <figure className={cls}>
+      <FigureZoom width={zoom} name={label}>
+        <div role="img" aria-label={label}>{body}</div>
+      </FigureZoom>
     </figure>
+  ) : (
+    <figure className={cls} role="img" aria-label={label}>{body}</figure>
   );
 }
 

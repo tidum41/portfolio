@@ -2065,7 +2065,7 @@ html[data-theme="dark"] .project-image {
   box-shadow: 0 0 0 1px var(--color-border-subtle);
   background: var(--color-placeholder);
 }
-.cs-lightbox-media img {
+.cs-lightbox-media:not(.cs-lightbox-media--live) img {
   display: block;
   width: 100%;
   height: auto;
@@ -2679,9 +2679,10 @@ html[data-theme="dark"] {
   .cs-lightbox-stage { padding: 0; align-items: center; touch-action: none; overflow: hidden; }
   .cs-lightbox-frame { width: 100%; }
   .cs-lightbox-media { border-radius: 0; box-shadow: none; transform-origin: 0 0; will-change: transform; }
-  .cs-lightbox-meta { padding: 0 var(--page-px); }
+  .cs-lightbox-meta { flex-direction: column; padding: 0 var(--page-px); }
 }
 .cs-lightbox-zoomhint { display: none; }
+.cs-lightbox-hint, .cs-lightbox-zoomhint { flex: none; white-space: nowrap; }
 @media (max-width: 767px) and (hover: none) {
   .cs-lightbox-zoomhint { display: inline; }
 }
@@ -2918,17 +2919,6 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 @media (max-width: 767px) { .jf-frame--head:not(.jf-frame--diagram) { padding-top: 12px; } }
 .jf-pair { align-items: start; gap: 32px; }
 .jf-wrap { margin: 0 auto; }
-.jf-wrap--m { display: none; }
-@media (max-width: 767px) {
-  .jf-wrap--d { display: none; }
-  .jf-wrap--m { display: block; }
-}
-/* t452 hero-s5: optional tablet view (Frame t prop), 768 to 1023px only. */
-.jf-wrap--t { display: none; }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .jf-wrap--dt { display: none; }
-  .jf-wrap--t { display: block; }
-}
 /* v37 trial (t328u, t329u; spec /workspace/joola-page/v37/V37-NEON-ANNOTATIONS.md): one ground mark, Upload Version 2 only.
    A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
 .jf-wrap--mark { margin-bottom: 12px; }
@@ -2948,10 +2938,9 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 .jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 26px; letter-spacing: 0; color: var(--color-text-secondary); }
 .jf-head.is-final .jf-step { color: var(--color-text-primary); }
 @media (max-width: 767px) {
-  .jf-head { width: min(100%, var(--jf-cap-w-m, var(--jf-cap-w, 100%))); margin-top: 14px; }
+  .jf-head { margin-top: 14px; }
   .jf-head .jf-verdict { font-size: 16px; line-height: 24px; }
 }
-@media (min-width: 768px) and (max-width: 1023px) { .jf-head { width: min(100%, var(--jf-cap-w-t, var(--jf-cap-w, 100%))); } }
 /* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
    including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
@@ -2961,6 +2950,9 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
 .jf-wrap--lead-up { margin-bottom: 26px; }
+/* The leader's room under the card already spaces the caption (26px at desktop scale). */
+.jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 0; }
+@media (max-width: 767px) { .jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 8px; } }
 .jf-wrap--lead-down { margin-top: 44px; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
 .jf-leader__mark { position: absolute; overflow: visible; }
@@ -2980,78 +2972,31 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jd-decision__frames { display: flex; flex-direction: column; gap: 32px; }
 
 /* v57 (t379u, t380u): Problem old-flow, Research stall points, iteration blocks. Diagram tokens only, no hex. */
+/* t462: the flow keeps its wires' z-index to itself. */
+.jd-flow { isolation: isolate; }
 .jd-flow__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }
 .jd-flow__step { position: relative; display: grid; }
 .jd-flow__step > .jd-node { min-height: 72px; }
 /* t452 #5: connectors are the shared FlowArrow svg (components/joola/v65), attached node to node; the return path is one
    wire from fixed-size corner svgs and straight runs (no border shapes, no icon carets). */
 .jd-flow__step { --fa-gap: 48px; }
-.jd-flow .jd-flow__y, .jd-flow .jd-flow__loop--m { display: none; }
 .jd-flow__loop { position: relative; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); }
 .jd-flow .jd-flow__lp-l { left: 0; top: 0; }
 .jd-flow .jd-flow__lp-r { left: calc(100% - 16px); top: 0; }
 .jd-flow .jd-flow__lp-run { left: 8px; top: 19px; width: calc(100% - 16px); height: 10px; }
 .jd-flow__loop-label { margin: 8px 0 0; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); text-align: center; }
-.jf-frame--m-only { display: none; }
-@media (max-width: 767px) { .jf-frame--m-only { display: block; } }
-@media (max-width: 767px) {
-  /* t381u: a left rail holds the return path and its label. Boxes sit to the right. */
-  .jd-flow__body { position: relative; padding-left: 120px; }
-  .jd-flow__row { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
-  .jd-flow__step { --fa-gap: 24px; }
-  .jd-flow__step > .jd-node { min-height: 0; height: 64px; }
-  .jd-flow .jd-flow__x, .jd-flow .jd-flow__loop--d { display: none; }
-  .jd-flow .jd-flow__y { display: block; }
-  /* the return runs from Rep's left edge, out to the rail, up, and back right into Buyer's left edge */
-  .jd-flow .jd-flow__loop.jd-flow__loop--m { display: block; position: absolute; left: 0; top: 32px; width: 120px; height: 176px; margin: 0; }
-  .jd-flow .jd-flow__lm-side { left: 0; top: 0; }
-  .jd-flow .jd-flow__lm-top { left: 8px; top: -5px; width: 112px; height: 10px; }
-  .jd-flow .jd-flow__lm-bot { left: 8px; top: 171px; width: 112px; height: 10px; }
-  .jd-flow__loop-label { position: absolute; left: 16px; top: 32px; width: 96px; height: 176px; margin: 0; display: flex; align-items: center; text-align: left; }
-}
 .jd-stalls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
-@media (max-width: 767px) { .jd-stalls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .jd-stalls .jd-node { padding: 12px 10px; } }
-.jd-stalls--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 767px) { .jd-stalls--3 { grid-template-columns: minmax(0, 1fr); } }
-.jd-stalls__cell { position: relative; display: grid; }
-.jd-stalls--tied { position: relative; }
-/* t452 #10: the four hiccups tied to one total. Stems drop into one rail (r8 at its ends), one arrow lands on the total node. */
-.jd-tie { --tie-c: calc((100% - 48px) / 8); }
-.jd-tie__rail { position: relative; height: 48px; }
-.jd-tie .jd-tie__s { top: 0; left: calc(var(--tie-c) + var(--k) * ((100% - 48px) / 4 + 16px)); }
-.jd-tie .jd-tie__run { top: 19px; left: calc(var(--tie-c) + 8px); width: calc(100% - 2 * var(--tie-c) - 16px); height: 10px; }
-.jd-tie .jd-tie__drop { top: 24px; left: calc(50% - 5px); width: 10px; height: 24px; }
-.jd-tie__total { width: calc((100% - 48px) / 4); margin: 0 auto; }
-.jd-tie__total .jd-node { display: flex; align-items: center; min-height: 64px; }
-.jd-tie .jd-tie__spine, .jd-tie .jd-tie__side { display: none; }
-@media (max-width: 767px) {
-  .jd-stalls--tied { column-gap: 16px; row-gap: 16px; }
-  .jd-tie .jd-tie__rail { display: none; }
-  .jd-tie .jd-tie__spine { position: absolute; display: block; grid-column: 1 / -1; pointer-events: none; }
-  .jd-tie .jd-tie__spine--a { grid-row: 1 / 2; inset: 0; }
-  .jd-tie .jd-tie__spine--b { grid-row: 2 / 3; inset: 0; }
-  .jd-tie .jd-tie__spine--a .jd-tie__spine-line { left: calc(50% - 5px); top: 50%; width: 10px; height: calc(50% + 16px); }
-  .jd-tie .jd-tie__spine--b .jd-tie__spine-line { left: calc(50% - 5px); top: 0; width: 10px; height: calc(100% + 24px); }
-  .jd-tie .jd-tie__side { display: block; top: 50%; margin-top: -5px; width: 8px; height: 10px; }
-  .jd-tie .jd-stalls__cell:nth-child(odd) .jd-tie__side { left: 100%; }
-  .jd-tie .jd-stalls__cell:nth-child(even) .jd-tie__side { right: 100%; }
-  .jd-tie__total { width: calc((100% - 16px) / 2); margin-top: 24px; }
-}
-/* t446 A3, t452 #24: Learnings as three node cards on one frame ground panel: icon, lead (500), body (400). */
-.jv-learn-panel { margin-top: var(--jf-text-gap); }
-.jv-learn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; }
-.jv-learn__item { display: flex; flex-direction: column; box-sizing: border-box; padding: 24px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
-.jv-learn__icon { display: block; flex: none; margin-bottom: 16px; color: var(--jd-wire); }
-.jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
-.jv-learn__body { margin: 8px 0 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
-/* t458 #24 A: each card body as short lines in Mudit's words; the list rides a short wire tick, no bullet glyphs. */
-.jv-learn__body + .jv-learn__body { margin-top: 4px; }
-.jv-learn__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.jv-learn__list li { position: relative; padding-left: 18px; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
-.jv-learn__list li::before { content: ""; position: absolute; left: 0; top: calc(0.86em - 0.75px); width: 8px; height: 1.5px; border-radius: 1px; background: var(--jd-wire); }
-@media (max-width: 1023px) { .jv-learn__item { padding: 20px; } }
-@media (max-width: 767px) { .jv-learn { grid-template-columns: minmax(0, 1fr); } }
+.jd-stalls__cell { display: grid; }
+/* t462u: Learnings in three chunks and the three measures as plain type under hairlines (no cards, icons or ground). */
+.jv-learn, .jv-measure { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
+.jv-learn { row-gap: 24px; margin: 32px 0 0; }
+.jv-learn__item { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 8px; align-content: start; padding-top: 16px; border-top: 1px solid var(--jd-line); }
+.jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); text-wrap: pretty; }
+.jv-learn__body { margin: 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.jo-cs .jv-measure { row-gap: 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.jo-cs .jv-measure > li { margin: 0; padding: 12px 0 0; border-top: 1px solid var(--jd-line); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
+@media (max-width: 767px) { .jv-learn, .jo-cs .jv-measure { grid-template-columns: minmax(0, 1fr); } .jo-cs .jv-measure { row-gap: 12px; } }
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {
   .jv-plate.jv-plate--phone { aspect-ratio: auto !important; padding: var(--jf-card-pad); border-radius: var(--jf-radius); background: var(--jf-ground); }

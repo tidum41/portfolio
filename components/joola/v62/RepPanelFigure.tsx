@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { Rect, Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
-import PortalPath, { type PortalLocation } from "@/components/joola/v63/PortalPath";
+import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./rep-panel.css";
 
 type Zone = {
@@ -46,23 +46,15 @@ const ZONES: readonly Zone[] = [
   },
 ];
 
-/* The same three zones in the phone capture (panel-m, 340 x 788 css). */
-const ZONES_M_BOX: Record<string, Pick<Zone, "x" | "y" | "w" | "h">> = {
-  context: { x: 8, y: 66, w: 324, h: 290 },
-  lines: { x: 8, y: 373, w: 324, h: 36 },
-  decision: { x: 8, y: 440, w: 324, h: 340 },
-};
-const ZONES_M: readonly Zone[] = ZONES.map((z) => ({ ...z, ...ZONES_M_BOX[z.id] }));
-
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const zoneCenter = (z: Zone, viewH: number) => `${(((z.y + z.h / 2) / viewH) * 100).toFixed(2)}%`;
 
-function Card({ shot, crop, zones, className }: { shot: Shot; crop: Rect; zones: readonly Zone[]; className: string }) {
+function Card({ shot, crop, zones }: { shot: Shot; crop: Rect; zones: readonly Zone[] }) {
   const [cx, cy, cw, ch] = crop;
   const viewW = cw / 2;
   const viewH = ch / 2;
   return (
-    <div className={`jrp-card ${className}`}>
+    <div className="jrp-card">
       <div className="jrp-card__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           className="jrp-card__img"
@@ -87,19 +79,6 @@ function Card({ shot, crop, zones, className }: { shot: Shot; crop: Rect; zones:
         fill="none"
       >
         {zones.map((z) => (
-          <line
-            key={`lead-${z.id}`}
-            className="jrp-lead"
-            x1={0}
-            x2={z.x}
-            y1={z.y + z.h / 2}
-            y2={z.y + z.h / 2}
-            stroke="var(--ann-on-light)"
-            strokeWidth={1.5}
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-        {zones.map((z) => (
           <rect
             key={z.id}
             data-rep-outline={z.id}
@@ -118,59 +97,37 @@ function Card({ shot, crop, zones, className }: { shot: Shot; crop: Rect; zones:
           />
         ))}
       </svg>
-      {zones.map((z, i) => (
-        <span
-          key={z.id}
-          className="jrp-pin"
-          data-rep-pin={z.id}
-          aria-hidden="true"
-          style={{ "--jrp-y": zoneCenter(z, viewH) } as CSSProperties}
-        >
-          <span className="jrp-num" data-n={i + 1} />
-          <span className="jrp-pin__lead" />
-        </span>
-      ))}
     </div>
   );
 }
 
-export default function RepPanelFigure({
-  shot,
-  mShot,
-  d,
-  m,
-  at,
-}: {
-  shot: Shot;
-  mShot?: Shot;
-  d: { readonly crop: Rect };
-  m?: { readonly crop: Rect };
-  at?: PortalLocation;
-}) {
+/* The card (444) and its right rail (272), laid out once and scaled as one visual below that (t462u). */
+const STAGE_W = 716;
+
+export default function RepPanelFigure({ shot, d }: { shot: Shot; d: { readonly crop: Rect } }) {
   const viewH = d.crop[3] / 2;
 
   return (
-    <figure className={`jf-frame jrp-surface${at ? " jrp-surface--at" : ""}`} data-rep-panel="true">
-      {at ? <PortalPath at={at} width={{ d: 716 }} /> : null}
-      <div className="jrp-stage">
-        <Card shot={shot} crop={d.crop} zones={ZONES} className={mShot ? "jrp-card--d" : ""} />
-        {mShot && m ? <Card shot={mShot} crop={m.crop} zones={ZONES_M} className="jrp-card--m" /> : null}
+    <figure className="jf-frame jrp-surface" data-rep-panel="true">
+      <FigureZoom width={STAGE_W} name="Rep decision panel, annotated">
+        <div className="jrp-stage">
+          <Card shot={shot} crop={d.crop} zones={ZONES} />
 
-        <ol className="jrp-rail" aria-label="Rep decision panel structure">
-          {ZONES.map((z, i) => (
-            <li
-              key={z.id}
-              className="jrp-callout"
-              data-rep-callout={z.id}
-              style={{ "--jrp-y": zoneCenter(z, viewH) } as CSSProperties}
-            >
-              <span className="jrp-callout__tick" aria-hidden="true" />
-              <span className="jrp-num" data-n={i + 1} aria-hidden="true" />
-              <span className="jrp-callout__label">{z.label}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+          <ol className="jrp-rail" aria-label="Rep decision panel structure">
+            {ZONES.map((z) => (
+              <li
+                key={z.id}
+                className="jrp-callout"
+                data-rep-callout={z.id}
+                style={{ "--jrp-y": zoneCenter(z, viewH) } as CSSProperties}
+              >
+                <span className="jrp-callout__tick" aria-hidden="true" />
+                <span className="jrp-callout__label">{z.label}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </FigureZoom>
     </figure>
   );
 }

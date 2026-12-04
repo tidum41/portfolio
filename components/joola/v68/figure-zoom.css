@@ -1,0 +1,28 @@
+/* t462u: desktop proportions at every width. .jf-fit measures the column; --jf-k is column / desktop width (a plain number,
+   registered so it resolves once against .jf-fit), and the canvas keeps its desktop layout under CSS zoom. */
+@property --jf-k { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+.jf-fit { position: relative; container-type: inline-size; box-sizing: border-box; width: min(100%, var(--jf-fit-w)); margin: 0 auto; }
+.jf-fit__scale { --jf-k: min(1, tan(atan2(100cqw, var(--jf-fit-w)))); }
+.jf-fit__canvas { box-sizing: border-box; width: var(--jf-fit-w); display: flow-root; zoom: var(--jf-k); -webkit-text-size-adjust: none; text-size-adjust: none;
+  /* The desktop frame tokens, whatever the viewport. */
+  --jf-ui-radius: 8px; }
+
+/* A visual built in percentages (the hero) needs no zoom inline and may be wider than its lightbox layout width. */
+.jf-fit.jf-fit--fluid { width: 100%; }
+.jf-fit--fluid > .jf-fit__scale > .jf-fit__canvas { width: auto; zoom: 1; }
+
+/* The whole visual is the tap target. A sibling overlay, so the images keep their own alt text. */
+.jf-zoom { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.jf-zoom:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+
+/* Lightbox: the same composition on its ground, filling the fitted frame (captures are 3x, so scaling up stays sharp). */
+.jf-zoomed { background: var(--jf-ground); text-align: left; }
+.jf-fit--zoomed { width: 100%; }
+.jf-fit--zoomed > .jf-fit__scale { --jf-k: tan(atan2(100cqw, var(--jf-fit-w))); }
+.cs-lightbox-media--live { background: var(--jf-ground); }
+@media (max-width: 767px) {
+  /* No layer promotion for live markup: the browser re-rasters after a pinch, so text and captures stay sharp. */
+  .cs-lightbox-media.cs-lightbox-media--live { will-change: auto; }
+}

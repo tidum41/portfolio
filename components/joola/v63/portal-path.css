@@ -5,11 +5,3 @@
 .jo-cs .jpl__path > li { display: flex; align-items: center; margin: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
 /* The separator sits on the x-height centre of the 14px label, not the middle of the line box. */
 .jpl__sep { flex: none; margin: 0 4px; transform: translateY(0.5px); }
-
-/* Inside a frame: left edge matches the card and the caption below it. */
-.jpl--card { box-sizing: border-box; width: min(100%, var(--jpl-w)); margin: 0 auto 12px; }
-@media (max-width: 767px) { .jpl--card { width: min(100%, var(--jpl-w-m)); margin-bottom: 10px; } }
-.jf-frame.jf-frame--at:not(.jf-frame--diagram) { padding-top: 24px; }
-@media (max-width: 767px) { .jf-frame.jf-frame--at:not(.jf-frame--diagram) { padding-top: 12px; } }
-.jrp-surface.jrp-surface--at { padding-top: 24px; }
-@media (max-width: 767px) { .jrp-surface.jrp-surface--at { padding-top: 12px; } }

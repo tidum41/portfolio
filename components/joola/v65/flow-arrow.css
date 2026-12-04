@@ -1,9 +1,11 @@
-/* v65 (t452 #5, #11, #10): one attached connector for every diagram flow. 1.5px --jd-wire stroke, open chevron with 4.5px
+/* v65 (t452 #5, #11, #10): one connector for every diagram flow. 1.5px --jd-wire stroke, open chevron with 4.5px
    arms at 45 degrees (the page's leader chevron), tip exactly at the end of the line. The line fills the gap whatever its
-   width; the chevron is a fixed-size nested svg and is never stretched. */
-.fa { position: absolute; display: block; overflow: visible; pointer-events: none; color: var(--jd-wire); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.fa--x { left: 100%; top: 50%; width: var(--fa-gap, 24px); height: 10px; margin-top: -5px; }
-.fa--y { top: 100%; left: 50%; width: 10px; height: var(--fa-gap, 24px); margin-left: -5px; }
+   width; the chevron is a fixed-size nested svg and is never stretched.
+   t462: no ink on a box. A connector starts 2px past its source box and its tip stops 3px short of the target (more than
+   the 0.75px round cap), and wires paint above sibling boxes (each flow isolates that z-index). */
+.fa { position: absolute; z-index: 2; display: block; overflow: visible; pointer-events: none; color: var(--jd-wire); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fa--x { left: calc(100% + 2px); top: 50%; width: calc(var(--fa-gap, 24px) - 5px); height: 10px; margin-top: -5px; }
+.fa--y { top: calc(100% + 2px); left: 50%; width: 10px; height: calc(var(--fa-gap, 24px) - 5px); margin-left: -5px; }
 .fa--free { inset: auto; margin: 0; }
 /* wire pieces for rails and loops: same stroke as .fa */
-.fa-s { position: absolute; display: block; overflow: visible; pointer-events: none; color: var(--jd-wire); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.fa-s { position: absolute; z-index: 2; display: block; overflow: visible; pointer-events: none; color: var(--jd-wire); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

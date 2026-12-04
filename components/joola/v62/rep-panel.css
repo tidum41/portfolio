@@ -1,6 +1,6 @@
 /* v62 (t431 #24): Annotated Rep decision panel in Direction A language.
    Dashed rose outlines (#8E0F60, 4 3) on the white UI card; structured rose-ink callouts
-   aligned on the right rail on desktop; numbered markers and a stacked legend on phone. */
+   aligned on the right rail at every width (t462u: the whole stage scales). */
 
 .jrp-stage {
   width: min(100%, 716px);
@@ -77,109 +77,4 @@
   font-weight: 500;
   letter-spacing: 0;
   color: var(--jd-accent-ink);
-}
-
-.jrp-card--m {
-  display: none;
-}
-
-/* Numbered markers are phone only. Digits come from data-n so they add no page copy. */
-.jrp-num,
-.jrp-pin,
-.jrp-lead {
-  display: none;
-}
-
-/* Phone: the rail cannot sit beside the card, so each outline gets a numbered marker in a left gutter,
-   joined by a solid leader, and the legend below repeats the numbers in the same column. */
-@media (max-width: 767px) {
-  .jrp-surface {
-    --jrp-gutter: 28px;
-    --jrp-num: 18px;
-  }
-
-  .jrp-surface .jpl--card {
-    width: min(100%, 354px);
-    padding-left: var(--jrp-gutter);
-  }
-
-  .jrp-stage {
-    width: min(100%, 354px);
-    padding-left: var(--jrp-gutter);
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-
-  .jrp-card--d {
-    display: none;
-  }
-
-  .jrp-card--m {
-    display: block;
-    justify-self: center;
-    max-width: 326px;
-  }
-
-  .jrp-lead {
-    display: inline;
-  }
-
-  .jrp-num {
-    display: grid;
-    place-items: center;
-    flex: 0 0 var(--jrp-num);
-    width: var(--jrp-num);
-    height: var(--jrp-num);
-    border-radius: 50%;
-    background: var(--jd-accent-ink);
-    color: var(--jf-ground);
-    font-family: var(--font-sans-medium);
-    font-size: 11px;
-    line-height: 1;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .jrp-num::before {
-    content: attr(data-n);
-  }
-
-  .jrp-pin {
-    position: absolute;
-    top: var(--jrp-y);
-    right: 100%;
-    display: flex;
-    align-items: center;
-    width: var(--jrp-gutter);
-    margin-right: 1px;
-    transform: translateY(-50%);
-  }
-
-  .jrp-pin__lead {
-    flex: 1 1 auto;
-    height: 0;
-    border-top: 1.5px solid var(--jd-accent-ink);
-  }
-
-  .jrp-rail {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-left: calc(-1 * var(--jrp-gutter));
-  }
-
-  .jrp-callout {
-    position: static;
-    transform: none;
-    align-items: flex-start;
-    gap: calc(var(--jrp-gutter) - var(--jrp-num));
-  }
-
-  .jrp-callout__tick {
-    display: none;
-  }
-
-  .jrp-callout > .jrp-num {
-    margin-top: 1px;
-  }
 }
