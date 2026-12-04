@@ -103,7 +103,8 @@ if (typeof window !== "undefined") {
 }
 
 import MuxAutoplayCard from "@/components/MuxAutoplayCard";
-import { JOOLA_CARD_STILL_SRC } from "@/lib/caseStudies/joola";
+import { JOOLA_CARD_STILL_SRC, JOOLA_CARD_FILM_MP4, JOOLA_CARD_FILM_WEBM } from "@/lib/caseStudies/joola";
+import JoolaCardFilm from "@/components/JoolaCardFilm";
 
 const PS3ControlPanel = dynamic(() => import("@/components/PS3ControlPanel"));
 const PhoneEmbed      = dynamic(() => import("@/components/PhoneEmbed"));
@@ -789,6 +790,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                     style={{ objectFit: "contain" }}
                     sizes="(max-width: 767px) calc(100vw - 48px), 55vw"
                   />
+                  {p.mediaType === "film" && <JoolaCardFilm mp4={JOOLA_CARD_FILM_MP4} webm={JOOLA_CARD_FILM_WEBM} playing={mediaPlaying} />}
                 </div>
               </div>
               <CardLabel title={p.title} label={p.label} external={isExternalHref(p.href)} />

@@ -135,7 +135,7 @@ export interface SanityProject {
   label?: string;
   /** Omit (or leave empty) for a non-clickable card — no link, no pointer. */
   href?: string;
-  mediaType: "video" | "image";
+  mediaType: "video" | "image" | "film";
   muxPlaybackId?: string;
   image?: { asset: { url: string }; hotspot?: { x: number; y: number } };
   aspectRatio: string;
@@ -241,7 +241,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v20-joola-still"], {
+  unstable_cache(loadProjects, ["projects-v21-joola-film"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),

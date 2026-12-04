@@ -11,8 +11,12 @@ export const JOOLA_HERO_HEIGHT = 1600;
 export const JOOLA_MUX_PLAYBACK_ID =
   "gX4z7zlxZK85I7oNjrxK00ty3zVZtXmrxohRte00hCYs00";
 
-/** Homepage card media: "image" shows the still below, "video" plays the Mux film. */
-export const JOOLA_CARD_MEDIA: "video" | "image" = "image";
+/** Homepage card media: "image" shows the still below, "video" plays the Mux film, "film" plays the self-hosted film once over the still. */
+export const JOOLA_CARD_MEDIA: "video" | "image" | "film" = "film";
+
+/** Card film: 11.3 s, 1600x1200, plays once, ends by fading back to the still; reduced motion shows the still. */
+export const JOOLA_CARD_FILM_MP4 = "/images/joola/v71/card-film.mp4";
+export const JOOLA_CARD_FILM_WEBM = "/images/joola/v71/card-film.webm";
 
 /**
  * Homepage card still (v67): the static hero composition (New order, Import review, Autofill fields, rep panel),
