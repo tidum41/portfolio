@@ -15,8 +15,8 @@ export const JOOLA_MUX_PLAYBACK_ID =
 export const JOOLA_CARD_MEDIA: "video" | "image" | "film" = "film";
 
 /** Card film (t482): 14.2 s loop, 1600x1200, from the prototype; first and last frames are the same logo frame. Reduced motion shows the still. */
-export const JOOLA_CARD_FILM_MP4 = "/images/joola/v74/card-film.mp4";
-export const JOOLA_CARD_FILM_WEBM = "/images/joola/v74/card-film.webm";
+export const JOOLA_CARD_FILM_MP4 = "/images/joola/v75/card-film.mp4";
+export const JOOLA_CARD_FILM_WEBM = "/images/joola/v75/card-film.webm";
 
 /**
  * Homepage card still (v67): the static hero composition (New order, Import review, Autofill fields, rep panel),
