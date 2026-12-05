@@ -1,10 +1,10 @@
-import type { CSSProperties, ReactNode } from "react";
-import Image from "next/image";
+import type { ReactNode } from "react";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
-import CaseStudyRequest from "@/components/CaseStudyRequest";
+import CaseStudyTOC from "@/components/CaseStudyTOC";
 import CaseStudyPager from "@/components/CaseStudyPager";
-import { JOOLA_HERO_SRC, JOOLA_TITLE } from "@/lib/caseStudies/joola";
-import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
+import JoolaPartialBody, { JOOLA_PARTIAL_TOC } from "@/components/JoolaPartialBody";
+import HeroStage from "@/components/joola/v64/HeroStage";
+import { JOOLA_TITLE } from "@/lib/caseStudies/joola";
 
 const TEAM = [
   { name: "Vinay Bulusu", role: "PM", href: "https://www.linkedin.com/in/vinay-bulusu-442395b9/" },
@@ -16,18 +16,23 @@ const TEAM = [
 
 /**
  * JOOLA uses the BruinLease case-study open: title, hero, then metadata.
- * `body` is the slot for later sections, between that open and the NDA request.
+ * The hero is the buyer's Quick order page at rest, a real prototype capture.
+ * `body` is the slot for the sections after that open.
  */
 export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
   return (
     <div style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
+        <aside className="cs-aside">
+          <CaseStudyTOC items={JOOLA_PARTIAL_TOC} />
+        </aside>
+
         <div className="cs-content" style={{ minWidth: 0 }}>
           <CaseStudyOpen
             title={JOOLA_TITLE}
             metadata={[
               { _key: "role", label: "Role", values: ["Product design intern"] },
-              { _key: "timeline", label: "Timeline", values: ["10 weeks, Summer 2026"] },
+              { _key: "timeline", label: "Timeline", values: ["3 weeks within a 10‑week internship", "Summer 2026"] },
               {
                 _key: "team",
                 label: "Team",
@@ -45,27 +50,14 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
               {
                 _key: "scope",
                 label: "Scope",
-                values: ["Product design", "Interaction design", "Prototyping"],
+                values: ["Research", "Product and interaction design", "Prototyping in code"],
               },
             ]}
           >
-            <div className="cs-hero-media-frame" style={{ "--cs-hero-ar": 2400 / 1600 } as CSSProperties}>
-              <Image
-                src={JOOLA_HERO_SRC}
-                alt="Quick order screen from the JOOLA wholesale prototype, with tier pricing, a saved order, Net 30 credit, and an order marked ship date pending."
-                width={2400}
-                height={1600}
-                priority
-                fetchPriority="high"
-                sizes={CASE_STUDY_MEDIA_SIZES}
-                style={{ width: "100%", height: "auto", display: "block" }}
-              />
-            </div>
+            <HeroStage />
           </CaseStudyOpen>
 
-          {body}
-
-          <CaseStudyRequest />
+          {body ?? <JoolaPartialBody />}
 
           <CaseStudyPager href="/joola" />
         </div>

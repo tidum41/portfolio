@@ -1,0 +1,113 @@
+/* v62 (t431 #10): Upload Decision 1.1 Before/Final pair in Direction A language.
+   Before and Final share one filled .jf-frame surface, one dashed rose outline (#8E0F60, 4 3) per card,
+   caption line below each card. */
+.ju-d1 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-pair-gap);
+}
+
+.ju-d1__visual {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ju-d1__block {
+  width: min(100%, 728px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ju-d1__card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, var(--ju-w, 728px));
+  margin: 0 auto;
+  border: 1px solid var(--jf-ui-edge);
+  border-radius: var(--jf-ui-radius);
+  background: #FFFFFF;
+}
+
+.ju-d1__clip {
+  position: relative;
+  width: 100%;
+  border-radius: calc(var(--jf-ui-radius) - 1px);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.ju-d1__img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.ju-d1__outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+}
+
+.ju-d1__flow {
+  width: min(100%, var(--ju-cap-w, 728px));
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+  isolation: isolate;
+}
+
+/* t462: the li is borderless so its connector measures from the box's outer edge; the box carries the border. */
+.ju-d1__node {
+  position: relative;
+  display: grid;
+}
+
+.ju-d1__box {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--jd-line);
+  border-radius: 8px;
+  background: var(--jd-node);
+  font-family: var(--font-sans-medium);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--color-text-primary);
+  text-align: center;
+}
+
+/* t452 #11: connectors are the shared FlowArrow svg (v65), spanning the 24px gap node to node. */
+.ju-d1__node { --fa-gap: 24px; }
+
+/* caption: the shared FigureCaption (.jf-head); the block gap is the card to caption gap. */
+.ju-d1__block .jf-head {
+  margin-top: 0;
+}
+
+@media (max-width: 767px) {
+  .ju-d1__block {
+    gap: 14px;
+  }
+}
+
+/* t452u-#16: Upload 1.2 and 1.3 split into two containers, same treatment and gap as 1.1. */
+.ju-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-pair-gap);
+}
+

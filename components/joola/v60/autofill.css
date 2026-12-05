@@ -1,0 +1,80 @@
+/* v62 (t431): Autofill source-indication figure.
+   Two separated surfaces (the shared .jf-frame), static dashed rose outlines
+   (Fields | Emails toggle removed per t431u #17), and one unified caption below each card. */
+.jaf {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.jaf-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-pair-gap);
+  border-radius: var(--jf-radius);
+}
+
+.jaf-block {
+  width: min(100%, 836px); /* widest card (Before desktop); every card is --jaf-k of this */
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.jaf-block .jf-head {
+  margin-top: 0;
+  width: calc(100% * var(--jaf-kd));
+}
+
+.jaf-card {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% * var(--jaf-k, 1));
+  margin-inline: auto; /* t452: a narrower card (same type scale) stays centred, like every frame card */
+  border: 1px solid var(--jf-ui-edge);
+  border-radius: var(--jf-ui-radius);
+  background: #FFFFFF;
+}
+
+/* Room on the ground for the leaders' run and labels (as .jf-wrap--lead-up). */
+.jaf-card--lead {
+  margin-bottom: 26px;
+}
+
+.jaf-block:has(.jaf-card--lead) {
+  gap: 8px;
+}
+
+.jaf-card__clip {
+  position: relative;
+  border-radius: calc(var(--jf-ui-radius) - 1px);
+  overflow: hidden;
+  background: #FFFFFF;
+}
+
+.jaf-card__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.jaf-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .jaf {
+    gap: 16px;
+  }
+
+  .jaf-block {
+    gap: 14px;
+  }
+}
