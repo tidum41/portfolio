@@ -2,118 +2,172 @@
 
 import { useEffect } from "react";
 import { afterIntroIdle } from "@/lib/introReady";
-import { playUiSound, resolveUiSoundFromEventTarget, unlockUiSounds, warmUiSounds } from "@/lib/uiSound";
+import {
+  isUiAudioRunning,
+  playUiSound,
+  resolveUiSoundFromEventTarget,
+  unlockUiSounds,
+  warmUiSounds,
+} from "@/lib/uiSound";
+
+const HOVER_THROTTLE_MS = 80;
+
+function canFineHover() {
+  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+}
 
 /**
- * Global pointer → PS3 UI sound bridge.
- * Capture-phase so we hear the intent even if a handler stops propagation
- * later. Kept out of embeds via data-ui-sound="off" when needed.
- *
- * Mouse / pen: play on pointerdown (same frame as press / nav morph).
- * Touch: defer until pointerup, and only if the gesture stayed short and
- * still (< ~10px / < ~500ms) so scroll and drag stay silent. Click remains
- * a keyboard fallback (and a safety net if pointerup was cancelled).
- *
- * UI ticks unlock on the first pointerdown (gesture) and play even when
- * ambient music is muted. prefers-reduced-motion disables UI ticks.
+ * Closest card or primary-nav word for hover ticks. Back, theme, volume,
+ * footer, and everything else stay silent on hover.
+ */
+function findHoverSoundHost(target: EventTarget | null): Element | null {
+  if (!(target instanceof Element)) return null;
+  if (target.closest("[data-ui-sound='off'], [data-sound='off'], .cs-back")) {
+    return null;
+  }
+  const card = target.closest(".portfolio-grid-card, [data-grid-card]");
+  if (card) return card;
+  return target.closest("[data-nav-word]");
+}
+
+/**
+ * PS3 XMB ticks: cursor on card/nav hover (desktop only), confirm on any
+ * click or tap (including empty space), cancel on Back and close. Unlock
+ * on the first pointerdown. No sounds on page load. No hover ticks on touch.
  */
 export default function UiSoundRoot() {
   useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    // Fetch audio files ahead of the first gesture when idle after the intro
-    // without instantiating AudioContext, so the first gesture unlocks and
-    // plays with zero console warnings while keeping the first 3s clear.
     const cancelIdle = afterIntroIdle(() => warmUiSounds({ allowContext: false }), 6000);
 
-    // After a pointer play, skip the synthetic click for the same gesture
-    // so we don't double-fire option/push.
+    let lastPlayAt = 0;
+    let lastHost: Element | null = null;
+    // After a pointerdown play, skip the synthetic click for the same gesture
+    // so we don't double-fire confirm/cancel.
     let suppressClickUntil = 0;
-
-    type TouchCandidate = {
-      pointerId: number;
-      x: number;
-      y: number;
-      t: number;
-      target: EventTarget | null;
-    };
-    let touchCandidate: TouchCandidate | null = null;
-
-    const MAX_TOUCH_MOVE_PX = 10;
-    const MAX_TOUCH_MS = 500;
-
-    const playFromTarget = (target: EventTarget | null) => {
-      if (reducedMotion) return;
-      const id = resolveUiSoundFromEventTarget(target);
-      if (!id) return;
-      playUiSound(id);
-      suppressClickUntil = performance.now() + 450;
-    };
+    let currentGesture: { played: boolean; at: number } | null = null;
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      // Clear any suppression from a previous tap so a fast follow-up tap's
+      // click fallback is never blocked if AudioContext is still suspended.
+      suppressClickUntil = 0;
 
-      if (!reducedMotion) unlockUiSounds();
+      unlockUiSounds();
       warmUiSounds({ allowContext: true });
 
-      if (reducedMotion) return;
-
-      // Touch: wait for a completed tap — scroll/drag start on pointerdown.
-      if (e.pointerType === "touch") {
-        touchCandidate = {
-          pointerId: e.pointerId,
-          x: e.clientX,
-          y: e.clientY,
-          t: performance.now(),
-          target: e.target,
-        };
+      // Volume slider stays silent (data-ui-sound="off"); unmute plays
+      // confirm itself. Cancel hosts play cancel. Everything else,
+      // including empty space, plays confirm once.
+      const t = e.target;
+      if (
+        t instanceof Element &&
+        t.closest("[data-ui-sound='off'], [data-sound='off']")
+      ) {
+        currentGesture = null;
         return;
       }
-
-      playFromTarget(e.target);
+      const id = resolveUiSoundFromEventTarget(t) ?? "confirm";
+      const gesture = { played: false, at: performance.now() };
+      currentGesture = gesture;
+      const playedSync = playUiSound(id, {
+        shouldPlay: () => !gesture.played && currentGesture === gesture,
+        onPlay: () => {
+          gesture.played = true;
+          suppressClickUntil = performance.now() + 450;
+        },
+      });
+      if (playedSync) {
+        suppressClickUntil = performance.now() + 450;
+      }
     };
 
-    const clearTouchCandidate = (pointerId: number) => {
-      if (touchCandidate?.pointerId === pointerId) touchCandidate = null;
+    const onTouchEnd = () => {
+      // iOS WebKit ignores AudioContext.resume() during pointerdown/touchstart
+      // but honors touchend/click. Resume synchronously here so click and
+      // subsequent taps run with an unlocked AudioContext.
+      if (!isUiAudioRunning()) {
+        unlockUiSounds();
+      }
     };
 
-    const onPointerUp = (e: PointerEvent) => {
-      if (e.pointerType !== "touch") return;
-      const candidate = touchCandidate;
-      if (!candidate || candidate.pointerId !== e.pointerId) return;
-      touchCandidate = null;
-
-      const dt = performance.now() - candidate.t;
-      const dist = Math.hypot(e.clientX - candidate.x, e.clientY - candidate.y);
-      if (dt > MAX_TOUCH_MS || dist > MAX_TOUCH_MOVE_PX) return;
-
-      // Prefer the release target; fall back to the press target if the
-      // finger lifted on a text node / detached node mid-nav.
-      playFromTarget(e.target ?? candidate.target);
-    };
-
-    const onPointerCancel = (e: PointerEvent) => {
-      clearTouchCandidate(e.pointerId);
+    const onPointerCancel = () => {
+      currentGesture = null;
     };
 
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0) return;
-      if (performance.now() < suppressClickUntil) return;
-      // Keyboard / assistive activation — no preceding pointerdown —
-      // or a touch tap whose pointerup was swallowed before we heard it.
-      playFromTarget(e.target);
+      const now = performance.now();
+      if (now < suppressClickUntil) return;
+
+      const t = e.target;
+      if (
+        t instanceof Element &&
+        t.closest("[data-ui-sound='off'], [data-sound='off']")
+      ) {
+        return;
+      }
+
+      const activeGesture =
+        e.detail !== 0 && currentGesture && now - currentGesture.at < 1500
+          ? currentGesture
+          : null;
+      if (activeGesture?.played) return;
+
+      // Fallback when pointerdown did not play (e.g. iOS Safari where
+      // pointerdown cannot unlock Web Audio) OR keyboard activation (detail === 0).
+      const id = activeGesture
+        ? (resolveUiSoundFromEventTarget(t) ?? "confirm")
+        : resolveUiSoundFromEventTarget(t);
+      if (!id) return;
+
+      unlockUiSounds();
+      const gesture = activeGesture ?? { played: false, at: now };
+      currentGesture = gesture;
+      playUiSound(id, {
+        shouldPlay: () => !gesture.played && currentGesture === gesture,
+        onPlay: () => {
+          gesture.played = true;
+          suppressClickUntil = performance.now() + 450;
+        },
+      });
+    };
+
+    const onPointerOver = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      if (!canFineHover()) return;
+
+      const host = findHoverSoundHost(e.target);
+      if (!host || host === lastHost) return;
+      lastHost = host;
+
+      const now = performance.now();
+      if (now - lastPlayAt < HOVER_THROTTLE_MS) return;
+      lastPlayAt = now;
+      playUiSound("cursor");
+    };
+
+    const onPointerOut = (e: PointerEvent) => {
+      if (!lastHost) return;
+      const related = e.relatedTarget;
+      if (related instanceof Node && lastHost.contains(related)) return;
+      const t = e.target;
+      if (t instanceof Node && lastHost.contains(t)) lastHost = null;
     };
 
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
-    document.addEventListener("pointerup", onPointerUp, { capture: true, passive: true });
+    document.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
     document.addEventListener("pointercancel", onPointerCancel, { capture: true, passive: true });
     document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerover", onPointerOver, { capture: true, passive: true });
+    document.addEventListener("pointerout", onPointerOut, { capture: true, passive: true });
     return () => {
       cancelIdle();
       document.removeEventListener("pointerdown", onPointerDown, true);
-      document.removeEventListener("pointerup", onPointerUp, true);
+      document.removeEventListener("touchend", onTouchEnd, true);
       document.removeEventListener("pointercancel", onPointerCancel, true);
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerover", onPointerOver, true);
+      document.removeEventListener("pointerout", onPointerOut, true);
     };
   }, []);
 

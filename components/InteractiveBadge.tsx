@@ -24,7 +24,7 @@ export default function InteractiveBadge() {
         // still reads as "interactive," without leaning on an accent color.
         borderWidth: 1,
         borderStyle: "solid",
-        borderRadius: 12,
+        borderRadius: "var(--corner-md, 12px)",
         boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
         color: "var(--color-text-card-sub)",
       }}
@@ -36,8 +36,8 @@ export default function InteractiveBadge() {
       <span style={{
         fontFamily: "var(--font-sans)",
         fontWeight: 500,
-        fontSize: 15,
-        lineHeight: "18px",
+        fontSize: "var(--type-sm, 15px)",
+        lineHeight: "var(--type-sm-lh, 18px)",
         color: "var(--color-text-card-sub)",
         whiteSpace: "nowrap",
       }}>Interactive</span>

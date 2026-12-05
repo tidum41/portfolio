@@ -24,14 +24,10 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
     <div style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
-          <CaseStudyTOC items={JOOLA_PARTIAL_TOC} backHref="/" />
+          <CaseStudyTOC items={JOOLA_PARTIAL_TOC} />
         </aside>
 
         <div className="cs-content" style={{ minWidth: 0 }}>
-          <div className="cs-mobile-back">
-            <CaseStudyTOC items={[]} backHref="/" mobileBackOnly />
-          </div>
-
           <CaseStudyOpen
             title={JOOLA_TITLE}
             metadata={[
@@ -47,7 +43,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
                       {person.name}
                     </a>
                     {" "}
-                    <span style={{ color: "var(--color-text-muted)" }}>{person.role}</span>
+                    <span className="cs-meta-role" style={{ color: "var(--color-text-muted)" }}>{person.role}</span>
                   </span>
                 )),
               },

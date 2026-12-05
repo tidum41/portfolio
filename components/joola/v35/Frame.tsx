@@ -151,7 +151,7 @@ const shotWidth = (shot: Shot, view: View) => (view.crop?.[2] ?? shot.w) / 2;
 function Ui({ shot, d, eager, name }: { shot: Shot; d: View; eager?: boolean; name: string }) {
   const width = Math.min(shotWidth(shot, d), DESKTOP_W);
   return (
-    <FigureZoom width={width} frame={DESKTOP_W} name={name} caption={name}>
+    <FigureZoom width={width} frame={DESKTOP_W} name={name}>
       <Window shot={shot} view={d} cap={1} eager={eager} />
     </FigureZoom>
   );

@@ -22,14 +22,14 @@ export const DIALOGUE_PILL_LABEL = DIALOGUE_TAP_LABEL;
  *  --shadow-pill, fills are solid opaque tokens from globals.css. No
  *  border, no translucency, no backdrop-filter, no filter animation. */
 export const PILL_STYLE: CSSProperties = {
-  padding: "6px 10px",
+  padding: "var(--ds-tap-pill-pad, 6px 10px)",
   background: "var(--color-lilac)",
   color: "var(--color-lilac-ink)",
   borderRadius: "var(--radius-control)",
   boxShadow: "var(--shadow-pill)",
   fontFamily: "var(--font-sans)",
   fontWeight: 500,
-  fontSize: 13,
+  fontSize: "var(--ds-tap-pill-fs, 13px)",
   lineHeight: "16px",
   whiteSpace: "nowrap",
   pointerEvents: "none",

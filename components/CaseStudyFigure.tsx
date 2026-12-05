@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import Image, { getImageProps } from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
@@ -16,20 +16,16 @@ type Base = {
   placeholder?: "blur" | "empty";
   /**
    * Phone-only art direction (max-width 767px): a tighter crop of the detail the
-   * claim is about, shown full bleed so product text stays readable. Tapping still
-   * opens `src`, the full screen, in the lightbox.
+   * claim is about. Tapping still opens `src`, the full screen, in the lightbox.
+   * Fixed-size figures only.
    */
   detail?: FigureDetail;
-  /** Extra class on the <figure>, for strips. */
-  className?: string;
 };
 
 export type FigureDetail = {
   src: string;
   width: number;
   height: number;
-  /** What the crop shows, for the hint and alt text. */
-  alt?: string;
 };
 
 const PHONE_QUERY = "(max-width: 767px)";
@@ -48,13 +44,6 @@ type Fill = Base & {
   height?: never;
 };
 
-/** "16 / 10" or "1.6" to a number; falls back to 16:10. */
-function ratioFromCss(value: string): number {
-  const [w, h = "1"] = value.split("/").map((part) => part.trim());
-  const ratio = Number(w) / Number(h);
-  return Number.isFinite(ratio) && ratio > 0 ? ratio : 1.6;
-}
-
 export default function CaseStudyFigure(props: Fixed | Fill) {
   const {
     src,
@@ -65,27 +54,24 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
     zoomable = true,
     placeholder = "blur",
     detail,
-    className,
   } = props;
 
   const [open, setOpen] = useState(false);
-  const aspectRatio = props.fill ? ratioFromCss(props.aspectRatio ?? "16 / 10") : props.width / props.height;
+  const [previewSrc, setPreviewSrc] = useState<string | undefined>();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const blurProps =
     placeholder === "blur" ? { placeholder: "blur" as const, blurDataURL: CASE_STUDY_BLUR_DATA_URL } : {};
 
-  const pictured =
-    detail && !props.fill ? <DetailPicture src={src} alt={alt} width={props.width} height={props.height} sizes={sizes} priority={priority} detail={detail} /> : null;
-
-  const media = pictured ? (
-    <div className="cs-figure-media" style={{ "--cs-detail-ar": `${detail!.width} / ${detail!.height}` } as CSSProperties}>
-      {pictured}
-    </div>
-  ) : props.fill ? (
+  const media = props.fill ? (
     <div
       className="cs-figure-media cs-figure-media--fill"
       style={{ aspectRatio: props.aspectRatio ?? "16 / 10" }}
     >
       <Image src={src} alt={alt} fill priority={priority} sizes={sizes} style={{ objectFit: "contain" }} {...blurProps} />
+    </div>
+  ) : detail ? (
+    <div className="cs-figure-media">
+      <DetailPicture src={src} alt={alt} width={props.width} height={props.height} sizes={sizes} priority={priority} detail={detail} />
     </div>
   ) : (
     <div className="cs-figure-media">
@@ -104,9 +90,15 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
 
   const inner = zoomable ? (
     <button
+      ref={triggerRef}
       type="button"
       className="cs-figure-zoom-trigger"
-      onClick={() => setOpen(true)}
+      onClick={(e) => {
+        // On phones a detail figure shows a different crop, so it cannot stand in for `src`.
+        const cropped = detail && window.matchMedia(PHONE_QUERY).matches;
+        setPreviewSrc(cropped ? undefined : e.currentTarget.querySelector("img")?.currentSrc || undefined);
+        setOpen(true);
+      }}
       aria-label={`Enlarge: ${alt}`}
     >
       {media}
@@ -116,12 +108,11 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
   );
 
   return (
-    <figure className={["cs-figure", detail ? "cs-figure--detail" : "", className ?? ""].filter(Boolean).join(" ")}>
+    <figure className={detail ? "cs-figure cs-figure--detail" : "cs-figure"}>
       {inner}
-      {detail ? <p className="cs-figure-hint" aria-hidden="true">Tap to see the full screen</p> : null}
       {caption ? <figcaption className="cs-figcaption">{caption}</figcaption> : null}
       {zoomable && (
-        <CaseStudyLightbox src={src} alt={alt} open={open} onClose={() => setOpen(false)} aspectRatio={aspectRatio} caption={caption} />
+        <CaseStudyLightbox src={src} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} previewSrc={previewSrc} />
       )}
     </figure>
   );
@@ -150,7 +141,7 @@ function DetailPicture({
   const phone = getImageProps({ ...common, src: detail.src, width: detail.width, height: detail.height, sizes: "100vw" }).props;
   return (
     <picture>
-      <source media={PHONE_QUERY} srcSet={phone.srcSet} sizes="100vw" />
+      <source media={PHONE_QUERY} srcSet={phone.srcSet} sizes="100vw" width={detail.width} height={detail.height} />
       <source srcSet={desktop.srcSet} sizes={sizes} />
       <img {...desktop} alt={alt} style={{ width: "100%", height: "auto", display: "block" }} />
     </picture>

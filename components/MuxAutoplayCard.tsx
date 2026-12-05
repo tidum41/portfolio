@@ -34,23 +34,23 @@ function CardLabel({
   showPopupIcon?: boolean;
 }) {
   return (
-    <div style={{ padding: "3px 0 0" }}>
+    <div className="card-text" style={{ padding: "3px 0 0" }}>
       {label && (
         <p className="card-label-tag" style={{
           fontFamily: "var(--font-sans)",
           fontWeight: 400,
           fontSize: "var(--fs-caption)",
-          lineHeight: 1.4,
+          lineHeight: "var(--type-sm-lh, 1.4)",
           color: "var(--color-text-muted)",
           margin: "0 0 2px",
-          letterSpacing: "0.01em",
+          letterSpacing: "var(--type-tracking-none, 0.01em)",
         }}>{label}</p>
       )}
-      <p style={{
+      <p className="card-title" style={{
         fontFamily: "var(--font-sans-medium)",
         fontWeight: 500,
-        fontSize: labelFontSize,
-        lineHeight: 1.4,
+        fontSize: `var(--type-lg, ${labelFontSize}px)`,
+        lineHeight: "var(--type-lg-lh, 1.4)",
         color: "var(--color-text-primary)",
         margin: 0,
         display: "flex",

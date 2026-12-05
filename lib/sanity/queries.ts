@@ -156,7 +156,7 @@ const PROJECTS_QUERY = `*[_type == "project" && featured == true] | order(order 
 const PROJECT_CARD_COPY: Record<string, Pick<SanityProject, "title" | "label">> = {
   "project-bruinlease": {
     title: "Helping UCLA students find a sublease they can trust",
-    label: "Case study",
+    label: "BruinLease",
   },
   "project-todolist": {
     title: "Designing a to-do list with AI organization",
@@ -187,7 +187,7 @@ export const DIALOGUE_PROJECT_ID = "project-dialogue";
 const DIALOGUE_PROJECT: SanityProject = {
   _id: DIALOGUE_PROJECT_ID,
   title: "Generative answers for UX research",
-  label: "Contract 2026",
+  label: "Dialogue AI",
   mediaType: "image",
   aspectRatio: "4 / 3",
   order: 0,
@@ -198,7 +198,7 @@ const DIALOGUE_PROJECT: SanityProject = {
 const JOOLA_B2B_PROJECT: SanityProject = {
   _id: "project-joola-b2b",
   title: "Designing B2B ordering for the #1 pickleball brand",
-  label: "Case study, Internship 2026",
+  label: "JOOLA, Internship 2026",
   href: "/joola",
   // Still card until the new film is approved. To bring the film back, set
   // JOOLA_CARD_MEDIA to "video" in lib/caseStudies/joola.ts.
@@ -241,7 +241,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v26-joola-badge"], {
+  unstable_cache(loadProjects, ["projects-v27-joola-ds-labels"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),

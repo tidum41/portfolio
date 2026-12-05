@@ -5,10 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
 import VolumeControl from "./VolumeControl";
 import HalftoneNavLink from "./HalftoneNavLink";
+import CaseStudyBack from "./CaseStudyBack";
 import { useDialKit } from "dialkit";
 import { hrefToPrimaryTab } from "@/lib/instantNav";
 import { afterIntroIdle } from "@/lib/introReady";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
+import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
 
 const links = [
   { href: "/",         label: "Work" },
@@ -24,6 +26,7 @@ export default function Nav({
   const pathname = usePathname();
   const router = useRouter();
   const currentTab = useResolvedPrimaryTab(pathname);
+  const isCaseStudy = CASE_STUDY_PAGES.some((p) => p.href === pathname);
   // One hovered word at a time. Each link used to run its own 0.32s morph,
   // so the word you just left was still in the hover shape while the next
   // one started. A sibling enter replaces this; leaving the bar clears it
@@ -148,7 +151,12 @@ export default function Nav({
       // Same, but for fading back on mouse-out — slower than showDurationMs
       // so the fade stays visible across roughly the same real-time span
       // the (much slower, bouncier) settle physics below take to finish.
-      hideDurationMs: [550, 50, 2000, 10],
+      hideDurationMs: [
+        320,
+        50,
+        2000,
+        10,
+      ],
       // Debug-only: stretches the whole physics timeline by this factor (1
       // = normal speed) so the transition can be watched frame by frame
       // instead of happening in a blink. Does not affect showDurationMs/
@@ -178,35 +186,44 @@ export default function Nav({
   });
 
   return (
-    <header className="intro-hide" style={{ background: "transparent", position: "relative", zIndex: 40 }}>
+    <>
+    {/* First in tab order (it reads first, at the row's start); fixed, so DOM order does not move it. */}
+    {isCaseStudy && <CaseStudyBack />}
+    <header className="intro-hide site-header" style={{ background: "transparent", position: "relative", zIndex: 40 }}>
       <div data-nav-container style={{ maxWidth: "var(--site-max-w)", margin: "0 auto", paddingLeft: "var(--page-px)", paddingRight: "var(--page-px)" }}>
         <nav
-          className="site-nav flex items-center justify-end"
+          className="site-nav flex items-center"
           aria-label="Main navigation"
         >
-          <VolumeControl dk={dk} />
-          <ThemeToggle dk={dk} />
-          {links.map(({ href, label }) => {
-            const isActive = hrefToPrimaryTab(href) === currentTab;
-            return (
-              <HalftoneNavLink
-                key={href}
-                href={href}
-                label={label}
-                isActive={isActive}
-                dk={dk}
-                resting={words[label]}
-                navHovered={hoveredHref === href}
-                snapRest={hoveredHref !== null && hoveredHref !== href}
-                onHoverStart={() => setHoveredHref(href)}
-                onHoverEnd={() =>
-                  setHoveredHref((current) => (current === href ? null : current))
-                }
-              />
-            );
-          })}
+          {/* The word gap lives on this group, not the <nav>, so case-study Back (left)
+              is spaced by free space only and the row fits at 360px. */}
+          <div className="site-nav-items flex items-center">
+            <VolumeControl dk={dk} />
+            <ThemeToggle dk={dk} />
+            {links.map(({ href, label }) => {
+              // A case study lives under Work, so Work shows active.
+              const isActive = isCaseStudy ? href === "/" : hrefToPrimaryTab(href) === currentTab;
+              return (
+                <HalftoneNavLink
+                  key={href}
+                  href={href}
+                  label={label}
+                  isActive={isActive}
+                  dk={dk}
+                  resting={words[label]}
+                  navHovered={hoveredHref === href}
+                  snapRest={hoveredHref !== null && hoveredHref !== href}
+                  onHoverStart={() => setHoveredHref(href)}
+                  onHoverEnd={() =>
+                    setHoveredHref((current) => (current === href ? null : current))
+                  }
+                />
+              );
+            })}
+          </div>
         </nav>
       </div>
     </header>
+    </>
   );
 }

@@ -27,8 +27,16 @@ import { completeIntro, onIntroDone } from "@/lib/introReady";
 import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID, type SanityProject } from "@/lib/sanity/queries";
 import DialogueCardMedia from "@/components/DialogueCard";
 import DialogueCardTap, {
+  DIALOGUE_HOVER_LABEL,
   DIALOGUE_TAP_LABEL,
 } from "@/components/DialogueCardTap";
+import GridHoverPill from "@/components/GridHoverPill";
+
+/** Home-grid hover pill copy, by project id. */
+function hoverPillLabel(id: string) {
+  if (id === DIALOGUE_PROJECT_ID) return DIALOGUE_HOVER_LABEL;
+  return id === "project-todolist" ? "Demo" : "Case Study";
+}
 
 /** Native media box for each home-grid card (width / height). */
 const GRID_MEDIA_ASPECTS: Record<string, { css: string; ratio: number }> = {
@@ -185,23 +193,23 @@ function CardLabel({
   external?: boolean;
 }) {
   return (
-    <div style={{ padding: "3px 0 0" }}>
+    <div className="card-text" style={{ padding: "3px 0 0" }}>
       {label && (
         <p className="card-label-tag" style={{
           fontFamily: "var(--font-sans)",
           fontWeight: 400,
           fontSize: "var(--fs-caption)",
-          lineHeight: 1.4,
+          lineHeight: "var(--type-sm-lh, 1.4)",
           color: "var(--color-text-muted)",
           margin: "0 0 2px",
-          letterSpacing: "0.01em",
+          letterSpacing: "var(--type-tracking-none, 0.01em)",
         }}>{label}</p>
       )}
-      <p style={{
+      <p className="card-title" style={{
         fontFamily: "var(--font-sans-medium)",
         fontWeight: "var(--fw-card-title)" as React.CSSProperties["fontWeight"],
-        fontSize: 18,
-        lineHeight: 1.4,
+        fontSize: "var(--type-lg, 18px)",
+        lineHeight: "var(--type-lg-lh, 1.4)",
         color: "var(--color-text-primary)",
         margin: 0,
         display: "flex",
@@ -695,6 +703,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
               delay={rankDelay(HABIT_RANK)}
               className="project-card portfolio-grid-card"
               data-grid-card="habit"
+              data-hover-pill="Demo"
               role="button"
               tabIndex={0}
               aria-label="Open Habit tracker focused on offering less"
@@ -705,7 +714,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
               <ProjectCardLift style={{ gap: 6 }}>
                 <div className="project-media">
                   <div className="project-img-wrap" style={{ borderRadius: "var(--radius-card)", overflow: "hidden", background: "var(--color-phone-bg)", position: "relative", aspectRatio: gridAspect("habit").css }}>
-                    <div style={{ position: "absolute", top: 5, right: 5, zIndex: 10, pointerEvents: "none" }}>
+                    <div style={{ position: "absolute", top: "var(--ds-preview-inset, 5px)", right: "var(--ds-preview-inset, 5px)", zIndex: 10, pointerEvents: "none" }}>
                       <InteractiveBadge />
                     </div>
                     <PhonePoster
@@ -729,7 +738,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     const aspect = gridAspect(p._id).css;
     if (p._id === DIALOGUE_PROJECT_ID) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
           <ProjectCardLift style={{ gap: 6 }}>
             <DialogueCardTap
               media={
@@ -748,7 +757,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.mediaType === "video" && p.muxPlaybackId) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank)}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} style={gridCardStyle(rank)}>
           {hasEverBeenActive && (
             <MuxAutoplayCard
               playbackId={p.muxPlaybackId}
@@ -768,7 +777,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
     if (p.image?.asset?.url && p.href) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} style={gridCardStyle(rank, { gap: 8 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} style={gridCardStyle(rank, { gap: 8 })}>
           <ProjectCardLift style={{ gap: 8 }}>
             <Link
               href={p.href}
@@ -859,6 +868,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           </div>
         </CardFocusGrid>
         <span id="grid-pill-desc-dialogue" hidden>{DIALOGUE_TAP_LABEL}</span>
+        <GridHoverPill />
 
         {/* Keep the panel mounted across soft-nav — it portals to document.body
             so parent display:none cannot hide it; `visible` toggles the portal.

@@ -208,11 +208,11 @@ export default function HalftoneNavLink({
       !!nextEl &&
       !!nextEl.closest("[data-nav-word]") &&
       !e.currentTarget.contains(nextEl);
-    // The flex gap between words is the <nav> itself. Don't start the
+    // The flex gap between words is the nav's item group. Don't start the
     // ease-out there — the next word's enter snaps this one instead.
     const inWordGap =
       !!nextEl &&
-      !!nextEl.closest("nav.site-nav") &&
+      !!nextEl.closest(".site-nav-items") &&
       !nextEl.closest("button");
     if (!ontoSibling && !inWordGap) onHoverEnd?.();
     if (pendingNavSettleRef.current || settleTimeoutRef.current) return;
@@ -240,13 +240,13 @@ export default function HalftoneNavLink({
       aria-current={isActive ? "page" : undefined}
       className="nav-link"
       data-nav-word=""
-      data-ui-sound="option"
+      data-ui-sound="confirm"
       style={{
         position: "relative",
         textDecoration: "none",
-        fontSize: "var(--fs-body)",
+        fontSize: "var(--type-chrome, var(--fs-body))",
         fontWeight: 400,
-        lineHeight: "24px",
+        lineHeight: "var(--type-chrome-lh, 24px)",
         userSelect: "none",
         WebkitTapHighlightColor: "transparent",
         // Drops the old 300ms double-tap-zoom delay and reduces gesture

@@ -99,8 +99,8 @@ export default function HeroText() {
             fontFamily: "var(--font-page-title)",
             fontSize: "var(--fs-home-hero)",
             fontWeight: 400,
-            lineHeight: 1.2,
-            letterSpacing: "var(--ls-hero)",
+            lineHeight: "var(--type-display-lh, 1.2)",
+            letterSpacing: "var(--type-tracking-display, var(--ls-hero))",
             color: "var(--color-text-primary)",
             margin: 0,
           }}
@@ -121,7 +121,7 @@ export default function HeroText() {
           zIndex: 1,
           fontFamily: "var(--font-sans)",
           fontSize: "var(--fs-lg)",
-          lineHeight: 1.5,
+          lineHeight: "var(--type-lg-lh, 1.5)",
           color: "var(--color-text-secondary)",
           margin: 0,
         }}
@@ -144,13 +144,6 @@ export default function HeroText() {
             className="hero-ucla"
           >
             UCLA
-          </a>
-        </span>
-        <span className="hero-sub-sep" aria-hidden="true">{" · "}</span>{" "}
-        <span className="hero-sub-end">
-          {"Previously designing @ "}
-          <a href="/joola" className="hero-ucla">
-            JOOLA
           </a>
         </span>
       </motion.p>

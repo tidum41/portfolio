@@ -1,58 +1,89 @@
-import Link from "next/link";
-import { caseStudyNeighbors } from "@/lib/caseStudyRegistry";
+"use client";
 
-/** Same chevron polyline as CaseStudyTOC / QuarterPicker, sized for the kicker. */
-function PagerArrow({ dir }: { dir: "prev" | "next" }) {
+import Link from "next/link";
+import { preload } from "react-dom";
+import { useEffect, useState, type CSSProperties } from "react";
+import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
+import MuxMediaSlot, { muxPosterUrl, preloadHlsModule } from "@/components/MuxMediaSlot";
+import Icon from "./Icon";
+
+const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+
+type Page = (typeof CASE_STUDY_PAGES)[number];
+
+function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
+  const [canHover, setCanHover] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const poster = muxPosterUrl(page.muxPlaybackId, 480);
+
+  preload(poster, { as: "image" });
+
+  useEffect(() => {
+    const mq = window.matchMedia(FINE_POINTER);
+    const sync = () => setCanHover(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (canHover) preloadHlsModule();
+  }, [canHover]);
+
+  const label = `${dir === "back" ? "Previous" : "Next"}: ${page.crumb}`;
+
   return (
-    <svg
-      className={`cs-pager-kicker-icon cs-pager-kicker-icon--${dir}`}
-      width="13"
-      height="13"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <Link
+      href={page.href}
+      className={`cs-pager-link cs-pager-link--${dir}`}
+      aria-label={label}
+      style={{ "--cs-pager-preview-ar": page.aspect } as CSSProperties}
+      onMouseEnter={
+        canHover
+          ? () => {
+              setHovered(true);
+              if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                setArmed(true);
+              }
+            }
+          : undefined
+      }
+      onMouseLeave={canHover ? () => setHovered(false) : undefined}
     >
-      {dir === "prev" ? (
-        <polyline points="15 18 9 12 15 6" />
-      ) : (
-        <polyline points="9 18 15 12 9 6" />
-      )}
-    </svg>
+      {dir === "back" ? <Icon name="chevron-left" className="cs-pager-chevron" /> : null}
+      <span className="cs-pager-name">{page.crumb}</span>
+      {dir === "next" ? <Icon name="chevron-right" className="cs-pager-chevron" /> : null}
+      <span className="cs-pager-preview" aria-hidden>
+        {/* Poster is always in the tree so the hover frame is cached before first open. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="cs-pager-preview-poster" src={poster} alt="" decoding="async" />
+        {armed ? (
+          <MuxMediaSlot
+            playbackId={page.muxPlaybackId}
+            fill
+            playing={hovered}
+          />
+        ) : null}
+      </span>
+    </Link>
   );
 }
 
+/**
+ * End of a case study: chevron + project name, wrapping last → first.
+ * Fine-pointer hover on the whole hit area shows a sharp home-grid preview.
+ */
 export default function CaseStudyPager({ href }: { href: string }) {
-  const { prev, next } = caseStudyNeighbors(href);
-  if (!prev && !next) return null;
-
+  const i = CASE_STUDY_PAGES.findIndex((p) => p.href === href);
+  const n = CASE_STUDY_PAGES.length;
+  if (i < 0 || n < 2) return null;
+  const prev = CASE_STUDY_PAGES[(i - 1 + n) % n];
+  const next = CASE_STUDY_PAGES[(i + 1) % n];
   return (
-    <nav className="cs-pager" aria-label="Case study navigation">
-      {prev ? (
-        <Link href={prev.href} className="cs-pager-link">
-          <span className="cs-pager-kicker">
-            <PagerArrow dir="prev" />
-            Previous
-          </span>
-          <span className="cs-pager-title">{prev.title}</span>
-        </Link>
-      ) : (
-        <span className="cs-pager-slot" aria-hidden="true" />
-      )}
-      {next ? (
-        <Link href={next.href} className="cs-pager-link cs-pager-link--next">
-          <span className="cs-pager-kicker">
-            Next
-            <PagerArrow dir="next" />
-          </span>
-          <span className="cs-pager-title">{next.title}</span>
-        </Link>
-      ) : (
-        <span className="cs-pager-slot" aria-hidden="true" />
-      )}
+    <nav className="cs-pager" aria-label="Case study">
+      <PagerLink page={prev} dir="back" />
+      <PagerLink page={next} dir="next" />
     </nav>
   );
 }

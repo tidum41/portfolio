@@ -155,7 +155,7 @@ function FrameSurface({
   return (
     <figure className="jf-frame" data-af-surface={kind}>
       <div className="jaf-block" style={{ "--jaf-kd": +(card.viewW / BASE).toFixed(6) } as CSSProperties} data-af-frame={kind === "iter" ? "before" : "final"}>
-        <FigureZoom width={BLOCK_W} name={`${kicker}: ${captionLine}`} caption={`${kicker}: ${captionLine}`}>
+        <FigureZoom width={BLOCK_W} name={`${kicker}: ${captionLine}`}>
           <CardView spec={card} alt={alt} />
         </FigureZoom>
         <FigureCaption kicker={kicker} line={captionLine} final={kind === "final"} />

@@ -235,11 +235,11 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
   Object.assign(textSpan.style, {
     position: "relative", zIndex: "1",
     color: getTextColor(),
-    fontSize: "13.5px",
+    fontSize: "14px",
     fontWeight: "500",
-    letterSpacing: "0.01em",
+    letterSpacing: "0px",
     lineHeight: "1",
-    marginRight: "-0.01em",
+    marginRight: "0px",
     textAlign: "center",
     whiteSpace: "nowrap",
     opacity: "0",
@@ -401,7 +401,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
 
     const fillEffect = cfg.fillEffect ?? "solid";
 
-    const pillPad = (pillIsTimed || pillNoIcon) ? "0 12px" : "0 10px 0 12px";
+    const pillPad = "0 12px";
     // For timed / no-icon pills, remove the arrow from layout during
     // measurement so max-content doesn't include its invisible width + gap.
     if (pillIsTimed || pillNoIcon) arrowEl.style.display = "none";
@@ -935,8 +935,8 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
 }
 
 export default function GlobalCustomCursor({
-  color     = "#595959",
-  darkColor = "#EFEFEF",
+  color     = "#4A4A4A",
+  darkColor = "#EDEDEC",
   size      = 20,
   zIndex    = 999999,
 }: {
