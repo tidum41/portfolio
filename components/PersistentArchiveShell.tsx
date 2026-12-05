@@ -15,6 +15,7 @@ import {
 } from "@/lib/archiveGalleryCache";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
 import { useTabArrival } from "@/lib/useTabArrival";
+import { useScrollTopOnArrival } from "@/lib/useScrollTopOnArrival";
 import type { PlaygroundGalleryItem } from "@/lib/sanity/queries";
 
 /**
@@ -74,6 +75,7 @@ const ArchiveKeepAlive = memo(function ArchiveKeepAlive({
   visible: boolean;
 }) {
   const { snap, epoch } = useTabArrival(visible);
+  useScrollTopOnArrival(visible);
   return (
     <ArchivePageClient
       items={items}

@@ -124,7 +124,7 @@ export default function UploadD1Figure({
             data-d1-surface={isFinal ? "final" : "iter"}
           >
             <div className="ju-d1__block" data-d1-frame={isFinal ? "final" : "before"}>
-              <FigureZoom width={BLOCK_W} name={name} caption={name}>{visual}</FigureZoom>
+              <FigureZoom width={BLOCK_W} name={name}>{visual}</FigureZoom>
               {/* The caption starts on the card's left edge at every scale. */}
               <div style={{ width: pct(Math.min(item.d.crop[2] / 2, BLOCK_W), BLOCK_W), margin: "0 auto" }}>
                 <FigureCaption kicker={kicker} line={item.line} final={isFinal} />

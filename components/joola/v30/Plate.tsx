@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 
@@ -56,6 +56,7 @@ export function Plate({
   hint?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const { left, top, w } = placement(still, plateH, mode);
   const style: CSSProperties = {
     left: pct(left, PLATE_W),
@@ -67,6 +68,7 @@ export function Plate({
       {note ? <p className="jv-note jv-note--above">{note.text}</p> : null}
       <div className={`jv-plate${still.m ? " jv-plate--phone" : ""}`} style={{ aspectRatio: `${PLATE_W} / ${plateH}`, ...(still.m ? { "--jv-m-w": `${still.m.w / 2}px` } : {}) } as CSSProperties}>
         <button
+          ref={trigger}
           type="button"
           className={`jv-shot jv-shot--${mode}`}
           style={style}
@@ -115,7 +117,7 @@ export function Plate({
         alt={still.alt}
         open={open}
         onClose={() => setOpen(false)}
-        aspectRatio={still.w / still.h}
+        returnFocusRef={trigger}
       />
     </div>
   );

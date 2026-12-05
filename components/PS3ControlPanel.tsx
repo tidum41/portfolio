@@ -43,6 +43,7 @@ const BODY_MODE_H = 65;
 const BODY_DOT_H = 49;
 const BODY_SLIDER_H = 55;
 const BODY_PAD_BOTTOM = 2;
+const PHONE_MIN_BODY_H = 200;
 
 function estimateBodyH(mode: number) {
   return (
@@ -58,7 +59,7 @@ const POS_KEY         = "ps3cp_pos";
 const WAVE_COLOR_KEY  = "ps3cp_wave_color";
 const MODE_KEY        = "ps3cp_mode";
 
-const DEFAULT_INTENSITY_HT = 0.29; // halftone mode default
+const DEFAULT_INTENSITY_HT = 0.22; // halftone mode default
 const DEFAULT_INTENSITY_WV = 0.04; // wave mode default
 const DEFAULT_MOUSE_STR    = 0.11;
 const DEFAULT_WAVE_COLOR: [number, number, number] = [1, 1, 1];
@@ -192,6 +193,9 @@ function shouldFlip(pillY: number, openBodyH: number) {
   const needed = PILL_H + openBodyH + EDGE_PAD * 2;
   const spaceBelow = window.innerHeight - (vy + PILL_H) - EDGE_PAD * 2;
   const spaceAbove = vy - EDGE_PAD * 2;
+  // On a phone, flipping up covers the wave these controls tune. Open
+  // downward while there is room to work in; the body scrolls.
+  if (spaceBelow >= PHONE_MIN_BODY_H && window.matchMedia("(max-width: 640px)").matches) return false;
   return spaceBelow < needed && spaceAbove > spaceBelow;
 }
 
@@ -213,7 +217,7 @@ function getGeometry(
 
   const w = isOpen ? PANEL_W : PILL_W;
   const maxH = isOpen ? PILL_H + clampedBodyH : PILL_H;
-  const r = isOpen ? 14 : 8;
+  const r: React.CSSProperties["borderRadius"] = isOpen ? "var(--ds-menu-open-r, 14px)" : 8;
 
   const targetLeft = pillPos.x;
   const left = Math.max(EDGE_PAD, Math.min(targetLeft, docW - w - (isOpen ? EDGE_PAD : 0)));
@@ -222,6 +226,27 @@ function getGeometry(
     : Math.max(EDGE_PAD, pillPos.y);
 
   return { w, maxH, r, left, top, clampedBodyH };
+}
+
+/** Closing on pointerdown does not cancel the click that follows, so a
+ *  dismissing tap on the hero also cycled the wave mode. Eat that one click.
+ *  Links and controls keep their single tap; a swipe sends no click. */
+function swallowDismissClick(target: EventTarget | null) {
+  if (target instanceof Element && target.closest("a, button, input, label, [role='button']")) return;
+  let timer = 0;
+  const done = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("click", swallow, true);
+    window.removeEventListener("pointerup", release, true);
+    window.removeEventListener("pointercancel", done, true);
+    window.removeEventListener("pointerdown", done, true);
+  };
+  const swallow = (e: Event) => { e.stopPropagation(); e.preventDefault(); done(); };
+  const release = () => { timer = window.setTimeout(done, 400); };
+  window.addEventListener("click", swallow, true);
+  window.addEventListener("pointerup", release, true);
+  window.addEventListener("pointercancel", done, true);
+  window.addEventListener("pointerdown", done, true);
 }
 
 // ── Color math ─────────────────────────────────────────────────────────────
@@ -499,7 +524,8 @@ export default function PS3ControlPanel({
   const dragRef        = useRef<{startX:number;startY:number;origX:number;origY:number} | null>(null);
   const didDragRef     = useRef(false);
   const dragStartedRef = useRef(false);
-  const dragInHeaderRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
+  const suppressClickTimerRef = useRef(0);
 
   const isVeryFirstLoad = useRef(!_ps3cpHasLoaded);
   const savedPos        = useRef<{x:number;y:number} | null>(typeof window !== "undefined" ? readSavedPos() : null);
@@ -560,7 +586,10 @@ export default function PS3ControlPanel({
     el.style.fontFamily = getComputedStyle(document.body).fontFamily;
     document.body.appendChild(el);
     setPortalEl(el);
-    return () => { try { el.remove(); } catch {} };
+    return () => {
+      window.clearTimeout(suppressClickTimerRef.current);
+      try { el.remove(); } catch {}
+    };
   }, []);
 
   // Soft-nav leave/return: hide body portal without remounting (remount was a
@@ -801,10 +830,21 @@ export default function PS3ControlPanel({
     const handleOutside = (e: PointerEvent) => {
       if (panelRef.current?.contains(e.target as Node)) return;
       e.stopPropagation(); e.preventDefault();
+      if (e.pointerType === "touch") swallowDismissClick(e.target);
       startTransition(() => setIsOpen(false));
     };
     document.addEventListener("pointerdown", handleOutside, true);
     return () => document.removeEventListener("pointerdown", handleOutside, true);
+  }, [isOpen]);
+
+  // The open panel is sized to the viewport it opened in. A rotated phone left
+  // it hanging off the new one, so it closes and the pill re-docks.
+  useEffect(() => {
+    if (!isOpen || !window.matchMedia("(pointer: coarse)").matches) return;
+    const mq = window.matchMedia("(orientation: portrait)");
+    const close = () => setIsOpen(false);
+    mq.addEventListener("change", close);
+    return () => mq.removeEventListener("change", close);
   }, [isOpen]);
 
   // Dispatch helper
@@ -838,28 +878,41 @@ export default function PS3ControlPanel({
     setAndDispatch({ intensity: DEFAULT_MODE === 1 ? DEFAULT_INTENSITY_HT : DEFAULT_INTENSITY_WV, mouseStrength: DEFAULT_MOUSE_STR, waveColor: DEFAULT_WAVE_COLOR, mode: DEFAULT_MODE, halftoneSize: DEFAULT_HALFTONE_SIZE, speed: DEFAULT_SPEED });
   }
 
+  const togglePanel = useCallback(() => {
+    if (isOpen) setIsOpen(false);
+    else {
+      setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current));
+      setIsOpen(true);
+    }
+  }, [isOpen, pillPos.y]);
+
   // Drag logic — only flip `isDragging` once past the click threshold.
-  // Setting it on pointerdown used to force `transition: none` for the
-  // subsequent open/close toggle, so the pill→panel morph snapped instead
-  // of animating (isOpen committed while isDragging was still true).
+  // Open/close toggling is owned solely by `handleRootClick` (and keyboard
+  // activation) so `pointerup` never enables the header's Reset/Minimize
+  // buttons before the synthetic `click` of the same touch tap arrives.
   // Listeners are bound synchronously here (not via useEffect) so a quick
-  // click can't miss pointerup before React re-renders.
+  // press-release can't miss pointerup before React re-renders.
   const startDrag = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     if ((e.target as Element).closest("button, label, input")) return;
     if (dragStartedRef.current) return;
+    // On touch only the header drags. A swipe on the body scrolls the body.
+    if (e.pointerType === "touch" && !headerRef.current?.contains(e.target as Node)) return;
+    suppressNextClickRef.current = false;
+    window.clearTimeout(suppressClickTimerRef.current);
     didDragRef.current = false;
     dragStartedRef.current = true;
-    dragInHeaderRef.current = headerRef.current?.contains(e.target as Node) ?? false;
     const origX = pillPos.x;
     const origY = pillPos.y;
     const openAtStart = isOpen;
+    const dragThreshold = e.pointerType === "touch" ? 10 : 4;
     dragRef.current = { startX: e.pageX, startY: e.pageY, origX, origY };
 
     const onMove = (ev: PointerEvent) => {
       if (!dragRef.current) return;
       const dx = ev.pageX - dragRef.current.startX;
       const dy = ev.pageY - dragRef.current.startY;
-      if (Math.abs(dx) + Math.abs(dy) > 4) {
+      if (Math.abs(dx) + Math.abs(dy) > dragThreshold) {
         if (!didDragRef.current) {
           didDragRef.current = true;
           setIsDragging(true);
@@ -878,30 +931,47 @@ export default function PS3ControlPanel({
       setPillPos(dragged);
     };
 
-    const onUp = () => {
+    const finishDrag = () => {
       window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
       if (!dragStartedRef.current) return;
       dragStartedRef.current = false;
-      // Clear drag flag synchronously *before* toggling open so morphT
-      // still includes width/height when isOpen flips in this same turn.
       setIsDragging(false);
       const wasDrag = didDragRef.current;
-      const wasHeader = dragInHeaderRef.current;
       dragRef.current = null;
       didDragRef.current = false;
-      dragInHeaderRef.current = false;
-      if (wasDrag) return;
-      if (!wasHeader) return;
-      if (openAtStart) setIsOpen(false);
-      else { setFlipped(shouldFlip(origY, contentBodyHRef.current)); setIsOpen(true); }
+      if (wasDrag) {
+        suppressNextClickRef.current = true;
+        suppressClickTimerRef.current = window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 400);
+      }
     };
 
     window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
   }, [pillPos, isOpen]);
+
+  const handleRootClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      window.clearTimeout(suppressClickTimerRef.current);
+      return;
+    }
+    const target = e.target as Element | null;
+    if (target?.closest("button, label, input")) return;
+    if (
+      target === e.currentTarget ||
+      target?.closest(".ps3cp-hit") ||
+      (headerRef.current && target && headerRef.current.contains(target)) ||
+      (!isOpen && panelRef.current && target && panelRef.current.contains(target))
+    ) {
+      togglePanel();
+    }
+  }, [isOpen, togglePanel]);
 
   const dur = isOpen ? `${OPEN_MS}ms ${OPEN_EASE}` : `${CLOSE_MS}ms ${CLOSE_EASE}`;
   // Keep morph transitions on their own string — never share a node with
@@ -926,6 +996,7 @@ export default function PS3ControlPanel({
   const contentBodyH = measuredBodyH > 80 ? measuredBodyH : estimateBodyH(mode);
   contentBodyHRef.current = contentBodyH;
   const geo = getGeometry(pillPos, isOpen, flipped, contentBodyH);
+  const bodyScrolls = isOpen && geo.clampedBodyH < contentBodyH - 1;
 
   const isDefaultWave = waveColor[0] > 0.9 && waveColor[1] > 0.9 && waveColor[2] > 0.9;
   const wr = Math.round(waveColor[0] * 255), wg = Math.round(waveColor[1] * 255), wb = Math.round(waveColor[2] * 255);
@@ -937,7 +1008,7 @@ export default function PS3ControlPanel({
   const pillBg     = `rgba(${bgR},${bgG},${bgB},${isDark ? "0.93" : "0.82"})`;
   const pillBorder = isDark
     ? "rgba(255,255,255,0.14)"
-    : (isDefaultWave ? "rgba(0,0,0,0.28)" : `rgba(${Math.round(wr*0.3)},${Math.round(wg*0.3)},${Math.round(wb*0.3)},0.32)`);
+    : (isDefaultWave ? "var(--ds-pill-border, rgba(0,0,0,0.28))" : `rgba(${Math.round(wr*0.3)},${Math.round(wg*0.3)},${Math.round(wb*0.3)},0.32)`);
   const pillShadow = isDark
     ? "inset 0 1px 0 rgba(255,255,255,0.10)"
     : "inset 0 1px 0 rgba(255,255,255,0.60)";
@@ -957,7 +1028,7 @@ export default function PS3ControlPanel({
     setAndDispatch({ waveColor: preset.wave, intensity: nextIntensity });
   };
 
-  const labelSt: React.CSSProperties = { fontSize: 11, fontWeight: 500, color: isDark ? "rgba(255,255,255,0.50)" : "rgba(0,0,0,0.50)", letterSpacing: "0.01em" };
+  const labelSt: React.CSSProperties = { fontSize: "var(--ds-menu-fs, 11px)", fontWeight: 500, color: isDark ? "rgba(255,255,255,0.50)" : "rgba(0,0,0,0.50)", letterSpacing: "var(--ds-menu-ls2, 0.01em)" };
   const valueSt: React.CSSProperties = { fontSize: 10.5, fontVariantNumeric: "tabular-nums", color: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.35)", fontFamily: "monospace" };
   const rowSt: React.CSSProperties   = { display: "flex", flexDirection: "column", gap: 2 };
   const rowH: React.CSSProperties    = { display: "flex", alignItems: "center", justifyContent: "space-between" };
@@ -984,7 +1055,7 @@ export default function PS3ControlPanel({
       WebkitBackdropFilter: "blur(28px) saturate(180%)",
       border: `1px solid ${pillBorder}`,
       boxShadow: pillShadow,
-      touchAction: "none", color: isDark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.65)", userSelect: "none",
+      color: isDark ? "rgba(255,255,255,0.65)" : "rgba(0,0,0,0.65)", userSelect: "none",
       display: "flex", flexDirection: flipped ? "column-reverse" : "column",
       opacity: panelHidden ? 0 : 1,
       // Hidden until revealed. Same contract as the intro's `.intro-hide`
@@ -996,15 +1067,14 @@ export default function PS3ControlPanel({
       // uses the shared 8px fade-up.
       transform: shown || revealKindRef.current === "first" ? "translateY(0px)" : `translateY(${REVEAL_Y}px)`,
       WebkitTapHighlightColor: "transparent",
-    }} onClick={e => e.stopPropagation()} onPointerDown={startDrag}>
+    }} onPointerDown={startDrag}>
 
       {/* Header / pill */}
-      <div ref={headerRef} className="ps3cp-header" style={{ position: "relative", height: PILL_H, flexShrink: 0, WebkitTapHighlightColor: "transparent" }} role="button" tabIndex={0} aria-label="Drag or click to toggle panel" aria-expanded={isOpen}
+      <div ref={headerRef} className="ps3cp-header" style={{ position: "relative", height: PILL_H, flexShrink: 0, touchAction: "none", WebkitTapHighlightColor: "transparent" }} role="button" tabIndex={0} aria-label="Drag or click to toggle panel" aria-expanded={isOpen}
         onKeyDown={e => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          if (isOpen) setIsOpen(false);
-          else { setFlipped(shouldFlip(pillPos.y, contentBodyHRef.current)); setIsOpen(true); }
+          togglePanel();
         }}
       >
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
@@ -1028,9 +1098,9 @@ export default function PS3ControlPanel({
             <span
               ref={menuLabelRef}
               style={{
-                fontSize: 11,
+                fontSize: "var(--ds-menu-fs, 11px)",
                 fontWeight: 500,
-                letterSpacing: "0.03em",
+                letterSpacing: "var(--ds-menu-ls, 0.03em)",
                 color: accentCol,
                 transition: "color 200ms ease",
                 lineHeight: 1,
@@ -1054,8 +1124,11 @@ export default function PS3ControlPanel({
         pointerEvents: isOpen ? "auto" : "none",
         flex: "0 0 auto",
         height: isOpen ? geo.clampedBodyH : 0,
-        overflow: isOpen && geo.clampedBodyH < contentBodyH - 1 ? "auto" : "hidden",
+        overflow: bodyScrolls ? "auto" : "hidden",
         overflowX: "hidden",
+        // A swipe here scrolls the controls or does nothing; never the page.
+        touchAction: bodyScrolls ? "pan-y" : "none",
+        overscrollBehavior: "contain",
         opacity: isOpen ? 1 : 0,
         transition: isOpen
           ? `height ${OPEN_MS}ms ${OPEN_EASE}, opacity 160ms ${OPEN_EASE} 50ms`
@@ -1137,9 +1210,9 @@ export default function PS3ControlPanel({
                       : isDark
                         ? "rgba(255,255,255,0.45)"
                         : "rgba(0,0,0,0.45)",
-                    fontSize: 11,
-                    fontWeight: active ? 550 : 450,
-                    letterSpacing: "0.01em",
+                    fontSize: "var(--ds-menu-fs, 11px)",
+                    fontWeight: (active ? "var(--ds-w-strong, 550)" : "var(--ds-w-body, 450)") as React.CSSProperties["fontWeight"],
+                    letterSpacing: "var(--ds-menu-ls2, 0.01em)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -1186,9 +1259,34 @@ export default function PS3ControlPanel({
     </div>
   );
 
+  const hitH = Math.max(44, geo.maxH + 16);
+  const hitMarkup = (
+    <div
+      className="ps3cp-hit"
+      aria-hidden="true"
+      data-open={isOpen ? "1" : "0"}
+      style={{
+        position: "absolute",
+        left: geo.left - 8,
+        top: geo.top - (hitH - geo.maxH) / 2,
+        width: geo.w + 16,
+        height: hitH,
+        zIndex: 48,
+        pointerEvents: panelHidden ? "none" : "auto",
+        touchAction: "manipulation",
+      }}
+    />
+  );
+
   return (
     <div style={{ position: "relative", width: 0, height: 0, overflow: "visible" }}>
-      {portalEl && createPortal(panelMarkup, portalEl)}
+      {portalEl && createPortal(
+        <div className="ps3cp-root" onClick={handleRootClick}>
+          {hitMarkup}
+          {panelMarkup}
+        </div>,
+        portalEl,
+      )}
     </div>
   );
 }

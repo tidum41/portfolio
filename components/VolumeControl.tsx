@@ -6,7 +6,7 @@ import { VOLUME_MASK_SVG, MUTED_MASK_SVG, VOLUME_CLONE_INNER, MUTED_CLONE_INNER 
 import { useHalftoneMorph } from "./useHalftoneMorph";
 import { useIsMobile } from "./useIsMobile";
 import { motion, useReducedMotion } from "framer-motion";
-import { playUiSound, setUiSoundVolume, warmUiSounds } from "@/lib/uiSound";
+import { playUiSound, setUiSoundMuted, setUiSoundVolume, warmUiSounds } from "@/lib/uiSound";
 
 const ICON_SIZE = 17;
 const SLIDER_WIDTH = 72;
@@ -14,8 +14,11 @@ const GAP = 8;
 
 const STORAGE_VOLUME = "site-audio-volume";
 const STORAGE_AMBIENT_MUTED = "site-ambient-muted";
+/** Bumped so a saved site-ambient-muted=true from the old default cannot silence UI ticks. */
+const STORAGE_UI_MUTED = "site-ui-sound-muted-v2";
 
 const DEFAULT_AMBIENT_MUTED = true;
+const DEFAULT_UI_MUTED = false;
 const DEFAULT_VOLUME = 0.4;
 
 function readStoredVolume(): number {
@@ -58,6 +61,25 @@ function persistAmbientMuted(muted: boolean) {
   }
 }
 
+function readStoredUiMuted(): boolean {
+  try {
+    const raw = localStorage.getItem(STORAGE_UI_MUTED);
+    if (raw === "false") return false;
+    if (raw === "true") return true;
+  } catch {
+    // private mode / blocked storage
+  }
+  return DEFAULT_UI_MUTED;
+}
+
+function persistUiMuted(muted: boolean) {
+  try {
+    localStorage.setItem(STORAGE_UI_MUTED, String(muted));
+  } catch {
+    // ignore
+  }
+}
+
 function VolumeIcon() {
   return (
     <svg width={ICON_SIZE} height={ICON_SIZE} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -81,6 +103,9 @@ function MutedIcon() {
 export default function VolumeControl({ dk }: { dk?: any }) {
   const [ambientMuted, setAmbientMuted] = useState(() =>
     typeof window !== "undefined" ? readStoredAmbientMuted() : DEFAULT_AMBIENT_MUTED,
+  );
+  const [uiMuted, setUiMuted] = useState(() =>
+    typeof window !== "undefined" ? readStoredUiMuted() : DEFAULT_UI_MUTED,
   );
   const [volume, setVolume] = useState(() =>
     typeof window !== "undefined" ? readStoredVolume() : DEFAULT_VOLUME,
@@ -120,6 +145,10 @@ export default function VolumeControl({ dk }: { dk?: any }) {
     setUiSoundVolume(volume);
   }, [volume]);
 
+  useEffect(() => {
+    setUiSoundMuted(uiMuted);
+  }, [uiMuted]);
+
   const tryPlayAmbient = useCallback((audible = false) => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -150,22 +179,30 @@ export default function VolumeControl({ dk }: { dk?: any }) {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
-  const sliderValue = ambientMuted ? 0 : volume;
+  const sliderValue = uiMuted ? 0 : volume;
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = Number(e.target.value);
-    const nextAmbientMuted = v === 0;
+    const nextUiMuted = v === 0;
     const nextVolume = v > 0 ? v : preVolume.current;
     if (v > 0) preVolume.current = v;
-    const wasAmbientMuted = ambientMutedRef.current;
-    applyAmbientState(nextAmbientMuted, nextVolume);
-    if (!nextAmbientMuted) {
-      tryPlayAmbient(true);
+    setUiSoundVolume(nextVolume);
+    setUiSoundMuted(nextUiMuted);
+    persistVolume(nextVolume);
+    persistUiMuted(nextUiMuted);
+    volumeRef.current = nextVolume;
+    if (audioRef.current) audioRef.current.volume = nextVolume;
+    // Sliding to 0 also silences the bed if it was on. Raising the slider
+    // restores UI ticks only — music stays off until the icon is clicked.
+    if (nextUiMuted && !ambientMutedRef.current) {
+      applyAmbientState(true, nextVolume);
+      setAmbientMuted(true);
+    }
+    if (!nextUiMuted) {
       warmUiSounds();
-      if (wasAmbientMuted) void playUiSound("option");
     }
     setVolume(nextVolume);
-    setAmbientMuted(nextAmbientMuted);
+    setUiMuted(nextUiMuted);
   };
 
   const handleMuteToggle = () => {
@@ -174,7 +211,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
       applyAmbientState(false, nextVolume);
       tryPlayAmbient(true);
       warmUiSounds();
-      void playUiSound("option");
+      if (!uiMuted) void playUiSound("confirm");
       setVolume(nextVolume);
       setAmbientMuted(false);
     } else {
@@ -191,7 +228,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   // Overlay can take the long hide tween; restore the solid icon faster so
   // the settle spring emptying the dots can't leave the control blank.
   const showMs = dk?.showHideSpeed?.showDurationMs ?? 220;
-  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? 550;
+  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? 320;
   const overlayMs = reduced ? 1 : active ? showMs : hideMs;
   const baseMs = reduced ? 1 : active ? showMs : Math.min(hideMs, 120);
   const overlayTransition = { duration: overlayMs / 1000, ease: "easeInOut" as const };
@@ -214,6 +251,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
   return (
     <div
       className="volume-control"
+      data-ui-sound="off"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       style={{
@@ -239,7 +277,7 @@ export default function VolumeControl({ dk }: { dk?: any }) {
             value={sliderValue}
             onChange={handleSliderChange}
             className="volume-slider"
-            aria-label="Background music volume"
+            aria-label="Sound volume"
             style={{ width: 64 }}
           />
         </motion.div>

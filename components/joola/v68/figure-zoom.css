@@ -23,8 +23,7 @@
 .jf-zoomed { background: var(--jf-ground); text-align: left; }
 .jf-fit--zoomed { width: 100%; }
 .jf-fit--zoomed > .jf-fit__scale { --jf-k: tan(atan2(100cqw, var(--jf-fit-w))); }
-.cs-lightbox-media--live { background: var(--jf-ground); }
-@media (max-width: 767px) {
-  /* No layer promotion for live markup: the browser re-rasters after a pinch, so text and captures stay sharp. */
-  .cs-lightbox-media.cs-lightbox-media--live { will-change: auto; }
-}
+/* LiveLightbox: the visual centred in the site lightbox's stage, fitted both ways, never wider than 1200px.
+   No layer promotion for live markup: the browser re-rasters after a pinch, so text and captures stay sharp. */
+.cs-lightbox-pan.jf-live { display: flex; align-items: center; justify-content: center; container-type: size; will-change: auto; }
+.jf-live__media { flex: none; width: min(1200px, 100cqw, calc(100cqh * var(--jf-live-ar, 1.6))); overflow: hidden; border-radius: var(--radius-control); background: var(--jf-ground); pointer-events: none; }

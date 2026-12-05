@@ -49,7 +49,7 @@ export const SPEC_TIMINGS = {
   reducedMotionDurationMs: 350,
   targetFps: 30,
   frameDurationMs: 1000 / 30, // 33.33ms
-  defaultHalftoneIntensity: 0.29,
+  defaultHalftoneIntensity: 0.22,
   defaultHalftoneMode: 1, // Halftone mode
   minTouchTargetPx: 32,
 };

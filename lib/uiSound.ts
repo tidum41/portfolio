@@ -1,40 +1,67 @@
 /**
  * PS3-style UI sound engine (Web Audio).
  *
- * Taxonomy (XMB metaphor):
- * - `option` — selecting / navigating (nav, footer, external links, unmute)
- * - `push`   — entering / confirming (project cards, archive opens)
+ * Taxonomy (XMB metaphor), from the official system-sound names:
+ * - `cursor`  — highlighting (card / nav hover). SND Cursor.
+ * - `confirm` — entering / confirming (click or tap, including empty
+ *               space). The pre-#226 click tick: `snd-option.mp3`
+ *               (SND Option), not SND System Ok.
+ * - `cancel`  — leaving (Back, lightbox X, popup close). SND Cancel.
  *
- * Ambient bed (VolumeControl) is separate — UI ticks unlock on first gesture
- * and play even when background music is muted.
+ * Ambient bed (VolumeControl) is separate and off by default. UI ticks are
+ * on by default after the first gesture, respect an explicit UI mute or
+ * volume 0, never play on page load, and hover never plays on touch.
+ * They are not gated by prefers-reduced-motion or the ambient/music mute.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
  * fully synchronous (no await) so ticks land on the same frame as the press.
  */
 
-export type UiSoundId = "option" | "push";
+export type UiSoundId = "cursor" | "confirm" | "cancel";
 
 const SOURCES: Record<UiSoundId, string> = {
-  option: "/audio/ui/snd-option.mp3",
-  push: "/audio/ui/button-push.wav",
+  cursor: "/audio/ui/snd_cursor.mp3",
+  confirm: "/audio/ui/snd-option.mp3",
+  cancel: "/audio/ui/snd-cancel.mp3",
 };
 
-/** UI SFX sit above ambient music; kept under 1.0 at full master volume. */
-const UI_GAIN = 0.96;
+/** Legacy attribute values from earlier previews, mapped onto the new IDs. */
+const LEGACY_IDS: Record<string, UiSoundId> = {
+  option: "confirm",
+  push: "confirm",
+  confirm: "confirm",
+  cancel: "cancel",
+  cursor: "cursor",
+};
+
+/**
+ * Per-clip gain on top of the master slider.
+ * `cancel` (snd-cancel.mp3) is mastered ~14.9 dB hotter in RMS / looped LUFS
+ * than `confirm` (snd-option.mp3), so 0.18 matches effective perceived loudness.
+ */
+export const UI_GAIN: Record<UiSoundId, number> = {
+  cursor: 0.78,
+  confirm: 1.0,
+  cancel: 0.18,
+};
 
 type Master = {
   volume: number;
-  /** Unlocked on first pointerdown (gesture); off when prefers-reduced-motion. */
+  /** Unlocked on first pointerdown (gesture). */
   enabled: boolean;
+  /** Explicit UI-tick mute (slider at 0). Independent of the ambient/music mute. */
+  muted: boolean;
 };
 
-let master: Master = { volume: 0.4, enabled: false };
+let master: Master = { volume: 0.4, enabled: false, muted: false };
 let ctx: AudioContext | null = null;
 const rawBuffers = new Map<UiSoundId, ArrayBuffer>();
 const rawInflight = new Map<UiSoundId, Promise<ArrayBuffer | null>>();
 const buffers = new Map<UiSoundId, AudioBuffer>();
 const inflight = new Map<UiSoundId, Promise<AudioBuffer | null>>();
 let unlocked = false;
+
+const ALL_IDS: UiSoundId[] = ["cursor", "confirm", "cancel"];
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -46,18 +73,39 @@ function getCtx(): AudioContext | null {
   return ctx;
 }
 
+function kickResumeSync(audioCtx: AudioContext): Promise<void> | null {
+  if (audioCtx.state === "running") {
+    unlocked = true;
+    return null;
+  }
+  if (audioCtx.state === "closed") return null;
+  try {
+    // Call resume() synchronously inside the user-gesture stack (no await before
+    // calling resume()) so iOS WebKit honors touchend/click activation.
+    return Promise.resolve(audioCtx.resume()).then(
+      () => {
+        unlocked = audioCtx.state === "running";
+      },
+      () => {
+        unlocked = audioCtx.state === "running";
+      },
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function resumeCtx(): Promise<AudioContext | null> {
   const audioCtx = getCtx();
   if (!audioCtx) return null;
-  if (audioCtx.state === "suspended") {
-    try {
-      await audioCtx.resume();
-    } catch {
-      return null;
-    }
-  }
+  const pending = kickResumeSync(audioCtx);
+  if (pending) await pending;
   unlocked = audioCtx.state === "running";
   return audioCtx;
+}
+
+export function isUiAudioRunning(): boolean {
+  return ctx?.state === "running";
 }
 
 async function fetchRawBuffer(id: UiSoundId): Promise<ArrayBuffer | null> {
@@ -108,11 +156,11 @@ async function loadBuffer(id: UiSoundId): Promise<AudioBuffer | null> {
   return promise;
 }
 
-function startBuffer(audioCtx: AudioContext, buf: AudioBuffer) {
+function startBuffer(audioCtx: AudioContext, buf: AudioBuffer, id: UiSoundId) {
   const src = audioCtx.createBufferSource();
   src.buffer = buf;
   const gain = audioCtx.createGain();
-  gain.gain.value = Math.min(1, master.volume * UI_GAIN);
+  gain.gain.value = Math.min(1, master.volume * UI_GAIN[id]);
   src.connect(gain);
   gain.connect(audioCtx.destination);
   try {
@@ -129,6 +177,10 @@ export function setUiSoundVolume(volume: number) {
 
 export function setUiSoundEnabled(enabled: boolean) {
   master = { ...master, enabled };
+}
+
+export function setUiSoundMuted(muted: boolean) {
+  master = { ...master, muted };
 }
 
 export function getUiSoundMaster(): Master {
@@ -152,43 +204,54 @@ export function unlockUiSounds() {
 export function warmUiSounds(options?: { allowContext?: boolean }) {
   const allowContext = options?.allowContext ?? false;
   if (allowContext) {
-    void loadBuffer("option");
-    void loadBuffer("push");
+    for (const id of ALL_IDS) void loadBuffer(id);
     void resumeCtx();
   } else {
-    void fetchRawBuffer("option");
-    void fetchRawBuffer("push");
+    for (const id of ALL_IDS) void fetchRawBuffer(id);
   }
 }
 
 /**
  * Play a UI tick. Prefer the sync hot path (cached buffer + running context)
- * so sound lands on the press frame. Cold path falls back to async load.
+ * so sound lands on the press frame. Cold/suspended path triggers synchronous
+ * resume() inside the caller's gesture stack and starts once ready.
+ * Returns true iff the BufferSource started synchronously.
  */
-export function playUiSound(id: UiSoundId): void {
-  if (!master.enabled || master.volume <= 0) return;
+export function playUiSound(
+  id: UiSoundId,
+  opts?: { shouldPlay?: () => boolean; onPlay?: () => void },
+): boolean {
+  if (!master.enabled || master.muted || master.volume <= 0) return false;
 
   const audioCtx = getCtx();
-  if (!audioCtx) return;
+  if (!audioCtx) return false;
 
   if (audioCtx.state === "running") {
     unlocked = true;
     const buf = buffers.get(id);
     if (buf) {
-      startBuffer(audioCtx, buf);
-      return;
+      if (opts?.shouldPlay && !opts.shouldPlay()) return false;
+      startBuffer(audioCtx, buf, id);
+      opts?.onPlay?.();
+      return true;
     }
   }
 
-  // Cold / suspended: resume + load, then start as soon as ready.
+  // Cold / suspended: start resume() synchronously inside the gesture, then load & play.
+  const resumePending = kickResumeSync(audioCtx);
   void (async () => {
-    const ready = await resumeCtx();
-    if (!ready || !unlocked) return;
-    if (!master.enabled || master.volume <= 0) return;
+    if (resumePending) await resumePending;
+    unlocked = audioCtx.state === "running";
+    if (!unlocked) return;
+    if (!master.enabled || master.muted || master.volume <= 0) return;
     const buf = await loadBuffer(id);
-    if (!buf || !master.enabled || master.volume <= 0) return;
-    startBuffer(ready, buf);
+    if (!buf || !master.enabled || master.muted || master.volume <= 0) return;
+    if (audioCtx.state !== "running") return;
+    if (opts?.shouldPlay && !opts.shouldPlay()) return;
+    startBuffer(audioCtx, buf, id);
+    opts?.onPlay?.();
   })();
+  return false;
 }
 
 const INTERACTIVE_SELECTOR = [
@@ -202,6 +265,8 @@ const INTERACTIVE_SELECTOR = [
   "[data-ui-sound]",
   "[data-sound]",
 ].join(",");
+
+const CANCEL_SELECTOR = ".cs-back, .cs-lightbox-close, .popup-close-btn";
 
 function labelControlsSomething(label: HTMLLabelElement): boolean {
   if (label.control) return true;
@@ -224,7 +289,7 @@ export function findUiSoundInteractiveHost(target: EventTarget | null): Element 
     host.getAttribute("data-ui-sound") || host.getAttribute("data-sound");
 
   if (host instanceof HTMLLabelElement) {
-    if (hostExplicit !== "option" && hostExplicit !== "push" && !labelControlsSomething(host)) {
+    if (hostExplicit !== "off" && !LEGACY_IDS[hostExplicit ?? ""] && !labelControlsSomething(host)) {
       return null;
     }
   }
@@ -245,7 +310,7 @@ export function findUiSoundInteractiveHost(target: EventTarget | null): Element 
   return host;
 }
 
-/** Resolve which sound a click target should play, if any. */
+/** Resolve which sound a click / tap target should play, if any. */
 export function resolveUiSoundFromEventTarget(target: EventTarget | null): UiSoundId | null {
   const host = findUiSoundInteractiveHost(target);
   if (!host) return null;
@@ -253,17 +318,10 @@ export function resolveUiSoundFromEventTarget(target: EventTarget | null): UiSou
   const explicit =
     host.closest<HTMLElement>("[data-ui-sound]") || host.closest<HTMLElement>("[data-sound]");
   const value = explicit?.getAttribute("data-ui-sound") || explicit?.getAttribute("data-sound");
-  if (value === "option" || value === "push") return value;
   if (value === "off") return null;
+  if (value && LEGACY_IDS[value]) return LEGACY_IDS[value];
 
-  // Entering a project / archive tile — push. Only after an interactive host
-  // matched above, so empty gaps and pan gestures stay silent.
-  if (host.closest(".portfolio-grid-card, .project-card, [data-grid-card]")) {
-    return "push";
-  }
-  if (host.closest("[data-ui-sound-scope='archive']")) {
-    return "push";
-  }
+  if (host.closest(CANCEL_SELECTOR)) return "cancel";
 
-  return "option";
+  return "confirm";
 }

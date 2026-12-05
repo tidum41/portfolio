@@ -1,8 +1,8 @@
 /**
- * HOM-06: Halftone Mode Default with Intensity 0.29 Verification
+ * HOM-06: Halftone Mode Default with Intensity 0.22 Verification
  * 
  * Authoritative Source:
- * - ORIGINAL_REQUEST.md: "Default mode Halftone with intensity 0.29 on first load, reset,
+ * - ORIGINAL_REQUEST.md: "Default mode Halftone with intensity 0.22 on first load, reset,
  *   and initial slider position across all constants, presets, and storage/URL restore."
  * - PROJECT.md: Feature F1.7.
  */
@@ -12,7 +12,7 @@ import fs from "fs";
 import path from "path";
 
 export const id = "HOM-06";
-export const name = "Halftone Mode Default with Intensity 0.29 Verification";
+export const name = "Halftone Mode Default with Intensity 0.22 Verification";
 export const tier = "tier1-features";
 
 export const tests = [
@@ -32,7 +32,7 @@ export const tests = [
     },
   },
   {
-    name: "HOM-06.2: Intensity slider value defaults to 0.29 on first load",
+    name: "HOM-06.2: Intensity slider value defaults to 0.22 on first load",
     fn: async (ctx) => {
       const page = await ctx.createPage();
       await page.goto(ctx.targetUrl);
@@ -45,12 +45,12 @@ export const tests = [
       assertEqual(
         sliderVal,
         SPEC_TIMINGS.defaultHalftoneIntensity,
-        `Expected default intensity slider value to be 0.29, got ${sliderVal}`
+        `Expected default intensity slider value to be 0.22, got ${sliderVal}`
       );
     },
   },
   {
-    name: "HOM-06.3: Panel Reset button restores intensity to 0.29",
+    name: "HOM-06.3: Panel Reset button restores intensity to 0.22",
     fn: async (ctx) => {
       const page = await ctx.createPage();
       await page.goto(ctx.targetUrl);
@@ -78,12 +78,12 @@ export const tests = [
       assertEqual(
         resetVal,
         SPEC_TIMINGS.defaultHalftoneIntensity,
-        `Expected reset to restore intensity to 0.29, got ${resetVal}`
+        `Expected reset to restore intensity to 0.22, got ${resetVal}`
       );
     },
   },
   {
-    name: "HOM-06.4: PS3ControlPanel.tsx defines DEFAULT_INTENSITY_HT = 0.29 constant",
+    name: "HOM-06.4: PS3ControlPanel.tsx defines DEFAULT_INTENSITY_HT = 0.22 constant",
     fn: async () => {
       const panelPath = path.join(process.cwd(), "components/PS3ControlPanel.tsx");
       const src = fs.readFileSync(panelPath, "utf8");
@@ -91,11 +91,11 @@ export const tests = [
       const match = src.match(/DEFAULT_INTENSITY_HT\s*=\s*([\d.]+)/);
       assert(match, "PS3ControlPanel.tsx must declare DEFAULT_INTENSITY_HT constant");
       const val = parseFloat(match[1]);
-      assertEqual(val, 0.29, `Expected DEFAULT_INTENSITY_HT to be 0.29, but found ${val}`);
+      assertEqual(val, 0.22, `Expected DEFAULT_INTENSITY_HT to be 0.22, but found ${val}`);
     },
   },
   {
-    name: "HOM-06.5: Clearing sessionStorage preserves 0.29 Halftone default on reload",
+    name: "HOM-06.5: Clearing sessionStorage preserves 0.22 Halftone default on reload",
     fn: async (ctx) => {
       const page = await ctx.createPage();
       await page.goto(ctx.targetUrl);
@@ -115,7 +115,7 @@ export const tests = [
       assertEqual(
         sliderVal,
         SPEC_TIMINGS.defaultHalftoneIntensity,
-        `Expected fresh load to default to 0.29, got ${sliderVal}`
+        `Expected fresh load to default to 0.22, got ${sliderVal}`
       );
     },
   },

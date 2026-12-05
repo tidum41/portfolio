@@ -92,6 +92,13 @@
 
   --fs-body:          15px;
   --lh-body:          1.72;
+  /* Nav words (Work / Archive / About) are baked outlines on a 24px line
+     with a 12px cap (components/outlineMorphData.ts). Live nav text, such
+     as the case-study Back, uses the Helvetica Neue size whose cap matches:
+     16.5px gives an 11.8px cap. Measured to within one device pixel of the
+     nav words' cap top and baseline in Chromium and Firefox. */
+  --fs-nav-text:      16.5px;
+  --lh-nav:           24px;
   /* Helvetica Neue body — neutral tracking. */
   --ls-body:          0px;
 
@@ -166,10 +173,22 @@
   --section-gap:     var(--cs-section-gap);
   --section-pb:      0px;
   --nav-h:           72px; /* 24+24 pad + ~24 line */
+  /* Archive hint pill: top offset (desktop / phones) and height (BentoGallery). */
+  --archive-hint-top:   46px;
+  --archive-hint-h:     28px;
 
   /* Easing curves — exact from MotionWrappers.tsx */
   --ease-out:       cubic-bezier(0.0, 0.0, 0.2, 1);
   --spring-panel:   cubic-bezier(0.16, 1, 0.3, 1);
+  /* Shared line icons + case-study Back. */
+  --size-icon:           15px;
+  --size-hit-min:        44px;
+  /* Nav row: 16 top + 44 row + 16 bottom (see .site-nav), plus the notch.
+     Sticky things on case studies (TOC, anchor jumps) clear this. */
+  --nav-row-h:           calc(var(--space-4) + var(--size-hit-min) + env(safe-area-inset-top));
+  --duration-chrome:     200ms;
+  /* Scroll travel past the last turn that counts as intent (phone Back reveal). */
+  --scroll-intent:       10px;
   --expand-ease:    cubic-bezier(0.25, 0, 0, 1);
   --subtitle-ease:  cubic-bezier(0.4, 0, 0.2, 1);
   --rabbit-popup:   cubic-bezier(0.34, 1.2, 0.64, 1);
@@ -187,14 +206,42 @@
   --hero-pt:   var(--space-7); /* 80 */
   --hero-pb:   var(--space-6); /* 64 */
   --card-gap:  var(--space-5);
+
+  /* Interaction sizing (role-named). --size-hit-min is the smallest hit area any
+     control may have; visual size is never changed to meet it (see .hit-min). */
+  --size-hit-min: 44px;
+
+  /* Lightbox (full-screen image viewer). Scrim is a light --color-bg tint over a
+     backdrop blur so the page stays visible behind the image in light and dark.
+     --color-lightbox-scrim-fallback is the solid tint when backdrop-filter is missing. */
+  --color-lightbox-scrim:        color-mix(in srgb, var(--color-bg) 54%, transparent);
+  --color-lightbox-scrim-fallback: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  --color-lightbox-control-ink:  var(--color-text-primary);
+  --lightbox-edge:               var(--space-1); /* gap between Close and screen / safe-area edge */
+  --lightbox-close-band:         calc(var(--size-hit-min) + var(--lightbox-edge) * 2); /* room Close needs */
+  --lightbox-enter:              180ms;
+  --lightbox-blur:               16px;
 }
 
 /* ─── Base reset ──────────────────────────────────────────────────── */
+/* Horizontal pan lock lives on `.site-shell`, not html/body: overflow-x
+   hidden/clip on the root kills Mac/iOS rubber-band. overscroll-behavior-x
+   still blocks sideways bounce. overflow-y: visible so this box is not a
+   sticky/fixed containing scrollport — Back (fixed) and TOC (sticky) stay
+   pinned during the bounce. */
 html,
 body {
-  overflow-x: hidden;
-  overflow-x: clip;
   overscroll-behavior-x: none;
+}
+.site-shell {
+  overflow-x: clip;
+  overflow-y: visible;
+  min-width: 0;
+  width: 100%;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 @media (max-width: 600px) {
   .work-hero {
@@ -326,8 +373,6 @@ p, li       { text-wrap: pretty; }
 .ps3cp *,
 .cs-aside,
 .cs-aside *,
-.cs-back-desktop,
-.cs-mobile-back,
 .cs-pager,
 .popup-close-btn,
 .footer-inner,
@@ -481,12 +526,22 @@ html.theme-switching *::after {
    The min-height below is main's own rule: it sizes the line box, and
    the ::before covers the rest of the 44px target without a min-width. ── */
 .site-nav {
-  gap: 32px;
   padding-top: calc(16px + env(safe-area-inset-top));
   padding-bottom: 16px;
+  /* Volume + theme + three words overflow ~320–392; clip here so the pan
+     lock is not only on `.site-shell`. */
+  overflow-x: clip;
+  min-width: 0;
+}
+/* Word gap on the item group (not the <nav>), so the case-study Back on the
+   left is spaced by free space alone. The group sits at the right edge. */
+.site-nav-items {
+  gap: 32px;
+  margin-left: auto;
+  min-width: 0;
 }
 @media (max-width: 479px) {
-  .site-nav {
+  .site-nav-items {
     gap: 24px;
   }
 }
@@ -503,13 +558,8 @@ nav button.footer-link {
 .footer-inner {
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
-/* Archive pins the footer and insets the gallery by the one-line bar.
-   The stacked phone footer is taller, so the gallery clears it. */
-@media (max-width: 479px) {
-  .archive-frame {
-    bottom: 86px !important;
-  }
-}
+/* Archive pins the footer and insets the gallery by the one-line bar
+   (FOOTER_H in ArchivePageClient); the footer is one row at every width. */
 
 /* ─── Project card hover ───────────────────────────────────────────
    Soft plate wraps the whole tile (media + label).
@@ -530,6 +580,31 @@ nav button.footer-link {
   position: relative;
   isolation: isolate;
   cursor: pointer;
+}
+
+/* Colorless grid hover pill — jaddens.page. Instant; no transition.
+   Type is the nav/footer text role (--fs-body, 400, --ls-body). The
+   --lh-lg leading keeps the pill box about 27px tall. */
+.grid-hover-pill {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  border-radius: 0;
+  padding: var(--space-05) var(--space-1);
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  line-height: var(--lh-lg);
+  letter-spacing: var(--ls-body);
+  transition: none;
 }
 /* Display-only Mux cards (no case study link yet) — keep hover plate, drop pointer. */
 .project-card--inert {
@@ -689,12 +764,7 @@ html[data-theme="light"] {
   transition: opacity 120ms ease;
   will-change: opacity;
 }
-.popup-close-btn::before {
-  content: "";
-  position: absolute;
-  /* 24px icon + 10px each side = 44px tap target (padding expand, icon stays). */
-  inset: -10px;
-}
+/* 44px hit area comes from the shared .hit-min rule above (icon stays 24px). */
 @media (hover: hover) and (pointer: fine) {
   .popup-close-btn:hover svg { opacity: 1; }
   .popup-close-btn:active { transform: scale(0.96); }
@@ -1184,9 +1254,13 @@ html[data-theme="dark"] .interactive-badge {
 }
 
 /* ─── Nav volume control ──────────────────────────────────────────
-   Visible at every viewport width — VolumeControl.tsx renders a compact
-   tap-to-mute icon on touch/narrow viewports (no hover-reveal slider). */
+   Hidden on phones (<= 479px) so the remaining nav items stay uncramped;
+   visible from 480px up (VolumeControl.tsx renders a compact tap-to-mute
+   icon on narrow/touch viewports without the hover-reveal slider). */
 .volume-control { display: flex; }
+@media (max-width: 479px) {
+  .volume-control { display: none; }
+}
 
 /* Minimal slider to match the nav's plain icon language — slim track,
    small round thumb, tinted with the same color the icon already uses. */
@@ -1230,29 +1304,36 @@ html[data-theme="dark"] .interactive-badge {
    not just accidental-tap forgiveness on touchscreens. */
 /* Text links keep their visual box. The hit area is at least 44×44 and
    does not change gap, alignment, or line height. */
+/* `.hit-min` is the shared utility; the selectors below are the existing controls that
+   share it (no extra class needed in markup). The ::before is centred on the control and
+   is at least --size-hit-min in both axes, so a small glyph keeps its look but gets a
+   44px target. Do not use per-control `inset: -Npx` hacks: they grow past neighbours and
+   lose the hit test to whatever is later in the DOM. */
 nav a,
 a.nav-link,
 a.footer-link,
-button.footer-link {
+button.footer-link,
+.theme-toggle-btn,
+.volume-toggle-btn,
+.popup-close-btn,
+.hit-min {
   position: relative;
 }
 nav a::before,
 a.nav-link::before,
 a.footer-link::before,
-button.footer-link::before {
+button.footer-link::before,
+.theme-toggle-btn::before,
+.volume-toggle-btn::before,
+.popup-close-btn::before,
+.hit-min::before {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
+  width: max(100%, var(--size-hit-min));
+  height: max(100%, var(--size-hit-min));
   transform: translate(-50%, -50%);
-}
-.theme-toggle-btn::before,
-.volume-toggle-btn::before {
-  content: "";
-  position: absolute;
-  inset: -20px;
 }
 .phone-mockup-play-btn::before {
   content: "";
@@ -1406,9 +1487,8 @@ html[data-theme="dark"] .project-image {
                        --site-max-w centred). TOC = cols 1-2; content lane
                        (hero + figures) = cols 3-10 (2/3 vw - 40px, ≥760px),
                        lane cap 1600px. Prose keeps its 40rem cap, left.
-   Tablet 768-1199   : TOC hidden. Content spans the margins; every block
-                       except the hero sits in a centred 750px lane, the hero
-                       runs full width between the margins.
+   Tablet 768-1199   : TOC hidden. Back, title, hero, and metadata share a
+                       centred --content-max-w (750px) lane.
    Mobile (≤767px)   : [content 1fr] — TOC hidden
    The 1200px cutoff matches rachelchen.tech's lg breakpoint.
    ─────────────────────────────────────────────────────────────────── */
@@ -1426,7 +1506,7 @@ html[data-theme="dark"] .project-image {
 .cs-aside {
   grid-column: 1 / span 2;
   position: sticky;
-  top: 60px;
+  top: calc(var(--nav-row-h) + var(--space-3)); /* sticks under the fixed Back */
   align-self: start;
   padding-right: var(--space-3); /* breathing room between TOC and content */
 }
@@ -1454,29 +1534,15 @@ html[data-theme="dark"] .project-image {
   flex-direction: column;
   align-items: flex-start;
 }
-.cs-back-desktop {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  width: max-content;
-  max-width: 100%;
-  align-self: flex-start;
-  flex-shrink: 0;
-  margin-bottom: 16px;
-}
-.cs-back-arrow {
-  display: block;
-  flex-shrink: 0;
-  /* Optical lift: flex centring centres the line box, not the cap height,
-     so the chevron sits a fraction high to centre on the caps. */
-  transform: translateY(-0.875px);
-}
-.cs-back-desktop-label {
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: 20px;
+/* Desktop: first TOC label's cap top matches .cs-hero-title's cap top.
+   HN cap = 0.714em, ascent = 0.975em. Title lh 1.1 / meta lh 1.5. */
+@media (min-width: 1200px) {
+  .cs-toc-root {
+    padding-top: calc(
+      (var(--fs-hero) * 0.261) + (var(--fs-hero) * 0.05)
+      - (var(--fs-meta) * 0.261) - (var(--fs-meta) * 0.25)
+    );
+  }
 }
 .cs-toc-nav {
   display: flex;
@@ -1502,7 +1568,7 @@ html[data-theme="dark"] .project-image {
   line-height: 1.5;
 }
 /* Below 1200px: TOC aside hidden; single full-width track, 750px lane for
-   everything except the hero (which runs margin to margin). */
+   Back, title, hero, and metadata. */
 @media (max-width: 1199px) {
   .cs-aside { display: none !important; }
   .cs-layout { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
@@ -1511,17 +1577,23 @@ html[data-theme="dark"] .project-image {
 @media (min-width: 768px) and (max-width: 1199px) {
   .cs-layout .cs-content > *:not(.cs-hero-header),
   .cs-layout .cs-content .cs-hero-pre-media,
+  .cs-layout .cs-content .cs-hero-media-wrap,
   .cs-layout .cs-content .cs-meta-grid {
     max-width: var(--content-max-w);
+    /* Fallback: subpixel auto-centering. Then snap the start inset to a
+       whole pixel so Firefox at odd viewports (e.g. 1133) does not paint
+       the lane on a half pixel. End stays auto so a leftover 1px sits on
+       the trailing side instead of overflowing. */
     margin-inline: auto;
+    margin-inline-start: max(0px, round(down, calc((100% - var(--content-max-w)) / 2), 1px));
+    margin-inline-end: auto;
   }
 }
-/* Mobile: single column. Aside (desktop TOC) is hidden; the back control
-   lives inside .cs-content so it shares the hero media's left edge. */
+/* Mobile: single column. Aside (desktop TOC) is hidden; the way home is in
+   the nav row (.cs-back). */
 @media (max-width: 767px) {
   .cs-layout {
     grid-template-columns: 1fr;
-    padding-top: var(--space-2);
     /* Compress section rhythm on narrow viewports (ladder steps down). */
     --cs-section-gap: var(--space-7);
     --section-gap: var(--cs-section-gap);
@@ -1543,13 +1615,8 @@ html[data-theme="dark"] .project-image {
    CaseStudyAlignDials (DialKit panel "CS Align"). Defaults below match
    the last hard-coded optical nudges; tweak live, then lock in code. */
 :root {
-  --cs-align-m-back:    0px;
   --cs-align-m-title:   -2px;
-  --cs-align-d-back:    0px;
   --cs-align-d-title:   -2px;
-}
-.cs-mobile-back {
-  display: none;
 }
 .cs-hero-header {
   text-align: left;
@@ -1625,7 +1692,7 @@ html[data-theme="dark"] .project-image {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  padding: 88px var(--page-px) 24px;
+  padding: max(88px, var(--archive-intro-inset, 0px)) var(--page-px) 24px;
   box-sizing: border-box;
   align-content: start;
   pointer-events: none;
@@ -1663,45 +1730,19 @@ html[data-theme="dark"] .project-image {
   .archive-poster-grid,
   .archive-skeleton {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-top: 72px;
+    padding-top: max(72px, var(--archive-intro-inset, 0px));
   }
 }
 
-/* Desktop nudges (≥768) — CaseStudyAlignDials injects live !important
-   overrides on top of these var-based fallbacks. Title only: the Back
-   control carries no translate nudge (its chevron canvas is tight). */
+/* Desktop nudges (≥768). CaseStudyAlignDials injects live !important
+   overrides on top of these var-based fallbacks. */
 @media (min-width: 768px) {
   .cs-hero-title {
     transform: translateX(var(--cs-align-d-title, 0px));
   }
 }
 
-/* Below 1200px the aside (and its .cs-back-desktop) is hidden, so the
-   in-content back control is the reachable back button at every width
-   under the breakpoint, not just on mobile. It keeps the desktop back
-   nudge at ≥768px; the ≤767px block below swaps in the mobile nudge. */
-@media (max-width: 1199px) {
-  .cs-mobile-back {
-    display: block;
-    margin: 0 0 var(--space-1);
-    padding: 0;
-  }
-  .cs-back-mobile {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-}
-
 @media (max-width: 767px) {
-  .cs-mobile-back {
-    display: block;
-    margin: 0 0 var(--space-1);
-    padding: 0;
-  }
-  .cs-back-mobile {
-    margin: 0 !important;
-    padding: 0 !important;
-  }
   .cs-hero-header { margin-bottom: var(--space-4) !important; }
   /* One lane with the hero media: no horizontal inset on wraps. */
   .cs-hero-header,
@@ -1749,7 +1790,7 @@ html[data-theme="dark"] .project-image {
   margin-top: 4px;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1199px) {
   .cs-meta-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 16px 24px;
@@ -1792,7 +1833,7 @@ html[data-theme="dark"] .project-image {
   border-radius: var(--radius-control);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
-  background: var(--color-placeholder);
+  background: var(--color-bg-secondary);
 }
 .cs-figure-media--fill {
   position: relative;
@@ -1812,13 +1853,11 @@ html[data-theme="dark"] .project-image {
   cursor: zoom-in;
   text-align: left;
   border-radius: var(--radius-control);
-  -webkit-tap-highlight-color: transparent;
 }
 .cs-figure-zoom-trigger:focus-visible {
   outline: 2px solid var(--color-text-tertiary);
   outline-offset: 2px;
 }
-.cs-figure-zoom-trigger[data-quiet-focus]:focus-visible { outline: none; }
 .cs-figcaption {
   font-size: 12px;
   line-height: 1.72;
@@ -1849,12 +1888,6 @@ html[data-theme="dark"] .project-image {
   margin: 0;
 }
 
-.cs-back-mobile-label {
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: 20px;
-}
-
 .cs-request-block {
   margin-top: var(--space-5);
 }
@@ -1863,8 +1896,7 @@ html[data-theme="dark"] .project-image {
   padding: var(--space-4);
   border-radius: var(--radius-control);
   border: 1px solid var(--color-border-subtle);
-  /* Was var(--color-bg-secondary), which is not defined, so it rendered with no fill. Same look, now explicit. */
-  background: none;
+  background: var(--color-bg-secondary);
 }
 .cs-pill-btn {
   min-height: 44px;
@@ -1877,111 +1909,102 @@ html[data-theme="dark"] .project-image {
   outline-offset: 2px;
 }
 
-/* Prev/next: space-only separation from case body (no rule). Spans the
-   content column: Previous flush left, Next flush right.
-   Chevrons hang outside that measure; equal 1fr hit areas; meta + body-lg. */
+/* End of a case study: chevron + project name (CaseStudyPager).
+   Ink, not the SVG box, sits on the content-column edges. Fine-pointer
+   hover on the whole hit area: muted → primary, same cursor, same preview. */
 .cs-pager {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: var(--space-3);
-  row-gap: var(--space-3);
-  align-items: start;
-  /* Span the full content column (meta grid / NDA box) so Next's text edge
-     is flush with the column's right edge at every width. */
-  max-width: none;
+  --cs-pager-preview-w: 180px;
+  margin: var(--space-8) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
-  justify-self: stretch;
-  margin: var(--space-8) 0 0; /* 96px desktop */
-  padding: 0;
-  border: 0;
-}
-.cs-pager-slot {
-  display: block;
-  min-height: 0;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
 }
 .cs-pager-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0;
-  text-decoration: none;
-  color: inherit;
-  /* Stretch to the grid cell so prev/next share equal hit width. */
-  width: 100%;
-  box-sizing: border-box;
-}
-.cs-pager-link--next {
-  text-align: right;
-  align-items: flex-end;
-}
-.cs-pager-kicker {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
-  letter-spacing: var(--ls-meta);
-  font-weight: 400;
+  gap: 0;
+  min-height: var(--size-hit-min);
+  font-size: var(--fs-nav-text);
+  line-height: var(--lh-nav);
   color: var(--color-text-muted);
+  text-decoration: none;
+  cursor: pointer;
+  overflow: visible;
+  /* Same muted→primary timing as .nav-link */
+  transition: color 0.25s ease;
 }
-.cs-pager-kicker-icon {
+.cs-pager-name { color: inherit; }
+.cs-pager-chevron {
+  transform: none;
+  flex: none;
+}
+/* Pull the 15px box so the round-cap tip, not the viewBox, meets the
+   column edge. Feather chevron vertex is x=9 of 24; a 90° round join
+   extends the 2-unit stroke by 1/√2 viewBox units. Inner leftover is
+   the gap to the name. */
+.cs-pager-link--back .cs-pager-chevron {
+  margin-inline-start: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link--next .cs-pager-chevron {
+  margin-inline-end: calc(var(--size-icon) * (1.41421356237 - 9) / 24);
+}
+.cs-pager-link:focus-visible { color: var(--color-text-primary); }
+.cs-pager-preview {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  width: var(--cs-pager-preview-w);
+  aspect-ratio: var(--cs-pager-preview-ar, 4 / 3);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-placeholder);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease-out), visibility 0s 150ms;
+}
+.cs-pager-link--back .cs-pager-preview { left: 0; }
+.cs-pager-link--next .cs-pager-preview { right: 0; }
+.cs-pager-preview-poster,
+.cs-pager-preview .mux-media-slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
-  flex-shrink: 0;
-  /* Optical align to meta cap height (chevron sits a hair high in the em box). */
-  transform: translateY(0.5px);
-  transition: transform 150ms ease-out;
-}
-/* Hang chevrons outside the prose text edge (icon 13px + kicker gap 6px).
-   Negative margin cancels the icon from the flex size so kicker/title text
-   aligns with .cs-prose paragraphs. */
-.cs-pager-kicker-icon--prev {
-  margin-left: calc(-1 * (13px + 6px));
-}
-.cs-pager-kicker-icon--next {
-  margin-right: calc(-1 * (13px + 6px));
+  pointer-events: none;
+  /* Scale past the box so a 1–2px film-edge artifact (sviz magenta line) clips. */
+  transform: scale(1.02);
+  transform-origin: center;
 }
 @media (hover: hover) and (pointer: fine) {
-  .cs-pager-link:hover .cs-pager-kicker-icon--prev {
-    transform: translate(-2px, 0.5px);
+  /* Room for the tallest preview (BruinLease 6/5) plus --space-2 above it,
+     so the popup floats clear of the last control (e.g. Request access). */
+  .cs-pager {
+    margin-top: calc(var(--cs-pager-preview-w) * 5 / 6 + var(--space-2) + var(--space-1));
   }
-  .cs-pager-link:hover .cs-pager-kicker-icon--next {
-    transform: translate(2px, 0.5px);
+  .cs-pager-link:hover {
+    color: var(--color-text-primary);
+  }
+  .cs-pager-link:hover .cs-pager-preview {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 150ms var(--ease-out), visibility 0s;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-pager-kicker-icon {
-    transition: none;
-  }
-  .cs-pager-link:hover .cs-pager-kicker-icon--prev,
-  .cs-pager-link:hover .cs-pager-kicker-icon--next {
-    transform: translateY(0.5px);
-  }
+  .cs-pager-link, .cs-pager-preview { transition: none; }
 }
-.cs-pager-title {
-  font-family: var(--font-sans-medium);
-  font-size: var(--fs-lg); /* body-lg */
-  line-height: var(--lh-lg);
-  letter-spacing: var(--ls-lg);
-  font-weight: 500;
-  color: var(--color-text-primary);
-  /* Prefer single-line titles; wrap only if the cell is too narrow. */
-  overflow-wrap: anywhere;
-}
-/* Phone: stack so long titles (e.g. JOOLA) stay one readable column.
-   Next keeps its right edge; previous stays left. */
+/* Phones: a little less space above. */
 @media (max-width: 479px) {
-  .cs-pager {
-    grid-template-columns: 1fr;
-    margin-top: var(--space-6); /* 64px mobile */
-  }
-  .cs-pager-link--next {
-    text-align: right;
-    align-items: flex-end;
-    justify-self: stretch;
-  }
+  .cs-pager { margin-top: var(--space-6); }
 }
 @media (min-width: 480px) and (max-width: 767px) {
   .cs-pager {
@@ -1989,101 +2012,132 @@ html[data-theme="dark"] .project-image {
   }
 }
 
-/* Case study lightbox (Paper "JOOLA lightbox redesign 2026-11-21").
-   The page background fills the window; Close mirrors the Back link; the image
-   fits under a 76px band (the nav's height) with no scroll. */
+/* ─── Lightbox: full-screen image viewer ─────────────────────────────
+   Portalled to <body>, page frozen behind it (lib/scrollLock). The stage is the whole
+   screen minus safe-area insets and a gutter; the image is centred in what is left,
+   shrunk to fit (never cropped, never larger than its own pixels). Close lives in its
+   own corner inside the gutter, so the two never overlap at 1x: above the image in
+   portrait, to its right in short landscape. */
 .cs-lightbox {
-  --cs-lightbox-band: 76px;
-  --cs-lightbox-meta-h: 28px; /* 8px gap + one 20px caption line */
   position: fixed;
   inset: 0;
-  z-index: 999998; /* under GlobalCustomCursor, same as ProjectPopup */
-  display: flex;
-  flex-direction: column;
-  background: var(--color-bg);
-  opacity: 0;
-  transition: opacity 120ms var(--spring-panel); /* EASE_OPACITY */
-  -webkit-tap-highlight-color: transparent;
+  z-index: 10000;
+  /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
+  background: var(--color-lightbox-scrim-fallback);
+  overscroll-behavior: contain;
+  /* none (not the global button `manipulation`): native page pinch would
+     scale the Close control with the visual viewport. In-lightbox zoom is JS. */
+  touch-action: none;
+  animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
 }
-.cs-lightbox[data-visible] {
-  opacity: 1;
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cs-lightbox {
+    background: var(--color-lightbox-scrim);
+    /* Lightning CSS rewrites `backdrop-filter: blur()` to only
+       -webkit-backdrop-filter, which Chrome ignores. A custom-property value
+       is how Tailwind's own backdrop-blur utilities keep both declarations. */
+    --lightbox-backdrop: blur(var(--lightbox-blur));
+    -webkit-backdrop-filter: var(--lightbox-backdrop);
+    backdrop-filter: var(--lightbox-backdrop);
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cs-lightbox { transition: none; }
-}
-.cs-lightbox-bar {
-  flex-shrink: 0;
-  height: var(--cs-lightbox-band);
-  padding: 0 var(--page-px);
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-.cs-lightbox-close {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: var(--font-sans);
-  font-size: var(--fs-meta);
-  line-height: 20px;
-  letter-spacing: var(--ls-meta);
-  color: var(--color-text-tertiary);
-  cursor: pointer;
-  transition: color 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) and (pointer: fine) {
-  .cs-lightbox-close:hover { color: var(--color-text-primary); }
-}
-.cs-lightbox-close-glyph {
-  display: block;
-  flex-shrink: 0;
+@keyframes cs-lightbox-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
 }
 .cs-lightbox-stage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 0 var(--page-px);
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  /* touch-action none: the lightbox owns pinch / pan; the page must not zoom or scroll. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Breathing room around the image, equal on opposite sides so it sits dead centre. */
+  --lightbox-gutter-x: var(--space-2);
+  --lightbox-gutter-y: max(var(--lightbox-close-band), 10vh);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-gutter-y));
+  padding-right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-gutter-x));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--lightbox-gutter-y));
+  padding-left: calc(env(safe-area-inset-left, 0px) + var(--lightbox-gutter-x));
 }
-.cs-lightbox-frame {
-  /* Widest of: the 1200px cap, the window minus margins, or what the height allows. */
-  width: min(
-    1200px,
-    100%,
-    calc((100dvh - var(--cs-lightbox-band) - var(--cs-lightbox-meta-h) - var(--space-5)) * var(--cs-lightbox-ar, 1.6))
-  );
+@media (min-width: 768px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: var(--space-4); }
 }
-.cs-lightbox-media {
-  border-radius: var(--radius-control);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--color-border-subtle);
-  background: var(--color-placeholder);
+@media (min-width: 1024px) {
+  .cs-lightbox-stage { --lightbox-gutter-x: 10vw; }
 }
-.cs-lightbox-media:not(.cs-lightbox-media--live) img {
-  display: block;
+@media (orientation: landscape) and (max-height: 500px) {
+  .cs-lightbox-stage {
+    --lightbox-gutter-x: var(--lightbox-close-band);
+    --lightbox-gutter-y: var(--space-2);
+  }
+}
+.cs-lightbox-pan {
+  position: relative;
   width: 100%;
-  height: auto;
+  height: 100%;
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
-.cs-lightbox-meta {
+.cs-lightbox-pan[data-animate="true"] {
+  transition: transform 220ms var(--ease-out);
+}
+.cs-lightbox-img {
+  object-fit: scale-down; /* contain, but never past natural size */
+  pointer-events: none;
+}
+/* Large image swaps in over the already-cached in-page copy, so opening never shows a black wait.
+   No opacity transition: the copy unmounts on load, and fading from 0 would blink. */
+.cs-lightbox-img[data-loaded="false"] { opacity: 0; }
+.cs-lightbox-img--preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the in-page copy can be smaller than the final box */
+}
+.cs-lightbox-close {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-edge));
+  right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-edge));
+  z-index: 1;
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  font-family: var(--font-sans);
-  font-size: var(--fs-caption);
-  line-height: 20px;
-  color: var(--color-text-muted);
+  align-items: center;
+  justify-content: center;
+  width: var(--size-hit-min);
+  height: var(--size-hit-min);
+  margin: 0;
+  padding: 0;
+  color: var(--color-lightbox-control-ink);
+  cursor: pointer;
+  /* Lightning CSS drops `-webkit-appearance: none` and keeps only `appearance`,
+     which iOS Safari ignores. Same custom-property trick as the lightbox blur. */
+  --lightbox-appearance: none;
+  appearance: var(--lightbox-appearance);
+  -webkit-appearance: var(--lightbox-appearance);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
-/* No keyboard on touch screens, so no Esc hint there. */
-@media (hover: none) {
-  .cs-lightbox-hint { display: none; }
+.cs-lightbox-close::-moz-focus-inner { border: 0; padding: 0; }
+/* A bare glyph with an invisible 44px target, in every state, on every device:
+   no fill, border, outline or shadow (UA button chrome, iOS programmatic focus,
+   sticky :hover and the global :focus-visible ring included). */
+.cs-lightbox-close,
+.cs-lightbox-close:hover,
+.cs-lightbox-close:active,
+.cs-lightbox-close:focus,
+.cs-lightbox-close:focus-visible {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-lightbox { animation: none; }
+  .cs-lightbox-pan[data-animate="true"] { transition: none; }
 }
 
 /* No section nav: same lane (cols 3-10) with the TOC columns left empty;
@@ -2353,9 +2407,56 @@ html[data-theme="dark"] .ps-polaroid-cap {
   }
 }
 
+/* ─── Archive intro line ───────────────────────────────────────────
+   One Georgia line where the content starts, on the page margin. Same
+   title role as the About page (--font-page-title at --fs-h2). The grid
+   is pushed down by its box + margin-bottom (ArchivePageClient measures
+   it and passes topInset to BentoGallery). Sits above the edge fade,
+   never intercepts drag. */
+.archive-intro {
+  position: absolute;
+  top: calc(var(--archive-hint-top) + var(--archive-hint-h) + var(--space-2));
+  /* Same left edge as the grid: the page margin until the Archive canvas
+     band (--grid-max-w) is narrower than the viewport, then the band's
+     centred edge (BentoGallery overview). */
+  left: max(var(--page-px), calc((100% - var(--grid-max-w)) / 2));
+  right: max(var(--page-px), calc((100% - var(--grid-max-w)) / 2));
+  z-index: 21;
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-page-title);
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  line-height: var(--lh-h2);
+  letter-spacing: var(--ls-h2);
+  color: var(--color-text-primary);
+  text-wrap: balance;
+  pointer-events: none;
+  user-select: none;
+}
+/* Under 768 the hint pill can't hide under the nav row, so the line comes
+   first, fixed directly under the nav row, and the pill sits one --space-1
+   under the line (ArchivePageClient sets --archive-intro-bottom), overlaying
+   the grid. Margin is only a small gap so the grid sits just under the
+   title — not the pill's 44px reservation, which left a 164px hole at 392.
+   Phones step the line down to the h3 role so it sets as two even lines. */
+@media (max-width: 767px) {
+  .archive-intro {
+    /* Match About's first-content top (--space-5 below the in-flow nav row). */
+    top: calc(var(--nav-row-h) + var(--space-5));
+    margin-bottom: var(--space-2);
+  }
+}
+@media (max-width: 479px) {
+  .archive-intro {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-xl);
+    letter-spacing: var(--ls-xl);
+  }
+}
+
 /* ─── Archive gallery controls — mobile positioning & touch targets ── */
 .bento-hint-pill {
-  top: 46px;
+  top: var(--archive-hint-top);
 }
 .bento-zoom-panel {
   bottom: 40px;
@@ -2372,7 +2473,7 @@ html[data-theme="dark"] .ps-polaroid-cap {
   touch-action: none;
 }
 @media (max-width: 767px) {
-  .bento-hint-pill { top: 88px; }
+  .bento-hint-pill { top: calc(var(--archive-intro-bottom, var(--nav-row-h)) + var(--space-1)); }
   .bento-zoom-panel { bottom: 56px; height: 44px; min-height: 44px; box-sizing: border-box; }
   .bento-minimap { display: none !important; }
   .bento-zoom-track {
@@ -2384,6 +2485,11 @@ html[data-theme="dark"] .ps-polaroid-cap {
     width: 14px !important;
     height: 28px !important;
   }
+}
+/* Narrow phones: drop the slider toward the footer so the last caption
+   ("yel") keeps clear air above the control. Do not shrink or inset the grid. */
+@media (max-width: 479px) {
+  .bento-zoom-panel { bottom: var(--space-3); }
 }
 
 /* ─── Mux player — fill the poster-sized slot, hide chrome ───────── */
@@ -2637,6 +2743,483 @@ html[data-theme="dark"] {
   -webkit-appearance: none;
 }
 
+/* ─── Shared line icon ─────────────────────────────────────────────── */
+.icon { width: var(--size-icon); height: var(--size-icon); flex: none; display: block; }
+
+/* ─── Case-study Back: fixed in the nav row's own frame ───────────────
+   The frame repeats the nav's band (--site-max-w, --page-px) and .site-nav's
+   padding, so Back sits in the nav row at the top and keeps that exact x/y
+   once the row scrolls away. Only Back takes pointer events. */
+.cs-back-frame {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 41;
+  pointer-events: none;
+}
+.cs-back-band {
+  max-width: var(--site-max-w);
+  margin: 0 auto;
+  padding-inline: var(--page-px);
+}
+.cs-back {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  line-height: var(--lh-nav);
+  letter-spacing: var(--ls-meta);
+  padding-inline-end: var(--space-1);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duration-chrome) var(--ease-out);
+}
+.cs-back:hover, .cs-back:focus-visible { color: var(--color-text-primary); }
+/* Thin left arrow in a tight 12x10 viewBox: its tip sits on the page margin
+   with no negative margin, and --space-1 is the gap to "Back". */
+.cs-back-icon {
+  width: 12px;
+  height: 10px;
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+/* Below 1200 the content column runs under Back. Once the nav row has
+   scrolled away, a page-colour feather fades in along the top edge so text
+   dissolves under Back instead of being cut by it. At >=1200 Back sits over
+   the empty TOC column, so nothing is drawn. */
+.cs-back-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--nav-row-h) + var(--space-3));
+  background: linear-gradient(var(--color-bg) 50%, transparent);
+  opacity: 0;
+  transition: opacity var(--duration-chrome) var(--ease-out);
+}
+.cs-back-frame[data-over-content]::before { opacity: 1; }
+@media (min-width: 1200px) {
+  .cs-back-frame::before { display: none; }
+}
+.cs-back-band { position: relative; }
+/* Phones: the row is full, so Back is the arrow alone (aria-label names it). */
+@media (max-width: 479px) {
+  .cs-back { padding-inline-end: 0; }
+  .cs-back-label { display: none; }
+  a.cs-back::before { left: 0; transform: translateY(-50%); }
+  /* Phones: Back and its feather step aside on scroll down, back on scroll up
+     (CaseStudyBack sets data-scrolled-away). Focus always brings Back back. */
+  .cs-back-band {
+    transition: transform var(--duration-chrome) var(--ease-out), opacity var(--duration-chrome) var(--ease-out);
+  }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band {
+    transform: translateY(calc(-1 * var(--nav-row-h)));
+    opacity: 0;
+  }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back { pointer-events: none; }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within)::before { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
+  .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
+}
+/* Anchor jumps on case studies land below the fixed Back. */
+.cs-layout [id] { scroll-margin-top: var(--nav-row-h); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM v2 — site default
+   Always on: <html data-ds="1"> is set in app/layout.tsx. Plan and
+   mapping: /workspace/s55/out-ds/PLAN.md.
+
+   Scale (7 sizes, one line-height each; + xs 12/16 gallery exception)
+     sm 14/20 · chrome 15/20 · base 16/26 · lg 18/26 · xl 22/28 · 2xl 28/34 · 3xl 36/42
+   Tracking: 0 up to 18 · -0.01em at 22 and 28 · -0.02em at 36
+
+   Roles (the only text styles allowed)
+     display      Georgia 400  3xl ≥1024 · 2xl 768–1023 · xl <768   text-1
+     title        3xl / 2xl <768 (HN 500 case studies, Georgia About) text-1
+     h2           2xl / xl <768  (HN 500 case studies, Georgia About) text-1
+     h3           lg 500                                             text-1
+     lead         lg 400                                             text-2
+     body         base 400, max 72ch in case studies                 text-2
+     body-strong  base 500                                           text-1
+     small        sm 400                                     text-2 (values text-1)
+     label        sm 500                                     text-3 (in cards text-1)
+     caption      sm 400                                             text-3
+     stat         title size (3xl / 2xl <768), 500, tabular          text-1
+     chrome       15/20 400; text-3 at rest, text-1 on hover / current
+                  (nav words, Back, Next/Back pager, footer, About socials)
+     gallery-xs   local exception 12/16 (BentoGallery tile captions & <768 hint pill)
+
+   New token names (--type-*, --color-text-1…, --corner-*, --measure,
+   --space-0/05/15, --size-stat-icon, --ow-*, --ds-*) exist only here,
+   and stay out of Tailwind's own --radius-* / --tracking-* / --text-*
+   names (Tailwind defines --radius-md as 6px). Inline styles written as
+   var(<new>, <old>) therefore fall back to the old value on the live
+   site. Legacy names are re-pointed below; on ship, delete them and move
+   this block to :root / [data-theme="dark"].
+   ═══════════════════════════════════════════════════════════════════ */
+html[data-ds="1"] {
+  /* Scale */
+  --type-xs: 12px;     --type-xs-lh: 16px; /* BentoGallery + Dialogue Preview chip only */
+  --type-sm: 14px;     --type-sm-lh: 20px;
+  --type-chrome: 15px; --type-chrome-lh: 20px;
+  --type-base: 16px;   --type-base-lh: 26px;
+  --type-lg: 18px;     --type-lg-lh: 26px;
+  --type-xl: 22px;     --type-xl-lh: 28px;
+  --type-2xl: 28px;    --type-2xl-lh: 34px;
+  --type-3xl: 36px;    --type-3xl-lh: 42px;
+  --type-tracking-none: 0px;
+  --type-tracking-tight: -0.01em;
+  --type-tracking-tighter: -0.02em;
+  font-kerning: normal;
+
+  /* Responsive roles (desktop values; phone/tablet below) */
+  --type-title: var(--type-3xl);   --type-title-lh: var(--type-3xl-lh);   --type-tracking-title: var(--type-tracking-tighter);
+  --type-h2: var(--type-2xl);      --type-h2-lh: var(--type-2xl-lh);      --type-tracking-h2: var(--type-tracking-tight);
+  --type-display: var(--type-3xl); --type-display-lh: var(--type-3xl-lh); --type-tracking-display: var(--type-tracking-tighter);
+
+  /* Measure */
+  --measure: 72ch;
+
+  /* Component DS tokens (undefined on default site) */
+  --size-stat-icon: 20px;
+  --ow-def-display: none;
+  --ow-ds-display: inline-flex;
+  --ds-preview-inset: var(--space-1);
+  --ds-preview-pad: 4px 10px;
+  --ds-d1-label-fw: 500;
+  --ds-d1-label-ta: left;
+  --ds-chrome-t: 0.25s;
+  --ds-tap-pill-fs: 12px;
+  --ds-tap-pill-pad: 4px 10px;
+  --ds-menu-fs: 12px;
+  --ds-menu-ls: 0px;
+  --ds-menu-ls2: 0px;
+  --ds-w-strong: 500;
+  --ds-w-body: 400;
+  --ds-menu-open-r: 8px;
+  --ds-pill-border: var(--color-border-strong);
+  --cs-align-d-title: -1px;
+  --cs-align-m-title: -0.5px;
+
+  /* Colour (light) — 13 global tokens */
+  --color-text-1: #2E2E2E;
+  --color-text-2: #4A4A4A;
+  --color-text-3: #6C6C6C;
+  --color-surface-1: #F2F2F2;
+  --color-surface-2: #FFFFFF;
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-strong: rgba(0, 0, 0, 0.16);
+  --color-accent: #9590C2;
+  --color-link: #0B5FFF;
+  --color-positive: #2E7D32;
+  --color-negative: #C62828;
+  --color-bg: #FBFBFB;
+  --ds-after-tint: color-mix(in srgb, var(--color-positive) 10%, transparent);
+  /* (lightbox scrim tokens derive from --color-bg, unchanged) */
+
+  /* Radii */
+  --corner-sm: 4px;
+  --corner-md: 8px;
+  --corner-full: 9999px;
+
+  /* Spacing: zero and half steps (ladder --space-1…10 unchanged) */
+  --space-0: 0px;
+  --space-05: 4px;
+  --space-15: 12px;
+
+  /* Rhythm (DS v2): 16px para/H2→first-para, 8px eyebrow→H2 */
+  --cs-h2-mb: var(--space-2);
+  --cs-para-gap: var(--space-2);
+  --ds-eyebrow-mb: var(--space-1);
+  --ds-about-para-gap: var(--space-2);
+
+  /* ── Legacy names re-pointed onto the system ── */
+  --fs-caption: var(--type-sm);
+  --fs-sm: var(--type-sm);
+  --fs-meta: var(--type-sm);
+  --fs-section-label: var(--type-sm);
+  --fs-label: var(--type-sm);
+  --fs-nav-text: var(--type-chrome);
+  --fs-body: var(--type-base);
+  --fs-lg: var(--type-lg);
+  --fs-card-title: var(--type-lg);
+  --fs-xl: var(--type-xl);
+  --fs-h3: var(--type-xl);
+  --fs-h2: var(--type-h2);
+  --fs-hero: var(--type-title);
+  --fs-display: var(--type-title);
+  --fs-stat: var(--type-title);
+  --fs-home-hero: var(--type-display);
+  --lh-caption: var(--type-sm-lh);
+  --lh-sm: var(--type-sm-lh);
+  --lh-meta: var(--type-sm-lh);
+  --lh-nav: var(--type-chrome-lh);
+  /* Unitless so text that inherits it from <body> still scales; 16 × 1.625 = 26. */
+  --lh-body: 1.625;
+  --lh-lg: var(--type-lg-lh);
+  --lh-xl: var(--type-xl-lh);
+  --lh-h2: var(--type-h2-lh);
+  /* Scale line-heights in the --lh-* namespace too (tooling reads that prefix). */
+  --lh-2xl: var(--type-2xl-lh);
+  --lh-3xl: var(--type-3xl-lh);
+  --ls-caption: 0px;
+  --ls-sm: 0px;
+  --ls-meta: 0px;
+  --ls-body: 0px;
+  --ls-lg: 0px;
+  --ls-xl: var(--type-tracking-tight);
+  --ls-h2: var(--type-tracking-h2);
+  --ls-hero: var(--type-tracking-title);
+
+  --color-text-primary: var(--color-text-1);
+  --color-text-secondary: var(--color-text-2);
+  --color-text-tertiary: var(--color-text-3);
+  --color-text-muted: var(--color-text-3);
+  --color-text-card-sub: var(--color-text-2);
+  --color-placeholder: var(--color-surface-1);
+  --color-phone-bg: var(--color-surface-1);
+  --color-badge-bg: var(--color-surface-2);
+  --color-border-subtle: var(--color-border);
+  --color-toc-track: var(--color-border);
+  --color-link-blue: var(--color-link);
+  --color-accent-subtle: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  /* Was read but never defined (so transparent); now explicit. */
+  --color-bg-secondary: transparent;
+  --minimap-bg: var(--color-surface-2);
+  --minimap-border: var(--color-border-strong);
+
+  --radius-xs: var(--corner-sm);
+  --radius-card: var(--corner-sm);
+  --radius-mosaic: var(--corner-md);
+  --radius-control: var(--corner-md);
+  --radius-panel: var(--corner-md);
+}
+html[data-ds="1"][data-theme="dark"] {
+  --color-text-1: #EDEDEC;
+  --color-text-2: #B8B8B8;
+  --color-text-3: #8A8A8A;
+  --color-surface-1: #1A1D21;
+  --color-surface-2: #24282C;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.18);
+  --color-accent: #A09DC8;
+  --color-link: #6EA8FF;
+  --color-positive: #5CB860;
+  --color-negative: #E06666;
+  --color-bg: #101214;
+  --ds-after-tint: color-mix(in srgb, var(--color-positive) 10%, transparent);
+}
+/* Tablet: display steps down once. */
+@media (max-width: 1023px) {
+  html[data-ds="1"] {
+    --type-display: var(--type-2xl); --type-display-lh: var(--type-2xl-lh); --type-tracking-display: var(--type-tracking-tight);
+  }
+}
+/* Phones: every heading steps down once (one swap at 768). */
+@media (max-width: 767px) {
+  html[data-ds="1"] {
+    --type-title: var(--type-2xl);   --type-title-lh: var(--type-2xl-lh);   --type-tracking-title: var(--type-tracking-tight);
+    --type-h2: var(--type-xl);       --type-h2-lh: var(--type-xl-lh);       --type-tracking-h2: var(--type-tracking-tight);
+    --type-display: var(--type-xl);  --type-display-lh: var(--type-xl-lh);  --type-tracking-display: var(--type-tracking-tight);
+  }
+}
+/* One body size at every width (the 1920/2560 case-study bumps were off-scale). */
+html[data-ds="1"] .cs-layout { --fs-body: var(--type-base); }
+
+/* ── Chrome: nav words (15px re-baked), Back, Next/Back pager, footer, About socials ── */
+html[data-ds="1"] .skip-link {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+}
+html[data-ds="1"] .cs-back {
+  font-size: var(--type-chrome);
+  line-height: var(--type-chrome-lh);
+  color: var(--color-text-3);
+  transition: color 0.25s ease;
+}
+html[data-ds="1"] .cs-back:focus-visible,
+html[data-ds="1"] .footer-link:focus-visible,
+html[data-ds="1"] .about-social:focus-visible {
+  color: var(--color-text-1) !important;
+}
+html[data-ds="1"] .footer-link {
+  transition: color 0.25s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-ds="1"] .cs-back:hover,
+  html[data-ds="1"] .footer-link:hover,
+  html[data-ds="1"] .about-social:hover { color: var(--color-text-1) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ds="1"] .cs-back,
+  html[data-ds="1"] .footer-link { transition: none; }
+}
+
+/* ── Typography wrapping (body wraps normally, headings balance) ── */
+html[data-ds="1"] p:not(.hero-sub):not(.archive-intro),
+html[data-ds="1"] li,
+html[data-ds="1"] figcaption,
+html[data-ds="1"] .cs-prose,
+html[data-ds="1"] .cs-figcaption,
+html[data-ds="1"] .cs-request-message,
+html[data-ds="1"] .cs-stat p,
+html[data-ds="1"] .cs-d1-column p,
+html[data-ds="1"] .cs-process-tools p,
+html[data-ds="1"] .reflection-grid p,
+html[data-ds="1"] .card-title,
+html[data-ds="1"] .card-label-tag,
+html[data-ds="1"] .about-hero-bio p,
+html[data-ds="1"] .about-list li,
+html[data-ds="1"] .about-exp-item p {
+  text-wrap: wrap;
+}
+html[data-ds="1"] h1,
+html[data-ds="1"] h2,
+html[data-ds="1"] h3,
+html[data-ds="1"] .card-title,
+html[data-ds="1"] .archive-intro,
+html[data-ds="1"] .hero-heading {
+  text-wrap: balance;
+}
+html[data-ds="1"] .card-title {
+  display: block !important;
+  text-wrap: balance !important;
+}
+html[data-ds="1"] .card-title svg {
+  display: inline-block !important;
+  vertical-align: 0; /* ink centre on the cap-height middle, same as the old flex centring */
+  margin-inline-start: 6px;
+}
+
+/* ── Case-study type & layout ── */
+@media (min-width: 768px) {
+  html[data-ds="1"] .cs-hero-title { transform: translateX(var(--cs-align-d-title)) !important; }
+}
+@media (max-width: 767px) {
+  html[data-ds="1"] .cs-hero-title { transform: translateX(var(--cs-align-m-title)) !important; }
+  html[data-ds="1"] .cs-hero-header { margin-bottom: var(--space-6) !important; }
+}
+html[data-ds="1"] .cs-prose,
+html[data-ds="1"] .cs-request-message { max-width: var(--measure); }
+html[data-ds="1"] .cs-figcaption {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-3);
+}
+html[data-ds="1"] .cs-meta-label { line-height: var(--type-sm-lh); }
+html[data-ds="1"] .cs-meta-role,
+html[data-ds="1"] .cs-person-link + span { white-space: nowrap; }
+@media (min-width: 1200px) {
+  html[data-ds="1"] .cs-meta-item { padding-right: var(--space-3); }
+  html[data-ds="1"] .cs-meta-grid { grid-template-columns: 1fr 1fr 1.35fr 1fr; }
+}
+html[data-ds="1"] .cs-toc-nav,
+html[data-ds="1"] .cs-toc-nav .cs-toc-label { line-height: var(--type-sm-lh); }
+html[data-ds="1"] .cs-reflection-heading {
+  font-family: var(--font-sans-medium) !important;
+  font-size: var(--type-h2) !important;
+  font-weight: var(--fw-h2) !important;
+  line-height: var(--type-h2-lh) !important;
+  letter-spacing: var(--type-tracking-h2) !important;
+  color: var(--color-text-1) !important;
+  margin: 0 0 var(--space-4) !important;
+}
+html[data-ds="1"] .cs-request-label { line-height: var(--type-sm-lh); }
+html[data-ds="1"] .cs-request-action {
+  line-height: var(--type-sm-lh);
+  border-color: var(--color-border-strong);
+  transition: background-color var(--ds-chrome-t) ease, border-color var(--ds-chrome-t) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-ds="1"] .cs-request-action:hover {
+    background: var(--color-surface-1);
+    border-color: var(--color-text-3);
+  }
+}
+html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !important; border-radius: var(--corner-full) !important; }
+
+/* ── Spacing orphans snapped to the ladder ── */
+html[data-ds="1"] .cs-figure { margin: var(--space-3) 0 var(--space-4); }
+html[data-ds="1"] .cs-d1-columns { margin: var(--space-4) 0 !important; }
+html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
+html[data-ds="1"] .cs-tool-head { gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-before-after { gap: var(--space-1) !important; }
+html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
+html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
+html[data-ds="1"] .card-title { gap: var(--space-1) !important; }
+/* Grid cards: media→text gap was 6 on video cards and 8 on image cards. */
+html[data-ds="1"] .project-card,
+html[data-ds="1"] .project-card-lift,
+html[data-ds="1"] .project-card-lift > [role="button"] { gap: var(--space-1) !important; }
+html[data-ds="1"] .about-list { padding-left: var(--space-2) !important; }
+html[data-ds="1"] .about-exp-item { padding: var(--space-3) 0 !important; }
+html[data-ds="1"] .about-exp-item:first-child { padding-top: var(--space-0) !important; }
+html[data-ds="1"] .about-org-item:first-child { padding-top: var(--space-0) !important; }
+html[data-ds="1"] .about-exp-role { margin-top: var(--space-05) !important; }
+html[data-ds="1"] .bento-hint-pill { gap: var(--space-1) !important; }
+@media (max-width: 767px) {
+  html[data-ds="1"] .cs-d1-columns { gap: var(--space-4) !important; }
+  html[data-ds="1"] .bento-hint-pill span {
+    font-size: var(--type-xs) !important;
+    line-height: var(--type-xs-lh) !important;
+  }
+}
+@media (max-width: 639px), (max-height: 500px) {
+  html[data-ds="1"] .project-popup-panel--large,
+  html[data-ds="1"] .project-popup-panel--large.project-popup-panel--sheet { border-radius: var(--corner-md) var(--corner-md) 0 0; }
+}
+
+/* ── Surfaces and lines ── */
+/* Base slot only: --fill (transparent), --letterbox (poster blue) and --contain (film well) keep theirs. */
+html[data-ds="1"] .mux-media-slot:not(.mux-media-slot--fill):not(.mux-media-slot--contain) { background: var(--color-surface-1); }
+html[data-ds="1"] .interactive-badge { border-color: var(--color-border-strong); }
+
+/* ── Archive intro: display role ── */
+html[data-ds="1"] .archive-intro {
+  font-size: var(--type-display);
+  line-height: var(--type-display-lh);
+  letter-spacing: var(--type-tracking-display);
+}
+
+/* ── Embeds keep their own type and colour (CD player, QuarterPicker mock) ── */
+html[data-ds="1"] [class*="CdPlayerApp_"] { --color-text-muted: #727272; }
+html[data-ds="1"][data-theme="dark"] [class*="CdPlayerApp_"] { --color-text-muted: #828282; }
+html[data-ds="1"] .cs-quarter-picker { line-height: 1.72; }
+
+/* ── Hero Menu pill coarse-pointer 44px touch target (DS only) ── */
+.ps3cp-hit { display: none; }
+@media (pointer: coarse) {
+  html[data-ds="1"] .ps3cp-hit:not([data-open="1"]) { display: block; }
+}
+
+/* ── Second sweep: optical + surface details (DS only) ── */
+/* Archive caption link icon: centre the 10px glyph on the 16px caption line. */
+html[data-ds="1"] .bento-cell a { margin-top: 3px !important; }
+/* Archive zoom bar + hint pill share the minimap surface and border. */
+html[data-ds="1"] .bento-hint-pill,
+html[data-ds="1"] .bento-zoom-panel {
+  background: color-mix(in srgb, var(--color-surface-2) 94%, transparent) !important;
+  border-color: var(--color-border-strong) !important;
+}
+html[data-ds="1"] .bento-hint-pill > div,
+html[data-ds="1"] .bento-zoom-panel > div:not(.bento-zoom-track) { background: var(--color-border-strong) !important; }
+html[data-ds="1"] .bento-zoom-panel button { transition: color var(--ds-chrome-t) ease !important; }
+/* Keyboard focus matches hover ink and ring strength everywhere. */
+html[data-ds="1"] .cs-toc-label:focus-visible,
+html[data-ds="1"] .bento-zoom-panel button:focus-visible { color: var(--color-text-1) !important; }
+html[data-ds="1"] .cs-figure-zoom-trigger:focus-visible,
+html[data-ds="1"] .cs-pill-btn:focus-visible { outline-color: var(--color-text-1); outline-offset: 3px; }
+/* sviz media frame hairline matches every other frame (1px). */
+html[data-ds="1"] .cs-hero-media-frame { box-shadow: inset 0 0 0 1px var(--color-border-subtle) !important; }
+
 /* ─── JOOLA case study v8 proposal (scoped to .jo-cs) ─────────────────
    Semantic tokens for the recreated artifacts and comparison strips.
    Product screens keep their own type (FK Grotesk Neue, baked into the
@@ -2658,36 +3241,6 @@ html[data-theme="dark"] {
   --jo-artifact-head:    #1B1F23;
   --jo-mark-hilite:      rgba(255, 255, 255, 0.06);
 }
-@media (max-width: 767px) {
-  /* Shorter headings on phones so a claim never towers over its figure. */
-  .jo-cs { --fs-h2: 24px; }
-}
-
-/* Phone-only detail crops: full bleed so product text stays readable. */
-@media (max-width: 767px) {
-  .cs-figure--detail .cs-figure-zoom-trigger,
-  .cs-figure--detail > .cs-figure-media { margin-inline: calc(-1 * var(--page-px)); width: calc(100% + 2 * var(--page-px)); }
-  .cs-figure--detail .cs-figure-media { border-radius: 0; box-shadow: inset 0 1px 0 var(--color-border-subtle), inset 0 -1px 0 var(--color-border-subtle); }
-  .cs-figure--detail .cs-figure-media img { aspect-ratio: var(--cs-detail-ar); }
-}
-.cs-figure-hint { display: none; }
-@media (max-width: 767px) {
-  .cs-figure--detail .cs-figure-hint { display: block; font-size: 12px; line-height: 1.72; color: var(--color-text-tertiary); margin: 8px 0 0; }
-}
-
-/* Lightbox on phones: full screen, centred, pinch to zoom. */
-@media (max-width: 767px) {
-  .cs-lightbox-stage { padding: 0; align-items: center; touch-action: none; overflow: hidden; }
-  .cs-lightbox-frame { width: 100%; }
-  .cs-lightbox-media { border-radius: 0; box-shadow: none; transform-origin: 0 0; will-change: transform; }
-  .cs-lightbox-meta { flex-direction: column; padding: 0 var(--page-px); }
-}
-.cs-lightbox-zoomhint { display: none; }
-.cs-lightbox-hint, .cs-lightbox-zoomhint { flex: none; white-space: nowrap; }
-@media (max-width: 767px) and (hover: none) {
-  .cs-lightbox-zoomhint { display: inline; }
-}
-
 /* ─── JOOLA v9: one-point visuals (step flows, rules, annotated screen) ─── */
 .jo-cs {
   --jo-pill-bg:         #EFEFEF;
@@ -2778,13 +3331,6 @@ html[data-theme="dark"] .jo-cs {
 /* Phase markers already divide the page, so sections sit one step closer on desktop (space-8, not space-10). */
 @media (min-width: 1200px) { .jo-cs { --section-gap: var(--space-8); } }
 
-/* v12: phone spacing. One rule set for every product figure (hero loop, import tabs, credit meter,
-   rep panel): a 16px well, 56px under the loops for the play or reset control, and a 28px gutter
-   on the left of the annotated ones for the markers. Inside, the product UI keeps the prototype's
-   own spacing: grid cells 8px 10px in an 8px inset, the rep sheet's 24px sides, and the
-   prototype's 44px touch targets on buttons and text links (its rule under 1100px). */
-.cs-layout { --jp-well-pad-m: 16px; --jp-well-ctrl-m: 56px; --jp-gutter-m: 28px; }
-
 /* v20: import beats. One viewport per beat, crops without ring/tag annotations, blurred partial order form, split Final. */
 :root { --jp-ground: #EFEEEA; --jp-nav-h: 76px; }
 
@@ -2821,8 +3367,8 @@ html[data-theme="dark"] {
 /* Type */
 .jo-cs h2[id$="-heading"] { max-width: 24em; text-wrap: balance; }
 
-.jv-skim { margin: 0; max-width: 40rem; font-family: var(--font-sans-medium); font-size: var(--fs-lg); font-weight: 500; line-height: var(--lh-lg); letter-spacing: var(--ls-lg); color: var(--color-text-primary); text-wrap: pretty; }
-.jv-detail { margin: 8px 0 0; max-width: 40rem; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+.jv-skim { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-size: var(--fs-lg); font-weight: 500; line-height: var(--lh-lg); letter-spacing: var(--ls-lg); color: var(--color-text-primary); }
+.jv-detail { margin: 8px 0 0; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
 
 @media (max-width: 767px) { .jv-beats { gap: 80px; } }
 
@@ -2830,12 +3376,12 @@ html[data-theme="dark"] {
 
 .jd-node { position: relative; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
 .jd-node--accent { border: 1.5px solid var(--jd-accent-node); }
-.jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--fs-meta); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
+.jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
 .jd-node__sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
 .jd-node--accent .jd-node__sub { color: var(--jd-accent-node); font-family: var(--font-sans-medium); font-weight: 500; }
 .jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--jd-accent-ink); }
 .jd-muted-label { margin: 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
-.jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-secondary); }
+.jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-secondary); }
 
 /* C2 DraftStrip */
 
@@ -2879,7 +3425,7 @@ html[data-theme="dark"] {
 /* v35: one frame system, notes inside the frame */
 :root {
   --jf-ground: #EFEEEA; --jf-ui-edge: rgba(16, 18, 20, 0.08);
-  --jf-radius: 12px; --jf-ui-radius: 8px;
+  --jf-radius: var(--radius-control); --jf-ui-radius: 8px;
   --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
   --jf-head-h: 24px; --jf-head-gap: 16px;
   --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
@@ -2887,7 +3433,7 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
 @media (max-width: 767px) {
-  :root { --jf-radius: 10px; --jf-ui-radius: 6px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
+  :root { --jf-ui-radius: 4px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
     --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
 }
 .jv-beats { gap: var(--jf-beat-gap); margin-top: 48px; }
@@ -2895,7 +3441,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jv-beat__skim { margin-bottom: var(--jf-text-gap); }
 .jv-beat__skim:last-child { margin-bottom: 0; }
 .jf-frame { container-type: inline-size; position: relative; box-sizing: border-box; width: 100%; margin: 0;
-  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); }
+  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: inset 0 0 0 1px var(--color-border); }
 .jf-frame--head { padding-top: var(--jf-pad-top-head); }
 .jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
 .jf-body { position: relative; }
@@ -2924,11 +3470,11 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
    A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
 .jf-wrap--mark { margin-bottom: 12px; }
 .jf-mark { position: absolute; top: calc(100% + 18px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-  font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; color: var(--jd-accent-ink); }
+  font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--jd-accent-ink); }
 .jf-mark::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 12px; transform: translateX(-50%); background: var(--jd-accent); }
 @media (max-width: 767px) {
   .jf-wrap--mark { margin-bottom: 28px; }
-  .jf-mark { top: calc(100% + 16px); font-size: 12px; line-height: 16px; }
+  .jf-mark { top: calc(100% + 16px); }
   .jf-mark::before { top: -12px; width: 1.5px; height: 10px; }
 }
 /* v38/v63 (t435u #12): unified caption below every frame card (matches UploadD1Figure and AutofillFigure). */
@@ -2936,11 +3482,10 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 .jf-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: auto; width: min(100%, var(--jf-cap-w, 100%)); margin: 18px auto 0; }
 .jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--color-text-primary); } /* t452u-#17: Before and Final kickers share one type */
-.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 26px; letter-spacing: 0; color: var(--color-text-secondary); }
+.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: var(--type-base); font-weight: 400; line-height: var(--type-base-lh); letter-spacing: 0; color: var(--color-text-secondary); }
 .jf-head.is-final .jf-step { color: var(--color-text-primary); }
 @media (max-width: 767px) {
   .jf-head { margin-top: 14px; }
-  .jf-head .jf-verdict { font-size: 16px; line-height: 24px; }
 }
 /* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
@@ -2966,7 +3511,7 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */
 .jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
-.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
+.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
 .jd-decision__name { margin: 0; }
 .jd-decision__why { margin: 6px 0 var(--jf-text-gap); }
 .jv-body-frame { margin-top: var(--jf-text-gap); }
@@ -2993,8 +3538,8 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-learn { display: flex; flex-direction: column; gap: 56px; margin: 32px 0 0; }
 .jv-learn__item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .jv-learn__figs { margin-top: 24px; gap: 40px; }
-.jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); text-wrap: pretty; }
-.jv-learn__body { margin: 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.jv-learn__lead { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.jv-learn__body { margin: 0; max-width: var(--measure); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
 
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {

@@ -143,6 +143,9 @@ interface Props {
     snap?: boolean;
     /** Bumps on each non-Back Archive arrival so `.ps3-enter` can replay. */
     enterEpoch?: number;
+    /** Px reserved above the grid (e.g. the Archive intro line). The overview
+     *  camera never starts the grid above this line; 0 keeps the old layout. */
+    topInset?: number;
 }
 
 // ── Pure utilities ─────────────────────────────────────────────────────────────
@@ -405,6 +408,7 @@ export default function BentoGallery({
     visible = true,
     snap = false,
     enterEpoch = 0,
+    topInset = 0,
 }: Props) {
     const isStatic = false;
     const isDark = useIsDark();
@@ -650,10 +654,16 @@ export default function BentoGallery({
                 return [center - slack, center + slack];
             };
             const [minX, maxX] = axis(cws, vw);
-            const [minY, maxY] = axis(chs, vh);
+            // Vertically the grid lives below topInset (the Archive intro
+            // line). If it no longer fits under it, pan like a tall canvas so
+            // the rows that start under the bottom edge stay reachable.
+            const [minY, maxYRaw] = chs > vh - topInset && topInset > 0
+                ? [-(chs - vh) - EDGE_PAD, EDGE_PAD]
+                : axis(chs, vh);
+            const maxY = Math.max(maxYRaw, topInset);
             return { minX, maxX, minY, maxY };
         },
-        [canvasW, canvasH, vw, vh]
+        [canvasW, canvasH, vw, vh, topInset]
     );
 
     // Pointer/client coords → root-local space (matches translate/scale units).
@@ -806,13 +816,16 @@ export default function BentoGallery({
             return { x: (vw - canvasW * s) / 2, y: (vh - canvasH * s) / 2, s };
         }
         // Canvas is laid out for the Work/Nav 1440 band — fill that band
-        // (scale 1 when layoutW matches), keep L/R gutters, pin to top.
+        // (scale 1 when layoutW matches), keep L/R gutters. Pin under
+        // topInset (Archive intro) instead of vertically centering a
+        // short canvas, which left a hole under the title on phones.
         const s = band / Math.max(1, canvasW);
-        const scaledH = canvasH * s;
         const x = (vw - canvasW * s) / 2;
-        const y = scaledH <= vh ? (vh - scaledH) / 2 : 0;
+        const y = topInset > 0
+            ? topInset
+            : (canvasH * s <= vh ? (vh - canvasH * s) / 2 : 0);
         return { x, y, s };
-    }, [vw, vh, canvasW, canvasH, overviewMode]);
+    }, [vw, vh, canvasW, canvasH, overviewMode, topInset]);
 
     /** Overview transform centered on a tile (used when leaving focus). */
     const getOverviewAroundT = useCallback(
@@ -1185,7 +1198,7 @@ export default function BentoGallery({
     // paint, so Archive flashed the identity transform (top-left, scale 1)
     // for a frame. Still gated on vw/vh/canvasW so focus/defocus animations
     // are not clobbered by a "none" resnap.
-    const prevResizeSigRef = useRef<{ vw: number; vh: number; canvasW: number } | null>(null);
+    const prevResizeSigRef = useRef<{ vw: number; vh: number; canvasW: number; topInset: number } | null>(null);
     useLayoutEffect(() => {
         // Recompute dynamic min zoom whenever layout changes
         cancelZoomAnim();
@@ -1195,8 +1208,9 @@ export default function BentoGallery({
 
         const prevSig = prevResizeSigRef.current;
         const isGenuineResize =
-            !prevSig || prevSig.vw !== vw || prevSig.vh !== vh || prevSig.canvasW !== canvasW;
-        prevResizeSigRef.current = { vw, vh, canvasW };
+            !prevSig || prevSig.vw !== vw || prevSig.vh !== vh || prevSig.canvasW !== canvasW ||
+            prevSig.topInset !== topInset;
+        prevResizeSigRef.current = { vw, vh, canvasW, topInset };
         if (!isGenuineResize) return;
 
         const fi = focusedRef.current;
@@ -1209,7 +1223,7 @@ export default function BentoGallery({
             applyTransform(t.x, t.y, t.s, "none");
         }
         snapToBounds("none");
-    }, [vw, vh, canvasW, canvasH, getOverviewT, getFocusT, applyTransform, showSelector, snapToBounds, cancelZoomAnim]);
+    }, [vw, vh, canvasW, canvasH, topInset, getOverviewT, getFocusT, applyTransform, showSelector, snapToBounds, cancelZoomAnim]);
 
     // Cancel in-flight zoom rAF on unmount
     useEffect(() => () => cancelZoomAnim(), [cancelZoomAnim]);
@@ -1467,7 +1481,7 @@ export default function BentoGallery({
         background: panelBg,
         border: panelBorder,
         boxShadow: panelShadow,
-        borderRadius: 6,
+        borderRadius: "var(--corner-md, 6px)",
         backdropFilter: "blur(8px)",
         WebkitBackdropFilter: "blur(8px)",
     };
@@ -1477,15 +1491,16 @@ export default function BentoGallery({
     const thumbBase = isDark ? "#ffffff" : "#000000";
     const thumbNormalOpacity = isDark ? 0.62 : 0.55;
     const thumbHoverOpacityVal = isDark ? 0.85 : 0.8;
-    const zpBtnColor = isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.45)";
-    const zpBtnHoverColor = isDark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.85)";
+    const zpBtnColor = isDark ? "var(--color-text-3, rgba(255,255,255,0.45))" : "var(--color-text-3, rgba(0,0,0,0.45))";
+    const zpBtnHoverColor = isDark ? "var(--color-text-1, rgba(255,255,255,0.85))" : "var(--color-text-1, rgba(0,0,0,0.85))";
     const trackLineColor = isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.15)";
     const outlineNormal = isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(0,0,0,0.1)";
     const outlineHover = isDark ? "1.5px solid rgba(255,255,255,0.35)" : "1.5px solid rgba(0,0,0,0.3)";
     const selectorBorderColor = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.42)";
-    const captionActive = isDark ? "rgba(255,255,255,0.75)" : "rgba(0,0,0,0.7)";
-    const captionHovered = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)";
-    const captionBase = isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.35)";
+    const captionActive = isDark ? "var(--color-text-1, rgba(255,255,255,0.75))" : "var(--color-text-1, rgba(0,0,0,0.7))";
+    // The three text greys (rest → hover → focus) so captions pass AA.
+    const captionHovered = isDark ? "var(--color-text-2, rgba(255,255,255,0.5))" : "var(--color-text-2, rgba(0,0,0,0.5))";
+    const captionBase = isDark ? "var(--color-text-3, rgba(255,255,255,0.3))" : "var(--color-text-3, rgba(0,0,0,0.35))";
 
     const zpBtn: CSSProperties = {
         width: zoomBtnW,
@@ -1496,7 +1511,7 @@ export default function BentoGallery({
         fontFamily: "var(--font-sans)",
         fontSize: 18,
         fontWeight: 400,
-        lineHeight: 1,
+        lineHeight: "var(--type-lg-lh, 1)",
         cursor: "pointer",
         padding: 0,
         WebkitTapHighlightColor: "transparent",
@@ -1641,7 +1656,7 @@ export default function BentoGallery({
                                             color: isDark
                                                 ? "rgba(255,255,255,0.15)"
                                                 : "rgba(0,0,0,0.15)",
-                                            fontSize: "var(--fs-caption)",
+                                            fontSize: "var(--type-xs, var(--fs-caption))",
                                             fontFamily: "var(--font-sans)",
                                             letterSpacing: "0.08em",
                                         }}
@@ -1664,10 +1679,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
-                                        letterSpacing: "0.02em",
-                                        lineHeight: 1.3,
+                                        letterSpacing: "var(--type-tracking-none, 0.02em)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         // Hide truncated preview while focused overlay is up
                                         visibility: isActive ? "hidden" : "visible",
                                         // Linked tiles: blue on focus (and a
@@ -1751,10 +1766,10 @@ export default function BentoGallery({
                                         alignItems: "flex-start",
                                         gap: 6,
                                         fontFamily: "var(--font-sans)",
-                                        fontSize: "var(--fs-caption)",
+                                        fontSize: "var(--type-xs, var(--fs-caption))",
                                         fontWeight: 400,
-                                        letterSpacing: "0.02em",
-                                        lineHeight: 1.3,
+                                        letterSpacing: "var(--type-tracking-none, 0.02em)",
+                                        lineHeight: "var(--type-xs-lh, 1.3)",
                                         color: item.link
                                           ? "var(--color-link-blue)"
                                           : captionActive,
@@ -1856,7 +1871,8 @@ export default function BentoGallery({
                 <span style={{
                     fontFamily: "var(--font-sans)",
                     fontSize: "var(--fs-caption)",
-                    letterSpacing: "0.01em",
+                    lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                    letterSpacing: "var(--type-tracking-none, 0.01em)",
                     color: hintTextColor,
                     whiteSpace: "nowrap",
                 }}>Drag · Scroll</span>
@@ -1870,7 +1886,8 @@ export default function BentoGallery({
                 <span style={{
                     fontFamily: "var(--font-sans)",
                     fontSize: "var(--fs-caption)",
-                    letterSpacing: "0.01em",
+                    lineHeight: "var(--type-sm-lh, var(--lh-body))",
+                    letterSpacing: "var(--type-tracking-none, 0.01em)",
                     color: hintTextColor,
                     whiteSpace: "nowrap",
                 }}>Tap to focus</span>

@@ -5,6 +5,7 @@ import { SUN_MASK_SVG, MOON_MASK_SVG, SUN_CLONE_INNER, MOON_CLONE_INNER } from "
 import { useHalftoneMorph } from "./useHalftoneMorph";
 import { useIsMobile } from "./useIsMobile";
 import { motion, useReducedMotion } from "framer-motion";
+import { syncThemeColor } from "@/lib/themeColor";
 
 const ICON_SIZE = 15;
 
@@ -58,7 +59,7 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
   // Overlay can take the long hide tween; restore the solid icon faster so
   // the settle spring emptying the dots can't leave the control blank.
   const showMs = dk?.showHideSpeed?.showDurationMs ?? 220;
-  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? 550;
+  const hideMs = dk?.showHideSpeed?.hideDurationMs ?? 320;
   const overlayMs = reduced ? 1 : active ? showMs : hideMs;
   const baseMs = reduced ? 1 : active ? showMs : Math.min(hideMs, 120);
   const overlayTransition = { duration: overlayMs / 1000, ease: "easeInOut" as const };
@@ -70,6 +71,7 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
     const saved = localStorage.getItem("theme");
     const dark = saved !== "light";
     setIsDark(dark);
+    syncThemeColor(dark ? "dark" : "light");
   }, []);
 
   useEffect(() => () => {
@@ -87,6 +89,7 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
     html.classList.add("theme-switching");
     void html.offsetWidth;
     html.setAttribute("data-theme", theme);
+    syncThemeColor(theme);
     localStorage.setItem("theme", theme);
     if (unlockThemeRaf1.current) cancelAnimationFrame(unlockThemeRaf1.current);
     if (unlockThemeRaf2.current) cancelAnimationFrame(unlockThemeRaf2.current);
@@ -111,7 +114,7 @@ export default function ThemeToggle({ dk }: { dk?: any }) {
   return (
     <button
       onClick={toggle}
-      data-ui-sound="option"
+      data-ui-sound="confirm"
       // Guarded like VolumeControl.tsx's onEnter — without this, a tap on
       // touch devices can trigger a synthetic mouseenter with no matching
       // mouseleave ever firing (no cursor to leave), leaving isHovered

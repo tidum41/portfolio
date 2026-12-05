@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import CaseStudyLightbox from "@/components/CaseStudyLightbox";
+import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import LiveLightbox from "@/components/joola/v68/LiveLightbox";
 import "./figure-zoom.css";
 
 /* Ground inset around the visual in the lightbox, in the visual's own layout px. */
@@ -18,7 +18,6 @@ export default function FigureZoom({
   width,
   frame,
   name,
-  caption,
   fluid,
   pad = PAD,
   children,
@@ -29,7 +28,6 @@ export default function FigureZoom({
   frame?: number;
   /** Short accessible name for the trigger and the dialog. */
   name: string;
-  caption?: string;
   /** The visual sizes itself in percentages: it fills any column inline, and only the lightbox lays it out at `width`. */
   fluid?: boolean;
   /** Ground inset in the lightbox; 0 for a visual that already carries its own ground. */
@@ -37,15 +35,17 @@ export default function FigureZoom({
   children: ReactNode;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
-  const [ratio, setRatio] = useState<number | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [zoom, setZoom] = useState<{ ratio: number; byPointer: boolean } | null>(null);
 
-  const open = () => {
+  const open = (e: MouseEvent) => {
     /* The canvas height keeps the visual's own margins (leader room); the visual's width sets the scale. */
     const c = canvas.current?.getBoundingClientRect();
     const v = (frame ? canvas.current?.firstElementChild : canvas.current)?.getBoundingClientRect();
     if (!c || !v || !c.height || !v.width) return;
     const height = (width * c.height) / v.width;
-    setRatio((width + 2 * pad) / (height + 2 * pad));
+    /* detail is 0 for a click made from the keyboard. */
+    setZoom({ ratio: (width + 2 * pad) / (height + 2 * pad), byPointer: e.detail > 0 });
   };
 
   return (
@@ -53,9 +53,9 @@ export default function FigureZoom({
       <div className="jf-fit__scale">
         <div ref={canvas} className="jf-fit__canvas">{children}</div>
       </div>
-      <button type="button" className="jf-zoom" aria-haspopup="dialog" aria-label={`Enlarge: ${name}`} onClick={open} />
-      {ratio !== null ? (
-        <CaseStudyLightbox alt={name} caption={caption} open onClose={() => setRatio(null)} aspectRatio={ratio}>
+      <button ref={trigger} type="button" className="jf-zoom" aria-haspopup="dialog" aria-label={`Enlarge: ${name}`} onClick={open} />
+      {zoom ? (
+        <LiveLightbox label={name} aspectRatio={zoom.ratio} onClose={() => setZoom(null)} returnFocusRef={trigger} quietReturn={zoom.byPointer}>
           <div className="jo-cs jv jf-zoomed">
             <div className="jf-fit jf-fit--zoomed" style={fit(width + 2 * pad)}>
               <div className="jf-fit__scale">
@@ -63,7 +63,7 @@ export default function FigureZoom({
               </div>
             </div>
           </div>
-        </CaseStudyLightbox>
+        </LiveLightbox>
       ) : null}
     </div>
   );

@@ -18,9 +18,9 @@ export const JOOLA_PARTIAL_TOC = [
   { id: "problem", label: "Problem" },
   { id: "solution", label: "Solution" },
   { id: "research", label: "Research" },
-  { id: "import", label: "1. Upload" },
-  { id: "autofill", label: "2. Autofill" },
-  { id: "rep", label: "3. Approval" },
+  { id: "import", label: "Decision 1: Upload" },
+  { id: "autofill", label: "Decision 2: Autofill" },
+  { id: "rep", label: "Decision 3: Approval" },
   { id: "learnings", label: "Learnings" },
 ];
 

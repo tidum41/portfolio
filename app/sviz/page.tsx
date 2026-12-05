@@ -66,9 +66,10 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
       fontFamily: "var(--font-sans)",
       fontSize: "var(--fs-section-label)",
       fontWeight: 400,
-      letterSpacing: "0.02em",
+      lineHeight: "var(--type-sm-lh, var(--lh-body))",
+      letterSpacing: "var(--type-tracking-none, 0.02em)",
       color: "var(--color-text-tertiary)",
-      margin: "0 0 var(--cs-para-gap)",
+      margin: "0 0 var(--ds-eyebrow-mb, var(--cs-para-gap))",
     }}>
       {children}
     </p>
@@ -124,9 +125,9 @@ function MediaCard({ children, style }: { children: React.ReactNode; style?: Rea
 // Stat card — same accent-subtle card style as the subleasing case study
 function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
   return (
-    <div style={{
-      background: "var(--color-accent-subtle)",
-      borderRadius: 8,
+    <div className="cs-stat" style={{
+      background: "var(--color-surface-1, var(--color-accent-subtle))",
+      borderRadius: "var(--corner-md, 8px)",
       padding: "16px 20px",
       display: "flex",
       flexDirection: "column",
@@ -137,8 +138,8 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
         fontFamily: "var(--font-sans-medium)",
         fontSize: "var(--fs-stat)",
         fontWeight: 500,
-        lineHeight: 1,
-        letterSpacing: "-0.5px",
+        lineHeight: "var(--type-title-lh, 1)",
+        letterSpacing: "var(--type-tracking-title, -0.5px)",
         fontVariantNumeric: "tabular-nums",
         color: "var(--color-text-primary)",
         margin: 0,
@@ -147,7 +148,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
       </p>
       <p style={{
         fontSize: "var(--fs-meta)",
-        lineHeight: 1.5,
+        lineHeight: "var(--type-sm-lh, 1.5)",
         color: "var(--color-text-secondary)",
         margin: 0,
       }}>
@@ -160,16 +161,16 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string; la
 // Icons
 function IconPlay() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="28" height="28" style={{ width: "var(--size-stat-icon, 28px)", height: "var(--size-stat-icon, 28px)" }} viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
-      <polygon points="10 8 16 12 10 16 10 8" fill="var(--color-accent)" stroke="none" />
+      <polygon points="10 8 16 12 10 16 10 8" fill="var(--color-text-3, var(--color-accent))" stroke="none" />
     </svg>
   );
 }
 
 function IconCamera() {
   return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="28" height="28" style={{ width: "var(--size-stat-icon, 28px)", height: "var(--size-stat-icon, 28px)" }} viewBox="0 0 24 24" fill="none" stroke="var(--color-text-3, var(--color-accent))" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M23 7l-7 5 7 5V7z" />
       <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
     </svg>
@@ -244,15 +245,10 @@ export default function SvizPage() {
         <aside className="cs-aside">
           <CaseStudyTOC
             items={TOC_ITEMS.map((t) => ({ id: t.id, label: t.label }))}
-            backHref="/"
           />
         </aside>
 
         <div className="cs-content" style={{ minWidth: 0 }}>
-          <div className="cs-mobile-back">
-            <CaseStudyTOC items={[]} backHref="/" mobileBackOnly />
-          </div>
-
           <CaseStudyOpen
             title={FB.heroTitle}
             metadata={METADATA}
@@ -313,7 +309,7 @@ async function SvizContent() {
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2>{cs.solutionHeading}</H2>
-              <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, margin: "0 0 28px" }}>
+              <div className="cs-stats-row cs-stats-row--lead" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 12, margin: "0 0 28px" }}>
                 {stats.map((s: StatData) => (
                   <Stat key={s._key ?? s.value} icon={s.value.includes("500") ? <IconCamera /> : <IconPlay />} value={s.value} label={s.label} />
                 ))}
