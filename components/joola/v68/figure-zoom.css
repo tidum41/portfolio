@@ -3,10 +3,14 @@
 @property --jf-k { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 .jf-fit { position: relative; container-type: inline-size; box-sizing: border-box; width: min(100%, var(--jf-fit-w)); margin: 0 auto; }
-.jf-fit__scale { --jf-k: min(1, tan(atan2(100cqw, var(--jf-fit-w)))); }
+/* First paint only; FigureZoom then writes the measured --jf-k. The outer calc() is for WebKit bug 263000. */
+.jf-fit__scale { --jf-k: calc(min(1, tan(atan2(100cqw, var(--jf-fit-w))))); overflow-x: clip; }
 .jf-fit__canvas { box-sizing: border-box; width: var(--jf-fit-w); display: flow-root; zoom: var(--jf-k); -webkit-text-size-adjust: none; text-size-adjust: none;
   /* The desktop frame tokens, whatever the viewport. */
   --jf-ui-radius: 8px; }
+
+/* Set by FigureZoom where zoom does not size the canvas; it also sets the scale box's height. */
+.jf-fit[data-jf-fit="transform"] > .jf-fit__scale > .jf-fit__canvas { zoom: 1; transform: scale(var(--jf-k)); transform-origin: 0 0; }
 
 /* A visual built in percentages (the hero) needs no zoom inline and may be wider than its lightbox layout width. */
 .jf-fit.jf-fit--fluid { width: 100%; }
@@ -22,7 +26,7 @@
 /* Lightbox: the same composition on its ground, filling the fitted frame (captures are 3x, so scaling up stays sharp). */
 .jf-zoomed { background: var(--jf-ground); text-align: left; }
 .jf-fit--zoomed { width: 100%; }
-.jf-fit--zoomed > .jf-fit__scale { --jf-k: tan(atan2(100cqw, var(--jf-fit-w))); }
+.jf-fit--zoomed > .jf-fit__scale { --jf-k: calc(tan(atan2(100cqw, var(--jf-fit-w)))); }
 /* LiveLightbox: the visual centred in the site lightbox's stage, fitted both ways, never wider than 1200px.
    No layer promotion for live markup: the browser re-rasters after a pinch, so text and captures stay sharp. */
 .cs-lightbox-pan.jf-live { display: flex; align-items: center; justify-content: center; container-type: size; will-change: auto; }
