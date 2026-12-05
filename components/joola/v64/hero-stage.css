@@ -7,5 +7,5 @@
 /* Card corners shrink with the stage, up to the 8px they have in the 910px column. */
 .jh-stage .jh-c { position: absolute; margin: 0; border-radius: min(8px, calc(100cqw * 8 / 910)); }
 .jh-stage .jh-c img { display: block; width: 100%; height: auto; max-width: none; }
-.jh-stage .jh-import { left: 5%; top: 5.5%; width: 57.5%; }
+.jh-stage .jh-import { left: 5%; top: 7.5%; width: 57.5%; }
 .jh-stage .jh-rep { left: 66.5%; top: 18%; width: 28.5%; }
