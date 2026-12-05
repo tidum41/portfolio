@@ -194,7 +194,7 @@ const DIALOGUE_PROJECT: SanityProject = {
   featured: true,
 };
 
-/** Local second card (after BruinLease) — not in Sanity. Page copy lives in lib/caseStudies/joola.ts. */
+/** Local first card — not in Sanity. Page copy lives in lib/caseStudies/joola.ts. */
 const JOOLA_B2B_PROJECT: SanityProject = {
   _id: "project-joola-b2b",
   title: "Designing B2B ordering for the #1 pickleball brand",
@@ -225,14 +225,14 @@ async function loadProjects(): Promise<SanityProject[]> {
         href: PROJECT_HREF_OVERRIDES[p._id] ?? p.href,
       };
     });
-  // Homepage order: BruinLease, JOOLA B2B, Dialogue, All in One, SViz, then the rest.
+  // Homepage order: JOOLA B2B, BruinLease, Dialogue, All in One, SViz, then the rest.
   // PersistentWorkShell slots the Habit phone demo after these (last in the grid).
   const pick = (id: string) => mapped.filter((p) => p._id === id);
   const lead = ["project-bruinlease", "project-todolist", "project-sviz"];
   const rest = mapped.filter((p) => !lead.includes(p._id));
   return [
-    ...pick("project-bruinlease"),
     JOOLA_B2B_PROJECT,
+    ...pick("project-bruinlease"),
     DIALOGUE_PROJECT,
     ...pick("project-todolist"),
     ...pick("project-sviz"),
@@ -241,7 +241,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v28-joola-premerge"], {
+  unstable_cache(loadProjects, ["projects-v29-case-order-1205"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),
