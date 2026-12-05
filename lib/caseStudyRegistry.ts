@@ -3,19 +3,19 @@ import { JOOLA_MUX_PLAYBACK_ID } from "@/lib/caseStudies/joola";
 /** Live case study routes in portfolio order (homepage sequence). */
 export const CASE_STUDY_PAGES = [
   {
+    href: "/joola",
+    title: "B2B ordering for JOOLA",
+    crumb: "JOOLA",
+    muxPlaybackId: JOOLA_MUX_PLAYBACK_ID,
+    aspect: "4 / 3",
+  },
+  {
     href: "/ucla-sublease",
     title: "BruinLease",
     crumb: "BruinLease",
     // Same Mux film as the home-grid card hover.
     muxPlaybackId: "gEJdc76IbGz8NzGfdRM7v00biDmwgACII24guyZ01tbVU",
     aspect: "6 / 5",
-  },
-  {
-    href: "/joola",
-    title: "B2B ordering for JOOLA",
-    crumb: "JOOLA",
-    muxPlaybackId: JOOLA_MUX_PLAYBACK_ID,
-    aspect: "4 / 3",
   },
   {
     href: "/sviz",
