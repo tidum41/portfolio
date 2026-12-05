@@ -241,7 +241,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v23-joola-sku-film"], {
+  unstable_cache(loadProjects, ["projects-v24-joola-morph-card"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),
