@@ -3241,11 +3241,6 @@ html[data-theme="dark"] {
   --jo-artifact-head:    #1B1F23;
   --jo-mark-hilite:      rgba(255, 255, 255, 0.06);
 }
-@media (max-width: 767px) {
-  /* Shorter headings on phones so a claim never towers over its figure. */
-  .jo-cs { --fs-h2: 24px; }
-}
-
 /* ─── JOOLA v9: one-point visuals (step flows, rules, annotated screen) ─── */
 .jo-cs {
   --jo-pill-bg:         #EFEFEF;
@@ -3372,8 +3367,8 @@ html[data-theme="dark"] {
 /* Type */
 .jo-cs h2[id$="-heading"] { max-width: 24em; text-wrap: balance; }
 
-.jv-skim { margin: 0; max-width: 40rem; font-family: var(--font-sans-medium); font-size: var(--fs-lg); font-weight: 500; line-height: var(--lh-lg); letter-spacing: var(--ls-lg); color: var(--color-text-primary); text-wrap: pretty; }
-.jv-detail { margin: 8px 0 0; max-width: 40rem; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+.jv-skim { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-size: var(--fs-lg); font-weight: 500; line-height: var(--lh-lg); letter-spacing: var(--ls-lg); color: var(--color-text-primary); }
+.jv-detail { margin: 8px 0 0; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
 
 @media (max-width: 767px) { .jv-beats { gap: 80px; } }
 
@@ -3381,12 +3376,12 @@ html[data-theme="dark"] {
 
 .jd-node { position: relative; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
 .jd-node--accent { border: 1.5px solid var(--jd-accent-node); }
-.jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--fs-meta); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
+.jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
 .jd-node__sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
 .jd-node--accent .jd-node__sub { color: var(--jd-accent-node); font-family: var(--font-sans-medium); font-weight: 500; }
 .jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--jd-accent-ink); }
 .jd-muted-label { margin: 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
-.jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-secondary); }
+.jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-secondary); }
 
 /* C2 DraftStrip */
 
@@ -3430,7 +3425,7 @@ html[data-theme="dark"] {
 /* v35: one frame system, notes inside the frame */
 :root {
   --jf-ground: #EFEEEA; --jf-ui-edge: rgba(16, 18, 20, 0.08);
-  --jf-radius: 12px; --jf-ui-radius: 8px;
+  --jf-radius: var(--radius-control); --jf-ui-radius: 8px;
   --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
   --jf-head-h: 24px; --jf-head-gap: 16px;
   --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
@@ -3438,7 +3433,7 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
 @media (max-width: 767px) {
-  :root { --jf-radius: 10px; --jf-ui-radius: 6px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
+  :root { --jf-ui-radius: 4px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
     --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
 }
 .jv-beats { gap: var(--jf-beat-gap); margin-top: 48px; }
@@ -3446,7 +3441,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jv-beat__skim { margin-bottom: var(--jf-text-gap); }
 .jv-beat__skim:last-child { margin-bottom: 0; }
 .jf-frame { container-type: inline-size; position: relative; box-sizing: border-box; width: 100%; margin: 0;
-  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); }
+  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: inset 0 0 0 1px var(--color-border); }
 .jf-frame--head { padding-top: var(--jf-pad-top-head); }
 .jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
 .jf-body { position: relative; }
@@ -3475,11 +3470,11 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
    A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
 .jf-wrap--mark { margin-bottom: 12px; }
 .jf-mark { position: absolute; top: calc(100% + 18px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
-  font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; color: var(--jd-accent-ink); }
+  font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--jd-accent-ink); }
 .jf-mark::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 12px; transform: translateX(-50%); background: var(--jd-accent); }
 @media (max-width: 767px) {
   .jf-wrap--mark { margin-bottom: 28px; }
-  .jf-mark { top: calc(100% + 16px); font-size: 12px; line-height: 16px; }
+  .jf-mark { top: calc(100% + 16px); }
   .jf-mark::before { top: -12px; width: 1.5px; height: 10px; }
 }
 /* v38/v63 (t435u #12): unified caption below every frame card (matches UploadD1Figure and AutofillFigure). */
@@ -3487,11 +3482,10 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 .jf-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: auto; width: min(100%, var(--jf-cap-w, 100%)); margin: 18px auto 0; }
 .jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--color-text-primary); } /* t452u-#17: Before and Final kickers share one type */
-.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 400; line-height: 26px; letter-spacing: 0; color: var(--color-text-secondary); }
+.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: var(--type-base); font-weight: 400; line-height: var(--type-base-lh); letter-spacing: 0; color: var(--color-text-secondary); }
 .jf-head.is-final .jf-step { color: var(--color-text-primary); }
 @media (max-width: 767px) {
   .jf-head { margin-top: 14px; }
-  .jf-head .jf-verdict { font-size: 16px; line-height: 24px; }
 }
 /* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
@@ -3517,7 +3511,7 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */
 .jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
-.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: 13px; font-weight: 500; line-height: 18px; font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
+.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
 .jd-decision__name { margin: 0; }
 .jd-decision__why { margin: 6px 0 var(--jf-text-gap); }
 .jv-body-frame { margin-top: var(--jf-text-gap); }
@@ -3544,8 +3538,8 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-learn { display: flex; flex-direction: column; gap: 56px; margin: 32px 0 0; }
 .jv-learn__item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .jv-learn__figs { margin-top: 24px; gap: 40px; }
-.jv-learn__lead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); text-wrap: pretty; }
-.jv-learn__body { margin: 0; font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.jv-learn__lead { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.jv-learn__body { margin: 0; max-width: var(--measure); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
 
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {
