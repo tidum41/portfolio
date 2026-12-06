@@ -5,13 +5,12 @@
  * Rules this locks (docs/ui-sounds.md):
  *  1. Media is silent by default: every <video> is `muted` in source, and at runtime
  *     no <video>/<audio> (incl. mux-player shadow videos) is ever unmuted AND playing.
- *  2. Hover ticks come only from project cards (and primary nav words), at most one
- *     per card entry, and never on touch / coarse pointers. Nothing else ticks on
- *     hover (case-study pages, empty space).
- *  3. A persisted UI mute silences hover.
- *  4. Behaviour is keyed by the card's data-grid-card id, not its position, so
- *     reordering the grid (Sanity order, registry order, JOOLA updates) cannot
- *     change which cards are silent.
+ *  2. No hover sounds, only click (confirm) and cancel, per Mudit on Dec 5 2026.
+ *     Hovering the nav, cards, links or anything else plays nothing, on home and
+ *     case-study pages, desktop and touch.
+ *  3. A persisted UI mute silences click and cancel ticks.
+ *  4. Behaviour never depends on card position, so reordering the grid (Sanity
+ *     order, registry order, JOOLA updates) cannot make any card tick on hover.
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -32,17 +31,49 @@ function walk(dir, out = []) {
   return out;
 }
 
+/** Records every BufferSource start, tagged by the clip url it was decoded from. */
 async function installSpy(page) {
   await page.addInitScript(() => {
-    window.__ticks = 0;
-    const P = AudioBufferSourceNode.prototype;
-    const start = P.start;
-    P.start = function (...args) {
-      window.__ticks += 1;
+    window.__plays = [];
+    const urls = new WeakMap();
+    const readBody = Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer = async function () {
+      const ab = await readBody.call(this);
+      urls.set(ab, this.url);
+      return ab;
+    };
+    const slice = ArrayBuffer.prototype.slice;
+    ArrayBuffer.prototype.slice = function (...args) {
+      const out = slice.apply(this, args);
+      if (urls.has(this)) urls.set(out, urls.get(this));
+      return out;
+    };
+    const decode = BaseAudioContext.prototype.decodeAudioData;
+    BaseAudioContext.prototype.decodeAudioData = async function (ab, ...rest) {
+      const url = urls.get(ab); // read before decode detaches the buffer
+      const buf = await decode.call(this, ab, ...rest);
+      if (url) urls.set(buf, url);
+      return buf;
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const url = (this.buffer && urls.get(this.buffer)) || "";
+      window.__plays.push(
+        url.includes("snd-option")
+          ? "confirm"
+          : url.includes("snd-cancel")
+            ? "cancel"
+            : url.includes("snd_cursor")
+              ? "cursor"
+              : "unknown",
+      );
       return start.apply(this, args);
     };
   });
 }
+
+const getPlays = (page) => page.evaluate(() => window.__plays);
+const clearPlays = (page) => page.evaluate(() => (window.__plays.length = 0));
 
 async function loudMedia(page) {
   return page.evaluate(() => {
@@ -57,31 +88,63 @@ async function loudMedia(page) {
   });
 }
 
-async function openHome(page) {
-  await page.goto(BASE_URL + "/", { waitUntil: "networkidle" });
-  await page.waitForTimeout(2200);
+async function openPage(page, route) {
+  // load, not networkidle: Mux/HLS on case pages can keep the network busy forever.
+  await page.goto(BASE_URL + route, { waitUntil: "load", timeout: 30000 });
+  await page.waitForTimeout(1500);
   await page.mouse.click(5, 5); // first gesture unlocks ticks
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(500);
 }
 
-async function hoverEachCard(page) {
-  const ids = await page.$$eval("[data-grid-card]", (els) => els.map((e) => e.getAttribute("data-grid-card")));
-  const ticks = {};
-  for (const id of ids) {
-    const el = page.locator(`[data-grid-card="${id}"]`).first();
-    await el.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
+/** Moves the pointer onto every visible match; returns how many were hovered. */
+async function hoverEach(page, selector) {
+  let hovered = 0;
+  for (const el of await page.$$(selector)) {
+    if (!(await el.isVisible())) continue;
+    await el.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(60);
     const bb = await el.boundingBox();
+    if (!bb) continue;
     await page.mouse.move(2, 2);
-    await page.waitForTimeout(150);
-    await page.evaluate(() => (window.__ticks = 0));
     await page.mouse.move(bb.x + bb.width / 2, bb.y + Math.min(bb.height / 2, 250), { steps: 4 });
-    await page.mouse.move(bb.x + bb.width / 3, bb.y + Math.min(bb.height / 3, 150), { steps: 6 });
-    await page.waitForTimeout(200);
-    ticks[id] = await page.evaluate(() => window.__ticks);
+    await page.mouse.move(bb.x + bb.width / 3, bb.y + Math.min(bb.height / 3, 150), { steps: 4 });
+    await page.waitForTimeout(60);
+    hovered += 1;
   }
-  return { ids, ticks };
+  return hovered;
 }
+
+/** Sweeps nav, cards and links, asserting that none of it makes a sound. */
+async function assertSilentHover(page, label) {
+  await clearPlays(page);
+  const nav = await hoverEach(page, "nav a, nav button, [data-nav-word]");
+  assert.ok(nav > 0, `${label}: expected nav targets to hover`);
+  assert.deepEqual(await getPlays(page), [], `${label}: nav hover must be silent`);
+  const cards = await hoverEach(page, "[data-grid-card]");
+  assert.deepEqual(await getPlays(page), [], `${label}: card hover must be silent`);
+  const links = await hoverEach(page, "a[href]");
+  assert.ok(links > 0, `${label}: expected links to hover`);
+  assert.deepEqual(await getPlays(page), [], `${label}: link hover must be silent`);
+  return { cards };
+}
+
+/** Clicks the middle of the first match and returns what played. */
+async function clickAndCollect(page, selector) {
+  const el = page.locator(selector).first();
+  await el.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(400);
+  const bb = await el.boundingBox();
+  assert.ok(bb, `${selector} should be visible`);
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 4 });
+  await page.waitForTimeout(200);
+  await clearPlays(page);
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  return getPlays(page);
+}
+
+const JOOLA_CARD_LINK = '[data-grid-card] a[href="/joola"]';
 
 describe("audio guard", () => {
   let browser;
@@ -104,19 +167,20 @@ describe("audio guard", () => {
   });
 
   for (const [w, h] of [[1440, 900], [768, 900]]) {
-    it(`desktop ${w}: each card ticks once on hover, no media is loud, order does not matter`, async () => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: "dark" });
+    const contextOptions = { viewport: { width: w, height: h }, colorScheme: "dark" };
+
+    it(`desktop ${w} home: hover is silent in any card order; card click confirms, Back cancels`, async () => {
+      const ctx = await browser.newContext(contextOptions);
       const page = await ctx.newPage();
       await installSpy(page);
-      await openHome(page);
+      await openPage(page, "/");
       assert.deepEqual(await loudMedia(page), [], "unmuted media playing on load");
 
-      const first = await hoverEachCard(page);
-      assert.ok(first.ids.length >= 5, `expected home cards, got ${first.ids}`);
-      for (const id of first.ids) assert.equal(first.ticks[id], 1, `card ${id} should tick exactly once, got ${first.ticks[id]}`);
-      assert.deepEqual(await loudMedia(page), [], "unmuted media playing after hovering cards");
+      const first = await assertSilentHover(page, `${w} /`);
+      assert.ok(first.cards >= 5, `expected home cards, hovered ${first.cards}`);
+      assert.deepEqual(await loudMedia(page), [], "unmuted media playing after hovering");
 
-      // Reverse DOM order of the cards: result per id must be identical.
+      // Reverse DOM order of the cards: still silent.
       await page.evaluate(() => {
         const cards = [...document.querySelectorAll("[data-grid-card]")];
         const parents = new Set(cards.map((c) => c.parentElement));
@@ -125,25 +189,61 @@ describe("audio guard", () => {
           for (const k of kids) p.appendChild(k);
         }
       });
-      const second = await hoverEachCard(page);
-      for (const id of first.ids) assert.equal(second.ticks[id], first.ticks[id], `card ${id} changed with order`);
+      await clearPlays(page);
+      assert.equal(await hoverEach(page, "[data-grid-card]"), first.cards);
+      assert.deepEqual(await getPlays(page), [], "reordered cards must stay silent on hover");
       assert.deepEqual(await loudMedia(page), [], "unmuted media after reorder");
+
+      assert.deepEqual(await clickAndCollect(page, JOOLA_CARD_LINK), ["confirm"], "card click plays confirm");
+      await page.waitForURL("**/joola");
+      await page.waitForSelector(".cs-back", { state: "visible" });
+      await page.waitForTimeout(1200);
+      assert.deepEqual(await clickAndCollect(page, ".cs-back"), ["cancel"], "Back plays cancel");
       await ctx.close();
     });
+
+    for (const route of ["/joola", "/ucla-sublease", "/sviz"]) {
+      it(`desktop ${w} ${route}: hover is silent, Back cancels, media silent`, async () => {
+        const ctx = await browser.newContext(contextOptions);
+        const page = await ctx.newPage();
+        await installSpy(page);
+        await openPage(page, route);
+        await assertSilentHover(page, `${w} ${route}`);
+        await clearPlays(page);
+        for (let y = 140; y < 880; y += 90) {
+          for (let x = 60; x < w; x += 220) {
+            await page.mouse.move(x, y);
+            await page.waitForTimeout(20);
+          }
+        }
+        await page.waitForTimeout(150);
+        assert.deepEqual(await getPlays(page), [], `${route}: hover must not tick`);
+        assert.deepEqual(await loudMedia(page), [], `${route}: unmuted media playing`);
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForSelector(".cs-back", { state: "visible", timeout: 8000 });
+        await page.waitForTimeout(400);
+        assert.deepEqual(await clickAndCollect(page, ".cs-back"), ["cancel"], `${route}: Back plays cancel`);
+        await ctx.close();
+      });
+    }
   }
 
-  it("desktop 1440: persisted UI mute silences card hover", async () => {
+  it("desktop 1440: persisted UI mute silences click and cancel", async () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
     const page = await ctx.newPage();
     await page.addInitScript(() => localStorage.setItem("site-ui-sound-muted-v2", "true"));
     await installSpy(page);
-    await openHome(page);
-    const { ticks } = await hoverEachCard(page);
-    for (const [id, n] of Object.entries(ticks)) assert.equal(n, 0, `muted: card ${id} ticked`);
+    await openPage(page, "/");
+    assert.deepEqual(await clickAndCollect(page, JOOLA_CARD_LINK), [], "muted: card click ticked");
+    await page.waitForURL("**/joola");
+    await page.waitForSelector(".cs-back", { state: "visible" });
+    await page.waitForTimeout(1200);
+    assert.deepEqual(await clickAndCollect(page, ".cs-back"), [], "muted: Back ticked");
     await ctx.close();
   });
 
-  it("mobile 392: no hover ticks on any card, media silent", async () => {
+  it("mobile 392: no hover sounds on any card, media silent", async () => {
     const ctx = await browser.newContext({
       viewport: { width: 392, height: 844 },
       hasTouch: true,
@@ -152,33 +252,11 @@ describe("audio guard", () => {
     });
     const page = await ctx.newPage();
     await installSpy(page);
-    await openHome(page);
-    const { ticks } = await hoverEachCard(page);
-    for (const [id, n] of Object.entries(ticks)) assert.equal(n, 0, `touch: card ${id} ticked on hover`);
+    await openPage(page, "/");
+    await clearPlays(page);
+    assert.ok((await hoverEach(page, "[data-grid-card]")) >= 5, "expected home cards");
+    assert.deepEqual(await getPlays(page), [], "touch: hover must be silent");
     assert.deepEqual(await loudMedia(page), [], "unmuted media playing on mobile");
     await ctx.close();
   });
-
-  for (const route of ["/joola", "/ucla-sublease", "/sviz"]) {
-    it(`desktop 1440 ${route}: hovering the page ticks nothing, media silent`, async () => {
-      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
-      const page = await ctx.newPage();
-      await installSpy(page);
-      await page.goto(BASE_URL + route, { waitUntil: "networkidle" });
-      await page.waitForTimeout(2200);
-      await page.mouse.click(5, 5);
-      await page.waitForTimeout(700);
-      await page.evaluate(() => (window.__ticks = 0));
-      for (let y = 140; y < 880; y += 90) {
-        for (let x = 160; x < 1400; x += 220) {
-          await page.mouse.move(x, y);
-          await page.waitForTimeout(40);
-        }
-      }
-      await page.waitForTimeout(150);
-      assert.equal(await page.evaluate(() => window.__ticks), 0, `${route}: hover must not tick`);
-      assert.deepEqual(await loudMedia(page), [], `${route}: unmuted media playing`);
-      await ctx.close();
-    });
-  }
 });

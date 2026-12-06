@@ -10,42 +10,20 @@ import {
   warmUiSounds,
 } from "@/lib/uiSound";
 
-const HOVER_THROTTLE_MS = 80;
-
-function canFineHover() {
-  return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-}
-
 /**
- * Closest card or primary-nav word for hover ticks. Back, theme, volume,
- * footer, and everything else stay silent on hover.
+ * PS3 XMB ticks: confirm on any click or tap (including empty space),
+ * cancel on Back and close. No hover sounds, only click (confirm) and
+ * cancel, per Mudit Dec 5 2026. Unlock on the first pointerdown. No sounds
+ * on page load.
  *
  * Audio rule (locked by tests/playwright/audio-guard.test.mjs): hosts are
  * matched by selector / data-grid-card id, never by array index or DOM
- * order, so reordering case studies cannot change which cards are silent.
- * Media stays muted unless a component explicitly opts in.
- */
-function findHoverSoundHost(target: EventTarget | null): Element | null {
-  if (!(target instanceof Element)) return null;
-  if (target.closest("[data-ui-sound='off'], [data-sound='off'], .cs-back")) {
-    return null;
-  }
-  const card = target.closest(".portfolio-grid-card, [data-grid-card]");
-  if (card) return card;
-  return target.closest("[data-nav-word]");
-}
-
-/**
- * PS3 XMB ticks: cursor on card/nav hover (desktop only), confirm on any
- * click or tap (including empty space), cancel on Back and close. Unlock
- * on the first pointerdown. No sounds on page load. No hover ticks on touch.
+ * order. Media stays muted unless a component explicitly opts in.
  */
 export default function UiSoundRoot() {
   useEffect(() => {
     const cancelIdle = afterIntroIdle(() => warmUiSounds({ allowContext: false }), 6000);
 
-    let lastPlayAt = 0;
-    let lastHost: Element | null = null;
     // After a pointerdown play, skip the synthetic click for the same gesture
     // so we don't double-fire confirm/cancel.
     let suppressClickUntil = 0;
@@ -137,42 +115,16 @@ export default function UiSoundRoot() {
       });
     };
 
-    const onPointerOver = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
-      if (!canFineHover()) return;
-
-      const host = findHoverSoundHost(e.target);
-      if (!host || host === lastHost) return;
-      lastHost = host;
-
-      const now = performance.now();
-      if (now - lastPlayAt < HOVER_THROTTLE_MS) return;
-      lastPlayAt = now;
-      playUiSound("cursor");
-    };
-
-    const onPointerOut = (e: PointerEvent) => {
-      if (!lastHost) return;
-      const related = e.relatedTarget;
-      if (related instanceof Node && lastHost.contains(related)) return;
-      const t = e.target;
-      if (t instanceof Node && lastHost.contains(t)) lastHost = null;
-    };
-
     document.addEventListener("pointerdown", onPointerDown, { capture: true, passive: true });
     document.addEventListener("touchend", onTouchEnd, { capture: true, passive: true });
     document.addEventListener("pointercancel", onPointerCancel, { capture: true, passive: true });
     document.addEventListener("click", onClick, true);
-    document.addEventListener("pointerover", onPointerOver, { capture: true, passive: true });
-    document.addEventListener("pointerout", onPointerOut, { capture: true, passive: true });
     return () => {
       cancelIdle();
       document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("touchend", onTouchEnd, true);
       document.removeEventListener("pointercancel", onPointerCancel, true);
       document.removeEventListener("click", onClick, true);
-      document.removeEventListener("pointerover", onPointerOver, true);
-      document.removeEventListener("pointerout", onPointerOut, true);
     };
   }, []);
 

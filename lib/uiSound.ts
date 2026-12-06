@@ -2,7 +2,9 @@
  * PS3-style UI sound engine (Web Audio).
  *
  * Taxonomy (XMB metaphor), from the official system-sound names:
- * - `cursor`  — highlighting (card / nav hover). SND Cursor.
+ * - `cursor`  — unused. Hover/cursor sounds were removed Dec 5 2026; the
+ *               id stays in the type map but is never prewarmed or played.
+ *               Only `confirm` and `cancel` play.
  * - `confirm` — entering / confirming (click or tap, including empty
  *               space). The pre-#226 click tick: `snd-option.mp3`
  *               (SND Option), not SND System Ok.
@@ -10,7 +12,7 @@
  *
  * Ambient bed (VolumeControl) is separate and off by default. UI ticks are
  * on by default after the first gesture, respect an explicit UI mute or
- * volume 0, never play on page load, and hover never plays on touch.
+ * volume 0, never play on page load, and never play on hover.
  * They are not gated by prefers-reduced-motion or the ambient/music mute.
  *
  * Hot path: once buffers are decoded and AudioContext is running, play is
@@ -61,7 +63,7 @@ const buffers = new Map<UiSoundId, AudioBuffer>();
 const inflight = new Map<UiSoundId, Promise<AudioBuffer | null>>();
 let unlocked = false;
 
-const ALL_IDS: UiSoundId[] = ["cursor", "confirm", "cancel"];
+const ALL_IDS: UiSoundId[] = ["confirm", "cancel"];
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
