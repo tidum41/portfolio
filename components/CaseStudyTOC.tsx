@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo, type MouseEvent } from "react";
+import { useState, useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo } from "react";
 import { createTocTrail } from "./tocTrail";
 
 // SSR-safe useLayoutEffect, matching the pattern used elsewhere in this codebase.
@@ -11,37 +11,32 @@ interface TocItem {
   label: string;
 }
 
-const COLOR_ACTIVE   = "var(--color-text-primary)";
-const COLOR_INACTIVE = "var(--color-text-tertiary)";
-const DEFAULT_MARK   = 5;
-const DEFAULT_GAP    = 8;
-const TRAIL_POOL     = 6;
-const CAP_RATIO      = 11.8 / 16.5; // Helvetica Neue cap / em, from the type CSS
-const PIN_MS         = 1800;
+interface CachedRow {
+  midY: number;
+  relMidY: number;
+  targetX: number;
+  targetY: number;
+}
 
-const NO_TAP_HIGHLIGHT = {
-  WebkitTapHighlightColor: "transparent",
-} as const;
+const DEFAULT_MARK = 5;
+const DEFAULT_GAP  = 12;
+const TRAIL_POOL   = 6;
+const CAP_RATIO    = 11.8 / 16.5; // Helvetica Neue cap / em, from the type CSS
+const PIN_MS       = 1800;
 
-// Touch devices fire mouseenter on tap with no matching mouseleave, which
+// Touch devices fire pointer/mouse events on tap with no matching leave, which
 // would otherwise leave links/buttons stuck in their "hovered" color until
-// the next tap elsewhere. Guard every hover-driven state set with this.
-function canHover() {
-  return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-}
-
-function reducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+// the next tap elsewhere. Guard every hover-driven update with this media query.
+const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
 let metricsCanvas: HTMLCanvasElement | null = null;
-function measureInk(btn: HTMLButtonElement, fs: number) {
+function measureInk(btn: HTMLButtonElement, fs: number, cs: CSSStyleDeclaration) {
   if (!metricsCanvas) metricsCanvas = document.createElement("canvas");
   const ctx = metricsCanvas.getContext("2d");
   if (!ctx) {
     return { left: 0, ascent: fs * 0.975, descent: fs * 0.217, cap: fs * CAP_RATIO };
   }
-  const cs = getComputedStyle(btn);
   ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const m = ctx.measureText(btn.textContent ?? "H");
   const mh = ctx.measureText("H");
@@ -60,77 +55,155 @@ export default function CaseStudyTOC({
 }: {
   items?: TocItem[];
 }) {
-  const rafRef        = useRef<number | null>(null);
-  const stackRef      = useRef<HTMLDivElement>(null);
-  const squareRef     = useRef<HTMLSpanElement>(null);
-  const btnRefs       = useRef<Array<HTMLButtonElement | null>>([]);
-  const posRef        = useRef<{ x: number; y: number } | null>(null);
-  const trailRefs     = useRef<Array<HTMLSpanElement | null>>([]);
-  const trailRef      = useRef<ReturnType<typeof createTocTrail> | null>(null);
-  const lastTargetRef = useRef<string>("");
-  const pinnedRef     = useRef<string | null>(null);
-  const pinTimerRef   = useRef<number | null>(null);
+  const rafRef          = useRef<number | null>(null);
+  const stackRef        = useRef<HTMLDivElement>(null);
+  const squareRef       = useRef<HTMLSpanElement>(null);
+  const btnRefs         = useRef<Array<HTMLButtonElement | null>>([]);
+  const posRef          = useRef<{ x: number; y: number } | null>(null);
+  const trailRefs       = useRef<Array<HTMLSpanElement | null>>([]);
+  const trailRef        = useRef<ReturnType<typeof createTocTrail> | null>(null);
+  const cacheRef        = useRef<CachedRow[]>([]);
+  const stackTopRef     = useRef<number>(0);
+  const hoveredIdxRef   = useRef<number | null>(null);
+  const canHoverRef     = useRef<boolean>(false);
+  const reducedRef      = useRef<boolean>(false);
+  const activeIdxRef    = useRef<number>(0);
+  const lastActiveRef   = useRef<number>(-1);
+  const pinnedRef       = useRef<string | null>(null);
+  const pinTimerRef     = useRef<number | null>(null);
 
   // Defaults to the first section rather than "" — a fresh mount (client nav
   // or hard reload) is essentially always scrolled to the top, so this
   // matches what updateActive() would compute anyway. Without it, first
   // paint shows nothing highlighted, which is the other half of the flicker
-  // the layout effect below can't reach (it only prevents flicker within the
-  // client-side render/hydration pipeline, not the SSR-HTML-to-hydration gap
-  // on a hard reload).
-  const [activeSection,  setActiveSection]  = useState(() => items.find((s) => s.label.trim())?.label ?? "");
-  const [hoveredSection, setHoveredSection] = useState<string | null>(null);
+  // the layout effect below can't reach.
+  const [activeSection, setActiveSection] = useState(() => items.find((s) => s.label.trim())?.label ?? "");
 
   const activeSections = useMemo(() => items.filter((s) => s.label.trim()), [items]);
-  const targetSection = hoveredSection ?? activeSection;
+  const activeIdx = useMemo(() => {
+    const idx = activeSections.findIndex((s) => s.label === activeSection);
+    return idx >= 0 ? idx : 0;
+  }, [activeSections, activeSection]);
+  activeIdxRef.current = activeIdx;
 
-  const placeSquare = useCallback((glide: boolean) => {
-    const stack = stackRef.current;
-    const sq = squareRef.current;
-    const idx = activeSections.findIndex((s) => s.label === targetSection);
-    const btn = idx >= 0 ? btnRefs.current[idx] : null;
-    if (!stack || !sq) return;
-    // No button, or the aside is hidden (<1200): nothing to measure.
-    if (!btn || btn.offsetHeight === 0) {
-      sq.style.opacity = "0";
-      posRef.current = null;
-      trailRef.current?.moveTo(0, 0, false);
-      return;
+  const ensureTrail = useCallback(() => {
+    if (!trailRef.current && squareRef.current) {
+      const nodes = trailRefs.current.filter((n): n is HTMLSpanElement => n !== null);
+      trailRef.current = createTocTrail(squareRef.current, nodes);
     }
-    sq.style.opacity = "1";
+    return trailRef.current;
+  }, []);
+
+  const hideSquare = useCallback(() => {
+    const sq = squareRef.current;
+    if (sq) sq.style.opacity = "0";
+    posRef.current = null;
+    trailRef.current?.moveTo(0, 0, false);
+  }, []);
+
+  /** Measure and cache all label rects + square targets once per layout/active change. */
+  const measureCache = useCallback(() => {
+    const stack = stackRef.current;
+    if (!stack || activeSections.length === 0) {
+      cacheRef.current = [];
+      return false;
+    }
+
+    const firstBtn = btnRefs.current[0];
+    // Below 1200 the aside is display:none: nothing to measure.
+    if (!firstBtn || firstBtn.offsetHeight === 0) {
+      cacheRef.current = [];
+      return false;
+    }
 
     const stackCs = getComputedStyle(stack);
     const mark = parseFloat(stackCs.getPropertyValue("--toc-mark")) || DEFAULT_MARK;
-    const gap = parseFloat(stackCs.getPropertyValue("--toc-gap")) || DEFAULT_GAP;
-
+    // Read resolved calc() padding-left rather than raw custom property string.
+    const padLeft = parseFloat(stackCs.paddingLeft);
+    const gap = Number.isFinite(padLeft) ? padLeft - mark : DEFAULT_GAP;
     const sr = stack.getBoundingClientRect();
-    const br = btn.getBoundingClientRect();
-    const cs = getComputedStyle(btn);
-    const fs = parseFloat(cs.fontSize) || 14;
-    const lh = parseFloat(cs.lineHeight) || fs * 1.5;
-    const ink = measureInk(btn, fs);
+    stackTopRef.current = sr.top;
 
-    // Square sits left of the first-line ink with even gap, centred on cap height.
-    const inkLeft = br.left - ink.left;
-    const nextX = inkLeft - sr.left - mark - gap;
-    const capTopInLine = (lh + ink.ascent - ink.descent) / 2 - ink.cap;
-    const nextY = (br.top - sr.top) + capTopInLine + (ink.cap - mark) / 2;
+    const nextCache: CachedRow[] = [];
+    for (let i = 0; i < activeSections.length; i++) {
+      const btn = btnRefs.current[i];
+      if (!btn || btn.offsetHeight === 0) {
+        cacheRef.current = [];
+        return false;
+      }
+      const br = btn.getBoundingClientRect();
+      const cs = getComputedStyle(btn);
+      const fs = parseFloat(cs.fontSize) || 14;
+      const lh = parseFloat(cs.lineHeight) || fs * 1.5;
+      const ink = measureInk(btn, fs, cs);
 
-    const prev = posRef.current;
-    posRef.current = { x: nextX, y: nextY };
-    const animate = glide && prev !== null && !reducedMotion();
+      // Square sits left of the first-line ink with even gap, centred on cap height.
+      const inkLeft = br.left - ink.left;
+      const targetX = inkLeft - sr.left - mark - gap;
+      const capTopInLine = (lh + ink.ascent - ink.descent) / 2 - ink.cap;
+      const targetY = (br.top - sr.top) + capTopInLine + (ink.cap - mark) / 2;
+      const midY = br.top + br.height / 2;
 
-    if (!trailRef.current) {
-      const nodes = trailRefs.current.filter((n): n is HTMLSpanElement => n !== null);
-      trailRef.current = createTocTrail(sq, nodes);
+      nextCache.push({
+        midY,
+        relMidY: midY - sr.top,
+        targetX,
+        targetY,
+      });
     }
-    trailRef.current.moveTo(nextX, nextY, animate);
-  }, [targetSection, activeSections]);
 
-  const placeSquareRef = useRef(placeSquare);
+    cacheRef.current = nextCache;
+    return true;
+  }, [activeSections]);
+
+  /** Shift cached viewport midY values on scroll using a single stack rect read. */
+  const refreshViewportRects = useCallback(() => {
+    const stack = stackRef.current;
+    const rows = cacheRef.current;
+    if (!stack || rows.length === 0) return;
+    const srTop = stack.getBoundingClientRect().top;
+    if (srTop === stackTopRef.current) return;
+    stackTopRef.current = srTop;
+    for (let i = 0; i < rows.length; i++) {
+      rows[i].midY = srTop + rows[i].relMidY;
+    }
+  }, []);
+
+  const moveToIndex = useCallback((idx: number, glide: boolean) => {
+    const sq = squareRef.current;
+    const entry = cacheRef.current[idx];
+    if (!sq || !entry) {
+      hideSquare();
+      return;
+    }
+    sq.style.opacity = "1";
+    const prev = posRef.current;
+    posRef.current = { x: entry.targetX, y: entry.targetY };
+    const animate = glide && prev !== null && !reducedRef.current;
+    ensureTrail()?.moveTo(entry.targetX, entry.targetY, animate);
+  }, [ensureTrail, hideSquare]);
+
+  const clearHovered = useCallback(() => {
+    const prevIdx = hoveredIdxRef.current;
+    if (prevIdx !== null) {
+      btnRefs.current[prevIdx]?.classList.remove("is-hovered");
+      hoveredIdxRef.current = null;
+    }
+  }, []);
+
+  const measureAndPlace = useCallback((glide: boolean) => {
+    if (!measureCache()) {
+      hideSquare();
+      return;
+    }
+    const targetIdx = hoveredIdxRef.current ?? activeIdxRef.current;
+    moveToIndex(targetIdx, glide);
+  }, [measureCache, hideSquare, moveToIndex]);
+
+  const measureAndPlaceRef = useRef(measureAndPlace);
   useLayoutEffect(() => {
-    placeSquareRef.current = placeSquare;
-  }, [placeSquare]);
+    measureAndPlaceRef.current = measureAndPlace;
+  }, [measureAndPlace]);
 
   const updateActive = useCallback(() => {
     const target = window.innerHeight * 0.5;
@@ -141,10 +214,11 @@ export default function CaseStudyTOC({
     if (nearBottom && activeSections.length > 0) {
       current = activeSections[activeSections.length - 1].label;
     } else {
-      activeSections.forEach(({ id, label }) => {
+      for (let i = 0; i < activeSections.length; i++) {
+        const { id, label } = activeSections[i];
         const el = document.getElementById(id);
         if (el && el.getBoundingClientRect().top <= target) current = label;
-      });
+      }
       if (!current && activeSections.length > 0) {
         current = activeSections[0].label;
       }
@@ -156,6 +230,7 @@ export default function CaseStudyTOC({
     }
   }, [activeSections]);
 
+  // Initialize trail engine, font-ready measurement, and stack pointer listeners once.
   useLayoutEffect(() => {
     const head = squareRef.current;
     const nodes = trailRefs.current.filter((n): n is HTMLSpanElement => n !== null);
@@ -164,13 +239,70 @@ export default function CaseStudyTOC({
       trailRef.current = createTocTrail(head, nodes);
     }
 
+    const mqHover = window.matchMedia(HOVER_QUERY);
+    const mqReduced = window.matchMedia(REDUCED_QUERY);
+    canHoverRef.current = mqHover.matches;
+    reducedRef.current = mqReduced.matches;
+    const onHoverMq = () => {
+      canHoverRef.current = mqHover.matches;
+      if (!mqHover.matches) clearHovered();
+    };
+    const onReducedMq = () => {
+      reducedRef.current = mqReduced.matches;
+    };
+    mqHover.addEventListener("change", onHoverMq);
+    mqReduced.addEventListener("change", onReducedMq);
+
+    const stack = stackRef.current;
+    const onPointerMove = (e: PointerEvent) => {
+      if (!canHoverRef.current || e.pointerType === "touch") return;
+      const rows = cacheRef.current;
+      if (rows.length === 0) return;
+
+      let bestIdx = -1;
+      let bestDist = Infinity;
+      for (let i = 0; i < rows.length; i++) {
+        const dist = Math.abs(e.clientY - rows[i].midY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx < 0 || bestIdx === hoveredIdxRef.current) return;
+
+      if (hoveredIdxRef.current !== null) {
+        btnRefs.current[hoveredIdxRef.current]?.classList.remove("is-hovered");
+      }
+      hoveredIdxRef.current = bestIdx;
+      btnRefs.current[bestIdx]?.classList.add("is-hovered");
+      moveToIndex(bestIdx, true);
+    };
+
+    const onPointerLeave = () => {
+      if (hoveredIdxRef.current === null) return;
+      btnRefs.current[hoveredIdxRef.current]?.classList.remove("is-hovered");
+      hoveredIdxRef.current = null;
+      moveToIndex(activeIdxRef.current, true);
+    };
+
+    if (stack) {
+      stack.addEventListener("pointermove", onPointerMove, { passive: true });
+      stack.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    }
+
     let cancelled = false;
     document.fonts?.ready?.then(() => {
-      if (!cancelled) placeSquareRef.current(false);
+      if (!cancelled) measureAndPlaceRef.current(false);
     });
 
     return () => {
       cancelled = true;
+      mqHover.removeEventListener("change", onHoverMq);
+      mqReduced.removeEventListener("change", onReducedMq);
+      if (stack) {
+        stack.removeEventListener("pointermove", onPointerMove);
+        stack.removeEventListener("pointerleave", onPointerLeave);
+      }
       trailRef.current?.destroy();
       trailRef.current = null;
       if (pinTimerRef.current !== null) {
@@ -178,14 +310,11 @@ export default function CaseStudyTOC({
         pinTimerRef.current = null;
       }
     };
-  }, []);
+  }, [moveToIndex, clearHovered]);
 
-  // Layout effect (not a regular effect) so the initial `updateActive()` call
-  // resolves the correct active section synchronously, before the browser
-  // paints — a regular effect runs after paint, so the TOC would render with
-  // nothing highlighted for one frame, then visibly snap to the right item
-  // once the effect caught up. That was the flicker on page load.
-  // Below 1200 the aside is display:none, so scroll/resize work is gated.
+  // Layout effect so the initial `updateActive()` call resolves synchronously
+  // before first paint. Below 1200 the aside is display:none, so scroll/resize
+  // work is gated.
   useLayoutEffect(() => {
     const mqDesktop = window.matchMedia("(min-width: 1200px)");
 
@@ -194,15 +323,16 @@ export default function CaseStudyTOC({
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         updateActive();
+        refreshViewportRects();
       });
     };
     const handleResize = () => {
       if (!mqDesktop.matches) {
-        placeSquareRef.current(false);
+        measureAndPlaceRef.current(false);
         return;
       }
       handleScroll();
-      placeSquareRef.current(false);
+      measureAndPlaceRef.current(false);
     };
 
     const syncListeners = () => {
@@ -213,9 +343,9 @@ export default function CaseStudyTOC({
         window.addEventListener("scroll", handleScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
       } else {
-        setHoveredSection(null);
+        clearHovered();
       }
-      placeSquareRef.current(false);
+      measureAndPlaceRef.current(false);
     };
 
     syncListeners();
@@ -230,32 +360,14 @@ export default function CaseStudyTOC({
         rafRef.current = null;
       }
     };
-  }, [updateActive]);
+  }, [updateActive, refreshViewportRects, clearHovered]);
 
+  // Re-measure and move square when active section or section list changes (never runs on hover).
   useLayoutEffect(() => {
-    const moved = lastTargetRef.current !== "" && lastTargetRef.current !== targetSection;
-    lastTargetRef.current = targetSection;
-    placeSquare(moved);
-  }, [targetSection, placeSquare]);
-
-  const handleStackMouseMove = useCallback((e: MouseEvent<HTMLDivElement>) => {
-    if (!canHover() || activeSections.length === 0) return;
-    let bestLabel: string | null = null;
-    let bestDist = Infinity;
-    for (let i = 0; i < activeSections.length; i++) {
-      const btn = btnRefs.current[i];
-      if (!btn || btn.offsetHeight === 0) continue;
-      const r = btn.getBoundingClientRect();
-      const dist = Math.abs(e.clientY - (r.top + r.height / 2));
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestLabel = activeSections[i].label;
-      }
-    }
-    if (bestLabel) {
-      setHoveredSection((prev) => (prev !== bestLabel ? bestLabel : prev));
-    }
-  }, [activeSections]);
+    const moved = lastActiveRef.current !== -1 && lastActiveRef.current !== activeIdx;
+    lastActiveRef.current = activeIdx;
+    measureAndPlace(moved && hoveredIdxRef.current === null);
+  }, [activeIdx, activeSections, measureAndPlace]);
 
   const scrollTo = (id: string, label: string) => {
     pinnedRef.current = label;
@@ -275,32 +387,17 @@ export default function CaseStudyTOC({
   return (
     <div className="cs-toc-root">
       <nav className="cs-toc-nav" aria-label="Table of contents">
-        <div
-          ref={stackRef}
-          className="cs-toc-stack"
-          onMouseMove={handleStackMouseMove}
-          onMouseLeave={() => setHoveredSection(null)}
-        >
+        <div ref={stackRef} className="cs-toc-stack">
           {activeSections.map(({ id, label }, i) => {
-            const isActive  = activeSection === label;
-            const isHovered = hoveredSection === label;
+            const isActive = activeSection === label;
             return (
               <button
                 key={label}
                 ref={(el) => { btnRefs.current[i] = el; }}
                 className="cs-toc-label"
                 data-label={label}
+                data-active={isActive ? "true" : undefined}
                 onClick={() => scrollTo(id, label)}
-                onMouseEnter={() => { if (canHover()) setHoveredSection(label); }}
-                style={{
-                  ...NO_TAP_HIGHLIGHT,
-                  background: "none", border: "none", padding: 0,
-                  cursor: "pointer", textAlign: "left",
-                  color: (isActive || isHovered) ? COLOR_ACTIVE : COLOR_INACTIVE,
-                  fontWeight: isActive ? 500 : 400,
-                  transition: "color var(--ds-chrome-t, 0.25s) ease",
-                  whiteSpace: "normal",
-                }}
               >
                 {label}
               </button>

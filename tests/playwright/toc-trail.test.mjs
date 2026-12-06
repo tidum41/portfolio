@@ -281,7 +281,7 @@ describe("CaseStudyTOC trail, spacing, and Back hover", () => {
     await context.close();
   });
 
-  it("desktop 1440: square-to-ink gap is equal across labels (within 0.5px) and equals --space-1 (8px)", async () => {
+  it("desktop 1440: square-to-ink gap is equal across labels (within 0.5px) and equals 12px (calc(--space-1 + --space-05))", async () => {
     const context = await browser.newContext({
       ...DESKTOP_CONTEXT_OPTIONS,
       colorScheme: "light",
@@ -299,8 +299,8 @@ describe("CaseStudyTOC trail, spacing, and Back hover", () => {
       const gap = m.inkLeft - sq.rect.right;
       gaps.push({ text: m.text, gap });
       assert.ok(
-        Math.abs(gap - 8) <= 0.5,
-        `Gap for "${m.text}" (${gap.toFixed(2)}px) should equal 8px (--space-1) within 0.5px`
+        Math.abs(gap - 12) <= 0.5,
+        `Gap for "${m.text}" (${gap.toFixed(2)}px) should equal 12px (calc(var(--space-1) + var(--space-05))) within 0.5px`
       );
     }
 

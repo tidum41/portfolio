@@ -66,21 +66,26 @@ export function createTocTrail(head: HTMLElement, nodes: HTMLElement[]) {
   };
 
   const clearStamps = () => {
-    stamps.forEach((s, i) => {
-      s.active = false;
+    for (let i = 0; i < stamps.length; i++) {
+      stamps[i].active = false;
       nodes[i].style.opacity = "0";
-    });
+      nodes[i].style.willChange = "";
+    }
   };
 
   const stop = () => {
-    cancelAnimationFrame(raf);
-    raf = 0;
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    head.style.willChange = "";
   };
 
   const spawn = (now: number, dir: number, speed: number) => {
     if (!stamps.length) return;
     const gen = count++;
-    const s = stamps[gen % stamps.length];
+    const idx = gen % stamps.length;
+    const s = stamps[idx];
     s.active = true;
     s.frozen = false;
     s.born = now;
@@ -92,6 +97,7 @@ export function createTocTrail(head: HTMLElement, nodes: HTMLElement[]) {
     s.alpha = 1 - 0.38 * unit(gen * 41, 11);
     s.life = LIFETIME_MS * (0.82 + 0.36 * unit(gen * 29, 10));
     s.pop = 1 + 0.22 * POP * (0.7 + 0.6 * unit(gen * 19, 8));
+    nodes[idx].style.willChange = "transform";
   };
 
   const tick = (now: number) => {
@@ -121,13 +127,15 @@ export function createTocTrail(head: HTMLElement, nodes: HTMLElement[]) {
     }
 
     let alive = false;
-    stamps.forEach((s, i) => {
-      if (!s.active) return;
+    for (let i = 0; i < stamps.length; i++) {
+      const s = stamps[i];
+      if (!s.active) continue;
       const age = now - s.born;
       if (age >= s.life) {
         s.active = false;
         nodes[i].style.opacity = "0";
-        return;
+        nodes[i].style.willChange = "";
+        continue;
       }
       alive = true;
       if (!s.frozen) {
@@ -151,9 +159,14 @@ export function createTocTrail(head: HTMLElement, nodes: HTMLElement[]) {
       const scale = Math.max(0.08, SCALE * s.size * s.pop * (1 - 0.28 * age01));
       nodes[i].style.transform = `translate3d(${s.x}px,${s.y}px,0) scale(${scale})`;
       nodes[i].style.opacity = String(OPACITY * s.alpha * dissolve);
-    });
+    }
 
-    raf = !arrived || alive ? requestAnimationFrame(tick) : 0;
+    if (!arrived || alive) {
+      raf = requestAnimationFrame(tick);
+    } else {
+      raf = 0;
+      head.style.willChange = "";
+    }
   };
 
   return {
@@ -173,6 +186,7 @@ export function createTocTrail(head: HTMLElement, nodes: HTMLElement[]) {
       if (!raf) {
         last = performance.now();
         travel = 0;
+        head.style.willChange = "transform";
         raf = requestAnimationFrame(tick);
       }
     },

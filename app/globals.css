@@ -1556,12 +1556,12 @@ html[data-theme="dark"] .project-image {
 }
 .cs-toc-stack {
   --toc-mark: 5px;
-  --toc-gap: var(--space-1);
+  --toc-gap: calc(var(--space-1) + var(--space-05));
   display: flex;
   flex-direction: column;
   gap: 16px;
   margin: 0;
-  /* Gutter = mark + --space-1 air. JS nudges the square by the label's left
+  /* Gutter = mark + 12px air. JS nudges the square by the label's left
      sidebearing so the air from square right edge to ink is uniform. */
   padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
   position: relative;
@@ -1574,6 +1574,25 @@ html[data-theme="dark"] .project-image {
   align-self: flex-start;
   width: max-content;
   max-width: 100%;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: var(--color-text-tertiary);
+  font-weight: 400;
+  transition: color var(--ds-chrome-t, 0.25s) ease;
+  white-space: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+.cs-toc-nav .cs-toc-label[data-active="true"] {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cs-toc-nav .cs-toc-label.is-hovered {
+    color: var(--color-text-primary);
+  }
 }
 /* Reserve 500-weight width so active font-weight toggle causes zero reflow. */
 .cs-toc-nav .cs-toc-label::after {
@@ -1596,7 +1615,7 @@ html[data-theme="dark"] .project-image {
   background: var(--color-text-primary);
   pointer-events: none;
 }
-.cs-toc-square { opacity: 0; will-change: transform; }
+.cs-toc-square { opacity: 0; }
 .cs-toc-trail { opacity: 0; }
 @media (max-width: 1199px) {
   .cs-toc-square,
