@@ -9,10 +9,10 @@ export const JOOLA_HERO_HEIGHT = 1600;
 
 /** Homepage card film. Native frame is 4:3. */
 export const JOOLA_MUX_PLAYBACK_ID =
-  "gX4z7zlxZK85I7oNjrxK00ty3zVZtXmrxohRte00hCYs00";
+  "9zzC6FqHiCyhHoHKl029N00DallRItslVJeLBSR01PgJhg";
 
 /** Homepage card media: "image" shows the still below, "video" plays the Mux film, "film" loops the self-hosted film over the still while the card is in view. */
-export const JOOLA_CARD_MEDIA: "video" | "image" | "film" = "film";
+export const JOOLA_CARD_MEDIA: "video" | "image" | "film" = "video";
 
 /** Card film (t482): 14.2 s loop, 1600x1200, from the prototype; first and last frames are the same logo frame. Reduced motion shows the still. */
 export const JOOLA_CARD_FILM_MP4 = "/images/joola/v77/card-film.mp4";
