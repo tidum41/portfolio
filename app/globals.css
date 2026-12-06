@@ -3495,9 +3495,10 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
-/* t513: the leader's room under the card is exactly its label (21.7 canvas px), so the caption keeps the one 18px (14px phone)
-   gap below the label, as every other caption has below its card (was 26px + 0/8px: 4px desktop, 10px phone). */
-.jf-wrap--lead-up { margin-bottom: 21.7px; }
+/* t513: the leader's room under the card is exactly its label: run 14px off the card (page_checks) + the label's 9.6px below
+   the run = 23.6 canvas px, so the caption keeps the one 18px (14px phone) gap below the label, as every other caption has
+   below its card (was 26px + 0/8px: 4px desktop, 10px phone). */
+.jf-wrap--lead-up { margin-bottom: 23.6px; }
 /* t513: the label above the card starts on the same --jf-card-pad line as every other figure's top edge (was 44px: 12px low). */
 .jf-wrap--lead-down { margin-top: 32px; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
