@@ -1532,7 +1532,8 @@ html[data-theme="dark"] .project-image {
   position: static;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  width: 100%;
 }
 /* Desktop: first TOC label's cap top matches .cs-hero-title's cap top.
    HN cap = 0.714em, ascent = 0.975em. Title lh 1.1 / meta lh 1.5. */
@@ -1548,6 +1549,7 @@ html[data-theme="dark"] .project-image {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
   /* TOC sits directly under Back (pre-#195 position). The 179px offset
      centred on the old 750px hero and read too low once heroes grew (#198). */
   margin: 0;
@@ -1560,37 +1562,45 @@ html[data-theme="dark"] .project-image {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
   margin: 0;
-  /* Gutter = mark + 12px air. JS nudges the square by the label's left
-     sidebearing so the air from square right edge to ink is uniform. */
-  padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
+  padding: 0;
   position: relative;
 }
+.cs-toc-nav .cs-toc-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+  /* Full-width row hit target owns the 5px square column + 12px gap + label + trailing space. */
+  padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
 .cs-toc-nav .cs-toc-label {
+  display: block;
   font-family: var(--font-sans);
   font-size: var(--fs-meta);
   letter-spacing: var(--ls-meta);
   line-height: 1.5;
-  align-self: flex-start;
   width: max-content;
   max-width: 100%;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
   color: var(--color-text-tertiary);
   font-weight: 400;
   transition: color var(--ds-chrome-t, 0.25s) ease;
   white-space: normal;
-  -webkit-tap-highlight-color: transparent;
 }
+.cs-toc-nav .cs-toc-row[data-active="true"] .cs-toc-label,
 .cs-toc-nav .cs-toc-label[data-active="true"] {
   color: var(--color-text-primary);
   font-weight: 500;
 }
 @media (hover: hover) and (pointer: fine) {
-  .cs-toc-nav .cs-toc-label.is-hovered {
+  .cs-toc-nav .cs-toc-row:hover .cs-toc-label {
     color: var(--color-text-primary);
   }
 }
@@ -1605,8 +1615,7 @@ html[data-theme="dark"] .project-image {
   pointer-events: none;
   user-select: none;
 }
-.cs-toc-square,
-.cs-toc-trail {
+.cs-toc-square {
   position: absolute;
   top: 0;
   left: 0;
@@ -1614,16 +1623,13 @@ html[data-theme="dark"] .project-image {
   height: var(--toc-mark);
   background: var(--color-text-primary);
   pointer-events: none;
+  opacity: 0;
 }
-.cs-toc-square { opacity: 0; }
-.cs-toc-trail { opacity: 0; }
 @media (max-width: 1199px) {
-  .cs-toc-square,
-  .cs-toc-trail { display: none; }
+  .cs-toc-square { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cs-toc-label { transition: none !important; }
-  .cs-toc-trail { display: none; }
 }
 /* Below 1200px: TOC aside hidden; single full-width track, 750px lane for
    Back, title, hero, and metadata. */
@@ -3289,6 +3295,7 @@ html[data-ds="1"] .bento-hint-pill > div,
 html[data-ds="1"] .bento-zoom-panel > div:not(.bento-zoom-track) { background: var(--color-border-strong) !important; }
 html[data-ds="1"] .bento-zoom-panel button { transition: color var(--ds-chrome-t) ease !important; }
 /* Keyboard focus matches hover ink and ring strength everywhere. */
+html[data-ds="1"] .cs-toc-row:focus-visible .cs-toc-label,
 html[data-ds="1"] .cs-toc-label:focus-visible,
 html[data-ds="1"] .bento-zoom-panel button:focus-visible { color: var(--color-text-1) !important; }
 html[data-ds="1"] .cs-figure-zoom-trigger:focus-visible,
