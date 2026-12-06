@@ -3302,3 +3302,334 @@ html[data-ds="1"] .cs-figure-zoom-trigger:focus-visible,
 html[data-ds="1"] .cs-pill-btn:focus-visible { outline-color: var(--color-text-1); outline-offset: 3px; }
 /* sviz media frame hairline matches every other frame (1px). */
 html[data-ds="1"] .cs-hero-media-frame { box-shadow: inset 0 0 0 1px var(--color-border-subtle) !important; }
+
+/* ─── JOOLA case study v8 proposal (scoped to .jo-cs) ─────────────────
+   Semantic tokens for the recreated artifacts and comparison strips.
+   Product screens keep their own type (FK Grotesk Neue, baked into the
+   captures); site-built figures use Helvetica Neue through --font-sans. */
+:root {
+  --jo-artifact-bg:      #FFFFFF;
+  --jo-artifact-line:    #E6E6E6;
+  --jo-artifact-head:    #F4F4F4;
+  --jo-artifact-ink:     var(--color-text-primary);
+  --jo-artifact-muted:   var(--color-text-muted);
+  --jo-marker-bg:        var(--color-text-primary);
+  --jo-marker-ink:       var(--color-bg);
+  --jo-mark-hilite:      rgba(46, 46, 46, 0.06);
+  --jo-strip-gap:        var(--space-2);
+}
+html[data-theme="dark"] {
+  --jo-artifact-bg:      #16191C;
+  --jo-artifact-line:    rgba(255, 255, 255, 0.08);
+  --jo-artifact-head:    #1B1F23;
+  --jo-mark-hilite:      rgba(255, 255, 255, 0.06);
+}
+/* ─── JOOLA v9: one-point visuals (step flows, rules, annotated screen) ─── */
+.jo-cs {
+  --jo-pill-bg:         #EFEFEF;
+  --jo-pill-ink:        var(--color-text-primary);
+  --jo-pill-pain-bg:    #FDECEA;
+  --jo-pill-pain-ink:   #B42318;
+  --jo-pill-final-bg:   #E8EEFF;
+  --jo-pill-final-ink:  #2440B3;
+  --jo-arrow:           #B5B5B5;
+}
+html[data-theme="dark"] .jo-cs {
+  --jo-pill-bg:         #24282C;
+  --jo-pill-pain-bg:    rgba(240, 82, 72, 0.16);
+  --jo-pill-pain-ink:   #FF8A80;
+  --jo-pill-final-bg:   rgba(96, 128, 255, 0.18);
+  --jo-pill-final-ink:  #A9BBFF;
+  --jo-arrow:           #5A5F64;
+}
+
+
+/* ─── JOOLA v10: product UI ported from the v18 prototype (scoped to .jp) ───
+   Tokens and rules copied from the prototype's app.css, v18.css, csv-import.css, admin-care.css,
+   credit.css, identity.css and rep-orders.css (CsvImportDialog, ApprovalQueuePage). Product UI stays
+   light in both site themes, like the captures, and uses FK Grotesk Neue. Site figures keep Helvetica Neue.
+   Motion is only what the prototype has: its .btn hover and press, its panel and record entry. */
+@font-face { font-family: "FK Grotesk Neue"; src: url("/fonts/fk-grotesk-neue-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "FK Grotesk Neue"; src: url("/fonts/fk-grotesk-neue-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+.jp {
+  --jp-ink: #1a1a1a;
+  --jp-muted: #5c5c66;
+  --jp-faint: #8a8a96;
+  --jp-line: #e6e8ef;
+  --jp-band: #f4f5f7;
+  --jp-wash: #eceef2;
+  --jp-surface: #ffffff;
+  --jp-accent: #2c3ee0;
+  --jp-accent-hover: #2434c7;
+  --jp-danger: #c62828;
+  --jp-danger-bg: rgba(198, 40, 40, 0.1);
+  --jp-danger-border: rgba(198, 40, 40, 0.28);
+  --jp-amber: #8a6100;
+  --jp-amber-bg: rgba(238, 186, 54, 0.18);
+  --jp-green-ink: #146c43;
+  --jp-green-bg: rgba(25, 135, 84, 0.12);
+  --jp-success: #12824a;
+  --jp-radius: 8px;
+  --jp-radius-status: 4px;
+  --jp-chip-h: 22px;
+  --jp-ease: cubic-bezier(0.2, 0, 0, 1);
+  --jp-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --jp-motion: 200ms;
+  /* Demo pointer (DemoCursor): macOS-style ink and halo, an eased travel, a short press. */
+  --jp-cursor-ink: #000000;
+  --jp-cursor-halo: #ffffff;
+  --jp-cursor-shadow: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
+  --jp-cursor-travel: 640ms;
+  --jp-cursor-ease: cubic-bezier(0.42, 0, 0.18, 1);
+  --jp-cursor-press-scale: 0.9;
+  --jp-cursor-press: 90ms;
+  color-scheme: light;
+  font-family: "FK Grotesk Neue", var(--font-sans);
+  color: var(--jp-ink);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+.jp *, .jp *::before, .jp *::after { box-sizing: border-box; }
+.jp p, .jp h2, .jp h3, .jp dl, .jp dd, .jp ul { margin: 0; padding: 0; }
+.jp h2, .jp h3 { font-family: inherit; letter-spacing: normal; text-transform: none; color: inherit; }
+.jp ul { list-style: none; }
+.jp-csv__row.is-skipped > div:not(:last-child) { color: var(--jp-muted); }
+
+@keyframes jp-panel-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jp-menu-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes jp-text-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes jp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .jp *, .jp *::before, .jp *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 767px) {
+  .jp-rep:not(.is-record) .jp-op-foot { margin-top: auto; }
+}
+
+/* ─── JOOLA v10: story figures (site type, site tokens) ─── */
+/* Phase markers already divide the page, so sections sit one step closer on desktop (space-8, not space-10). */
+@media (min-width: 1200px) { .jo-cs { --section-gap: var(--space-8); } }
+
+/* v20: import beats. One viewport per beat, crops without ring/tag annotations, blurred partial order form, split Final. */
+:root { --jp-ground: #EFEEEA; --jp-nav-h: 76px; }
+
+
+
+/* v30: frames from real captures on one plate scale, simple annotations, Solution tabs, qty stepper. */
+:root { --jp-annotation: var(--ann-accent); }
+.jv-beats { display: flex; flex-direction: column; gap: 120px; margin-top: var(--space-5); }
+
+/* v32/v33: BruinLease skim type and simple diagrams. */
+:root {
+  --jd-panel: var(--jp-ground);
+  --jd-node: #FFFFFF;
+  --jd-line: #D9D7D0;
+  --jd-wire: #8A8880;
+  --jd-bar: #E4E2DC;
+  --jd-accent: var(--jp-annotation);
+  --jd-accent-ink: var(--ann-accent);
+  --jd-accent-wash: rgba(167, 17, 112, 0.12);
+  --jd-accent-node: var(--ann-on-light); /* white node: deeper on-light rose (t380u) */
+}
+html[data-theme="dark"] {
+  --jd-panel: #1B1F23;
+  --jd-node: #24282C;
+  --jd-line: rgba(255, 255, 255, 0.12);
+  --jd-wire: #737880;
+  --jd-bar: rgba(255, 255, 255, 0.10);
+  --jd-accent: var(--ann-accent);
+  --jd-accent-ink: var(--ann-accent);
+  --jd-accent-wash: rgba(251, 116, 202, 0.18);
+  --jd-accent-node: var(--ann-accent); /* dark node #24282C keeps the ground rose */
+}
+
+/* Type */
+.jo-cs h2[id$="-heading"] { max-width: 24em; text-wrap: balance; }
+
+.jv-skim { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-size: var(--fs-lg); font-weight: 500; line-height: var(--lh-lg); letter-spacing: var(--ls-lg); color: var(--color-text-primary); }
+.jv-detail { margin: 8px 0 0; max-width: var(--measure); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+
+@media (max-width: 767px) { .jv-beats { gap: 80px; } }
+
+/* Shared diagram parts */
+
+.jd-node { position: relative; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
+.jd-node--accent { border: 1.5px solid var(--jd-accent-node); }
+.jd-node__title { margin: 0; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
+.jd-node__sub { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
+.jd-node--accent .jd-node__sub { color: var(--jd-accent-node); font-family: var(--font-sans-medium); font-weight: 500; }
+.jd-accent-label { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--jd-accent-ink); }
+.jd-muted-label { margin: 0; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); }
+.jd-head { margin: 0 0 16px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--color-text-secondary); }
+
+/* C2 DraftStrip */
+
+.jd-draft { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.jd-draft__pill { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 88px; height: 32px; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
+.jd-draft__pill::before { content: ""; width: 40px; height: 6px; border-radius: 3px; background: var(--jd-bar); }
+.jd-draft__pill.is-key { border: 1px solid var(--jd-line); }
+.jd-draft__pill.is-key::after { content: ""; position: absolute; left: 50%; top: calc(100% + 4px); width: 2px; height: 12px; background: var(--jd-accent); transform: translateX(-50%); }
+.jd-draft__note { position: absolute; top: calc(100% + 20px); left: 50%; transform: translateX(-50%); white-space: nowrap; }
+@media (max-width: 767px) {  .jd-draft { flex-wrap: nowrap; gap: 6px; max-width: none; } .jd-draft__pill { width: 44px; height: 28px; } .jd-draft__pill::before { width: 20px; } }
+
+/* C3 Channels */
+.jd-channels { display: grid; grid-template-columns: repeat(var(--jd-cols, 3), minmax(0, 1fr)); gap: 24px; align-items: end; }
+.jd-channels__item { display: flex; flex-direction: column; gap: 8px; }
+.jd-channels__flag { min-height: 18px; }
+.jd-channels .jd-node { min-height: 88px; }
+@media (max-width: 767px) {
+  .jd-channels { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .jd-channels__flag:empty { display: none; }
+  .jd-channels .jd-node { min-height: 0; }
+}
+
+
+.jd-panel--draft .jd-head { text-align: center; }
+
+
+/* v34: labeled store menu, compact Replace file pair */
+
+.jd-draft__pill { width: auto; height: 32px; padding: 0 14px; font-size: var(--fs-sm); line-height: 18px; color: var(--color-text-secondary); white-space: nowrap; }
+.jd-draft__pill::before { content: none; }
+.jd-panel--draft .jd-head { margin-bottom: 12px; }
+
+@media (max-width: 767px) {
+  
+  .jd-draft { gap: 4px; }
+  .jd-draft__pill { width: auto; height: 28px; padding: 0 7px; font-size: var(--fs-caption); }
+  
+}
+
+
+/* v35: one frame system, notes inside the frame */
+:root {
+  --jf-ground: #EFEEEA; --jf-ui-edge: rgba(16, 18, 20, 0.08);
+  --jf-radius: var(--radius-control); --jf-ui-radius: 8px;
+  --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
+  --jf-head-h: 24px; --jf-head-gap: 16px;
+  --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
+  --jf-set-gap: 16px; --jf-text-gap: 20px; --jf-beat-gap: 96px; --jf-pair-gap: 28px;
+}
+html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
+@media (max-width: 767px) {
+  :root { --jf-ui-radius: 4px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
+    --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
+}
+.jv-beats { gap: var(--jf-beat-gap); margin-top: 48px; }
+@media (max-width: 767px) { .jv-beats { gap: var(--jf-beat-gap); margin-top: 32px; } }
+.jv-beat__skim { margin-bottom: var(--jf-text-gap); }
+.jv-beat__skim:last-child { margin-bottom: 0; }
+.jf-frame { container-type: inline-size; position: relative; box-sizing: border-box; width: 100%; margin: 0;
+  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: inset 0 0 0 1px var(--color-border); }
+.jf-frame--head { padding-top: var(--jf-pad-top-head); }
+.jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
+.jf-body { position: relative; }
+.jf-wrap { position: relative; width: min(100%, var(--ui-w)); }
+.jf-ui { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--jf-ui-edge);
+  box-sizing: border-box; border-radius: var(--jf-ui-radius); overflow: hidden; background: #fff; }
+.jf-ui img { display: block; height: auto; }
+.jf-pair { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 16px; align-items: center; }
+.jf-cell { min-width: 0; }
+@container (max-width: 599px) { .jf-pair { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+/* Diagrams sit on the same frame */
+.jd-panel { position: relative; }
+.jd-panel.jf-frame--diagram .jd-head { text-align: left; }
+.jd-panel--draft .jd-draft { justify-content: flex-start; padding-bottom: 40px; }
+
+/* v36 r2 (t327u, keep it low complex): one flat centered card per frame on the ground, even inset on every side.
+   No notes, dots, ticks or shadows; the crop and the verdict say it. */
+:root { --jf-card-pad: 48px; }
+@media (max-width: 767px) { :root { --jf-card-pad: 16px; } }
+.jf-frame:not(.jf-frame--diagram) { padding: var(--jf-card-pad); }
+.jf-frame--head:not(.jf-frame--diagram) { padding-top: 24px; }
+@media (max-width: 767px) { .jf-frame--head:not(.jf-frame--diagram) { padding-top: 12px; } }
+.jf-pair { align-items: start; gap: 32px; }
+.jf-wrap { margin: 0 auto; }
+/* v37 trial (t328u, t329u; spec /workspace/joola-page/v37/V37-NEON-ANNOTATIONS.md): one ground mark, Upload Version 2 only.
+   A short accent tick under the 360 cell and two words on the ground. No chip, box or shadow; nothing on his UI. */
+.jf-wrap--mark { margin-bottom: 12px; }
+.jf-mark { position: absolute; top: calc(100% + 18px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); color: var(--jd-accent-ink); }
+.jf-mark::before { content: ""; position: absolute; left: 50%; top: -14px; width: 2px; height: 12px; transform: translateX(-50%); background: var(--jd-accent); }
+@media (max-width: 767px) {
+  .jf-wrap--mark { margin-bottom: 28px; }
+  .jf-mark { top: calc(100% + 16px); }
+  .jf-mark::before { top: -12px; width: 1.5px; height: 10px; }
+}
+/* v38/v63 (t435u #12): unified caption below every frame card (matches UploadD1Figure and AutofillFigure). */
+:root { --jf-kicker-before: #6C6C6C; }
+html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
+.jf-head { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; height: auto; width: min(100%, var(--jf-cap-w, 100%)); margin: 18px auto 0; }
+.jf-step { margin: 0; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; color: var(--color-text-primary); } /* t452u-#17: Before and Final kickers share one type */
+.jf-head .jf-verdict { margin: 0; font-family: var(--font-sans); font-size: var(--type-base); font-weight: 400; line-height: var(--type-base-lh); letter-spacing: 0; color: var(--color-text-secondary); }
+.jf-head.is-final .jf-step { color: var(--color-text-primary); }
+@media (max-width: 767px) {
+  .jf-head { margin-top: 14px; }
+}
+/* v56 annotation (t378u): restored H1b single-path leader in rose magenta, Helvetica Neue Medium 500 14/20.
+   Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
+   including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
+   open 45 degree chevron arms 4.5), independent of the crop's scale; the run sits 14px off the card and the ink stops 5px short of the target. */
+:root { --ann-accent: #A71170; --ann-on-light: #8E0F60; --ann-veil: rgba(255, 255, 255, 0.6); }
+html[data-theme="dark"] { --ann-accent: #FB74CA; }
+.jf-ui { position: relative; }
+.jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
+.jf-wrap--lead-up { margin-bottom: 26px; }
+/* The leader's room under the card already spaces the caption (26px at desktop scale). */
+.jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 0; }
+@media (max-width: 767px) { .jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 8px; } }
+.jf-wrap--lead-down { margin-top: 44px; }
+.jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
+.jf-leader__mark { position: absolute; overflow: visible; }
+/* t380u: rose that lands on the white product card uses the deeper same-hue #8E0F60 in both themes (8.8:1 on white). */
+.jf-leader__oncard { position: absolute; inset: 0; overflow: hidden; color: var(--ann-on-light); }
+.jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
+.jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
+.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 64px; }
+.jv-beat__detail { margin-top: var(--jf-text-gap); }
+/* v55 trial (t371u): Upload grouped by design decision */
+.jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
+.jd-decision__n { margin: 0 0 6px; font-family: var(--font-sans-medium); font-size: var(--type-sm); font-weight: 500; line-height: var(--type-sm-lh); font-variant-numeric: tabular-nums; color: var(--color-text-tertiary); }
+.jd-decision__name { margin: 0; }
+.jd-decision__why { margin: 6px 0 var(--jf-text-gap); }
+.jv-body-frame { margin-top: var(--jf-text-gap); }
+.jd-decision__frames { display: flex; flex-direction: column; gap: 32px; }
+
+/* v57 (t379u, t380u): Problem old-flow, Research stall points, iteration blocks. Diagram tokens only, no hex. */
+/* t462: the flow keeps its wires' z-index to itself. */
+.jd-flow { isolation: isolate; }
+.jd-flow__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 48px; }
+.jd-flow__step { position: relative; display: grid; }
+.jd-flow__step > .jd-node { min-height: 72px; }
+/* t452 #5: connectors are the shared FlowArrow svg (components/joola/v65), attached node to node; the return path is one
+   wire from fixed-size corner svgs and straight runs (no border shapes, no icon carets). */
+.jd-flow__step { --fa-gap: 48px; }
+.jd-flow__loop { position: relative; height: 24px; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); }
+.jd-flow .jd-flow__lp-l { left: 0; top: 0; }
+.jd-flow .jd-flow__lp-r { left: calc(100% - 16px); top: 0; }
+.jd-flow .jd-flow__lp-run { left: 8px; top: 19px; width: calc(100% - 16px); height: 10px; }
+.jd-flow__loop-label { margin: 8px 0 0; margin-left: calc((100% - 144px) / 8); width: calc((100% - 144px) / 2 + 96px); text-align: center; }
+.jd-stalls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.jd-stalls .jd-node { display: flex; align-items: center; min-height: 64px; }
+.jd-stalls__cell { display: grid; }
+/* t462u: Learnings in three chunks and the three measures as plain type under hairlines (no cards, icons or ground). */
+.jv-learn { display: flex; flex-direction: column; gap: 56px; margin: 32px 0 0; }
+.jv-learn__item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jv-learn__figs { margin-top: 24px; gap: 40px; }
+.jv-learn__lead { margin: 0; max-width: var(--measure); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.jv-learn__body { margin: 0; max-width: var(--measure); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
+
+/* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
+@media (max-width: 767px) {
+  .jv-plate.jv-plate--phone { aspect-ratio: auto !important; padding: var(--jf-card-pad); border-radius: var(--jf-radius); background: var(--jf-ground); }
+  .jv-plate--phone .jv-shot { display: block; width: min(100%, var(--jv-m-w)) !important; margin: 0 auto; padding: 0; overflow: hidden; border: 1px solid var(--jf-ui-edge); border-radius: var(--jf-ui-radius); background: #FFFFFF; }
+  .jv-plate--phone .jv-shot img { display: block; width: 100%; height: auto; }
+}
+.jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
+/* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
+.jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }

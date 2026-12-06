@@ -111,6 +111,8 @@ if (typeof window !== "undefined") {
 }
 
 import MuxAutoplayCard from "@/components/MuxAutoplayCard";
+import { JOOLA_CARD_STILL_SRC, JOOLA_CARD_FILM_MP4, JOOLA_CARD_FILM_WEBM } from "@/lib/caseStudies/joola";
+import JoolaCardFilm from "@/components/JoolaCardFilm";
 
 const PS3ControlPanel = dynamic(() => import("@/components/PS3ControlPanel"));
 const PhoneEmbed      = dynamic(() => import("@/components/PhoneEmbed"));
@@ -684,7 +686,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     }
   }, [openPopup, popupHabitEl]);
 
-  // Homepage sequence: BruinLease, JOOLA, Dialogue, All in One, SViz, then
+  // Homepage sequence: JOOLA, BruinLease, Dialogue, All in One, SViz, then
   // the Habit phone demo (`null` slot). HABIT_RANK sits just past SViz
   // (5th project) so Habit lands last.
   const HABIT_RANK = Math.min(5, projects.length);
@@ -792,10 +794,12 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
                     src={p.image.asset.url}
                     alt={p.title}
                     fill
+                    quality={p.image.asset.url === JOOLA_CARD_STILL_SRC ? 92 : undefined}
                     className="project-image"
                     style={{ objectFit: "contain" }}
                     sizes="(max-width: 767px) calc(100vw - 48px), 55vw"
                   />
+                  {p.mediaType === "film" && <JoolaCardFilm mp4={JOOLA_CARD_FILM_MP4} webm={JOOLA_CARD_FILM_WEBM} playing={mediaPlaying} />}
                 </div>
               </div>
               <CardLabel title={p.title} label={p.label} external={isExternalHref(p.href)} />
@@ -809,8 +813,8 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
 
   // Desktop masonry: two equal-width columns. Reading order is L-R then down
   // (rank 0,1,2…), which is also the mobile stack via `order`.
-  //   Left  (even): BruinLease 6:5, Dialogue 4:3, SViz 1572:1080
-  //   Right (odd):  JOOLA 4:3, All in One 1362:1080, Habit 4:3 frame
+  //   Left  (even): JOOLA 4:3, Dialogue 4:3, SViz 1572:1080
+  //   Right (odd):  BruinLease 6:5, All in One 1362:1080, Habit 4:3 frame
   const leftCol = gridSlots.map((p, rank) => ({ p, rank })).filter(({ rank }) => rank % 2 === 0);
   const rightCol = gridSlots.map((p, rank) => ({ p, rank })).filter(({ rank }) => rank % 2 === 1);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
 import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
@@ -14,7 +14,21 @@ type Base = {
   sizes?: string;
   zoomable?: boolean;
   placeholder?: "blur" | "empty";
+  /**
+   * Phone-only art direction (max-width 767px): a tighter crop of the detail the
+   * claim is about. Tapping still opens `src`, the full screen, in the lightbox.
+   * Fixed-size figures only.
+   */
+  detail?: FigureDetail;
 };
+
+export type FigureDetail = {
+  src: string;
+  width: number;
+  height: number;
+};
+
+const PHONE_QUERY = "(max-width: 767px)";
 
 type Fixed = Base & {
   width: number;
@@ -39,6 +53,7 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
     sizes = CASE_STUDY_MEDIA_SIZES,
     zoomable = true,
     placeholder = "blur",
+    detail,
   } = props;
 
   const [open, setOpen] = useState(false);
@@ -53,6 +68,10 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       style={{ aspectRatio: props.aspectRatio ?? "16 / 10" }}
     >
       <Image src={src} alt={alt} fill priority={priority} sizes={sizes} style={{ objectFit: "contain" }} {...blurProps} />
+    </div>
+  ) : detail ? (
+    <div className="cs-figure-media">
+      <DetailPicture src={src} alt={alt} width={props.width} height={props.height} sizes={sizes} priority={priority} detail={detail} />
     </div>
   ) : (
     <div className="cs-figure-media">
@@ -75,7 +94,9 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       type="button"
       className="cs-figure-zoom-trigger"
       onClick={(e) => {
-        setPreviewSrc(e.currentTarget.querySelector("img")?.currentSrc || undefined);
+        // On phones a detail figure shows a different crop, so it cannot stand in for `src`.
+        const cropped = detail && window.matchMedia(PHONE_QUERY).matches;
+        setPreviewSrc(cropped ? undefined : e.currentTarget.querySelector("img")?.currentSrc || undefined);
         setOpen(true);
       }}
       aria-label={`Enlarge: ${alt}`}
@@ -87,12 +108,42 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
   );
 
   return (
-    <figure className="cs-figure">
+    <figure className={detail ? "cs-figure cs-figure--detail" : "cs-figure"}>
       {inner}
       {caption ? <figcaption className="cs-figcaption">{caption}</figcaption> : null}
       {zoomable && (
         <CaseStudyLightbox src={src} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} previewSrc={previewSrc} />
       )}
     </figure>
+  );
+}
+
+/** <picture> with a phone crop and the full desktop frame, both through next/image. */
+function DetailPicture({
+  src,
+  alt,
+  width,
+  height,
+  sizes,
+  priority,
+  detail,
+}: {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  sizes: string;
+  priority: boolean;
+  detail: FigureDetail;
+}) {
+  const common = { alt, priority };
+  const desktop = getImageProps({ ...common, src, width, height, sizes }).props;
+  const phone = getImageProps({ ...common, src: detail.src, width: detail.width, height: detail.height, sizes: "100vw" }).props;
+  return (
+    <picture>
+      <source media={PHONE_QUERY} srcSet={phone.srcSet} sizes="100vw" width={detail.width} height={detail.height} />
+      <source srcSet={desktop.srcSet} sizes={sizes} />
+      <img {...desktop} alt={alt} style={{ width: "100%", height: "auto", display: "block" }} />
+    </picture>
   );
 }

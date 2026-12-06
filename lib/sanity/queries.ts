@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { sanityClient } from "./client";
+import { JOOLA_CARD_MEDIA, JOOLA_CARD_STILL_SRC, JOOLA_MUX_PLAYBACK_ID } from "@/lib/caseStudies/joola";
 import {
   sanityImageUrl,
   sanityCdnUrl,
@@ -134,7 +135,7 @@ export interface SanityProject {
   label?: string;
   /** Omit (or leave empty) for a non-clickable card — no link, no pointer. */
   href?: string;
-  mediaType: "video" | "image";
+  mediaType: "video" | "image" | "film";
   muxPlaybackId?: string;
   image?: { asset: { url: string }; hotspot?: { x: number; y: number } };
   aspectRatio: string;
@@ -193,15 +194,18 @@ const DIALOGUE_PROJECT: SanityProject = {
   featured: true,
 };
 
-/** Local second card (after BruinLease) — not in Sanity. Page copy lives in lib/caseStudies/joola.ts. */
+/** Local first card — not in Sanity. Page copy lives in lib/caseStudies/joola.ts. */
 const JOOLA_B2B_PROJECT: SanityProject = {
   _id: "project-joola-b2b",
   title: "Designing B2B ordering for the #1 pickleball brand",
   label: "JOOLA, Internship 2026",
   href: "/joola",
-  mediaType: "video",
-  muxPlaybackId: "gX4z7zlxZK85I7oNjrxK00ty3zVZtXmrxohRte00hCYs00",
-  // Native film is 4:3 — pinned here; the home grid reads the same ratio from GRID_MEDIA_ASPECTS.
+  // Still card until the new film is approved. To bring the film back, set
+  // JOOLA_CARD_MEDIA to "video" in lib/caseStudies/joola.ts.
+  mediaType: JOOLA_CARD_MEDIA,
+  muxPlaybackId: JOOLA_MUX_PLAYBACK_ID,
+  image: { asset: { url: JOOLA_CARD_STILL_SRC } },
+  // Native film and still are 4:3, pinned here; the home grid reads the same ratio from GRID_MEDIA_ASPECTS.
   aspectRatio: "4 / 3",
   order: 0,
   featured: true,
@@ -221,14 +225,14 @@ async function loadProjects(): Promise<SanityProject[]> {
         href: PROJECT_HREF_OVERRIDES[p._id] ?? p.href,
       };
     });
-  // Homepage order: BruinLease, JOOLA B2B, Dialogue, All in One, SViz, then the rest.
+  // Homepage order: JOOLA B2B, BruinLease, Dialogue, All in One, SViz, then the rest.
   // PersistentWorkShell slots the Habit phone demo after these (last in the grid).
   const pick = (id: string) => mapped.filter((p) => p._id === id);
   const lead = ["project-bruinlease", "project-todolist", "project-sviz"];
   const rest = mapped.filter((p) => !lead.includes(p._id));
   return [
-    ...pick("project-bruinlease"),
     JOOLA_B2B_PROJECT,
+    ...pick("project-bruinlease"),
     DIALOGUE_PROJECT,
     ...pick("project-todolist"),
     ...pick("project-sviz"),
@@ -237,7 +241,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v13-allinone-before-sviz"], {
+  unstable_cache(loadProjects, ["projects-v29-case-order-1205"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),

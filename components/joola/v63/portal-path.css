@@ -1,0 +1,7 @@
+/* v63 portal location line: Medium 14/20 tertiary ink, no fill, no border. Sits above what it locates. */
+.jpl { display: flex; align-items: flex-start; gap: 8px; color: var(--color-text-tertiary); }
+.jpl__icon { flex: none; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.jo-cs .jpl__path { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jo-cs .jpl__path > li { display: flex; align-items: center; margin: 0; padding: 0; font: inherit; color: inherit; white-space: nowrap; }
+/* The separator sits on the x-height centre of the 14px label, not the middle of the line box. */
+.jpl__sep { flex: none; margin: 0 4px; transform: translateY(0.5px); }
