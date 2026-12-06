@@ -40,7 +40,7 @@ function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
   const viewH = ch / 2;
   return (
     <div
-      className="ju-d1__card"
+      className="ju-d1__card jf-frame__card"
       style={{ "--ju-w": `${viewW}px` } as CSSProperties}
     >
       <div className="ju-d1__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>

@@ -1,18 +1,12 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { AnnLeader, FigureCaption, type Ann } from "@/components/joola/v35/Frame";
+import { AnnLeader, AnnOutlineRects, FigureCaption, type Ann, type AnnOutlineRect } from "@/components/joola/v35/Frame";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./autofill.css";
 
 type OutlineKind = "fields" | "emails";
 
-type OutlineSpec = {
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  readonly rx: number;
-};
+type OutlineSpec = AnnOutlineRect;
 
 type CardSpec = {
   readonly src: string;
@@ -43,16 +37,18 @@ const BEFORE_D: CardSpec = {
   imgH: 1110,
   viewW: 836,
   viewH: 370,
-  fields: [{ x: 17, y: 97, w: 400, h: 78, rx: 10 }],
+  fields: [{ x: 17, y: 97, w: 400, h: 78 }],
   /* Only the identical email chips: which one came from the sheet? */
-  emails: [{ x: 20, y: 242.5, w: 537, h: 77.5, rx: 20 }],
+  emails: [{ x: 20, y: 242.5, w: 537, h: 77.5 }],
   leaders: [],
 };
 
 /* A leader from under the card (t452u-#22, t462u): the locked curve, with its run and label 14px below the card on the
    ground. x and tipY are card view units; the stem rises through blank card white only, and its ink stops 5px short. */
 const FINAL_W = 814, FINAL_H = 348;
-const CARD_PX = (FINAL_W * BLOCK_W) / BASE - 2; /* the image's CSS width inside the 1px edge */
+/* A card's desktop CSS width inside its 1px edge: the image, and the svg of outlines over it. */
+const innerPx = (viewW: number) => (viewW * BLOCK_W) / BASE - 2;
+const CARD_PX = innerPx(FINAL_W);
 const fromBelow = (x: number, tipY: number, label: string): Ann => ({
   kind: "leader",
   x,
@@ -69,8 +65,8 @@ const FINAL_D: CardSpec = {
   imgH: 1044,
   viewW: FINAL_W,
   viewH: FINAL_H,
-  fields: [{ x: 14, y: 100, w: 391, h: 80, rx: 10 }],
-  emails: [{ x: 20.5, y: 254.5, w: 379, h: 39, rx: 19.5 }],
+  fields: [{ x: 14, y: 100, w: 391, h: 80 }],
+  emails: [{ x: 20.5, y: 254.5, w: 379, h: 39 }],
   leaders: [
     fromBelow(32, 324, "Save for next time"), /* the save checkbox */
     fromBelow(622, 252, "Default email marked"), /* the Default tag; stops under its chip */
@@ -98,23 +94,7 @@ function Outline({
       viewBox={`0 0 ${viewW} ${viewH}`}
       fill="none"
     >
-      {rects.map((rect, i) => (
-        <rect
-          key={i}
-          x={rect.x}
-          y={rect.y}
-          width={rect.w}
-          height={rect.h}
-          rx={rect.rx}
-          ry={rect.rx}
-          fill="none"
-          stroke="var(--ann-on-light)"
-          strokeWidth={1.5}
-          strokeDasharray="4 3"
-          strokeLinecap="butt"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
+      <AnnOutlineRects rects={rects} viewW={viewW} cssW={innerPx(viewW)} />
     </svg>
   );
 }

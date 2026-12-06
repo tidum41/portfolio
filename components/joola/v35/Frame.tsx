@@ -30,7 +30,7 @@ export type GroundMark = { readonly x: number; readonly text: string };
  */
 export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect; readonly rx?: number }[] };
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[] };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
@@ -90,6 +90,24 @@ export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
 /* The widest visual in the 910px desktop column (910 minus the 48px card pads). Wider captures scale to it. */
 export const DESKTOP_W = 814;
 
+/*
+ * t505 (notes 5, 6): the ONE dashed annotation outline, used by every figure. Its corner is the frame card's radius,
+ * ANN_OUTLINE_R CSS px at the figure's desktop width, and it scales with the figure below that (as the card radius does).
+ * x, y, w, h and viewW are the host svg's viewBox units; cssW is that svg's rendered width on desktop, in CSS px.
+ */
+export const ANN_OUTLINE_R = 8;
+export type AnnOutlineRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly data?: Readonly<Record<`data-${string}`, string>> };
+export function AnnOutlineRects({ rects, viewW, cssW }: { rects: readonly AnnOutlineRect[]; viewW: number; cssW: number }) {
+  const r = +((ANN_OUTLINE_R * viewW) / cssW).toFixed(3);
+  return (
+    <>
+      {rects.map((o, i) => (
+        <rect key={i} {...o.data} x={o.x} y={o.y} width={o.w} height={o.h} rx={r} ry={r} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+      ))}
+    </>
+  );
+}
+
 /** t452 1R-S1: the ONE figure caption (kicker + line) under every case-study card. capW is the card's CSS width. */
 export function FigureCaption({ kicker, line, capW, final }: { kicker?: string; line?: ReactNode; capW?: { d: number }; final?: boolean }) {
   if (!kicker && !line) return null;
@@ -128,9 +146,8 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
         {view.outline?.length ? (
           <svg className="jf-outline" aria-hidden="true" focusable="false" viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
-            {view.outline.map((o, i) => (
-              <rect key={i} x={o.r[0]} y={o.r[1]} width={o.r[2]} height={o.r[3]} rx={o.rx ?? 10} ry={o.rx ?? 10} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
-            ))}
+            {/* The svg sits inside the card's 1px edge. */}
+            <AnnOutlineRects viewW={cw} cssW={Math.min((cw / 2) * cap, DESKTOP_W) - 2} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} />
           </svg>
         ) : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}

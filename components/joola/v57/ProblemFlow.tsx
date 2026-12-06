@@ -36,28 +36,22 @@ export function ProblemFlow(p: { label: string; loop: string; steps: readonly { 
   );
 }
 
-/** t466: the email back-and-forth as one Node-styled box (same chrome as the Problem flow's Email step) holding the three issues that travel through it. */
+/** t505 (note 1): his three issues in one card, hairline rows, wired into the one place they all ended up, the email back-and-forth. */
 export function StallPoints(p: { label: string; channel: string; items: readonly { title: string }[] }) {
   return (
     <DiagramPanel label={p.label} zoom={FLOW_W}>
-      <div className="jd-thread__stage">
-        <p className="jd-thread__title">{p.channel}</p>
-        <div className="jd-thread__stack">
-          <span className="jd-thread__peek jd-thread__peek--2" />
-          <span className="jd-thread__peek jd-thread__peek--1" />
-          <div className="jd-thread__card">
-            <svg className="jd-thread__reply" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 3 2 6.5 5.5 10" /><path d="M2 6.5h6a4 4 0 0 1 4 4V11" /></svg>
+      <div className="jd-stalls-flow">
+        <div className="jd-stalls-flow__causes">
+          <div className="jd-node jd-stalls-flow__card">
             {p.items.map((it) => (
-              <div key={it.title} className="jd-thread__row">
-                <span className="jd-thread__avatar" />
-                <span className="jd-thread__bars"><i /><i /></span>
-              </div>
+              <p key={it.title} className="jd-stalls-flow__row">{it.title}</p>
             ))}
           </div>
+          <FlowArrow dir="x" />
         </div>
-        {p.items.map((it, i) => (
-          <p key={it.title} className={`jd-thread__call jd-thread__call--${i + 1}`}>{it.title}</p>
-        ))}
+        <div className="jd-stalls-flow__sink">
+          <Node title={p.channel} tone="accent" />
+        </div>
       </div>
     </DiagramPanel>
   );

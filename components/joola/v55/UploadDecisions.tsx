@@ -8,15 +8,16 @@ import UploadD1Figure from "@/components/joola/v62/UploadD1Figure";
  * system (Before / Final), Replace file folded into decision 1, the mock email is orders@ to match Autofill.
  */
 const SHOT = {
-  impV1: { src: "/images/joola/v65/imp-v1-dialog-3x-b.webp", w: 1120, h: 620, scale: 1.5, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
+  impV1: { src: "/images/joola/v78/imp-upload-760-3x.webp", w: 1516, h: 616, scale: 1.5, alt: "Early Import order form dialog. Only a drop zone for CSV or Excel files and a Choose file button, with no preview or order detail sync." },
   impV2: { src: "/images/joola/v65/imp-v2-3x.webp", w: 1520, h: 960, scale: 1.5, alt: "Second version of the import preview for Dick's Sporting Goods. Row 18, Scorpeus Pro V, reads 3,600 and Ready, the same as every other row. Row 22, product code 600565, reads SKU not found (skipped) in red." },
-  impFinal: { src: "/images/joola/v65/imp-final-3x.webp", w: 1520, h: 1392, scale: 1.5, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
+  impFinal: { src: "/images/joola/v78/imp-final-3x.webp", w: 1516, h: 1368, scale: 1.5, alt: "Final import preview for Dick's Sporting Goods. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. A banner reads Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600. Row 18 reads 3,600 and $626,292.00 in amber. Below the order total of 4,014 for $662,243.58, a quiet red line says row 22, 600565, was not found and skipped." },
+  impFinal2: { src: "/images/joola/v78/imp-final-2row-3x.webp", w: 1516, h: 1020, scale: 1.5, alt: "Final Import order form dialog for Dick's Sporting Goods showing joola-order-form.csv with a Replace file link. Autofilled from import lists ship to Distribution center, 800 Alder Ave, Pittsburgh PA, PO DSG-31807, Nov 24 and Dec 12, 2026, orders@dickssportinggoods.com and the dock 3 comment. Row 16, Perseus Pro V, 108 for $18,788.76, and row 17, Hyperion Pro V, 90 for $15,657.30, make an order total of 198 for $34,446.06, above Cancel and Add 2 lines." },
 } satisfies Record<string, Shot>;
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
 /* SENTENCE (t378u, H1b sentence aim): down at "3,600" in the banner sentence "Scorpeus Pro V is 3,600. You usually order 36.",
-   tip at the amber banner's top edge (y 538) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
-const SENTENCE = { x: 337, tipY: 538 } as const;
+   tip at the amber banner's top edge (y 534) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
+const SENTENCE = { x: 335, tipY: 534 } as const;
 
 function Decision({ n, name, why, children }: { n: number; name: string; why: string; children: ReactNode }) {
   return (
@@ -56,13 +57,13 @@ export default function UploadDecisions() {
               line: "Previously designed upload dialogue but didn't consider how details would sync or verify.",
               flow: ["Upload", "Error", "Leave to fix", "Re-upload"],
               shot: SHOT.impV1,
-              d: { crop: [0, 0, 1120, 620] },
+              d: { crop: [0, 0, 1516, 616] }, /* t505 #2: the upload dialog at the Final dialog's 760px width */
             },
             {
               step: "Final", final: true,
               line: "Details autofilled and previewed within the import modal.",
-              shot: SHOT.impFinal,
-              d: { crop: [20, 152, 1480, 384] }, /* t452u-#15: the Autofilled block with an even 14px of white on every side */
+              shot: SHOT.impFinal2,
+              d: { crop: [0, 0, 1516, 1020] }, /* t505 #2: the whole import modal with a two-row sheet, no flags */
             },
           ]}
         />
@@ -71,12 +72,12 @@ export default function UploadDecisions() {
         <SplitPair
           cells={[
             {
-              step: "Before", shot: SHOT.impV2,
+              step: "Before", line: "Before, a typo can pass through without notice.", shot: SHOT.impV2,
               d: { crop: [32, 306, 1456, 332], ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
             },
             {
               step: "Final", final: true, line: "Flagging potential risks.", shot: SHOT.impFinal,
-              d: { crop: [32, 534, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[48, 762, 1424, 160]] } },
+              d: { crop: [30, 530, 1456, 474], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history", veil: [[46, 758, 1424, 160]] } },
             },
           ]}
         />
@@ -85,7 +86,7 @@ export default function UploadDecisions() {
         <SplitPair
           cells={[
             { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 330, 1456, 598], outline: [{ r: [62, 730, 1393, 59] }] } },
-            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [32, 694, 1456, 666], outline: [{ r: [59, 1199, 423, 37] }] } },
+            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [30, 690, 1456, 648], outline: [{ r: [57, 1177, 423, 37] }] } },
           ]}
         />
       </Decision>

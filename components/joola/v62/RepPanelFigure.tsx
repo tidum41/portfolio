@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import type { Rect, Shot } from "@/components/joola/v35/Frame";
+import { AnnOutlineRects, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./rep-panel.css";
@@ -11,7 +11,6 @@ type Zone = {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  readonly rx: number;
   readonly label: string;
 };
 
@@ -23,7 +22,6 @@ const ZONES: readonly Zone[] = [
     y: 68,
     w: 428,
     h: 263,
-    rx: 10,
     label: "Credit gap, history, policy first",
   },
   {
@@ -32,7 +30,6 @@ const ZONES: readonly Zone[] = [
     y: 342,
     w: 428,
     h: 35,
-    rx: 8,
     label: "Lines folded until needed",
   },
   {
@@ -41,10 +38,12 @@ const ZONES: readonly Zone[] = [
     y: 406,
     w: 428,
     h: 197,
-    rx: 10,
     label: "Reason and decision last",
   },
 ];
+
+/* The card's desktop width (rep-panel.css); its svg sits inside the 1px edge. */
+const CARD_W = 444;
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const zoneCenter = (z: Zone, viewH: number) => `${(((z.y + z.h / 2) / viewH) * 100).toFixed(2)}%`;
@@ -78,24 +77,7 @@ function Card({ shot, crop, zones }: { shot: Shot; crop: Rect; zones: readonly Z
         viewBox={`0 0 ${viewW} ${viewH}`}
         fill="none"
       >
-        {zones.map((z) => (
-          <rect
-            key={z.id}
-            data-rep-outline={z.id}
-            x={z.x}
-            y={z.y}
-            width={z.w}
-            height={z.h}
-            rx={z.rx}
-            ry={z.rx}
-            fill="none"
-            stroke="var(--ann-on-light)"
-            strokeWidth={1.5}
-            strokeDasharray="4 3"
-            strokeLinecap="butt"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
+        <AnnOutlineRects viewW={viewW} cssW={CARD_W - 2} rects={zones.map((z) => ({ x: z.x, y: z.y, w: z.w, h: z.h, data: { "data-rep-outline": z.id } }))} />
       </svg>
     </div>
   );
