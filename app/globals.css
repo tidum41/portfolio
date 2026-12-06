@@ -2850,15 +2850,6 @@ html[data-theme="dark"] {
   flex: none;
   display: block;
   overflow: visible;
-  transition: transform var(--ds-chrome-t, 0.25s) ease;
-}
-.cs-back:focus-visible .cs-back-icon {
-  transform: translateX(-2px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .cs-back:hover .cs-back-icon {
-    transform: translateX(-2px);
-  }
 }
 /* Below 1200 the content column runs under Back. Once the nav row has
    scrolled away, a page-colour feather fades in along the top edge so text
@@ -2896,7 +2887,7 @@ html[data-theme="dark"] {
   .cs-back-frame[data-scrolled-away]:not(:focus-within)::before { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-back, .cs-back-icon, .cs-back-frame::before, .cs-back-band { transition: none; }
+  .cs-back, .cs-back-frame::before, .cs-back-band { transition: none; }
   .cs-back-frame[data-scrolled-away]:not(:focus-within) .cs-back-band { transform: none; }
 }
 /* Anchor jumps on case studies land below the fixed Back. */
