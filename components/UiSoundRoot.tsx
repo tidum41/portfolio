@@ -19,6 +19,11 @@ function canFineHover() {
 /**
  * Closest card or primary-nav word for hover ticks. Back, theme, volume,
  * footer, and everything else stay silent on hover.
+ *
+ * Audio rule (locked by tests/playwright/audio-guard.test.mjs): hosts are
+ * matched by selector / data-grid-card id, never by array index or DOM
+ * order, so reordering case studies cannot change which cards are silent.
+ * Media stays muted unless a component explicitly opts in.
  */
 function findHoverSoundHost(target: EventTarget | null): Element | null {
   if (!(target instanceof Element)) return null;
