@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { useEffect, useLayoutEffect as _useLayoutEffect, useCallback, useRef, useMemo } from "react";
+import { createTocTrail } from "./tocTrail";
 
 // SSR-safe useLayoutEffect, matching the pattern used elsewhere in this codebase.
 const useLayoutEffect = typeof window !== "undefined" ? _useLayoutEffect : useEffect;
@@ -10,18 +11,43 @@ interface TocItem {
   label: string;
 }
 
-const COLOR_ACTIVE   = "var(--color-text-primary)";
-const COLOR_INACTIVE = "var(--color-text-tertiary)";
+interface CachedRow {
+  targetX: number;
+  targetY: number;
+}
 
-const NO_TAP_HIGHLIGHT = {
-  WebkitTapHighlightColor: "transparent",
-} as const;
+interface CachedSections {
+  tops: number[];
+  halfH: number;
+  bottomThreshold: number;
+}
 
-// Touch devices fire mouseenter on tap with no matching mouseleave, which
-// would otherwise leave links/buttons stuck in their "hovered" color until
-// the next tap elsewhere. Guard every hover-driven state set with this.
-function canHover() {
-  return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const DEFAULT_MARK = 5;
+const DEFAULT_GAP = 12;
+const CAP_RATIO = 11.8 / 16.5; // Helvetica Neue cap / em, from the type CSS
+const SCROLL_IDLE_MS = 180;
+const NO_SCROLL_MS = 120;
+const CLICK_LOCK_MAX_MS = 1800;
+
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+
+let metricsCanvas: HTMLCanvasElement | null = null;
+function measureInk(el: HTMLElement, fs: number, cs: CSSStyleDeclaration) {
+  if (!metricsCanvas) metricsCanvas = document.createElement("canvas");
+  const ctx = metricsCanvas.getContext("2d");
+  if (!ctx) {
+    return { left: 0, ascent: fs * 0.975, descent: fs * 0.217, cap: fs * CAP_RATIO };
+  }
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const m = ctx.measureText(el.textContent ?? "H");
+  const mh = ctx.measureText("H");
+  return {
+    // actualBoundingBoxLeft is distance leftward from origin, so inkStart = x - left
+    left: m.actualBoundingBoxLeft,
+    ascent: m.fontBoundingBoxAscent || fs * 0.975,
+    descent: m.fontBoundingBoxDescent || fs * 0.217,
+    cap: mh.actualBoundingBoxAscent || fs * CAP_RATIO,
+  };
 }
 
 /** Desktop (>=1200) section rail. Back lives in the nav row frame (CaseStudyBack). */
@@ -30,79 +56,364 @@ export default function CaseStudyTOC({
 }: {
   items?: TocItem[];
 }) {
-  const rafRef  = useRef<number | null>(null);
-  // Defaults to the first section rather than "" — a fresh mount (client nav
-  // or hard reload) is essentially always scrolled to the top, so this
-  // matches what updateActive() would compute anyway. Without it, first
-  // paint shows nothing highlighted, which is the other half of the flicker
-  // the layout effect below can't reach (it only prevents flicker within the
-  // client-side render/hydration pipeline, not the SSR-HTML-to-hydration gap
-  // on a hard reload).
-  const [activeSection,  setActiveSection]  = useState(() => items.find((s) => s.label.trim())?.label ?? "");
-  const [hoveredSection, setHoveredSection] = useState<string | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const squareRef = useRef<HTMLSpanElement>(null);
+  const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const labelRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const trailRef = useRef<ReturnType<typeof createTocTrail> | null>(null);
+  const rowCacheRef = useRef<CachedRow[]>([]);
+  const sectionCacheRef = useRef<CachedSections>({
+    tops: [],
+    halfH: 0,
+    bottomThreshold: Infinity,
+  });
+  const reducedRef = useRef<boolean>(false);
+  const activeIdxRef = useRef<number>(0);
+  const clickLockRef = useRef<boolean>(false);
+  const lockCleanupRef = useRef<(() => void) | null>(null);
 
   const activeSections = useMemo(() => items.filter((s) => s.label.trim()), [items]);
 
-  const updateActive = useCallback(() => {
-    const target = window.innerHeight * 0.5;
-    const nearBottom =
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80;
+  const hideSquare = useCallback(() => {
+    const sq = squareRef.current;
+    if (sq) sq.style.opacity = "0";
+    trailRef.current?.moveTo(0, 0, false);
+  }, []);
 
-    if (nearBottom && activeSections.length > 0) {
-      const last = activeSections[activeSections.length - 1].label;
-      setActiveSection((prev) => (prev !== last ? last : prev));
-      return;
+  const moveToIndex = useCallback(
+    (idx: number, glide: boolean) => {
+      const sq = squareRef.current;
+      const entry = rowCacheRef.current[idx];
+      if (!sq || !entry) {
+        hideSquare();
+        return;
+      }
+      sq.style.opacity = "1";
+      trailRef.current?.moveTo(entry.targetX, entry.targetY, glide && !reducedRef.current);
+    },
+    [hideSquare]
+  );
+
+  /** Update active row attributes directly on DOM nodes — zero React re-renders. */
+  const setActiveIndex = useCallback(
+    (nextIdx: number, glide: boolean) => {
+      const clamped = Math.max(0, Math.min(nextIdx, activeSections.length - 1));
+      const prevIdx = activeIdxRef.current;
+      if (prevIdx !== clamped) {
+        const prevBtn = btnRefs.current[prevIdx];
+        if (prevBtn) {
+          prevBtn.removeAttribute("data-active");
+          prevBtn.removeAttribute("aria-current");
+        }
+        const nextBtn = btnRefs.current[clamped];
+        if (nextBtn) {
+          nextBtn.setAttribute("data-active", "true");
+          nextBtn.setAttribute("aria-current", "location");
+        }
+        activeIdxRef.current = clamped;
+      }
+      moveToIndex(clamped, glide);
+    },
+    [activeSections.length, moveToIndex]
+  );
+
+  /** Measure and cache TOC row square coordinates once per layout/font/resize. */
+  const measureRowCache = useCallback(() => {
+    const stack = stackRef.current;
+    if (!stack || activeSections.length === 0) {
+      rowCacheRef.current = [];
+      return false;
     }
 
-    let current = "";
-    activeSections.forEach(({ id, label }) => {
-      const el = document.getElementById(id);
-      if (el && el.getBoundingClientRect().top <= target) current = label;
-    });
-    if (!current && activeSections.length > 0) {
-      current = activeSections[0].label;
+    const firstBtn = btnRefs.current[0];
+    const firstLbl = labelRefs.current[0];
+    // Below 1200 the aside is display:none: nothing to measure.
+    if (!firstBtn || !firstLbl || firstLbl.offsetHeight === 0) {
+      rowCacheRef.current = [];
+      return false;
     }
-    if (current) {
-      setActiveSection((prev) => (prev !== current ? current : prev));
+
+    const stackCs = getComputedStyle(stack);
+    const mark = parseFloat(stackCs.getPropertyValue("--toc-mark")) || DEFAULT_MARK;
+    // Read resolved calc() padding-left on the full-width row button.
+    const rowPadLeft = parseFloat(getComputedStyle(firstBtn).paddingLeft);
+    const gap = Number.isFinite(rowPadLeft) ? rowPadLeft - mark : DEFAULT_GAP;
+    const sr = stack.getBoundingClientRect();
+
+    const nextCache: CachedRow[] = [];
+    for (let i = 0; i < activeSections.length; i++) {
+      const lbl = labelRefs.current[i];
+      if (!lbl || lbl.offsetHeight === 0) {
+        rowCacheRef.current = [];
+        return false;
+      }
+      const br = lbl.getBoundingClientRect();
+      const cs = getComputedStyle(lbl);
+      const fs = parseFloat(cs.fontSize) || 14;
+      const lh = parseFloat(cs.lineHeight) || fs * 1.5;
+      const ink = measureInk(lbl, fs, cs);
+
+      // Square sits left of the first-line ink with even gap, centred on cap height.
+      const inkLeft = br.left - ink.left;
+      const targetX = inkLeft - sr.left - mark - gap;
+      const capTopInLine = (lh + ink.ascent - ink.descent) / 2 - ink.cap;
+      const targetY = br.top - sr.top + capTopInLine + (ink.cap - mark) / 2;
+
+      nextCache.push({ targetX, targetY });
     }
+
+    rowCacheRef.current = nextCache;
+    return true;
   }, [activeSections]);
 
-  // Layout effect (not a regular effect) so the initial `updateActive()` call
-  // resolves the correct active section synchronously, before the browser
-  // paints — a regular effect runs after paint, so the TOC would render with
-  // nothing highlighted for one frame, then visibly snap to the right item
-  // once the effect caught up. That was the flicker on page load.
-  // Below 1200 the aside is display:none, so this costs only a listener.
+  /** Cache document-relative section top offsets and scroll bounds (no reads during scroll). */
+  const measureSectionOffsets = useCallback(() => {
+    const sy = window.scrollY;
+    const vh = window.innerHeight;
+    const tops: number[] = new Array(activeSections.length);
+    for (let i = 0; i < activeSections.length; i++) {
+      const el = document.getElementById(activeSections[i].id);
+      tops[i] = el ? el.getBoundingClientRect().top + sy : Infinity;
+    }
+    sectionCacheRef.current = {
+      tops,
+      halfH: vh * 0.5,
+      bottomThreshold: document.documentElement.scrollHeight - 80,
+    };
+  }, [activeSections]);
+
+  /** Compute active section from cached offsets + window.scrollY only (zero layout reads). */
+  const updateActiveFromScroll = useCallback(
+    (glide: boolean) => {
+      if (clickLockRef.current || activeSections.length === 0) return;
+      const { tops, halfH, bottomThreshold } = sectionCacheRef.current;
+      if (tops.length === 0) return;
+
+      const sy = window.scrollY;
+      let nextIdx = 0;
+      if (halfH * 2 + sy >= bottomThreshold) {
+        nextIdx = tops.length - 1;
+      } else {
+        const target = sy + halfH;
+        for (let i = 0; i < tops.length; i++) {
+          if (tops[i] <= target) nextIdx = i;
+        }
+      }
+
+      if (nextIdx !== activeIdxRef.current) {
+        setActiveIndex(nextIdx, glide);
+      }
+    },
+    [activeSections.length, setActiveIndex]
+  );
+
+  const clearClickLock = useCallback(() => {
+    if (lockCleanupRef.current) {
+      lockCleanupRef.current();
+      lockCleanupRef.current = null;
+    }
+    clickLockRef.current = false;
+  }, []);
+
+  const refreshAndPlace = useCallback(
+    (glide: boolean) => {
+      if (!measureRowCache()) {
+        hideSquare();
+        return;
+      }
+      moveToIndex(activeIdxRef.current, glide);
+    },
+    [measureRowCache, hideSquare, moveToIndex]
+  );
+
+  const refreshRef = useRef({
+    refreshAndPlace,
+    measureSectionOffsets,
+    updateActiveFromScroll,
+  });
   useLayoutEffect(() => {
+    refreshRef.current = {
+      refreshAndPlace,
+      measureSectionOffsets,
+      updateActiveFromScroll,
+    };
+  }, [refreshAndPlace, measureSectionOffsets, updateActiveFromScroll]);
 
-    // Synchronous initial calculation before paint to avoid first-frame flicker
-    updateActive();
+  // Initialize spring engine, reduced-motion listener, and font-ready measurement once.
+  useLayoutEffect(() => {
+    const head = squareRef.current;
+    if (head) {
+      trailRef.current?.destroy();
+      trailRef.current = createTocTrail(head);
+    }
 
-    const handleScrollOrResize = () => {
-      if (rafRef.current !== null) return;
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null;
-        updateActive();
+    const mqReduced = window.matchMedia(REDUCED_QUERY);
+    reducedRef.current = mqReduced.matches;
+    const onReducedMq = () => {
+      reducedRef.current = mqReduced.matches;
+    };
+    mqReduced.addEventListener("change", onReducedMq);
+
+    let cancelled = false;
+    document.fonts?.ready?.then(() => {
+      if (cancelled) return;
+      refreshRef.current.measureSectionOffsets();
+      refreshRef.current.refreshAndPlace(false);
+    });
+
+    return () => {
+      cancelled = true;
+      mqReduced.removeEventListener("change", onReducedMq);
+      clearClickLock();
+      trailRef.current?.destroy();
+      trailRef.current = null;
+    };
+  }, [clearClickLock]);
+
+  // Sync active section, cached geometry, and ResizeObserver for desktop (>=1200).
+  useLayoutEffect(() => {
+    // Ensure initial DOM state matches activeIdxRef if items changed.
+    activeIdxRef.current = 0;
+    for (let i = 0; i < activeSections.length; i++) {
+      const btn = btnRefs.current[i];
+      if (!btn) continue;
+      if (i === 0) {
+        btn.setAttribute("data-active", "true");
+        btn.setAttribute("aria-current", "location");
+      } else {
+        btn.removeAttribute("data-active");
+        btn.removeAttribute("aria-current");
+      }
+    }
+
+    const mqDesktop = window.matchMedia("(min-width: 1200px)");
+    let ro: ResizeObserver | null = null;
+    let roRaf: number | null = null;
+
+    const handleScroll = () => {
+      if (!mqDesktop.matches || clickLockRef.current || scrollRafRef.current !== null) return;
+      scrollRafRef.current = requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        updateActiveFromScroll(true);
       });
     };
 
-    window.addEventListener("scroll", handleScrollOrResize, { passive: true });
-    window.addEventListener("resize", handleScrollOrResize, { passive: true });
+    const handleResize = () => {
+      if (!mqDesktop.matches) {
+        refreshRef.current.refreshAndPlace(false);
+        return;
+      }
+      measureSectionOffsets();
+      updateActiveFromScroll(false);
+      refreshRef.current.refreshAndPlace(false);
+    };
+
+    const syncDesktop = () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
+      if (mqDesktop.matches) {
+        measureSectionOffsets();
+        updateActiveFromScroll(false);
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        window.addEventListener("resize", handleResize, { passive: true });
+
+        const contentEl = document.querySelector(".cs-content") ?? document.body;
+        if (typeof ResizeObserver !== "undefined" && contentEl) {
+          ro = new ResizeObserver(() => {
+            if (roRaf !== null) return;
+            roRaf = requestAnimationFrame(() => {
+              roRaf = null;
+              if (!mqDesktop.matches) return;
+              measureSectionOffsets();
+              updateActiveFromScroll(false);
+            });
+          });
+          ro.observe(contentEl);
+        }
+      } else {
+        clearClickLock();
+      }
+      refreshRef.current.refreshAndPlace(false);
+    };
+
+    syncDesktop();
+    mqDesktop.addEventListener("change", syncDesktop);
 
     return () => {
-      window.removeEventListener("scroll", handleScrollOrResize);
-      window.removeEventListener("resize", handleScrollOrResize);
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
+      mqDesktop.removeEventListener("change", syncDesktop);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
+      if (ro) ro.disconnect();
+      if (roRaf !== null) cancelAnimationFrame(roRaf);
+      if (scrollRafRef.current !== null) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
       }
     };
-  }, [updateActive]);
+  }, [activeSections, measureSectionOffsets, updateActiveFromScroll, clearClickLock]);
 
-  const scrollTo = (id: string, label: string) => {
-    setActiveSection(label);
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollTo = (idx: number) => {
+    const item = activeSections[idx];
+    if (!item) return;
+
+    clearClickLock();
+    clickLockRef.current = true;
+    setActiveIndex(idx, !reducedRef.current);
+
+    let sawScroll = false;
+    let idleTimer: number | null = null;
+    let noScrollTimer: number | null = null;
+    let maxTimer: number | null = null;
+
+    const finish = () => {
+      clearClickLock();
+    };
+
+    const onLockScroll = () => {
+      sawScroll = true;
+      if (noScrollTimer !== null) {
+        window.clearTimeout(noScrollTimer);
+        noScrollTimer = null;
+      }
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(finish, SCROLL_IDLE_MS);
+    };
+
+    const onScrollEnd = () => finish();
+    const onUserInterrupt = () => clearClickLock();
+
+    window.addEventListener("scrollend", onScrollEnd, { once: true });
+    window.addEventListener("scroll", onLockScroll, { passive: true });
+    window.addEventListener("wheel", onUserInterrupt, { passive: true, once: true });
+    window.addEventListener("touchstart", onUserInterrupt, { passive: true, once: true });
+
+    noScrollTimer = window.setTimeout(() => {
+      if (!sawScroll) finish();
+    }, NO_SCROLL_MS);
+    maxTimer = window.setTimeout(finish, CLICK_LOCK_MAX_MS);
+
+    lockCleanupRef.current = () => {
+      window.removeEventListener("scrollend", onScrollEnd);
+      window.removeEventListener("scroll", onLockScroll);
+      window.removeEventListener("wheel", onUserInterrupt);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      if (noScrollTimer !== null) window.clearTimeout(noScrollTimer);
+      if (maxTimer !== null) window.clearTimeout(maxTimer);
+    };
+
+    const el = document.getElementById(item.id);
+    if (el) {
+      el.scrollIntoView({
+        behavior: reducedRef.current ? "auto" : "smooth",
+        block: "start",
+      });
+    }
   };
 
   if (activeSections.length === 0) return null;
@@ -111,31 +422,30 @@ export default function CaseStudyTOC({
   return (
     <div className="cs-toc-root">
       <nav className="cs-toc-nav" aria-label="Table of contents">
-        <div className="cs-toc-stack">
-          {activeSections.map(({ id, label }) => {
-            const isActive  = activeSection === label;
-            const isHovered = hoveredSection === label;
+        <div ref={stackRef} className="cs-toc-stack">
+          {activeSections.map(({ id, label }, i) => {
+            const isActive = i === 0;
             return (
               <button
-                key={label}
-                className="cs-toc-label"
-                onClick={() => scrollTo(id, label)}
-                onMouseEnter={() => { if (canHover()) setHoveredSection(label); }}
-                onMouseLeave={() => setHoveredSection(null)}
-                style={{
-                  ...NO_TAP_HIGHLIGHT,
-                  background: "none", border: "none", padding: 0,
-                  cursor: "pointer", textAlign: "left",
-                  color: (isActive || isHovered) ? COLOR_ACTIVE : COLOR_INACTIVE,
-                  fontWeight: isActive ? 500 : 400,
-                  transition: "color var(--ds-chrome-t, 0.15s) ease, font-weight 0.15s ease",
-                  whiteSpace: "normal",
-                }}
+                key={id}
+                type="button"
+                ref={(el) => { btnRefs.current[i] = el; }}
+                className="cs-toc-row"
+                data-active={isActive ? "true" : undefined}
+                aria-current={isActive ? "location" : undefined}
+                onClick={() => scrollTo(i)}
               >
-                {label}
+                <span
+                  ref={(el) => { labelRefs.current[i] = el; }}
+                  className="cs-toc-label"
+                  data-label={label}
+                >
+                  {label}
+                </span>
               </button>
             );
           })}
+          <span ref={squareRef} className="cs-toc-square" aria-hidden="true" />
         </div>
       </nav>
     </div>
