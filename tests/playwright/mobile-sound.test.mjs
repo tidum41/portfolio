@@ -402,7 +402,7 @@ describe("UI sound playback on mobile and desktop", () => {
     await context.close();
   });
 
-  it("desktop 1440: click plays confirm once (including empty space) and hover plays cursor", async () => {
+  it("desktop 1440: click plays confirm once (including empty space) and hover plays nothing", async () => {
     const context = await browser.newContext(DESKTOP_CONTEXT_OPTIONS);
     const page = await context.newPage();
     await installAudioSpy(page);
@@ -418,7 +418,7 @@ describe("UI sound playback on mobile and desktop", () => {
     assert.equal(plays.length, 1, `Desktop empty click should play once, got ${JSON.stringify(plays)}`);
     assert.equal(plays[0].id, "confirm");
 
-    // Hover over Work nav word (not top-right About which DialKit overlaps in dev) -> cursor tick
+    // Hover over Work nav word (not top-right About which DialKit overlaps in dev) -> silent
     const workNav = page.locator('nav a[href="/"]');
     const workBox = await workNav.boundingBox();
     assert.ok(workBox);
@@ -426,7 +426,7 @@ describe("UI sound playback on mobile and desktop", () => {
     await page.mouse.move(workBox.x + workBox.width / 2, workBox.y + workBox.height / 2);
     await page.waitForTimeout(200);
     plays = await getPlays(page);
-    assert.ok(plays.some((p) => p.id === "cursor"), `Expected cursor tick on desktop nav hover, got ${JSON.stringify(plays)}`);
+    assert.equal(plays.length, 0, `Desktop nav hover must be silent, got ${JSON.stringify(plays)}`);
 
     // Click Archive nav word -> confirm once (not double-fire)
     const archiveNav = page.locator('nav a[href="/archive"]');
