@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { FlowArrow } from "@/components/joola/v65/FlowArrow";
-import { DESKTOP_W, FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
+import { FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./upload-d1.css";
@@ -33,7 +33,7 @@ const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
 /* The pair's desktop width; both visuals are laid out in it, so they share one scale. t513: the shared figure width, so
    these cards and captions line up with every other figure (was 728, which centred them 35px in from the rest). */
-const BLOCK_W = DESKTOP_W;
+const BLOCK_W = 814; /* = DESKTOP_W. Frame.tsx is a client module, so this server component cannot read its constant. */
 
 function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
   const [cx, cy, cw, ch] = view.crop;
