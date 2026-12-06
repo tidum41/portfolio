@@ -1,31 +1,10 @@
-/* t468: Caleb Wu style anatomy. One CSS-drawn email thread, a title above it, three callouts with caret pointers. No numbered badges (CANON L102). All px for the 846 desktop layout; heights pinned because Chrome zoom keeps borders at 1 device px on phone. */
-.jd-thread__stage { position: relative; box-sizing: border-box; width: 846px; height: 304px; }
-.jd-thread__title { position: absolute; left: 0; right: 0; top: 14px; margin: 0; height: 18px; text-align: center; font-family: var(--font-sans-medium); font-size: var(--fs-sm); font-weight: 500; line-height: 18px; color: var(--color-text-primary); }
-.jd-thread__stack { position: absolute; left: 253px; top: 44px; width: 340px; height: 156px; }
-.jd-thread__card, .jd-thread__peek { position: absolute; box-sizing: border-box; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
-.jd-thread__card { left: 0; top: 0; width: 340px; height: 150px; }
-.jd-thread__peek--1 { left: 6px; top: 6px; width: 328px; height: 150px; }
-.jd-thread__peek--2 { left: 12px; top: 12px; width: 316px; height: 150px; }
-.jd-thread__reply { position: absolute; right: 38px; top: 17px; color: var(--color-text-tertiary); }
-.jd-thread__row { position: relative; box-sizing: border-box; display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 14px; }
-.jd-thread__row + .jd-thread__row { border-top: 1px solid var(--jd-line); }
-.jd-thread__row:first-of-type { height: 49px; }
-.jd-thread__avatar { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--jf-ground); }
-.jd-thread__bars { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-.jd-thread__bars i { display: block; height: 8px; border-radius: 4px; background: var(--jf-ground); }
-.jd-thread__row:nth-of-type(1) .jd-thread__bars i:nth-child(1) { width: 60%; }
-.jd-thread__row:nth-of-type(1) .jd-thread__bars i:nth-child(2) { width: 40%; }
-.jd-thread__row:nth-of-type(2) .jd-thread__bars i:nth-child(1) { width: 72%; }
-.jd-thread__row:nth-of-type(2) .jd-thread__bars i:nth-child(2) { width: 52%; }
-.jd-thread__row:nth-of-type(3) .jd-thread__bars i:nth-child(1) { width: 48%; }
-.jd-thread__row:nth-of-type(3) .jd-thread__bars i:nth-child(2) { width: 66%; }
-.jd-thread__call { position: absolute; box-sizing: border-box; width: 200px; margin: 0; text-align: center; font-family: var(--font-sans); font-size: var(--fs-sm); font-weight: 400; line-height: 18px; color: var(--color-text-secondary); }
-.jd-thread__call::after { content: ""; position: absolute; width: 0; height: 0; border: 5px solid transparent; }
-/* Side callouts sit level with the row they name (row centres 68.5 and 118), caret 6px off the card. */
-.jd-thread__call--1, .jd-thread__call--2 { width: 210px; }
-.jd-thread__call--1 { left: 23px; top: 50.5px; text-align: right; }
-.jd-thread__call--1::after { right: -16px; top: 13px; border-left-color: var(--color-text-tertiary); border-right-width: 0; }
-.jd-thread__call--2 { left: 613px; top: 100px; text-align: left; }
-.jd-thread__call--2::after { left: -16px; top: 13px; border-right-color: var(--color-text-tertiary); border-left-width: 0; }
-.jd-thread__call--3 { left: 323px; top: 230px; }
-.jd-thread__call--3::after { left: 50%; top: -14px; margin-left: -5px; border-bottom-color: var(--color-text-tertiary); border-top-width: 0; }
+/* t505 (note 1): Research stall points. Three causes in one card, one FlowArrow, one accent Node. Same diagram parts as the Problem flow; all px for the 846 desktop layout. Heights pinned because Chrome zoom keeps borders at 1 device px on phone. */
+.jd-stalls-flow { isolation: isolate; display: flex; align-items: center; width: 846px; gap: 48px; }
+.jd-stalls-flow__causes { position: relative; flex: 0 0 532px; --fa-gap: 48px; }
+.jd-stalls-flow__card { height: 168px; padding: 0; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
+.jd-stalls-flow__row { box-sizing: border-box; height: 48px; margin: 0; padding: 14px 20px; font-family: var(--font-sans); font-size: var(--type-sm); font-weight: 400; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
+.jd-stalls-flow__row + .jd-stalls-flow__row { height: 49px; border-top: 1px solid var(--jd-line); }
+.jd-stalls-flow__row:last-child { height: 69px; } /* two lines */
+.jd-stalls-flow__sink { flex: 0 0 266px; display: grid; }
+/* Title only, so it centres in the Problem flow's 72px node height. */
+.jd-stalls-flow__sink > .jd-node { display: flex; flex-direction: column; justify-content: center; min-height: 72px; }
