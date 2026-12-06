@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import { FlowArrow } from "@/components/joola/v65/FlowArrow";
-import { FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
+import { DESKTOP_W, FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./upload-d1.css";
@@ -31,8 +31,9 @@ export type D1Item = {
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
-/* The pair's desktop width; both visuals are laid out in it, so they share one scale. */
-const BLOCK_W = 728;
+/* The pair's desktop width; both visuals are laid out in it, so they share one scale. t513: the shared figure width, so
+   these cards and captions line up with every other figure (was 728, which centred them 35px in from the rest). */
+const BLOCK_W = DESKTOP_W;
 
 function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
   const [cx, cy, cw, ch] = view.crop;
@@ -41,7 +42,7 @@ function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
   return (
     <div
       className="ju-d1__card jf-frame__card"
-      style={{ "--ju-w": `${viewW}px` } as CSSProperties}
+      style={{ "--ju-w": `${BLOCK_W}px` } as CSSProperties}
     >
       <div className="ju-d1__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
@@ -105,7 +106,7 @@ export default function UploadD1Figure({
               <ol
                 className="ju-d1__flow"
                 aria-label="Before upload flow"
-                style={{ "--ju-cap-w": `${item.d.crop[2] / 2}px` } as CSSProperties}
+                style={{ "--ju-cap-w": `${BLOCK_W}px` } as CSSProperties}
               >
                 {item.flow.map((label, i) => (
                   <li key={label} className="ju-d1__node">
@@ -125,10 +126,8 @@ export default function UploadD1Figure({
           >
             <div className="ju-d1__block" data-d1-frame={isFinal ? "final" : "before"}>
               <FigureZoom width={BLOCK_W} name={name}>{visual}</FigureZoom>
-              {/* The caption starts on the card's left edge at every scale. */}
-              <div style={{ width: pct(Math.min(item.d.crop[2] / 2, BLOCK_W), BLOCK_W), margin: "0 auto" }}>
-                <FigureCaption kicker={kicker} line={item.line} final={isFinal} />
-              </div>
+              {/* The caption starts on the card's left edge at every scale: the card fills the block (t513). */}
+              <FigureCaption kicker={kicker} line={item.line} final={isFinal} />
             </div>
           </figure>
         );

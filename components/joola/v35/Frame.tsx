@@ -30,7 +30,8 @@ export type GroundMark = { readonly x: number; readonly text: string };
  */
 export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
-export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[] };
+/** specimen (t513): a narrow, portrait UI (the rep panel) shown at its own 1x width, centred; every other card fills the figure. */
+export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[]; readonly specimen?: boolean };
 /** v38 (t331u): a quiet step label and one line on the ground, no pill or check/cross. final marks the chosen version. */
 export type FrameHead = { readonly step?: string; readonly final?: boolean; readonly verdict?: string; readonly line?: string };
 
@@ -128,12 +129,12 @@ function Head({ head, capW }: { head?: FrameHead; capW?: { d: number } }) {
 
 /** The shot seen through a crop window, scaled to the column but never past `cap` times its 1x size. */
 /* t380u: the crop is the frame; the lightbox (t462u) shows the same crop, never the uncropped source. */
-function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: View; cap: number; className?: string; eager?: boolean }) {
+function Window({ shot, view, uiW, className = "", eager }: { shot: Shot; view: View; uiW: number; className?: string; eager?: boolean }) {
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
-    <div className={`jf-wrap${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${(cw / 2) * cap}px` } as CSSProperties}>
-      <div className="jf-ui jf-frame__ui jf-frame__card" style={{ aspectRatio: `${cw} / ${ch}` }}>
+    <div className={`jf-wrap${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${uiW}px` } as CSSProperties}>
+      <div className="jf-ui jf-frame__ui jf-frame__card" data-align={view.specimen ? "specimen" : undefined} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
           alt={shot.alt}
@@ -147,7 +148,7 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
         {view.outline?.length ? (
           <svg className="jf-outline" aria-hidden="true" focusable="false" viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
             {/* The svg sits inside the card's 1px edge. */}
-            <AnnOutlineRects viewW={cw} cssW={Math.min((cw / 2) * cap, DESKTOP_W) - 2} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} />
+            <AnnOutlineRects viewW={cw} cssW={uiW - 2} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} />
           </svg>
         ) : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
@@ -164,12 +165,16 @@ function Window({ shot, view, cap, className = "", eager }: { shot: Shot; view: 
 
 const shotWidth = (shot: Shot, view: View) => (view.crop?.[2] ?? shot.w) / 2;
 
+/* t513u (Mudit: "why is alignment off in visuals?"): every UI card fills the figure surface inside the one --jf-card-pad
+   inset, so card edges and caption x line up from figure to figure (CANON rule 20). Only a declared specimen keeps its 1x width. */
+export const cardWidth = (shot: Shot, view: View) => (view.specimen ? Math.min(shotWidth(shot, view), DESKTOP_W) : DESKTOP_W);
+
 /* t462u: the one desktop view at every width, scaled as a whole (FigureZoom). */
 function Ui({ shot, d, eager, name }: { shot: Shot; d: View; eager?: boolean; name: string }) {
-  const width = Math.min(shotWidth(shot, d), DESKTOP_W);
+  const width = cardWidth(shot, d);
   return (
     <FigureZoom width={width} frame={DESKTOP_W} name={name}>
-      <Window shot={shot} view={d} cap={1} eager={eager} />
+      <Window shot={shot} view={d} uiW={width} eager={eager} />
     </FigureZoom>
   );
 }
@@ -178,7 +183,7 @@ const figureName = (head?: FrameHead) => [head?.step, head?.verdict, head?.line]
 
 /** `m` is unused (t462u: no phone views); trial routes still pass it. */
 export function Frame({ shot, head, d = {}, eager }: { shot: Shot; head?: FrameHead; d?: View; m?: View; eager?: boolean }) {
-  const capW = { d: Math.min(shotWidth(shot, d), DESKTOP_W) };
+  const capW = { d: cardWidth(shot, d) };
   return (
     <figure className="jf-frame">
       <div className="jf-body">
@@ -214,7 +219,7 @@ export function FramePair({ cols, cells }: { cols?: string; cells: readonly [Pai
             <div className="jf-body">
               <Ui shot={c.shot} d={c.d ?? {}} name={figureName(c)} />
             </div>
-            <Head head={{ step: c.step, final: c.final, verdict: c.verdict, line: c.line }} capW={{ d: Math.min(shotWidth(c.shot, c.d ?? {}), DESKTOP_W) }} />
+            <Head head={{ step: c.step, final: c.final, verdict: c.verdict, line: c.line }} capW={{ d: cardWidth(c.shot, c.d ?? {}) }} />
           </div>
         ))}
       </div>

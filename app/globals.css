@@ -3495,11 +3495,11 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
 html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
-.jf-wrap--lead-up { margin-bottom: 26px; }
-/* The leader's room under the card already spaces the caption (26px at desktop scale). */
-.jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 0; }
-@media (max-width: 767px) { .jf-body:has(.jf-wrap--lead-up) + .jf-head { margin-top: 8px; } }
-.jf-wrap--lead-down { margin-top: 44px; }
+/* t513: the leader's room under the card is exactly its label (21.7 canvas px), so the caption keeps the one 18px (14px phone)
+   gap below the label, as every other caption has below its card (was 26px + 0/8px: 4px desktop, 10px phone). */
+.jf-wrap--lead-up { margin-bottom: 21.7px; }
+/* t513: the label above the card starts on the same --jf-card-pad line as every other figure's top edge (was 44px: 12px low). */
+.jf-wrap--lead-down { margin-top: 32px; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
 .jf-leader__mark { position: absolute; overflow: visible; }
 /* t380u: rose that lands on the white product card uses the deeper same-hue #8E0F60 in both themes (8.8:1 on white). */
@@ -3507,7 +3507,7 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
 .jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
-.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 64px; }
+.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 52px; }
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */
 .jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }

@@ -14,7 +14,7 @@
 }
 
 .ju-d1__block {
-  width: min(100%, 728px);
+  width: min(100%, 814px); /* t513: DESKTOP_W, the shared figure width */
   margin: 0 auto;
   display: flex;
   flex-direction: column;

@@ -151,7 +151,7 @@ export default function JoolaPartialBody() {
         <div className="jf-set jv-body-frame">
           <Frame shot={SHOT.portal} eager head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
           <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
-          <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
+          <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
         </div>
       </Section>
 
