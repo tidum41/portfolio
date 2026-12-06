@@ -528,7 +528,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     await context.close();
   });
 
-  it("desktop 1440: Back matches TOC type, animates chevron -2px on hover without moving box or 44px hit area, and zero layout shift", async () => {
+  it("desktop 1440: Back matches TOC type, keeps the chevron still on hover without moving box or 44px hit area, and zero layout shift", async () => {
     const context = await browser.newContext({
       ...DESKTOP_CONTEXT_OPTIONS,
       colorScheme: "light",
@@ -592,8 +592,8 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     assert.equal(afterBackHover.backColor, "rgb(46, 46, 46)", "Hovered Back color must be text-primary");
     assert.match(
       afterBackHover.iconTransform,
-      /matrix\(1,\s*0,\s*0,\s*1,\s*-2,\s*0\)/,
-      `Expected Back icon transform translateX(-2px), got ${afterBackHover.iconTransform}`
+      /^none$/,
+      `Expected Back icon to stay still on hover, got ${afterBackHover.iconTransform}`
     );
     for (const k of ["left", "top", "width", "height"]) {
       assert.ok(
@@ -662,7 +662,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     const joolaTransform = await page.evaluate(() =>
       getComputedStyle(document.querySelector(".cs-back-icon")).transform
     );
-    assert.match(joolaTransform, /matrix\(1,\s*0,\s*0,\s*1,\s*-2,\s*0\)/, "Expected Back chevron nudge on /joola");
+    assert.equal(joolaTransform, "none", "Expected Back chevron to stay still on /joola hover");
     assert.equal(errors.length, 0, `Unexpected /joola console errors: ${errors.join("; ")}`);
 
     await context.close();
