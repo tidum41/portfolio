@@ -2004,7 +2004,9 @@ html[data-theme="dark"] .project-image {
 }
 .cs-pager-name { color: inherit; }
 .cs-pager-chevron {
-  transform: none;
+  /* Optical centering: move the chevron ink center down onto the label's
+     x-height center (measured 2.625px apart at the 15px icon size). */
+  transform: translateY(calc(var(--size-icon) * 2.625 / 15));
   flex: none;
 }
 /* Pull the 15px box so the round-cap tip, not the viewBox, meets the
@@ -2023,7 +2025,7 @@ html[data-theme="dark"] .project-image {
   bottom: calc(100% + var(--space-1));
   width: var(--cs-pager-preview-w);
   aspect-ratio: var(--cs-pager-preview-ar, 4 / 3);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-sizing: border-box;
   border: 1px solid var(--color-border-subtle);
