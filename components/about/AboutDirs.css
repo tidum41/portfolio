@@ -867,6 +867,7 @@
 
 .ad-xmb-row[data-active="true"] .ad-xmb-sq { opacity: 1; }
 
+.ad-xmb-row-title, .ad-xmb-row-artist { display: block; }
 .ad-xmb-row-title {
   font-size: var(--type-sm);
   line-height: var(--type-sm-lh);
