@@ -85,9 +85,9 @@ function ArchivePosterGrid({ items }: { items: PlaygroundGalleryItem[] }) {
         <div className="archive-poster-grid" aria-hidden>
             {items.slice(0, 12).map((item) => (
                 <div key={item.key} className="archive-poster-tile">
-                    {item.blurDataURL || item.src ? (
+                    {item.blurDataURL ? (
                         <img
-                            src={item.blurDataURL || item.src}
+                            src={item.blurDataURL}
                             alt=""
                             draggable={false}
                         />

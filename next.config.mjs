@@ -72,6 +72,29 @@ const nextConfig = {
       "@phosphor-icons/react",
     ],
   },
+  // Required so PostHog's trailing-slash ingest endpoints (/ingest/e/, /ingest/s/)
+  // are proxied cleanly without a 308 redirect loop.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    const rawHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+    const isEu = rawHost.includes("eu.");
+    const ingestHost = isEu ? "https://eu.i.posthog.com" : "https://us.i.posthog.com";
+    const assetsHost = isEu ? "https://eu-assets.i.posthog.com" : "https://us-assets.i.posthog.com";
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `${assetsHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/array/:path*",
+        destination: `${assetsHost}/array/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `${ingestHost}/:path*`,
+      },
+    ];
+  },
   async redirects() {
     return [
       {

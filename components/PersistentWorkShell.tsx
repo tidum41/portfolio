@@ -13,8 +13,6 @@ import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
 import InteractiveBadge from "@/components/InteractiveBadge";
 import { EntranceItem, useEntranceDials } from "@/components/ScrollReveal";
 import ProjectCardLift from "@/components/ProjectCardLift";
-import ProjectPopup from "@/components/ProjectPopup";
-import AllinoneHalftoneLoader from "@/components/AllinoneHalftoneLoader";
 import PhonePoster from "@/components/PhonePoster";
 import NortheastArrow from "@/components/icons/NortheastArrow";
 import { clearInstantBack } from "@/lib/instantNav";
@@ -24,7 +22,8 @@ import { isCaseStudyHref, warmCaseStudyNav, commitCaseStudyNav } from "@/lib/cas
 import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
 import { useIntroReleased } from "@/lib/useIntroReleased";
 import { completeIntro, onIntroDone } from "@/lib/introReady";
-import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID, type SanityProject } from "@/lib/sanity/queries";
+import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID } from "@/lib/projectConstants";
+import type { SanityProject } from "@/lib/sanity/queries";
 import DialogueCardMedia from "@/components/DialogueCard";
 import DialogueCardTap, {
   DIALOGUE_HOVER_LABEL,
@@ -112,10 +111,12 @@ if (typeof window !== "undefined") {
 
 import MuxAutoplayCard from "@/components/MuxAutoplayCard";
 import { JOOLA_CARD_STILL_SRC, JOOLA_CARD_FILM_MP4, JOOLA_CARD_FILM_WEBM } from "@/lib/caseStudies/joola";
-import JoolaCardFilm from "@/components/JoolaCardFilm";
 
-const PS3ControlPanel = dynamic(() => import("@/components/PS3ControlPanel"));
-const PhoneEmbed      = dynamic(() => import("@/components/PhoneEmbed"));
+const PS3ControlPanel       = dynamic(() => import("@/components/PS3ControlPanel"));
+const PhoneEmbed            = dynamic(() => import("@/components/PhoneEmbed"), { ssr: false });
+const ProjectPopup          = dynamic(() => import("@/components/ProjectPopup"), { ssr: false });
+const AllinoneHalftoneLoader = dynamic(() => import("@/components/AllinoneHalftoneLoader"), { ssr: false });
+const JoolaCardFilm         = dynamic(() => import("@/components/JoolaCardFilm"), { ssr: false });
 
 type PopupId = "habit" | "allinone";
 
@@ -314,6 +315,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
   }, [visible, router]);
 
   const [hasEverBeenActive, setHasEverBeenActive] = useState(visible);
+  if (visible && !hasEverBeenActive) setHasEverBeenActive(true);
   const introReleased = useIntroReleased();
   // Which embed's popup is active, and whether the modal is visibly open.
   // openPopup stays set through the exit animation so the single portaled
@@ -828,7 +830,8 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
       {...(!visible ? { "data-nosnippet": true } : {})}
     >
       <IntroOrchestrator />
-
+      {hasEverBeenActive ? (
+        <>
       {/* ── Hero — more top/bottom breathing room; cards still peek ── */}
       <section
         aria-label="Introduction"
@@ -879,13 +882,13 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
             introReleased started its whole portal/position/reveal chain only
             after the gate lifted, so its fade ran late or, when the reveal
             states batched into one commit, not at all. It just appeared. */}
-        {hasEverBeenActive && (
-          <PS3ControlPanel
-            instantReturn={instant}
-            visible={visible}
-          />
-        )}
+        <PS3ControlPanel
+          instantReturn={instant}
+          visible={visible}
+        />
       </div>
+        </>
+      ) : null}
     </div>
 
 

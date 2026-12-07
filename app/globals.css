@@ -3623,3 +3623,5 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
+/* Prevent a 1-frame dark scrim flash when BootScripts flips to light before hydration. */
+html[data-theme="light"] .hero-scrim-img[data-scrim-theme="dark"] { visibility: hidden; }

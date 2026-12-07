@@ -49,6 +49,7 @@ export function afterIntroIdle(cb: () => void, timeout = 6000): () => void {
   let idleId = 0;
   let timeoutId = 0;
   let settleId = 0;
+  let loadCleanup: (() => void) | null = null;
   const wasIntroPlaying = introIsPlaying();
   const effectiveTimeout = Math.max(timeout, 6000);
   const scheduleIdle = () => {
@@ -67,12 +68,29 @@ export function afterIntroIdle(cb: () => void, timeout = 6000): () => void {
       const waitMs = Math.max(900, 3150 - performance.now());
       settleId = window.setTimeout(scheduleIdle, waitMs);
     } else {
-      scheduleIdle();
+      // Direct landings on /joola, /about, /archive, /ucla-sublease have no intro
+      // gate. Wait for window load + a short quiet window so background warmups
+      // never compete with the current route's FCP, LCP, or hydration TBT.
+      const armAfterLoad = () => {
+        const waitMs = Math.max(1500, 3000 - performance.now());
+        settleId = window.setTimeout(scheduleIdle, waitMs);
+      };
+      if (document.readyState === "complete") {
+        armAfterLoad();
+      } else {
+        const onLoad = () => {
+          loadCleanup = null;
+          armAfterLoad();
+        };
+        window.addEventListener("load", onLoad, { once: true });
+        loadCleanup = () => window.removeEventListener("load", onLoad);
+      }
     }
   };
   const cancelIntro = onIntroDone(start);
   return () => {
     cancelIntro();
+    loadCleanup?.();
     if (settleId) window.clearTimeout(settleId);
     if (idleId && typeof cancelIdleCallback === "function") {
       cancelIdleCallback(idleId);

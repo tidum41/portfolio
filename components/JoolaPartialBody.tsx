@@ -149,7 +149,7 @@ export default function JoolaPartialBody() {
         <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
         {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
         <div className="jf-set jv-body-frame">
-          <Frame shot={SHOT.portal} eager head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
+          <Frame shot={SHOT.portal} head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
           <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
           <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
         </div>
