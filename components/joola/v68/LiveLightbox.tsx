@@ -20,7 +20,7 @@ function pinToVisualViewport(el: HTMLElement) {
   const sync = () => {
     const view = window.visualViewport;
     if (!view || (view.scale === 1 && view.offsetLeft === 0 && view.offsetTop === 0)) {
-      el.style.transform = "";
+      if (el.style.transform) el.style.transform = "";
       return;
     }
     const k = 1 / view.scale;
@@ -39,7 +39,7 @@ function pinToVisualViewport(el: HTMLElement) {
     vv?.removeEventListener("resize", sync);
     vv?.removeEventListener("scroll", sync);
     window.removeEventListener("resize", sync);
-    el.style.transform = "";
+    if (el.style.transform) el.style.transform = "";
   };
 }
 
@@ -84,9 +84,11 @@ export default function LiveLightbox({ label, aspectRatio, onClose, returnFocusR
 
   useEffect(() => {
     const opener = returnFocusRef.current;
-    lockScroll();
+    // Focus before lockScroll() so focus() never forces a synchronous layout flush
+    // on a freshly mutated <body>/<html> scroll-lock style.
     if (window.matchMedia(FINE_POINTER).matches) closeRef.current?.focus({ preventScroll: true });
     else dialogRef.current?.focus({ preventScroll: true });
+    lockScroll();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {

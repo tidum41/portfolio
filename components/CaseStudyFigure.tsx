@@ -5,6 +5,7 @@ import Image, { getImageProps } from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
 import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
+import { preloadLightboxImage } from "@/lib/lightboxPreload";
 
 type Base = {
   src: string;
@@ -88,11 +89,16 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
     </div>
   );
 
+  const warmLightbox = () => preloadLightboxImage(src);
+
   const inner = zoomable ? (
     <button
       ref={triggerRef}
       type="button"
       className="cs-figure-zoom-trigger"
+      onPointerEnter={warmLightbox}
+      onPointerDown={warmLightbox}
+      onFocus={warmLightbox}
       onClick={(e) => {
         // On phones a detail figure shows a different crop, so it cannot stand in for `src`.
         const cropped = detail && window.matchMedia(PHONE_QUERY).matches;
