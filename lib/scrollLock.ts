@@ -60,7 +60,9 @@ export function lockScroll(): void {
     if (scrollbarW > 0) html.style.scrollbarGutter = "auto";
   } else {
     html.style.overflowY = "hidden";
-    if (scrollbarW > 0) {
+    // `scrollbar-gutter: stable` on <html> already keeps the gutter; padding too would double it.
+    const gutterStable = getComputedStyle(html).scrollbarGutter.includes("stable");
+    if (scrollbarW > 0 && !gutterStable) {
       body.style.paddingRight = `${scrollbarW}px`;
     }
   }
