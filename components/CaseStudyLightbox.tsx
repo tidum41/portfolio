@@ -152,6 +152,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
       tabIndex={-1}
       onKeyDown={onDialogKeyDown}
     >
+      <div className="cs-lightbox-backdrop" aria-hidden="true" />
       <div ref={stageRef} className="cs-lightbox-stage">
         <div ref={panRef} className="cs-lightbox-pan">
           {previewSrc && !loaded ? (

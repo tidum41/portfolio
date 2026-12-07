@@ -45,7 +45,9 @@ export default function CaseStudyBack() {
     let turn = window.scrollY; // furthest point in the current direction
     let intent = 0;
     let navRow = 0;
+    let measured = false;
     const measure = () => {
+      measured = true;
       intent = parseFloat(getComputedStyle(root).getPropertyValue("--scroll-intent")) || 0;
       navRow = document.querySelector(".site-header")?.getBoundingClientRect().height ?? 0;
     };
@@ -53,11 +55,15 @@ export default function CaseStudyBack() {
     const update = () => {
       raf = 0;
       const y = window.scrollY;
+      // At the top (including Next.js scroll-to-top on route change), skip
+      // getComputedStyle / getBoundingClientRect / scrollHeight layout reads.
+      if (y <= 0) { set(false); turn = 0; return; }
+      if (!measured) measure();
+      if (y <= navRow) { set(false); turn = y; return; }
       // Rubber-band past either end (iOS) reports y outside [0, max]: hold
       // state. 1px of slack absorbs fractional scrollY at the true bottom.
       const max = root.scrollHeight - root.clientHeight;
-      if (y < 0 || y > max + 1) return;
-      if (y <= navRow) { set(false); turn = y; return; }
+      if (y > max + 1) return;
       if (hidden) {
         if (y > turn) turn = y;
         else if (turn - y >= intent) { set(false); turn = y; }
@@ -69,7 +75,7 @@ export default function CaseStudyBack() {
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     const attach = () => {
       window.removeEventListener("scroll", onScroll);
-      if (mq.matches) { measure(); turn = window.scrollY; window.addEventListener("scroll", onScroll, { passive: true }); }
+      if (mq.matches) { measured = false; turn = window.scrollY; window.addEventListener("scroll", onScroll, { passive: true }); }
       else set(false);
     };
     attach();

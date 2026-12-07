@@ -1,12 +1,67 @@
 "use client";
 
-import { Children, createContext, useContext, useLayoutEffect, useRef } from "react";
+import { Children, createContext, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import type { TargetAndTransition, Transition } from "framer-motion";
 import { useDialKit } from "dialkit";
-import { EASE_Y as PS3_EASE, EASE_OPACITY as PS3_OPACITY, ENTRANCE_DEFAULTS, SPAWN_REST, SPAWN_FROM_OPACITY, spawnHidden } from "@/lib/motion";
+import { cssEase, EASE_Y as PS3_EASE, EASE_OPACITY as PS3_OPACITY, ENTRANCE_DEFAULTS, SPAWN_REST, SPAWN_FROM_OPACITY, spawnHidden } from "@/lib/motion";
 import type { EntranceDefaults } from "@/lib/motion";
 import type { ReactNode, CSSProperties } from "react";
+
+const CSS_EASE_OPACITY = cssEase(PS3_OPACITY);
+const CSS_EASE_Y = cssEase(PS3_EASE);
+
+// Single shared IntersectionObserver pool keyed by rootMargin so every
+// <ScrollReveal> section on a case study avoids instantiating a Framer Motion
+// VisualElement + ProjectionNode + per-instance IO + per-instance matchMedia.
+type RevealPoolEntry = {
+  observer: IntersectionObserver;
+  callbacks: Map<Element, () => void>;
+};
+const revealPools = new Map<string, RevealPoolEntry>();
+
+function observeReveal(el: Element, rootMargin: string, onIntersect: () => void): () => void {
+  let pool = revealPools.get(rootMargin);
+  if (!pool) {
+    const callbacks = new Map<Element, () => void>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const cb = callbacks.get(entry.target);
+          callbacks.delete(entry.target);
+          observer.unobserve(entry.target);
+          cb?.();
+        }
+      },
+      { rootMargin },
+    );
+    pool = { observer, callbacks };
+    revealPools.set(rootMargin, pool);
+  }
+  pool.callbacks.set(el, onIntersect);
+  pool.observer.observe(el);
+  return () => {
+    const p = revealPools.get(rootMargin);
+    if (!p) return;
+    p.callbacks.delete(el);
+    p.observer.unobserve(el);
+  };
+}
+
+let reducedMq: MediaQueryList | null = null;
+function prefersReducedMotionNow(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!reducedMq) reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  return reducedMq.matches;
+}
+
+const SCROLL_REVEAL_CONFIG = {
+  y:               [16,   0,    80] as [number, number, number],
+  yDuration:       [0.55, 0.1,  2.5] as [number, number, number],
+  opacityDuration: [0.45, 0.1,  2.5] as [number, number, number],
+  viewportMargin:  [-60, -300,  0] as [number, number, number],
+};
 
 /** When true, nested EntranceItems snap (case-study Back). */
 const InstantEntranceCtx = createContext(false);
@@ -26,32 +81,48 @@ interface Props {
 }
 
 export function ScrollReveal({ children, delay = 0, style, className, y: yProp }: Props) {
-  const dk = useDialKit("ScrollReveal", {
-    y:              [16,   0,    80],
-    yDuration:      [0.55, 0.1,  2.5],
-    opacityDuration:[0.45, 0.1,  2.5],
-    viewportMargin: [-60, -300,  0],
-  });
+  const dk = useDialKit("ScrollReveal", SCROLL_REVEAL_CONFIG);
   const y = yProp ?? dk.y;
-  const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const revealedRef = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || revealedRef.current) return;
+
+    const reveal = () => {
+      if (revealedRef.current) return;
+      revealedRef.current = true;
+      const reduced = prefersReducedMotionNow();
+      if (reduced) {
+        el.style.transition = "none";
+      } else {
+        el.style.transition = `opacity ${dk.opacityDuration}s ${CSS_EASE_OPACITY} ${delay}s, transform ${dk.yDuration}s ${CSS_EASE_Y} ${delay}s`;
+      }
+      el.style.opacity = "1";
+      el.style.transform = "translateY(0px)";
+    };
+
+    if (prefersReducedMotionNow() || typeof IntersectionObserver === "undefined") {
+      reveal();
+      return;
+    }
+
+    return observeReveal(el, `${dk.viewportMargin}px`, reveal);
+  }, [delay, dk.opacityDuration, dk.viewportMargin, dk.yDuration]);
 
   return (
-    <motion.div
-      // Full `transform` string rather than the `y` shorthand, so this stays
-      // on the compositor instead of running via rAF on the main thread —
-      // this primitive backs nearly every scroll reveal on the site.
-      initial={{ opacity: SPAWN_FROM_OPACITY, transform: `translateY(${y}px)` }}
-      whileInView={{ opacity: 1, transform: "translateY(0px)" }}
-      viewport={{ once: true, margin: `${dk.viewportMargin}px` }}
-      transition={{
-        opacity:   { duration: reduced ? 0 : dk.opacityDuration, ease: PS3_OPACITY, delay: reduced ? 0 : delay },
-        transform: { duration: reduced ? 0 : dk.yDuration,       ease: PS3_EASE,    delay: reduced ? 0 : delay },
+    <div
+      ref={ref}
+      style={{
+        ...style,
+        opacity: revealedRef.current ? 1 : SPAWN_FROM_OPACITY,
+        transform: revealedRef.current ? "translateY(0px)" : `translateY(${y}px)`,
       }}
-      style={style}
       className={className}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -255,6 +326,10 @@ export function EntranceItem({ children, style, className, y: yProp, instant = f
   // did not bump (intro releasing heroInstant). A false→true rising edge,
   // or a new replayToken, must always replay — finished motion values on
   // keep-alive nodes would otherwise snap after the first couple of visits.
+  const activeRef = useRef(!!active);
+  // eslint-disable-next-line react-hooks/refs -- render-time active latch for deferred leave cleanup
+  activeRef.current = !!active;
+
   useLayoutEffect(() => {
     if (!selfDriven) return;
     const { duration, delay: itemDelay, x: xPx, y: yPx, reduced: rm } = motionParamsRef.current;
@@ -263,18 +338,12 @@ export function EntranceItem({ children, style, className, y: yProp, instant = f
     wasActiveRef.current = !!active;
     wasTokenRef.current = replayToken;
     if (!active) {
+      // Shell is already display:none on leave — stop active tweens immediately,
+      // and defer resetting MotionValues/DOM styles to passive useEffect so
+      // leaving "/" does not dirty 8 hidden card styles during route commit.
       motionGenRef.current += 1;
       for (const tween of tweensRef.current) tween.stop();
       tweensRef.current = [];
-      if (prefersReduced) {
-        opacityMv.set(1);
-        xMv.set(0);
-        yMv.set(0);
-      } else {
-        opacityMv.set(SPAWN_FROM_OPACITY);
-        xMv.set(0);
-        yMv.set(yPx);
-      }
       return;
     }
     if (rm) {
@@ -319,6 +388,23 @@ export function EntranceItem({ children, style, className, y: yProp, instant = f
       yMv.set(0);
     }, Math.ceil((itemDelay + duration) * 1000) + 64);
   }, [selfDriven, active, reduced, prefersReduced, replayToken, opacityMv, xMv, yMv]);
+
+  // Arm hidden spawn state off the synchronous route-commit frame once the
+  // keep-alive shell is hidden (display:none).
+  useEffect(() => {
+    if (!selfDriven || active) return;
+    if (activeRef.current) return;
+    const { y: yPx } = motionParamsRef.current;
+    if (prefersReduced) {
+      opacityMv.set(1);
+      xMv.set(0);
+      yMv.set(0);
+    } else {
+      opacityMv.set(SPAWN_FROM_OPACITY);
+      xMv.set(0);
+      yMv.set(yPx);
+    }
+  }, [selfDriven, active, prefersReduced, opacityMv, xMv, yMv]);
 
   return (
     <motion.div

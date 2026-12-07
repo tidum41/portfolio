@@ -245,14 +245,12 @@ export default function CaseStudyTOC({
     };
   }, [refreshAndPlace, measureSectionOffsets, updateActiveFromScroll]);
 
-  // Initialize spring engine, reduced-motion listener, and font-ready measurement once.
+  // Initialize reduced-motion listener and tear down trail on unmount.
+  // Below 1200px the TOC aside is display:none — do NOT create the spring
+  // engine, read document.fonts.ready (which forces a full synchronous
+  // style/layout flush on the newly-mounted case study), or measure DOM boxes
+  // until the desktop media query actually matches.
   useLayoutEffect(() => {
-    const head = squareRef.current;
-    if (head) {
-      trailRef.current?.destroy();
-      trailRef.current = createTocTrail(head);
-    }
-
     const mqReduced = window.matchMedia(REDUCED_QUERY);
     reducedRef.current = mqReduced.matches;
     const onReducedMq = () => {
@@ -260,15 +258,7 @@ export default function CaseStudyTOC({
     };
     mqReduced.addEventListener("change", onReducedMq);
 
-    let cancelled = false;
-    document.fonts?.ready?.then(() => {
-      if (cancelled) return;
-      refreshRef.current.measureSectionOffsets();
-      refreshRef.current.refreshAndPlace(false);
-    });
-
     return () => {
-      cancelled = true;
       mqReduced.removeEventListener("change", onReducedMq);
       clearClickLock();
       trailRef.current?.destroy();
@@ -295,6 +285,8 @@ export default function CaseStudyTOC({
     const mqDesktop = window.matchMedia("(min-width: 1200px)");
     let ro: ResizeObserver | null = null;
     let roRaf: number | null = null;
+    let cancelled = false;
+    let fontsSubscribed = false;
 
     const handleScroll = () => {
       if (!mqDesktop.matches || clickLockRef.current || scrollRafRef.current !== null) return;
@@ -306,7 +298,8 @@ export default function CaseStudyTOC({
 
     const handleResize = () => {
       if (!mqDesktop.matches) {
-        refreshRef.current.refreshAndPlace(false);
+        rowCacheRef.current = [];
+        hideSquare();
         return;
       }
       measureSectionOffsets();
@@ -322,10 +315,27 @@ export default function CaseStudyTOC({
         ro = null;
       }
       if (mqDesktop.matches) {
+        const head = squareRef.current;
+        if (head && !trailRef.current) {
+          trailRef.current = createTocTrail(head);
+        }
         measureSectionOffsets();
         updateActiveFromScroll(false);
+        refreshRef.current.refreshAndPlace(false);
         window.addEventListener("scroll", handleScroll, { passive: true });
         window.addEventListener("resize", handleResize, { passive: true });
+
+        // Re-measure after webfonts settle on desktop (>=1200px) so the square
+        // aligns to Helvetica Neue cap height; skipped completely below 1200px
+        // where TOC is hidden so mobile commits avoid the forced font layout.
+        if (!fontsSubscribed && document.fonts?.ready) {
+          fontsSubscribed = true;
+          document.fonts.ready.then(() => {
+            if (cancelled || !mqDesktop.matches) return;
+            refreshRef.current.measureSectionOffsets();
+            refreshRef.current.refreshAndPlace(false);
+          });
+        }
 
         const contentEl = document.querySelector(".cs-content") ?? document.body;
         if (typeof ResizeObserver !== "undefined" && contentEl) {
@@ -342,14 +352,15 @@ export default function CaseStudyTOC({
         }
       } else {
         clearClickLock();
+        rowCacheRef.current = [];
       }
-      refreshRef.current.refreshAndPlace(false);
     };
 
     syncDesktop();
     mqDesktop.addEventListener("change", syncDesktop);
 
     return () => {
+      cancelled = true;
       mqDesktop.removeEventListener("change", syncDesktop);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleResize);
@@ -360,7 +371,7 @@ export default function CaseStudyTOC({
         scrollRafRef.current = null;
       }
     };
-  }, [activeSections, measureSectionOffsets, updateActiveFromScroll, clearClickLock]);
+  }, [activeSections, measureSectionOffsets, updateActiveFromScroll, clearClickLock, hideSquare]);
 
   const scrollTo = (idx: number) => {
     const item = activeSections[idx];

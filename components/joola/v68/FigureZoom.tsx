@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import "./figure-zoom.css";
 
 type LiveLightboxProps = {
@@ -50,12 +50,39 @@ type FitEntry = {
   canvas: HTMLElement;
   fitW: number;
   cap: number;
+  lastRootW: number;
 };
 
-/* Batch all FigureZoom scale passes into one read -> write -> verify-read -> fallback-write
-   frame so N figures on /joola trigger 2 layouts total instead of 2N forced synchronous reflows. */
+/* Batch all FigureZoom scale passes into a read-first rAF pass:
+   1. Read root + canvas widths once. If CSS `tan(atan2(100cqw, --jf-fit-w))` + `zoom`
+      already sized the canvas within 1.5px, skip all DOM writes and avoid forcing a
+      second full-document style/layout pass.
+   2. Only when CSS zoom missed (or inside a zoomed lightbox) write `--jf-k` and run the
+      verify/transform fallback on the next animation frame so two layouts never stack. */
 const pendingFits = new Set<FitEntry>();
+const pendingVerify = new Map<FitEntry, { outer: number; k: number }>();
 let fitBatchRaf = 0;
+let verifyBatchRaf = 0;
+
+function flushVerifyBatch() {
+  verifyBatchRaf = 0;
+  const items = Array.from(pendingVerify.entries());
+  pendingVerify.clear();
+  if (items.length === 0) return;
+
+  const fallbacks: Array<{ entry: FitEntry; height: number }> = [];
+  for (const [entry, { outer, k }] of items) {
+    const { root, canvas, fitW } = entry;
+    if (!root.isConnected || root.classList.contains("jf-fit--fluid")) continue;
+    if (Math.abs(canvas.getBoundingClientRect().width / outer - fitW * k) <= 1.5) continue;
+    fallbacks.push({ entry, height: canvas.offsetHeight * k });
+  }
+
+  for (const { entry, height } of fallbacks) {
+    entry.root.setAttribute("data-jf-fit", "transform");
+    entry.scale.style.height = `${height}px`;
+  }
+}
 
 function flushFitBatch() {
   fitBatchRaf = 0;
@@ -64,41 +91,41 @@ function flushFitBatch() {
   if (entries.length === 0) return;
 
   // Phase 1: layout reads only
-  const measured: Array<{ entry: FitEntry; outer: number; k: number }> = [];
+  const needsWrite: Array<{ entry: FitEntry; outer: number; k: number }> = [];
   for (const entry of entries) {
-    const { root, fitW, cap } = entry;
+    const { root, canvas, fitW, cap } = entry;
     if (!root.isConnected || root.classList.contains("jf-fit--fluid")) continue;
     const box = root.getBoundingClientRect().width;
     if (!box) continue;
-    /* A transform above (the lightbox pinch) scales rects but not layout: divide it out. */
-    const outer = box / (parseFloat(getComputedStyle(root).width) || box);
+    entry.lastRootW = box;
+    /* Only the lightbox copy sits inside a pinch-transformed ancestor; inline figures have outer === 1. */
+    const outer = root.classList.contains("jf-fit--zoomed")
+      ? box / (parseFloat(getComputedStyle(root).width) || box)
+      : 1;
     const k = Math.min(cap, box / outer / fitW);
-    measured.push({ entry, outer, k });
+    const canvasW = canvas.getBoundingClientRect().width;
+    // Fast path: CSS `zoom: var(--jf-k)` already produced the exact visual width.
+    if (!root.hasAttribute("data-jf-fit") && Math.abs(canvasW / outer - fitW * k) <= 1.5) {
+      continue;
+    }
+    needsWrite.push({ entry, outer, k });
   }
-  if (measured.length === 0) return;
+  if (needsWrite.length === 0) return;
 
-  // Phase 2: writes only (apply measured --jf-k)
-  for (const { entry, k } of measured) {
+  // Phase 2: writes only (apply measured --jf-k for entries that missed CSS zoom)
+  for (const { entry, outer, k } of needsWrite) {
     const { root, scale } = entry;
     /* Test zoom afresh each time, so leave any earlier fallback first. */
     if (root.hasAttribute("data-jf-fit")) root.removeAttribute("data-jf-fit");
     if (scale.style.height) scale.style.removeProperty("height");
     /* "important": the measured value outranks any stylesheet value. */
     scale.style.setProperty("--jf-k", String(k), "important");
+    pendingVerify.set(entry, { outer, k });
   }
 
-  // Phase 3: verify reads only (one shared layout pass for all figures)
-  const fallbacks: Array<{ entry: FitEntry; height: number }> = [];
-  for (const { entry, outer, k } of measured) {
-    const { canvas, fitW } = entry;
-    if (Math.abs(canvas.getBoundingClientRect().width / outer - fitW * k) <= 1.5) continue;
-    fallbacks.push({ entry, height: canvas.offsetHeight * k });
-  }
-
-  // Phase 4: fallback writes only
-  for (const { entry, height } of fallbacks) {
-    entry.root.setAttribute("data-jf-fit", "transform");
-    entry.scale.style.height = `${height}px`;
+  // Phase 3+4: verify on the next frame so we never force a second layout in the same task.
+  if (!verifyBatchRaf && pendingVerify.size > 0) {
+    verifyBatchRaf = requestAnimationFrame(flushVerifyBatch);
   }
 }
 
@@ -117,17 +144,28 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
     const canvas = scale?.querySelector<HTMLElement>(":scope > .jf-fit__canvas");
     /* A fluid figure is not zoomed inline. */
     if (!root || !scale || !canvas || root.classList.contains("jf-fit--fluid")) return;
-    const entry: FitEntry = { root, scale, canvas, fitW, cap };
+    const entry: FitEntry = { root, scale, canvas, fitW, cap, lastRootW: -1 };
     /* CSS computes --jf-k on first paint; batch the verification pass off the
-       hydration task so 9+ figures on /joola share a single read/write frame. */
+       hydration task so 9+ figures on /joola share a single read frame. */
     scheduleFitEntry(entry);
     if (typeof ResizeObserver === "undefined") {
       return () => {
         pendingFits.delete(entry);
+        pendingVerify.delete(entry);
       };
     }
     /* Next frame: writing k inside the callback resizes the observed box and trips the "ResizeObserver loop" error. */
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver((obsEntries) => {
+      // Skip the redundant initial RO notification when the box width matches our first-pass read.
+      const rootEntry = obsEntries.find((e) => e.target === root);
+      if (
+        rootEntry &&
+        entry.lastRootW > 0 &&
+        Math.abs(rootEntry.contentRect.width - entry.lastRootW) < 0.5 &&
+        !root.hasAttribute("data-jf-fit")
+      ) {
+        return;
+      }
       scheduleFitEntry(entry);
     });
     observer.observe(root);
@@ -135,6 +173,7 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
     observer.observe(canvas);
     return () => {
       pendingFits.delete(entry);
+      pendingVerify.delete(entry);
       observer.disconnect();
     };
   }, [ref, fitW, cap]);
@@ -195,13 +234,22 @@ export default function FigureZoom({
     const v = (frame ? canvas.current?.firstElementChild : canvas.current)?.getBoundingClientRect();
     if (!c || !v || !c.height || !v.width) return;
     const height = (width * c.height) / v.width;
-    if (resolvedLiveLightbox) {
-      if (!LightboxComp) setLightboxComp(() => resolvedLiveLightbox);
-    } else {
+    const nextZoom = { ratio: (width + 2 * pad) / (height + 2 * pad), byPointer: e.detail > 0 };
+    if (!resolvedLiveLightbox) {
       void ensureLiveLightbox().then((Comp) => setLightboxComp(() => Comp));
     }
-    /* detail is 0 for a click made from the keyboard. */
-    setZoom({ ratio: (width + 2 * pad) / (height + 2 * pad), byPointer: e.detail > 0 });
+    const commit = () => {
+      if (resolvedLiveLightbox && !LightboxComp) setLightboxComp(() => resolvedLiveLightbox);
+      setZoom(nextZoom);
+    };
+    /* Coarse pointers (mobile): schedule lightbox mount as a transition so cloning
+       the live figure + scrollLock/focus does not stack onto the click task.
+       Desktop fine-pointer stays synchronous to preserve 139ms open latency. */
+    if (window.matchMedia("(pointer: coarse)").matches) {
+      startTransition(commit);
+    } else {
+      commit();
+    }
   };
 
   const warmLightbox = () => {

@@ -11,24 +11,31 @@ import { resolveDialValues } from "dialkit/store";
  * `next dev` keeps the real package (see next.config.mjs).
  */
 
+const resolvedCache = new Map<string, unknown>();
+
 function resolve(config: unknown): unknown {
   if (typeof config !== "object" || config === null) return config;
   return resolveDialValues(config as never, {});
 }
 
-function stableKey(config: unknown): string {
+function stableKey(name: string, config: unknown): string {
   try {
-    return JSON.stringify(config);
+    return `${name}:${JSON.stringify(config)}`;
   } catch {
-    return "";
+    return name;
   }
 }
 
-export function useDialKit(_name: string, config: unknown, _options?: unknown): any {
+export function useDialKit(name: string, config: unknown, _options?: unknown): any {
   const cache = useRef<{ key: string; value: unknown } | null>(null);
-  const key = stableKey(config);
+  const key = stableKey(name, config);
   if (!cache.current || cache.current.key !== key) {
-    cache.current = { key, value: resolve(config) };
+    let value = resolvedCache.get(key);
+    if (value === undefined) {
+      value = resolve(config);
+      resolvedCache.set(key, value);
+    }
+    cache.current = { key, value };
   }
   return cache.current.value;
 }

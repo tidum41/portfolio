@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { completeIntro, isIntroComplete } from "@/lib/introReady";
+import { peekPendingPrimaryTab } from "@/lib/instantNav";
 import { introTimings } from "@/lib/introTimings";
 
 /** Drop this anywhere on the home page. Manages the first-load intro sequence:
@@ -79,7 +80,13 @@ export function IntroOrchestrator() {
         clearTimeout(fallbackTimerRef.current);
         fallbackTimerRef.current = null;
       }
-      completeIntro();
+      // Primary-tab clicks show About/Archive optimistically on the click frame,
+      // so un-gate intro immediately. Case-study soft-navs leave "/" on route
+      // commit where the pathname !== "/" effect above runs completeIntro() off
+      // the click task without waking home-grid animations as we depart.
+      if (peekPendingPrimaryTab() != null) {
+        completeIntro();
+      }
     }
 
     function run() {

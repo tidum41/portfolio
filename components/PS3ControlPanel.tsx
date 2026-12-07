@@ -413,7 +413,9 @@ function useLabelOpticalOffset(
       setOffset(prev => prev + delta);
     }
     measure();
-    document.fonts?.ready?.then(measure).catch(() => {});
+    if (document.fonts && document.fonts.status !== "loaded") {
+      document.fonts.ready.then(measure).catch(() => {});
+    }
   }, [chevronRef, labelRef]);
   return offset;
 }
@@ -489,6 +491,9 @@ export default function PS3ControlPanel({
   const suppressNextClickRef = useRef(false);
   const suppressClickTimerRef = useRef(0);
 
+  const visibleRef = useRef(visible);
+  // eslint-disable-next-line react-hooks/refs -- render-time visibility latch for async listeners
+  visibleRef.current = visible;
   const isVeryFirstLoad = useRef(!_ps3cpHasLoaded);
   const savedPos        = useRef<{x:number;y:number} | null>(typeof window !== "undefined" ? readSavedPos() : null);
   const hasDraggedRef   = useRef(savedPos.current !== null);
@@ -555,6 +560,7 @@ export default function PS3ControlPanel({
     if (!portalEl) return;
     portalEl.style.display = visible ? "" : "none";
     portalEl.style.pointerEvents = visible ? "auto" : "none";
+    portalEl.inert = !visible;
     portalEl.setAttribute("aria-hidden", visible ? "false" : "true");
   }, [portalEl, visible]);
 
@@ -601,15 +607,24 @@ export default function PS3ControlPanel({
     // webfonts settle — both used to shift the subtitle (and wrap
     // it on mobile) after the first measure.
     let cancelled = false;
-    const reanchor = () => {
-      if (cancelled) return;
+    let reanchorRaf = 0;
+    const reanchorNow = () => {
+      reanchorRaf = 0;
+      if (cancelled || !visibleRef.current || hasDraggedRef.current) return;
       const pos = computeNavAlignedPos();
       if (pos) applyPos(pos);
     };
+    const reanchor = () => {
+      if (cancelled || !visibleRef.current || hasDraggedRef.current) return;
+      if (!reanchorRaf) reanchorRaf = requestAnimationFrame(reanchorNow);
+    };
     window.addEventListener("intro-done", reanchor);
-    document.fonts?.ready.then(reanchor);
+    if (document.fonts && document.fonts.status !== "loaded") {
+      document.fonts.ready.then(reanchor);
+    }
     return () => {
       cancelled = true;
+      if (reanchorRaf) cancelAnimationFrame(reanchorRaf);
       window.removeEventListener("intro-done", reanchor);
     };
   }, []);
@@ -658,8 +673,12 @@ export default function PS3ControlPanel({
   useSafeLayoutEffect(() => {
     if (!posReady) return;
     if (!visible) {
-      setShown(false);
-      setShowTransition(false);
+      // Defer state reset off the synchronous route-commit layout pass; the
+      // portal is already hidden via display:none when leaving "/".
+      startTransition(() => {
+        setShown(false);
+        setShowTransition(false);
+      });
       return;
     }
     const revealImmediately = () => {

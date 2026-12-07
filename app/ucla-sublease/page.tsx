@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { preload } from "react-dom";
 import { SmileySad, SealCheck, Chats } from "@phosphor-icons/react/dist/ssr";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import ProgressiveChunk from "@/components/ProgressiveChunk";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyFigure from "@/components/CaseStudyFigure";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
@@ -63,7 +64,7 @@ const COLOR_NEUTRAL = "var(--color-text-3, #757575)";
 function Section({ id, children, noReveal = false }: { id: string; children: React.ReactNode; noReveal?: boolean }) {
   const inner = noReveal ? <>{children}</> : <ScrollReveal>{children}</ScrollReveal>;
   return (
-    <section id={id} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
+    <section id={id} className={noReveal ? undefined : "cs-below-fold"} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
       {inner}
     </section>
   );
@@ -552,6 +553,7 @@ async function BruinLeaseContent() {
             </Section>
 
             {/* ── Research ─────────────────────────────────────────────── */}
+            <ProgressiveChunk step={1}>
             <Section id="research">
               <SectionLabel>{cs.researchLabel}</SectionLabel>
               <H2>{cs.researchHeading}</H2>
@@ -602,8 +604,10 @@ async function BruinLeaseContent() {
                 ))}
               </div>
             </Section>
+            </ProgressiveChunk>
 
             {/* ── Decision 1 ───────────────────────────────────────────── */}
+            <ProgressiveChunk step={2}>
             <Section id="decision-1">
               <SectionLabel>{cs.d1Label}</SectionLabel>
               <H2>{cs.d1Heading}</H2>
@@ -658,8 +662,10 @@ async function BruinLeaseContent() {
                 </div>
               )}
             </Section>
+            </ProgressiveChunk>
 
             {/* ── Decision 3 ───────────────────────────────────────────── */}
+            <ProgressiveChunk step={3}>
             <Section id="decision-3">
               <SectionLabel>{cs.d3Label}</SectionLabel>
               <H2>{cs.d3Heading}</H2>
@@ -670,8 +676,10 @@ async function BruinLeaseContent() {
                 Selecting a quarter autofills exact move-in and move-out dates.
               </p>
             </Section>
+            </ProgressiveChunk>
 
             {/* ── Decision 4 ───────────────────────────────────────────── */}
+            <ProgressiveChunk step={4}>
             <Section id="decision-4">
               <SectionLabel>{cs.d4Label}</SectionLabel>
               <H2>{cs.d4Heading}</H2>
@@ -705,8 +713,10 @@ async function BruinLeaseContent() {
                 </div>
               )}
             </Section>
+            </ProgressiveChunk>
 
             {/* ── Solution ─────────────────────────────────────────────── */}
+            <ProgressiveChunk step={5}>
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2>{cs.solutionHeading}</H2>
@@ -751,6 +761,7 @@ async function BruinLeaseContent() {
                 ))}
               </div>
             </Section>
+            </ProgressiveChunk>
 
           </article>
     </>

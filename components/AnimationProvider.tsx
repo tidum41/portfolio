@@ -10,6 +10,7 @@ import {
 } from "@/lib/instantNav";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
 import { EASE_OPACITY, EASE_EXIT, DURATION } from "@/lib/motion";
+import { markClientNavigation } from "@/components/ProgressiveChunk";
 
 // Detaches whichever element is currently *exiting* from normal document
 // flow (position: absolute, pinned to the top of the relative wrapper) so it
@@ -55,6 +56,7 @@ export default function AnimationProvider({ children }: { children: React.ReactN
   if (pathRef.current !== pathname) {
     softSwapRef.current = peekSkipRouteFade();
     pathRef.current = pathname;
+    markClientNavigation();
   }
   const softSwap = softSwapRef.current;
 
