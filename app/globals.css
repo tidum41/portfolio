@@ -3498,14 +3498,14 @@ html[data-theme="dark"] {
 
 /* v35: one frame system, notes inside the frame */
 :root {
-  --jf-ground: #EFEEEA; --jf-ui-edge: rgba(16, 18, 20, 0.08);
+  --jf-ground: #EFEEEA; --jf-ui-edge: transparent;
   --jf-radius: var(--radius-control); --jf-ui-radius: 8px;
   --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
   --jf-head-h: 24px; --jf-head-gap: 16px;
   --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
   --jf-set-gap: 16px; --jf-text-gap: 20px; --jf-beat-gap: 96px; --jf-pair-gap: 28px;
 }
-html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: transparent; }
 @media (max-width: 767px) {
   :root { --jf-ui-radius: 4px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
     --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
@@ -3515,7 +3515,7 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jv-beat__skim { margin-bottom: var(--jf-text-gap); }
 .jv-beat__skim:last-child { margin-bottom: 0; }
 .jf-frame { container-type: inline-size; position: relative; box-sizing: border-box; width: 100%; margin: 0;
-  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: inset 0 0 0 1px var(--color-border); }
+  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: none; }
 .jf-frame--head { padding-top: var(--jf-pad-top-head); }
 .jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
 .jf-body { position: relative; }
@@ -3625,3 +3625,13 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
+
+/* t520u: figure visuals are pictures, not text. Nothing inside a figure's visual body is selectable or draggable; captions
+   (.jf-head, .jf-step, .jf-verdict, figcaption) and all body copy stay selectable. The lightbox stage was already user-select: none. */
+.jf-frame, .jf-frame *, .jf-fit, .jf-fit *, .jf-body, .jf-body *, .jd-panel *, .jf-zoomed, .jf-zoomed *, .jf-live, .jf-live *, .cs-lightbox-stage, .cs-lightbox-stage * {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.jf-frame img, .jf-frame video, .jf-fit img, .jf-fit video, .jf-live img, .jf-live video, .cs-lightbox-stage img, .cs-lightbox-stage video { -webkit-user-drag: none; }
+.jf-frame .jf-head, .jf-frame .jf-head *, .jf-fit .jf-head, .jf-fit .jf-head *, .jf-frame figcaption, .jf-frame figcaption *, .jf-frame .jf-step, .jf-frame .jf-verdict {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
