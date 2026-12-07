@@ -2267,14 +2267,115 @@ html[data-theme="dark"] .project-image {
   .cs-d1-comp-col {
     padding-right: 0 !important;
   }
-  .cs-process-tools {
-    grid-template-columns: 1fr !important;
-  }
   .cs-stats-divider {
     width: 100% !important;
     height: 1px !important;
     align-self: auto !important;
   }
+}
+
+/* ─── BruinLease Before / After flow (components/ProcessFlowDiagram) ──
+   Two columns on one shared row grid at every width. Each cell is a node
+   group plus one straight stem that stretches to the next row, so the
+   connectors stay on the column's centre line. Static: no hover, no motion. */
+.cs-flow {
+  --flow-line: color-mix(in srgb, var(--color-text-3) 55%, transparent);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  min-width: 0;
+}
+.cs-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  max-width: 640px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.cs-flow-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  text-align: center;
+}
+.cs-flow-head-title {
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-1);
+}
+.cs-flow-head-sub { color: var(--color-text-3); }
+.cs-flow-cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cs-flow-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cs-flow-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cs-flow-node {
+  margin: 0;
+  padding: var(--space-1) var(--space-15);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-2);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-1);
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  text-wrap: balance;
+}
+.cs-flow-node--pain { background: var(--color-warm-bg); }
+.cs-flow-node--gain { background: var(--color-hero-tint); }
+.cs-flow-note {
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-3);
+  text-align: center;
+  text-wrap: balance;
+}
+.cs-flow-link {
+  flex: 1 0 auto;
+  min-height: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--flow-line);
+  padding-bottom: 3px;
+}
+.cs-flow-stem {
+  flex: 1 0 0;
+  width: 1px;
+  background: currentColor;
+}
+.cs-flow-chevron {
+  display: block;
+  flex: none;
+  margin-top: -4.5px;
+}
+.cs-flow-outcome { display: flex; flex-direction: column; }
+/* Beat the DS "p { text-wrap: wrap }" rule so short nodes break evenly. */
+html[data-ds="1"] .cs-flow .cs-flow-grid p.cs-flow-node,
+html[data-ds="1"] .cs-flow .cs-flow-grid p.cs-flow-note { text-wrap: balance; }
+@media (max-width: 767px) {
+  .cs-flow { padding: var(--space-15); }
+  .cs-flow-grid { column-gap: var(--space-15); }
+  .cs-flow-sources { grid-template-columns: minmax(0, 1fr); }
+  .cs-flow-node { padding: var(--space-1); }
 }
 
 /* ─── Case study phone mockups — fractions of the 750 content module ─
@@ -3164,7 +3265,6 @@ html[data-ds="1"] .cs-figcaption,
 html[data-ds="1"] .cs-request-message,
 html[data-ds="1"] .cs-stat p,
 html[data-ds="1"] .cs-d1-column p,
-html[data-ds="1"] .cs-process-tools p,
 html[data-ds="1"] .reflection-grid p,
 html[data-ds="1"] .card-title,
 html[data-ds="1"] .card-label-tag,
@@ -3245,7 +3345,6 @@ html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important
 html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
-html[data-ds="1"] .cs-tool-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-before-after { gap: var(--space-1) !important; }
 html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
 html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
