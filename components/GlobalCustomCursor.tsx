@@ -4,17 +4,9 @@ import { useEffect } from "react";
 import { useDialKit } from "dialkit";
 import { cssEase, EASE_OPACITY } from "@/lib/motion";
 import {
-  type ProjectCardId,
-  type TrailColor,
   type TrailMode,
-  PROJECT_PALETTE,
-  SITE_ACCENT_FALLBACK,
-  isProjectCardId,
   parseTrailMode,
-  pickTrailHex,
-  projectFromPath,
-  resolveCycleColor,
-  resolveSectionColor,
+  trailLibraryHex,
 } from "@/lib/trailPalette";
 
 const PRESS_EASE = cssEase(EASE_OPACITY);
@@ -27,9 +19,6 @@ const PRESS_OUT_MS = 140;
 const MAX_ECHO = 16;
 const CURSOR_COLOR_KEY = "ps3cp_cursor_color";
 const CURSOR_POS_KEY   = "ps3cp_cursor_pos";
-const TRAIL_LAST_CARD_KEY = "ps3cp_trail_last_card";
-
-let lastSessionCardId: ProjectCardId | null = null;
 
 declare global {
   interface Window {
@@ -86,16 +75,6 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
 
   const getThemeColor = () =>
     document.documentElement.getAttribute("data-theme") === "dark" ? darkColor : lightColor;
-
-  const isDarkTheme = () =>
-    document.documentElement.getAttribute("data-theme") === "dark";
-
-  if (!lastSessionCardId) {
-    try {
-      const storedCard = sessionStorage.getItem(TRAIL_LAST_CARD_KEY);
-      if (isProjectCardId(storedCard)) lastSessionCardId = storedCard;
-    } catch {}
-  }
 
   const getTextColor = () => contrastColor(currentColor);
 
@@ -174,8 +153,8 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     /** Path direction at spawn — used for perpendicular scatter on freeze. */
     dirX: number;
     dirY: number;
-    /** Palette pair captured at spawn so theme flips re-tint without wiping to gray. */
-    color: TrailColor | null;
+    /** Library hex captured at spawn so theme flips re-tint without wiping to gray. */
+    color: string | null;
   };
   const stamps: Stamp[] = Array.from({ length: MAX_ECHO }, () => ({
     active: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, frozen: false,
@@ -312,53 +291,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
   arrowEl.innerHTML = ARROW_ICON_SVG;
   cursorEl.appendChild(arrowEl);
 
-  const isCursorNode = (node: Element | null) =>
-    !node || node === wrap || wrap.contains(node) || echoEls.includes(node as HTMLDivElement);
-
-  const elementUnderPointer = (x: number, y: number, target?: EventTarget | null): Element | null => {
-    if (
-      target instanceof Element &&
-      target.isConnected &&
-      target !== document.documentElement &&
-      target !== document.body &&
-      !isCursorNode(target)
-    ) {
-      return target;
-    }
-    if (typeof document.elementsFromPoint === "function") {
-      const hits = document.elementsFromPoint(x, y);
-      for (const hit of hits) {
-        if (!isCursorNode(hit)) return hit;
-      }
-      return null;
-    }
-    const hit = document.elementFromPoint(x, y);
-    return isCursorNode(hit) ? null : hit;
-  };
-
-  const resolveColorAtPoint = (x: number, y: number, target?: EventTarget | null): TrailColor => {
-    const pathname = window.location.pathname;
-    if (trailMode === "accent") {
-      const routeProject = projectFromPath(pathname);
-      if (routeProject) return PROJECT_PALETTE[routeProject];
-      const el = elementUnderPointer(x, y, target);
-      const cardId = el?.closest("[data-grid-card]")?.getAttribute("data-grid-card");
-      if (isProjectCardId(cardId)) {
-        lastSessionCardId = cardId;
-        try { sessionStorage.setItem(TRAIL_LAST_CARD_KEY, cardId); } catch {}
-        return PROJECT_PALETTE[cardId];
-      }
-      return lastSessionCardId ? PROJECT_PALETTE[lastSessionCardId] : SITE_ACCENT_FALLBACK;
-    }
-    if (trailMode === "section") {
-      const el = elementUnderPointer(x, y, target);
-      return resolveSectionColor(el, pathname);
-    }
-    return SITE_ACCENT_FALLBACK;
-  };
-
   const paintEchoAppearance = (style: "classic" | "xmb") => {
-    const dark = isDarkTheme();
     echoEls.forEach((el, i) => {
       el.style.backgroundImage = "none";
       el.style.boxShadow = "none";
@@ -368,16 +301,9 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
         setEchoBg(i, currentColor);
       } else if (style === "xmb") {
         const stampColor = stamps[i]?.color;
-        if (stampColor) setEchoBg(i, pickTrailHex(stampColor, dark));
-      } else if (trailMode === "cycle") {
-        setEchoBg(i, pickTrailHex(resolveCycleColor(i), dark));
+        if (stampColor) setEchoBg(i, stampColor);
       } else {
-        const c = mouse.inside
-          ? resolveColorAtPoint(mouse.x, mouse.y)
-          : (lastSessionCardId && trailMode === "accent"
-            ? PROJECT_PALETTE[lastSessionCardId]
-            : SITE_ACCENT_FALLBACK);
-        setEchoBg(i, pickTrailHex(c, dark));
+        setEchoBg(i, trailLibraryHex(i));
       }
     });
     lastTrailStyle = style;
@@ -722,7 +648,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     if (style !== lastTrailStyle) paintEchoAppearance(style);
 
     const count = Math.max(0, Math.min(MAX_ECHO, Math.round(tc.echoCount ?? 6)));
-    const opacityBase = tc.opacity ?? (style === "xmb" ? 0.18 : 0.55);
+    const opacityBase = tc.opacity ?? (style === "xmb" ? 0.48 : 0.55);
     const scaleBase   = tc.scale   ?? (style === "xmb" ? 0.5  : 0.78);
 
     let allSettled = true;
@@ -783,11 +709,9 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
             s.color = null;
             setEchoBg(slot, currentColor);
           } else {
-            const stampColor = trailMode === "cycle"
-              ? resolveCycleColor(gen)
-              : resolveColorAtPoint(mouse.x, mouse.y);
+            const stampColor = trailLibraryHex(gen);
             s.color = stampColor;
-            setEchoBg(slot, pickTrailHex(stampColor, isDarkTheme()));
+            setEchoBg(slot, stampColor);
           }
         }
       } else {
@@ -860,20 +784,6 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
       // ── Classic: follow-chain echoes ──
       const lag     = tc.lag     ?? 0.5;
       const stretch = tc.stretch ?? 0.28;
-      const dark    = isDarkTheme();
-      const classicFill =
-        trailMode === "mono"
-          ? currentColor
-          : trailMode === "cycle"
-            ? ""
-            : pickTrailHex(
-                mouse.inside
-                  ? resolveColorAtPoint(mouse.x, mouse.y)
-                  : (lastSessionCardId && trailMode === "accent"
-                    ? PROJECT_PALETTE[lastSessionCardId]
-                    : SITE_ACCENT_FALLBACK),
-                dark,
-              );
 
       for (let i = 0; i < MAX_ECHO; i++) {
         const el = echoEls[i];
@@ -882,11 +792,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
           if (lastOpacity[i] !== 0) { el.style.opacity = "0"; lastOpacity[i] = 0; }
           continue;
         }
-        if (trailMode === "cycle") {
-          setEchoBg(i, pickTrailHex(resolveCycleColor(i), dark));
-        } else {
-          setEchoBg(i, classicFill);
-        }
+        setEchoBg(i, trailMode === "mono" ? currentColor : trailLibraryHex(i));
         const tx = i === 0 ? mouse.x : echoes[i - 1].x;
         const ty = i === 0 ? mouse.y : echoes[i - 1].y;
         const lerpF = Math.max(lerpMin, lag - i * stretch * speedFactor);
@@ -955,9 +861,6 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     mouse.inside = true; lastMove = performance.now();
     syncWrap();
     checkPillHover(e.clientX, e.clientY, e.target);
-    if (trailMode === "accent") {
-      resolveColorAtPoint(e.clientX, e.clientY, e.target);
-    }
     const now = performance.now();
     if (now - lastPosWrite > 500) {
       try { sessionStorage.setItem(CURSOR_POS_KEY, JSON.stringify({ x: e.clientX, y: e.clientY })); } catch {}
@@ -1104,7 +1007,7 @@ export default function GlobalCustomCursor({
       lifetime:  [360,  80,  500, 10],
       driftMs:   [40,   0,   160, 5],
       spawnGap:  [42,   6,   64,  1],
-      opacity:   [0.18, 0.05, 1,  0.01],
+      opacity:   [0.48, 0.05, 1,  0.01],
       scale:     [0.5,  0.2, 1.1, 0.01],
       scatter:   [1.15, 0,   1.8, 0.05],
       pop:       [0.65, 0,   1,   0.05],
