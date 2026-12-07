@@ -2004,9 +2004,12 @@ html[data-theme="dark"] .project-image {
 }
 .cs-pager-name { color: inherit; }
 .cs-pager-chevron {
-  /* Optical centering: move the chevron ink center down onto the label's
-     x-height center (measured 2.625px apart at the 15px icon size). */
-  transform: translateY(calc(var(--size-icon) * 2.625 / 15));
+  /* Optical alignment on the label's cap-height midline, the same target the
+     case-study Back arrow uses, so it holds for lowercase ("sviz"), mixed
+     ("BruinLease") and all-caps ("JOOLA") labels. Value comes from the shared
+     --icon-optical-cap token (see "Shared line icon"). */
+  transform: translateY(0.043em); /* fallback where the cap unit is unsupported */
+  transform: translateY(var(--icon-optical-cap));
   flex: none;
 }
 /* Pull the 15px box so the round-cap tip, not the viewBox, meets the
@@ -2811,6 +2814,24 @@ html[data-theme="dark"] {
 
 /* ─── Shared line icon ─────────────────────────────────────────────── */
 .icon { width: var(--size-icon); height: var(--size-icon); flex: none; display: block; }
+
+/* Icon ↔ text optical alignment (reusable).
+   For an icon that is flex-centered (align-items: center) against a text line
+   box in the site sans, Helvetica Neue:
+   - The line-box center sits above the alphabetic baseline by
+     (ascent − descent) / 2 of the font's vertical metrics. Chrome lays this
+     font out with a 1em ascent and 0.2em descent (measured: baseline 16px
+     from the top of the 20px chrome line box at 15px), so the center is
+     0.4em above the baseline. Nearly independent of line-height: an odd line box can shift it by up to 0.5px from leading rounding.
+   - The cap-height midline is 0.5cap above the baseline. The cap unit is the
+     font's OS/2 cap height (714/1000 em in the self-hosted file; Chrome
+     reports 1cap = 10.703px at 15px). The ex unit is the x-height (500/1000).
+   So the icon moves down by 0.4em − 0.5cap (≈0.65px at 15px). The em
+   fallback (cap ≈ 0.714em) is for engines without the cap unit. */
+:root {
+  --icon-optical-cap: 0.043em;
+  --icon-optical-cap: calc(0.4em - 0.5cap);
+}
 
 /* ─── Case-study Back: fixed in the nav row's own frame ───────────────
    The frame repeats the nav's band (--site-max-w, --page-px) and .site-nav's
