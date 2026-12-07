@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { AnnOutlineRects, type Rect, type Shot } from "@/components/joola/v35/Frame";
+import { AnnOutlineRects, FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./rep-panel.css";
@@ -86,17 +86,34 @@ function Card({ shot, crop, zones }: { shot: Shot; crop: Rect; zones: readonly Z
 /* The card (444) and its right rail (272), laid out once and scaled as one visual below that (t462u). */
 const STAGE_W = 716;
 
-export default function RepPanelFigure({ shot, d }: { shot: Shot; d: { readonly crop: Rect } }) {
+/* t521 (Mudit t521u): Decision 3 gets a Before. Before = his deck #44 frame A ("facts in a grey box"), rendered from the
+   prototype's rppanel=loose; Final = rppanel=decision. Both use this one stage so the two cards share x, width and scale,
+   and the eye compares them top to bottom. The Before carries no marks: the Final's three labels name what changed. */
+export default function RepPanelFigure({
+  shot,
+  d,
+  zones = ZONES,
+  kicker,
+  final,
+  name = "Rep decision panel, annotated",
+}: {
+  shot: Shot;
+  d: { readonly crop: Rect };
+  zones?: readonly Zone[];
+  kicker?: string;
+  final?: boolean;
+  name?: string;
+}) {
   const viewH = d.crop[3] / 2;
 
   return (
-    <figure className="jf-frame jrp-surface" data-rep-panel="true">
-      <FigureZoom width={STAGE_W} name="Rep decision panel, annotated">
+    <figure className="jf-frame jrp-surface" data-rep-panel="true" data-rep-step={kicker?.toLowerCase()}>
+      <FigureZoom width={STAGE_W} name={name}>
         <div className="jrp-stage">
-          <Card shot={shot} crop={d.crop} zones={ZONES} />
+          <Card shot={shot} crop={d.crop} zones={zones} />
 
-          <ol className="jrp-rail" aria-label="Rep decision panel structure">
-            {ZONES.map((z) => (
+          <ol className="jrp-rail" aria-label={zones.length ? "Rep decision panel structure" : undefined} aria-hidden={zones.length ? undefined : true}>
+            {zones.map((z) => (
               <li
                 key={z.id}
                 className="jrp-callout"
@@ -110,6 +127,7 @@ export default function RepPanelFigure({ shot, d }: { shot: Shot; d: { readonly 
           </ol>
         </div>
       </FigureZoom>
+      <FigureCaption kicker={kicker} final={final} />
     </figure>
   );
 }

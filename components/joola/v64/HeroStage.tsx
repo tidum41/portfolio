@@ -2,7 +2,7 @@ import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./hero-stage.css";
 
 const ALT =
-  "JOOLA wholesale portal: the Import order form review with details Autofilled from import and a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600; and the rep decision panel for Sports Basement, over the limit by $7,800.00.";
+  "JOOLA wholesale portal: the Import order form review with details Autofilled from import and a banner reading Scorpeus Pro V is 3,600. You usually order 36, with Use 36 and Keep 3,600; and the rep decision panel for Big 5 Sporting Goods, over the limit by $7,800.00.";
 
 const V = "/images/joola/v69/";
 /* t484: the import layer is recaptured from the current prototype data (no SKU error); the panel layer is unchanged. */
@@ -21,7 +21,7 @@ export default function HeroStage() {
           <img src={`${V_IMPORT}hero-import-3x.webp`} width={2274} height={1980} alt="" decoding="async" fetchPriority="high" loading="eager" />
         </div>
         <div className="jf-ui jh-c jh-rep">
-          <img src={`${V}hero-panel-3x.webp`} width={1332} height={1832} alt="" decoding="async" />
+          <img src="/images/joola/v80/hero-panel-big5-3x.webp" width={1332} height={1832} alt="" decoding="async" />
         </div>
       </figure>
     </FigureZoom>

@@ -78,3 +78,10 @@
   letter-spacing: 0;
   color: var(--jd-accent-ink);
 }
+
+/* t521: Decision 3 Before / Final, stacked with the same gap as Upload's split pairs. */
+.jrp-split {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jf-pair-gap);
+}
