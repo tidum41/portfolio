@@ -9,6 +9,10 @@ function subscribe() {
   return () => {};
 }
 
+function isSilkDial() {
+  return new URLSearchParams(window.location.search).get("silk") === "dial";
+}
+
 function isTopWindow() {
   return window.self === window.top;
 }
@@ -21,12 +25,13 @@ function isTopWindow() {
 export default function DevDialRoot() {
   const pathname = usePathname();
   const top = useSyncExternalStore(subscribe, isTopWindow, () => true);
+  const silkDial = useSyncExternalStore(subscribe, isSilkDial, () => false);
   if (!top) return null;
   // Comparison labs have their own controls. An open DialKit panel
   // would cover the thing being compared.
-  const openDials =
+  const openDials = silkDial || (
     pathname.startsWith("/dev") &&
     !pathname.startsWith("/dev/card-lab") &&
-    !pathname.startsWith("/dev/nav-morph");
-  return <DialRoot defaultOpen={openDials} />;
+    !pathname.startsWith("/dev/nav-morph"));
+  return <DialRoot key={String(silkDial)} defaultOpen={openDials} />;
 }
