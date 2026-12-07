@@ -105,6 +105,16 @@ const nextConfig = {
         ],
       },
       {
+        // Resting nav letter masks are content-hashed (scripts/bake-nav-masks.mjs).
+        source: "/nav/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         source: "/resume.pdf",
         headers: [
           {

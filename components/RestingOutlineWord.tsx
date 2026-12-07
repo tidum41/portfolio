@@ -1,20 +1,24 @@
-import { OUTLINE_WORDS_15 } from "./outlineMorphData15";
+import { preload } from "react-dom";
+import { NAV_OUTLINE_MASKS } from "./navOutlineMasks";
 
 /**
- * Resting nav letter, rendered on the server from the same droplet outlines
- * the morph uses at progress 0. The animated end-state paths stay out of the
- * first-load JavaScript and load with the morph on hover.
- * Color is inherited so the client link can mark the current page.
- * Only the 15px design-system set ships: <html data-ds="1"> is always on, so
- * the old 16px set was rendered hidden on every page.
+ * Resting nav letter: the same droplet outlines the morph uses at progress 0,
+ * drawn as a CSS mask over `currentColor` from a static, content-hashed SVG
+ * (public/nav, baked by scripts/bake-nav-masks.mjs). Inline <path>s put
+ * ~460 KB of path data into every page's HTML and RSC payload; the masks are
+ * ~24 KB gzip each, preloaded at high priority and cached across pages.
+ * Color is inherited so the client link can mark the current page. The
+ * animated end-state paths still load with the morph on hover.
  */
 export default function RestingOutlineWord({ label }: { label: string }) {
-  const word =
-    OUTLINE_WORDS_15.find((entry) => entry.label === label) ||
-    OUTLINE_WORDS_15.find((entry) => entry.label.toLowerCase() === label.toLowerCase());
-  if (!word) {
+  const mask =
+    NAV_OUTLINE_MASKS[label] ||
+    Object.entries(NAV_OUTLINE_MASKS).find(([k]) => k.toLowerCase() === label.toLowerCase())?.[1];
+  if (!mask) {
     return <span>{label}</span>;
   }
+  preload(mask.src, { as: "image", fetchPriority: "high" });
+  const url = `url(${mask.src})`;
 
   return (
     <span
@@ -22,21 +26,26 @@ export default function RestingOutlineWord({ label }: { label: string }) {
       style={{
         display: "inline-flex",
         alignItems: "center",
-        height: word.height,
+        height: mask.height,
         color: "inherit",
       }}
     >
-      <svg
-        width={word.width}
-        height={word.height}
-        viewBox={`0 0 ${word.width} ${word.height}`}
+      <span
         aria-hidden
-        style={{ display: "block", overflow: "visible" }}
-      >
-        {word.droplets.map((droplet, index) => (
-          <path key={index} d={droplet.start} fill="currentColor" />
-        ))}
-      </svg>
+        style={{
+          display: "block",
+          width: mask.width + mask.pad * 2,
+          height: mask.height,
+          margin: `0 ${-mask.pad}px`,
+          backgroundColor: "currentColor",
+          WebkitMaskImage: url,
+          maskImage: url,
+          WebkitMaskSize: "100% 100%",
+          maskSize: "100% 100%",
+          WebkitMaskRepeat: "no-repeat",
+          maskRepeat: "no-repeat",
+        }}
+      />
     </span>
   );
 }
