@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, startTransition } from "react
 import dynamic from "next/dynamic";
 import { useDialKit } from "dialkit";
 import { introTimings } from "@/lib/introTimings";
-import { REACTIVITY_MODES, SILK_DEFAULTS, type SilkTuning } from "@/lib/silkTuning";
+import { REACTIVITY_MODES, SILK_DEFAULTS, isLiveGrid, type SilkTuning } from "@/lib/silkTuning";
 
 // Loaded only when the URL has ?silk=dial.
 const SilkDialPlayground = dynamic(() => import("@/components/SilkDialPlayground"), { ssr: false });
@@ -145,8 +145,8 @@ void main() {
   fragColor = vec4(waveLight, 0.0, 0.0, 1.0);
 }`;
 
-// Pass 2 (Point pass): bufferless gl_VertexID grid + single texelFetch lookup.
-// Cursor shift / glow are applied here.
+// Pass 2 (Point pass): bufferless gl_VertexID lattice + one field lookup
+// per point (texelFetch on the live grid, texture() on a rotated/hex screen).
 const POINT_VS = `#version 300 es
 precision highp float;
 precision highp int;
@@ -156,6 +156,8 @@ uniform vec2  uResolution;
 uniform int   uMode;
 uniform float uCellSize;
 uniform int   uCols;
+uniform int   uFieldCols;
+uniform int   uFieldRows;
 uniform vec3  uWaveColor;
 uniform float uOpacity;
 uniform float uDotSize;
@@ -166,12 +168,25 @@ uniform int   uReact;
 uniform vec2  uReactPos;
 uniform float uReactAmt;
 uniform float uReactRadius;
+uniform int   uLiveGrid;
+uniform float uAngle;
+uniform int   uLattice;
+uniform float uJitter;
+uniform float uRMin;
+uniform float uRMax;
+uniform float uToneContrast;
+uniform float uCellClip;
+uniform float uLayerGain;
+uniform float uLayer;
+uniform vec2  uCover;
+uniform float uRowPitch;
 
 out vec3  vColor;
 out float vAlpha;
 out float vRadius;
 out float vSize;
 out float vHalfCell;
+out float vCellClip;
 
 void cull() {
   gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
@@ -181,13 +196,40 @@ void cull() {
   vRadius = 0.0;
   vSize = 0.0;
   vHalfCell = 0.0;
+  vCellClip = 0.0;
+}
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
 }
 
 void main() {
   int col = gl_VertexID % uCols;
   int row = gl_VertexID / uCols;
-  vec2 cellCenter = (vec2(float(col), float(row)) + 0.5) * uCellSize;
-  float waveLight = texelFetch(uFieldTex, ivec2(col, row), 0).r;
+  vec2 cellCenter;
+  float waveLight;
+  float sizeJit = 0.0;
+
+  if (uLiveGrid == 1) {
+    cellCenter = (vec2(float(col), float(row)) + 0.5) * uCellSize;
+    waveLight = texelFetch(uFieldTex, ivec2(col, row), 0).r;
+  } else {
+    vec2 local = (vec2(float(col), float(row)) + 0.5) * vec2(uCellSize, uRowPitch);
+    if (uLattice == 1 && (row & 1) == 1) local.x += uCellSize * 0.5;
+    vec2 fromCenter = local - 0.5 * uCover;
+    float ca = cos(uAngle), sa = sin(uAngle);
+    cellCenter = vec2(ca * fromCenter.x - sa * fromCenter.y, sa * fromCenter.x + ca * fromCenter.y) + 0.5 * uResolution;
+    vec2 hv = vec2(float(col), float(row)) + vec2(uLayer * 13.17, uLayer * 7.31);
+    vec2 j = vec2(hash12(hv), hash12(hv + 19.13)) * 2.0 - 1.0;
+    cellCenter += j * (uJitter * 0.4 * uCellSize);
+    sizeJit = (hash12(hv + 31.7) * 2.0 - 1.0) * uJitter * 0.2;
+    vec2 fieldPx = vec2(float(uFieldCols), float(uFieldRows)) * uCellSize;
+    vec2 tuv = cellCenter / fieldPx;
+    if (tuv.x < -0.02 || tuv.y < -0.02 || tuv.x > 1.02 || tuv.y > 1.02) { cull(); return; }
+    waveLight = texture(uFieldTex, tuv).r;
+  }
 
   float vis = uMode == 1 ? smoothstep(0.02, 0.08, waveLight) : clamp(waveLight * 1.1, 0.0, 1.0);
   if (vis <= 0.001) { cull(); return; }
@@ -207,19 +249,37 @@ void main() {
   gl_Position = vec4(pos / uResolution * 2.0 - 1.0, 0.0, 1.0);
 
   if (uMode == 1) {
-    float ramp = pow(clamp(waveLight - 0.05, 0.0, 1.2), uGamma);
-    vRadius = uCellSize * 0.5 * ramp * uDotSize * (1.0 + glow * ${GLOW_RADIUS_GAIN});
-    // Live clips each dot to its own cell; oversized / soft presets get more room.
-    float spread = max(1.0, uDotSize) + max(0.0, uSoftness - 0.8) / uCellSize * 2.0 + glow * ${GLOW_RADIUS_GAIN};
-    vHalfCell = uCellSize * 0.5 * spread;
-    vSize = vHalfCell * 2.0 + 2.0; // 1px margin each side so shifted dots stay antialiased
+    if (uLiveGrid == 1) {
+      float ramp = pow(clamp(waveLight - 0.05, 0.0, 1.2), uGamma);
+      vRadius = uCellSize * 0.5 * ramp * uDotSize * (1.0 + glow * ${GLOW_RADIUS_GAIN});
+      // Live clips each dot to its own cell; oversized / soft presets get more room.
+      float spread = max(1.0, uDotSize) + max(0.0, uSoftness - 0.8) / uCellSize * 2.0 + glow * ${GLOW_RADIUS_GAIN};
+      vHalfCell = uCellSize * 0.5 * spread;
+      vSize = vHalfCell * 2.0 + 2.0;
+      vCellClip = 1.0;
+    } else {
+      float tone = pow(clamp((waveLight - 0.05) / 1.2, 0.0, 1.0), uGamma);
+      // Contrast around 0.5; 1 is identity, >1 is a steeper print curve.
+      tone = clamp((tone - 0.5) * max(uToneContrast, 0.001) + 0.5, 0.0, 1.0);
+      vRadius = uCellSize * 0.5 * mix(uRMin, uRMax, tone) * uDotSize * (1.0 + glow * ${GLOW_RADIUS_GAIN} + sizeJit);
+      vRadius = max(vRadius, 0.0);
+      if (uCellClip > 0.5) {
+        float spread = max(1.0, uDotSize) + max(0.0, uSoftness - 0.8) / uCellSize * 2.0 + glow * ${GLOW_RADIUS_GAIN};
+        vHalfCell = uCellSize * 0.5 * spread;
+      } else {
+        vHalfCell = vRadius + uSoftness + 1.0;
+      }
+      vSize = vHalfCell * 2.0 + 2.0;
+      vCellClip = uCellClip;
+    }
     vColor = clamp(uWaveColor * 0.55, 0.0, 1.0);
-    vAlpha = clamp(vis * uBrightness * (1.0 + glow * ${GLOW_ALPHA_GAIN}), 0.0, 1.0) * uOpacity;
+    vAlpha = clamp(vis * uBrightness * uLayerGain * (1.0 + glow * ${GLOW_ALPHA_GAIN}), 0.0, 1.0) * uOpacity;
   } else {
     // 2.05x cell spacing + gl.MAX blending = seamless continuous band
     vSize = uCellSize * 2.05;
     vRadius = 0.0;
     vHalfCell = 0.0;
+    vCellClip = 0.0;
     vColor = clamp(uWaveColor * 0.78, 0.0, 1.0);
     vAlpha = clamp(vis * uBrightness * (1.0 + glow * ${GLOW_ALPHA_GAIN}), 0.0, 1.0) * uOpacity;
   }
@@ -238,6 +298,7 @@ in float vAlpha;
 in float vRadius;
 in float vSize;
 in float vHalfCell;
+in float vCellClip;
 out vec4 fragColor;
 
 void main() {
@@ -246,7 +307,9 @@ void main() {
   if (uMode == 1) {
     // Live main's dot: 1 - smoothstep(r - soft, r + soft, distance in px)
     float dotVal = 1.0 - smoothstep(vRadius - uSoftness, vRadius + uSoftness, length(p));
-    float clip = clamp(vHalfCell + 0.5 - max(abs(p.x), abs(p.y)), 0.0, 1.0);
+    float clip = vCellClip > 0.5
+      ? clamp(vHalfCell + 0.5 - max(abs(p.x), abs(p.y)), 0.0, 1.0)
+      : 1.0;
     alpha = dotVal * clip * vAlpha;
   } else {
     alpha = smoothstep(0.5, 0.35, length(gl_PointCoord - 0.5)) * vAlpha;
@@ -482,7 +545,12 @@ export default function PS3Silk({
     let running = false;
 
     // Reusable grid metrics object to avoid per-frame allocations
-    const grid = { cellSize: 3.0, cols: 0, rows: 0 };
+    const grid = {
+      cellSize: 3.0, cols: 0, rows: 0,
+      fieldCols: 0, fieldRows: 0,
+      coverW: 0, coverH: 0, rowPitch: 3.0,
+      liveGrid: 1,
+    };
 
     // Intro fade: starts on the first drawn frame and advances with clamped dt.
     const introLength = () => (reducedMotion ? REDUCED_INTRO_MS : introTimings.patternDuration * 1000);
@@ -533,9 +601,11 @@ export default function PS3Silk({
         "uBlend", "uCenterY2", "uAmpScale2", "uClampField",
       ] as const;
       const POINT_UNIFORMS = [
-        "uFieldTex", "uResolution", "uMode", "uCellSize", "uCols", "uWaveColor", "uOpacity",
-        "uDotSize", "uSoftness", "uGamma", "uBrightness", "uReact", "uReactPos",
-        "uReactAmt", "uReactRadius",
+        "uFieldTex", "uResolution", "uMode", "uCellSize", "uCols", "uFieldCols", "uFieldRows",
+        "uWaveColor", "uOpacity", "uDotSize", "uSoftness", "uGamma", "uBrightness",
+        "uReact", "uReactPos", "uReactAmt", "uReactRadius",
+        "uLiveGrid", "uAngle", "uLattice", "uJitter", "uRMin", "uRMax", "uToneContrast",
+        "uCellClip", "uLayerGain", "uLayer", "uCover", "uRowPitch",
       ] as const;
       type Locations<K extends string> = Record<K, WebGLUniformLocation | null>;
       let fieldUniforms: Locations<(typeof FIELD_UNIFORMS)[number]> | null = null;
@@ -585,25 +655,87 @@ export default function PS3Silk({
         return prog;
       }
 
+      function coverage(angleDeg: number, w: number, h: number) {
+        const r = angleDeg * Math.PI / 180;
+        const c = Math.abs(Math.cos(r));
+        const s = Math.abs(Math.sin(r));
+        return { covW: w * c + h * s, covH: w * s + h * c };
+      }
+
       function computeGrid(w: number, h: number) {
-        // Cap total points at 90,000 by scaling up the effective cell size if
-        // the viewport / halftoneSize grid would exceed the budget.
+        // Cap total points at MAX_POINTS by scaling up the effective cell size
+        // if the viewport / pitch grid would exceed the budget. Field texture
+        // always covers the canvas; a rotated/hex lattice may use more points
+        // to cover the AABB, still capped at the same MAX_POINTS.
+        const t = tuneRef.current;
+        const live = modeRef.current !== 1 || isLiveGrid(t);
         let cellSize = Math.max(1.0, halftSizeRef.current);
-        let cols = Math.max(1, Math.ceil(w / cellSize));
-        let rows = Math.max(1, Math.ceil(h / cellSize));
-        if (cols * rows > MAX_POINTS) {
-          cellSize *= Math.sqrt((cols * rows) / MAX_POINTS);
-          cols = Math.max(1, Math.ceil(w / cellSize));
-          rows = Math.max(1, Math.ceil(h / cellSize));
-          while (cols * rows > MAX_POINTS) {
-            cellSize *= 1.01;
+
+        if (live) {
+          let cols = Math.max(1, Math.ceil(w / cellSize));
+          let rows = Math.max(1, Math.ceil(h / cellSize));
+          if (cols * rows > MAX_POINTS) {
+            cellSize *= Math.sqrt((cols * rows) / MAX_POINTS);
             cols = Math.max(1, Math.ceil(w / cellSize));
             rows = Math.max(1, Math.ceil(h / cellSize));
+            while (cols * rows > MAX_POINTS) {
+              cellSize *= 1.01;
+              cols = Math.max(1, Math.ceil(w / cellSize));
+              rows = Math.max(1, Math.ceil(h / cellSize));
+            }
+          }
+          grid.cellSize = cellSize;
+          grid.cols = cols;
+          grid.rows = rows;
+          grid.fieldCols = cols;
+          grid.fieldRows = rows;
+          grid.coverW = w;
+          grid.coverH = h;
+          grid.rowPitch = cellSize;
+          grid.liveGrid = 1;
+          return;
+        }
+
+        let cov = coverage(t.screenAngle, w, h);
+        if (t.secondAmount > 0) {
+          const c2 = coverage(t.secondAngle, w, h);
+          cov = { covW: Math.max(cov.covW, c2.covW), covH: Math.max(cov.covH, c2.covH) };
+        }
+        const pad = cellSize * 2.5;
+        const covW = cov.covW + pad * 2;
+        const covH = cov.covH + pad * 2;
+        const rowRatio = t.lattice === "Hex" ? Math.sqrt(3) / 2 : 1;
+
+        const dims = (cs: number) => {
+          const rowPitch = cs * rowRatio;
+          return {
+            cols: Math.max(1, Math.ceil(covW / cs)),
+            rows: Math.max(1, Math.ceil(covH / rowPitch)),
+            rowPitch,
+          };
+        };
+
+        let { cols, rows, rowPitch } = dims(cellSize);
+        if (cols * rows > MAX_POINTS) {
+          cellSize *= Math.sqrt((cols * rows) / MAX_POINTS);
+          ({ cols, rows, rowPitch } = dims(cellSize));
+          while (cols * rows > MAX_POINTS) {
+            cellSize *= 1.01;
+            ({ cols, rows, rowPitch } = dims(cellSize));
           }
         }
+
+        const fieldCols = Math.max(1, Math.ceil(w / cellSize));
+        const fieldRows = Math.max(1, Math.ceil(h / cellSize));
         grid.cellSize = cellSize;
         grid.cols = cols;
         grid.rows = rows;
+        grid.fieldCols = fieldCols;
+        grid.fieldRows = fieldRows;
+        grid.coverW = cols * cellSize;
+        grid.coverH = rows * rowPitch;
+        grid.rowPitch = rowPitch;
+        grid.liveGrid = 0;
       }
 
       function ensureFieldTarget(cols: number, rows: number): boolean {
@@ -703,8 +835,10 @@ export default function PS3Silk({
 
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, fieldTex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        // LINEAR so a rotated lattice can sample the field between cell centers.
+        // texelFetch (live grid) ignores the filter.
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.bindTexture(gl.TEXTURE_2D, null);
@@ -721,10 +855,10 @@ export default function PS3Silk({
         const h = canvas.height;
 
         computeGrid(w, h);
-        const { cellSize, cols, rows } = grid;
+        const { cellSize, cols, rows, fieldCols, fieldRows, liveGrid } = grid;
 
-        // Allocate/resize field texture only when grid dimensions actually change
-        if (!ensureFieldTarget(cols, rows)) return;
+        // Allocate/resize field texture only when field dimensions actually change
+        if (!ensureFieldTarget(fieldCols, fieldRows)) return;
 
         const t = tuneRef.current;
         const wc = t.colorSource === "Custom" ? hexToRgb(t.customColor) : waveColorRef.current;
@@ -785,6 +919,8 @@ export default function PS3Silk({
         gl.uniform1i(p.uMode, curMode);
         gl.uniform1f(p.uCellSize, cellSize);
         gl.uniform1i(p.uCols, cols);
+        gl.uniform1i(p.uFieldCols, fieldCols);
+        gl.uniform1i(p.uFieldRows, fieldRows);
         gl.uniform3f(p.uWaveColor, wc[0], wc[1], wc[2]);
         gl.uniform1f(p.uOpacity, clamp(currentOpacity / START_OPACITY, 0, 1));
         gl.uniform1f(p.uDotSize, t.dotSize);
@@ -795,8 +931,27 @@ export default function PS3Silk({
         gl.uniform2f(p.uReactPos, react.x, react.y);
         gl.uniform1f(p.uReactAmt, reactAmt);
         gl.uniform1f(p.uReactRadius, t.radius);
+        gl.uniform1i(p.uLiveGrid, liveGrid);
+        gl.uniform1f(p.uAngle, t.screenAngle * Math.PI / 180);
+        gl.uniform1i(p.uLattice, t.lattice === "Hex" ? 1 : 0);
+        gl.uniform1f(p.uJitter, t.jitter);
+        gl.uniform1f(p.uRMin, t.rMin);
+        gl.uniform1f(p.uRMax, t.rMax);
+        gl.uniform1f(p.uToneContrast, t.toneContrast);
+        gl.uniform1f(p.uCellClip, t.cellClip === "On" ? 1 : 0);
+        gl.uniform2f(p.uCover, grid.coverW, grid.coverH);
+        gl.uniform1f(p.uRowPitch, grid.rowPitch);
+        gl.uniform1f(p.uLayerGain, 1);
+        gl.uniform1f(p.uLayer, 0);
 
         gl.drawArrays(gl.POINTS, 0, cols * rows);
+        // Optional second screen at a different angle; same point budget, one extra draw.
+        if (liveGrid === 0 && t.secondAmount > 0) {
+          gl.uniform1f(p.uAngle, t.secondAngle * Math.PI / 180);
+          gl.uniform1f(p.uLayerGain, t.secondAmount);
+          gl.uniform1f(p.uLayer, 1);
+          gl.drawArrays(gl.POINTS, 0, cols * rows);
+        }
       }
 
       function resize() {
@@ -811,14 +966,14 @@ export default function PS3Silk({
         if (w < 2 || h < 2) return;
         if (canvas.width === w && canvas.height === h) {
           computeGrid(w, h);
-          ensureFieldTarget(grid.cols, grid.rows);
+          ensureFieldTarget(grid.fieldCols, grid.fieldRows);
           gl.viewport(0, 0, w, h);
           return;
         }
         canvas.width = w;
         canvas.height = h;
         computeGrid(w, h);
-        ensureFieldTarget(grid.cols, grid.rows);
+        ensureFieldTarget(grid.fieldCols, grid.fieldRows);
         gl.viewport(0, 0, w, h);
         // Synchronous redraw inside resize closes the 1-frame clear flicker,
         // without forcing an invisible pre-fade draw at mount.

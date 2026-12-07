@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { DialRoot, useDialKitController } from "../node_modules/dialkit/dist/index.js";
 import "dialkit/styles.css";
 import {
-  DEFAULT_PRESET, PRESET_NAMES, REACTIVITY_MODES, SILK_PRESETS,
+  CELL_CLIP_OPTIONS, DEFAULT_PRESET, LATTICE_TYPES, PRESET_NAMES, REACTIVITY_MODES, SILK_PRESETS,
   type PresetName, type Reactivity, type SilkTuning,
 } from "@/lib/silkTuning";
 
@@ -17,6 +17,11 @@ function toDials(t: SilkTuning) {
   return {
     pattern: { amplitude: t.amplitude, frequency: t.frequency, speed: t.speed, thickness: t.thickness, layerMix: t.layerMix },
     halftone: { dotSize: t.dotSize, intensity: t.intensity, pitch: t.pitch, softness: t.softness, gamma: t.gamma },
+    screen: {
+      rMin: t.rMin, rMax: t.rMax, toneContrast: t.toneContrast,
+      screenAngle: t.screenAngle, lattice: t.lattice, jitter: t.jitter,
+      cellClip: t.cellClip, secondAngle: t.secondAngle, secondAmount: t.secondAmount,
+    },
     color: { colorSource: t.colorSource, customColor: t.customColor, brightness: t.brightness },
     mouse: { reactivity: t.reactivity, strength: t.strength, radius: t.radius, smoothing: t.smoothing, liveWarp: t.liveWarp },
   };
@@ -38,6 +43,17 @@ const CONFIG = {
     softness: [d.softness, 0.1, 3, 0.05] as [number, number, number, number],
     gamma: [d.gamma, 0.4, 2.5, 0.05] as [number, number, number, number],
   },
+  screen: {
+    rMin: [d.rMin, 0, 1, 0.01] as [number, number, number, number],
+    rMax: [d.rMax, 0.2, 2, 0.01] as [number, number, number, number],
+    toneContrast: [d.toneContrast, 0.4, 3, 0.05] as [number, number, number, number],
+    screenAngle: [d.screenAngle, 0, 90, 1] as [number, number, number, number],
+    lattice: { type: "select" as const, options: [...LATTICE_TYPES], default: d.lattice as string },
+    jitter: [d.jitter, 0, 1, 0.01] as [number, number, number, number],
+    cellClip: { type: "select" as const, options: [...CELL_CLIP_OPTIONS], default: d.cellClip as string },
+    secondAngle: [d.secondAngle, 0, 90, 1] as [number, number, number, number],
+    secondAmount: [d.secondAmount, 0, 1, 0.01] as [number, number, number, number],
+  },
   color: {
     colorSource: { type: "select" as const, options: ["Theme", "Custom"], default: d.colorSource as string },
     customColor: { type: "color" as const, default: d.customColor },
@@ -57,7 +73,7 @@ const CONFIG = {
 declare global {
   interface Window {
     __silkDial?: Readonly<{
-      set: (next: { preset?: PresetName; reactivity?: Reactivity }) => void;
+      set: (next: { preset?: PresetName; reactivity?: Reactivity } & Partial<SilkTuning>) => void;
       get: () => SilkTuning & { preset: string };
     }>;
   }
@@ -83,7 +99,7 @@ export default function SilkDialPlayground({ onChange }: { onChange: (t: SilkTun
   const v = dial.values;
   const values = {
     preset: v.preset,
-    ...v.pattern, ...v.halftone, ...v.color, ...v.mouse,
+    ...v.pattern, ...v.halftone, ...v.screen, ...v.color, ...v.mouse,
   } as unknown as SilkTuning & { preset: string };
   const serialized = JSON.stringify(values);
 
@@ -101,14 +117,16 @@ export default function SilkDialPlayground({ onChange }: { onChange: (t: SilkTun
 
   useEffect(() => {
     window.__silkDial = Object.freeze({
-      set: ({ preset, reactivity }: { preset?: PresetName; reactivity?: Reactivity }) => {
-        if (preset && SILK_PRESETS[preset]) {
-          appliedPreset.current = preset;
-          api.current.setValues({ preset, ...toDials(SILK_PRESETS[preset]) });
-        }
-        if (reactivity && REACTIVITY_MODES.includes(reactivity)) {
-          api.current.setValues({ mouse: { reactivity } });
-        }
+      set: (next: { preset?: PresetName; reactivity?: Reactivity } & Partial<SilkTuning>) => {
+        const { preset, reactivity, ...rest } = next;
+        const base = preset && SILK_PRESETS[preset]
+          ? { ...SILK_PRESETS[preset], preset }
+          : latest.current;
+        const merged = { ...base, ...rest } as SilkTuning & { preset: string };
+        if (reactivity && REACTIVITY_MODES.includes(reactivity)) merged.reactivity = reactivity;
+        if (preset && SILK_PRESETS[preset]) appliedPreset.current = preset;
+        latest.current = merged;
+        api.current.setValues({ preset: merged.preset, ...toDials(merged) });
       },
       get: () => latest.current,
     });
