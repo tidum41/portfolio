@@ -51,10 +51,13 @@ function warmPrimary(href: string) {
   }
 }
 
+export type NavActiveVariant = "1" | "2" | "3";
+
 type HalftoneNavLinkProps = {
   href: string;
   label: string;
   isActive: boolean;
+  activeVariant?: NavActiveVariant | null;
   dk?: { enabled?: boolean; keepEffectOn?: boolean };
   resting?: ReactNode;
   navHovered?: boolean;
@@ -67,6 +70,7 @@ export default function HalftoneNavLink({
   href,
   label,
   isActive,
+  activeVariant = null,
   dk,
   resting,
   navHovered = false,
@@ -358,6 +362,9 @@ export default function HalftoneNavLink({
         router.push(href);
       }}
     >
+      {isActive && activeVariant ? (
+        <span aria-hidden className={`nav-active-mark nav-active-mark--${activeVariant}`} />
+      ) : null}
       <span
         style={{
           position: "absolute",

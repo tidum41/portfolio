@@ -1,0 +1,942 @@
+/* ─── Preview-only About page direction D (?about=d) ─────────────────
+   Uses existing design-system tokens only (no raw hex colours).
+   Scoped strictly to .about-d-* so default /about is untouched. */
+.about-d-page {
+  padding-inline: var(--page-px);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-9);
+}
+
+.about-d-inner {
+  font-family: var(--font-sans);
+  max-width: var(--content-max-w);
+  margin-inline: auto;
+}
+
+.about-d-intro {
+  margin-bottom: var(--space-6);
+}
+
+.about-d-title {
+  font-family: var(--font-page-title);
+  font-size: var(--type-title, var(--fs-h2));
+  font-weight: 400;
+  line-height: var(--type-title-lh, var(--lh-h2));
+  letter-spacing: var(--type-tracking-title, -0.8px);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-2);
+}
+
+.about-d-sub {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--ds-about-para-gap, var(--space-3));
+}
+
+.about-d-bio {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--ds-about-para-gap, var(--space-3));
+  max-width: var(--measure);
+}
+
+.about-d-list-lead {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-05);
+}
+
+.about-d-list {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text-secondary);
+  margin: 0 0 var(--space-3);
+  padding-left: 20px;
+  list-style-type: disc;
+}
+
+.about-d-socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.about-d-section {
+  margin-bottom: var(--space-7);
+}
+
+.about-d-h2 {
+  font-family: var(--font-page-title);
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  line-height: var(--lh-h2);
+  letter-spacing: var(--type-tracking-h2, -0.01em);
+  color: var(--color-text-primary);
+  margin: 0 0 var(--cs-h2-mb);
+}
+
+/* Underlined "music photographer" link -> Instagram @archive1.4 */
+.about-d-ig {
+  color: var(--color-text-primary);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+  text-decoration-color: var(--color-border-strong);
+  transition: color 0.25s ease, text-decoration-color 0.25s ease;
+}
+
+.about-d-ig:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-ig:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ── Shared halftone-to-colour image system (photos + album covers) ── */
+.about-d-img-color,
+.about-d-img-mono {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.about-d-halftone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+
+.about-d-img-mono {
+  filter: grayscale(1) contrast(1.18) brightness(1.02);
+}
+
+html[data-theme="dark"] .about-d-img-mono {
+  filter: grayscale(1) contrast(1.16) brightness(0.92);
+}
+
+/* 3.5px halftone dot screen matching PS3Silk SILK_DEFAULTS.pitch */
+.about-d-dot-screen {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle at 1.75px 1.75px,
+    color-mix(in srgb, var(--color-bg) 72%, transparent) 0.95px,
+    transparent 1.35px
+  );
+  background-size: 3.5px 3.5px;
+  mix-blend-mode: soft-light;
+}
+
+.about-d-dot-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle at 1.75px 1.75px,
+    transparent 0.95px,
+    color-mix(in srgb, var(--color-bg) 42%, transparent) 1.55px
+  );
+  background-size: 3.5px 3.5px;
+}
+
+/* ── Contact Sheet (8 photos) ── */
+.about-d-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.about-d-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-1);
+  overflow: hidden;
+  text-align: left;
+  transition: border-color 0.25s ease;
+}
+
+.about-d-photo:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.about-d-photo[data-revealed="true"] .about-d-halftone,
+.about-d-photo:focus-visible .about-d-halftone {
+  opacity: 0;
+}
+
+.about-d-photo[data-revealed="true"],
+.about-d-photo:focus-visible {
+  border-color: var(--color-border-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-photo:hover .about-d-halftone {
+    opacity: 0;
+  }
+  .about-d-photo:hover {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.about-d-frame-tag {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-1);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-05);
+  padding: 2px 6px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+  border: 1px solid var(--color-border);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.about-d-frame-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--color-text-muted);
+  transition: background-color 0.25s ease;
+}
+
+.about-d-photo[data-revealed="true"] .about-d-frame-pip,
+.about-d-photo:focus-visible .about-d-frame-pip {
+  background: var(--color-text-primary);
+}
+
+.about-d-photo-cap {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1) var(--space-15);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid var(--color-border);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.about-d-photo[data-revealed="true"] .about-d-photo-cap,
+.about-d-photo:focus-visible .about-d-photo-cap {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-photo:hover .about-d-frame-pip {
+    background: var(--color-text-primary);
+  }
+  .about-d-photo:hover .about-d-photo-cap {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.about-d-photo-meta {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-d-photo-story {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.about-d-photo-rail {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-15);
+  min-height: 22px;
+  margin-top: var(--space-15);
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+}
+
+.about-d-rail-index {
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.about-d-rail-copy {
+  color: var(--color-text-secondary);
+}
+
+.about-d-rail-hint {
+  color: var(--color-text-muted);
+}
+
+/* ── Music section on live PS3 silk halftone pattern ── */
+.about-d-music-head {
+  margin-bottom: var(--space-3);
+}
+
+.about-d-music-head .about-d-h2 {
+  margin-bottom: var(--space-1);
+}
+
+.about-d-music-sub {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.about-d-music-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+  padding: var(--space-4);
+}
+
+.about-d-silk-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+html[data-theme="light"] .about-d-silk-host {
+  mix-blend-mode: multiply;
+}
+
+.about-d-music-content {
+  position: relative;
+  z-index: 1;
+}
+
+.about-d-album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.about-d-album {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-2);
+  overflow: hidden;
+  text-align: left;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.about-d-album:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.about-d-album[data-selected="true"] {
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-text-primary);
+}
+
+.about-d-album[data-selected="true"] .about-d-halftone,
+.about-d-album:focus-visible .about-d-halftone {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-album:hover .about-d-halftone {
+    opacity: 0;
+  }
+  .about-d-album:hover {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.about-d-album-cam {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-bg) 84%, transparent);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  pointer-events: none;
+}
+
+.about-d-album-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-top: 1px solid var(--color-border);
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.about-d-album[data-selected="true"] .about-d-album-label,
+.about-d-album:focus-visible .about-d-album-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-album:hover .about-d-album-label {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.about-d-album-title {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-d-album-artist {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-d-transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 540px;
+  margin: var(--space-3) auto 0;
+  padding: var(--space-15) var(--space-2);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border);
+}
+
+.about-d-play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.about-d-track-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.about-d-track-title {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-d-track-artist {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.about-d-dot-bar {
+  position: relative;
+  height: 3px;
+  width: 100%;
+  background-image: radial-gradient(
+    circle at 1.5px 1.5px,
+    color-mix(in srgb, var(--color-text-muted) 42%, transparent) 0.8px,
+    transparent 1px
+  );
+  background-size: 3px 3px;
+  background-repeat: repeat-x;
+}
+
+.about-d-dot-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background-image: radial-gradient(
+    circle at 1.5px 1.5px,
+    var(--color-text-primary) 0.9px,
+    transparent 1.05px
+  );
+  background-size: 3px 3px;
+  background-repeat: repeat-x;
+}
+
+.about-d-track-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.about-d-photo-note {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+
+.about-d-time {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* ── Things I'm into: whimsical halftone hover shelf ── */
+.about-d-shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.about-d-shelf-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-15);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-1);
+  overflow: hidden;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.about-d-shelf-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background-image: radial-gradient(
+    circle at 1.75px 1.75px,
+    color-mix(in srgb, var(--color-text-primary) 16%, transparent) 0.85px,
+    transparent 1.05px
+  );
+  background-size: 3.5px 3.5px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 72% at 50% 50%,
+    transparent 52%,
+    currentColor 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 80% 72% at 50% 50%,
+    transparent 52%,
+    currentColor 100%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.about-d-shelf-card:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+
+.about-d-shelf-card[data-active="true"],
+.about-d-shelf-card:focus-visible {
+  border-color: var(--color-border-strong);
+}
+
+.about-d-shelf-card[data-active="true"]::after,
+.about-d-shelf-card:focus-visible::after {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover {
+    border-color: var(--color-border-strong);
+  }
+  .about-d-shelf-card:hover::after {
+    opacity: 1;
+  }
+}
+
+.about-d-shelf-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.about-d-shelf-head {
+  min-width: 0;
+}
+
+.about-d-shelf-title {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.about-d-shelf-meta {
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-muted);
+  margin: 2px 0 0;
+}
+
+.about-d-shelf-body {
+  font-size: var(--type-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.about-d-shelf-foot {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+}
+
+.about-d-shelf-note {
+  color: var(--color-text-muted);
+}
+
+.about-d-shelf-link {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-primary);
+}
+
+/* ── Shelf micro-specimens ── */
+.about-d-spec {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transition: color 0.25s ease;
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-spec,
+.about-d-shelf-card:focus-visible .about-d-spec {
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover .about-d-spec {
+    color: var(--color-text-primary);
+  }
+}
+
+/* Keyboards: 4 miniature tactile keycaps over a halftone dot plate */
+.about-d-spec--keys {
+  display: inline-flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--radius-card);
+  background-image: radial-gradient(
+    circle at 1.125px 1.125px,
+    color-mix(in srgb, var(--color-text-primary) 20%, transparent) 0.7px,
+    transparent 0.85px
+  );
+  background-size: 2.25px 2.25px;
+}
+
+.about-d-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 3px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  box-shadow: 0 2px 0 var(--color-border-strong);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+  transition-delay: calc(var(--key-i, 0) * 35ms);
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-keycap,
+.about-d-shelf-card:focus-visible .about-d-keycap {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover .about-d-keycap {
+    transform: translateY(1.5px);
+    box-shadow: 0 0.5px 0 var(--color-border-strong);
+    color: var(--color-text-primary);
+  }
+}
+
+/* Photography: 35mm viewfinder focus lock */
+.about-d-spec--finder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.about-d-finder-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s ease;
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-finder-inner,
+.about-d-shelf-card:focus-visible .about-d-finder-inner {
+  transform: scale(0.86);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover .about-d-finder-inner {
+    transform: scale(0.86);
+  }
+}
+
+/* Cooking: rising halftone dot steam over minimal bowl */
+.about-d-spec--cook {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 38px;
+  height: 30px;
+  gap: 3px;
+}
+
+.about-d-steam {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 15px;
+}
+
+.about-d-steam-col {
+  width: 3px;
+  height: 11px;
+  background-image: radial-gradient(
+    circle at 1.5px 1.5px,
+    currentColor 0.9px,
+    transparent 1.05px
+  );
+  background-size: 3px 3px;
+  opacity: 0.65;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.about-d-steam-col--2 {
+  height: 14px;
+  transition-delay: 40ms;
+}
+
+.about-d-steam-col--3 {
+  height: 9px;
+  transition-delay: 80ms;
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-steam-col,
+.about-d-shelf-card:focus-visible .about-d-steam-col {
+  transform: translateY(-2.5px);
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover .about-d-steam-col {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+.about-d-bowl {
+  width: 28px;
+  height: 9px;
+  border: 1.25px solid currentColor;
+  border-top-width: 1.25px;
+  border-radius: 1px 1px 10px 10px;
+}
+
+/* Artists: 5 halftone-dot EQ bars */
+.about-d-spec--eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  padding-bottom: 2px;
+}
+
+.about-d-eq-bar {
+  width: 3px;
+  height: 24px;
+  transform-origin: bottom center;
+  transform: scaleY(var(--eq-rest, 0.5));
+  background-image: radial-gradient(
+    circle at 1.5px 1.5px,
+    currentColor 0.95px,
+    transparent 1.1px
+  );
+  background-size: 3px 3px;
+  transition: transform 0.25s ease;
+  transition-delay: calc(var(--eq-i, 0) * 30ms);
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-eq-bar:nth-child(odd),
+.about-d-shelf-card:focus-visible .about-d-eq-bar:nth-child(odd) {
+  transform: scaleY(0.95);
+}
+
+.about-d-shelf-card[data-active="true"] .about-d-eq-bar:nth-child(even),
+.about-d-shelf-card:focus-visible .about-d-eq-bar:nth-child(even) {
+  transform: scaleY(0.48);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-d-shelf-card:hover .about-d-eq-bar:nth-child(odd) {
+    transform: scaleY(0.95);
+  }
+  .about-d-shelf-card:hover .about-d-eq-bar:nth-child(even) {
+    transform: scaleY(0.48);
+  }
+}
+
+/* ── Mobile (<= 639px, incl. 392px phone) ── */
+@media (max-width: 639px) {
+  .about-d-photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-15);
+  }
+
+  .about-d-music-stage {
+    padding: var(--space-2);
+  }
+
+  .about-d-album-grid {
+    gap: var(--space-1);
+  }
+
+  .about-d-transport {
+    gap: var(--space-15);
+    padding: var(--space-1) var(--space-15);
+  }
+
+  .about-d-shelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Reduced motion: instant static final states, no transforms ── */
+@media (prefers-reduced-motion: reduce) {
+  .about-d-ig,
+  .about-d-halftone,
+  .about-d-photo,
+  .about-d-frame-tag,
+  .about-d-frame-pip,
+  .about-d-photo-cap,
+  .about-d-album,
+  .about-d-album-label,
+  .about-d-play-btn,
+  .about-d-shelf-card,
+  .about-d-shelf-card::after,
+  .about-d-spec,
+  .about-d-keycap,
+  .about-d-finder-inner,
+  .about-d-steam-col,
+  .about-d-eq-bar {
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
+
+  .about-d-photo-cap,
+  .about-d-album-label,
+  .about-d-keycap,
+  .about-d-finder-inner,
+  .about-d-steam-col {
+    transform: none !important;
+  }
+}

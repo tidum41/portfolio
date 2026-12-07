@@ -246,6 +246,10 @@ export interface PS3SilkProps {
   yOffset?: number;
   waveColor?: string;
   style?: React.CSSProperties;
+  /** "hero" (default) runs the homepage intro fade + top-of-page scroll pause.
+   *  "section" embeds the same WebGL2 halftone silk inside a mid-page section,
+   *  pausing via IntersectionObserver + tab visibility instead of scrollY. */
+  mode?: "hero" | "section";
   /** When false (work shell hidden via display:none), pause rendering and
    *  never write a 0×0 drawing buffer — that path is what flattened the
    *  pattern after navigating away from "/" and coming back. */
@@ -258,8 +262,10 @@ export default function PS3Silk({
   yOffset = 49,
   waveColor = "#ffffff",
   style,
+  mode = "hero",
   active = true,
 }: PS3SilkProps) {
+  const isSection = mode === "section";
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
@@ -268,8 +274,9 @@ export default function PS3Silk({
   const tuneRef = useRef<SilkTuning>(SILK_DEFAULTS);
 
   useEffect(() => {
+    if (isSection) return;
     setDialMode(new URLSearchParams(window.location.search).get("silk") === "dial");
-  }, []);
+  }, [isSection]);
 
   useEffect(() => { activeRef.current = active; }, [active]);
 
@@ -312,8 +319,9 @@ export default function PS3Silk({
 
   // ps3-update event (control panel + theme sync) — arm after the initial
   // hydration turn so a mount-time default broadcast can't clobber the
-  // initial prop intensity.
+  // initial prop intensity. Section instances are driven by props only.
   useEffect(() => {
+    if (isSection) return;
     let armed = false;
     const armTimer = window.setTimeout(() => { armed = true; }, 0);
     const handler = (e: Event) => {
@@ -337,7 +345,7 @@ export default function PS3Silk({
       window.clearTimeout(armTimer);
       window.removeEventListener("ps3-update", handler);
     };
-  }, []);
+  }, [isSection]);
 
   // WebGL2 two-pass field + points pipeline
   useEffect(() => {
@@ -357,15 +365,18 @@ export default function PS3Silk({
     // StrictMode-safety: capture/restore module flag so dev double-mount
     // doesn't permanently consume the first-load intro fade.
     const hadMountedBefore = _hasMounted;
-    const isFirstLoad = !_hasMounted;
+    const isFirstLoad = !isSection && !_hasMounted;
     if (isFirstLoad) _hasMounted = true;
 
     const reducedMotion = typeof window !== "undefined"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // First mount of the session starts transparent in the shader; later
-    // mounts appear at resting opacity. The wrapper's CSS opacity never moves.
+    // mounts (and mid-page section instances) appear at resting opacity.
     if (!isFirstLoad) currentOpacity = START_OPACITY;
+
+    let inView = true;
+    let docHidden = typeof document !== "undefined" ? document.hidden : false;
 
     const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
     const ease3 = (t: number) => t * t * t;
@@ -405,7 +416,7 @@ export default function PS3Silk({
       currentOpacity = 0;
       lifecycleRef.current?.wake();
     }
-    window.addEventListener("intro-replay", onReplay);
+    if (!isSection) window.addEventListener("intro-replay", onReplay);
 
     function finishIntro() {
       introActive = false;
@@ -759,6 +770,10 @@ export default function PS3Silk({
       }
 
       function updateScrollTarget() {
+        if (isSection) {
+          targetOpacity = START_OPACITY;
+          return;
+        }
         const scrollY   = window.scrollY || 0;
         const fadeStart = window.innerHeight * 0.04;
         const fadeEnd   = window.innerHeight * 0.12;
@@ -767,6 +782,7 @@ export default function PS3Silk({
       }
 
       function isScrolledPastHero() {
+        if (isSection) return !inView || docHidden;
         const h = canvas.height || wrapperRect?.height || 0;
         return h >= 2 && (window.scrollY || 0) > h + 64;
       }
@@ -892,10 +908,43 @@ export default function PS3Silk({
         resize();
         if (canvas.width >= 2 && canvas.height >= 2) {
           if (reducedMotion) redraw();
-          else startLoop();
+          else if (!isScrolledPastHero()) startLoop();
         }
       });
       ro.observe(wrapper);
+
+      let io: IntersectionObserver | null = null;
+      const onVisibilityChange = () => {
+        docHidden = document.hidden;
+        if (docHidden) {
+          stopLoop();
+        } else if (activeRef.current && !isScrolledPastHero() && canvas.width >= 2 && canvas.height >= 2) {
+          if (reducedMotion) redraw();
+          else startLoop();
+        }
+      };
+      if (isSection) {
+        if (typeof IntersectionObserver !== "undefined") {
+          io = new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) {
+                wrapperRect = wrapper.getBoundingClientRect();
+                if (activeRef.current && !docHidden && canvas.width >= 2 && canvas.height >= 2) {
+                  if (reducedMotion) redraw();
+                  else startLoop();
+                }
+              } else {
+                react.tp = 0;
+                stopLoop();
+              }
+            },
+            { rootMargin: "80px 0px" },
+          );
+          io.observe(wrapper);
+        }
+        document.addEventListener("visibilitychange", onVisibilityChange);
+      }
 
       const onContextLost = (e: Event) => {
         e.preventDefault();
@@ -927,6 +976,8 @@ export default function PS3Silk({
       document.documentElement.addEventListener("mouseleave", onPointerGone);
       removeListeners = () => {
         ro.disconnect();
+        io?.disconnect();
+        if (isSection) document.removeEventListener("visibilitychange", onVisibilityChange);
         lifecycleRef.current = null;
         stopLoop();
         canvas.removeEventListener("webglcontextlost", onContextLost, false);
@@ -972,7 +1023,11 @@ export default function PS3Silk({
 
       const redraw = () => {
         if (!activeRef.current || gl.isContextLost()) return;
-        if (reducedMotion) drawStatic();
+        if (reducedMotion) {
+          drawStatic();
+        } else if (isSection && !running && canvas.width >= 2 && canvas.height >= 2 && pipelineReady()) {
+          draw(performance.now());
+        }
       };
 
       lifecycleRef.current = { wake, pause, redraw };
@@ -981,8 +1036,10 @@ export default function PS3Silk({
     }, 0);
 
     return () => {
-      _hasMounted = hadMountedBefore;
-      window.removeEventListener("intro-replay", onReplay);
+      if (!isSection) {
+        _hasMounted = hadMountedBefore;
+        window.removeEventListener("intro-replay", onReplay);
+      }
       clearTimeout(initTimer);
       lifecycleRef.current = null;
       cancelAnimationFrame(rafId);
@@ -1010,9 +1067,9 @@ export default function PS3Silk({
           opacity: START_OPACITY,
         }}
       >
-        <canvas id="ps3-silk-canvas" ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", background: "transparent" }} />
+        <canvas id={isSection ? undefined : "ps3-silk-canvas"} ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", background: "transparent" }} />
       </div>
-      {dialMode && active && <SilkDialPlayground onChange={applyTuning} />}
+      {!isSection && dialMode && active && <SilkDialPlayground onChange={applyTuning} />}
     </>
   );
 }
