@@ -14,7 +14,8 @@
     "check:site-mobile": "node scripts/check-site-mobile.mjs",
     "check:intro-panel": "node scripts/check-intro-panel.mjs",
     "check:joola-copy": "node scripts/check-joola-copy.mjs",
-    "test:audio": "node --test tests/playwright/audio-guard.test.mjs tests/playwright/mobile-sound.test.mjs"
+    "test:audio": "node --test tests/playwright/audio-guard.test.mjs tests/playwright/mobile-sound.test.mjs",
+    "test:perf": "node --test tests/playwright/silk-perf.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
