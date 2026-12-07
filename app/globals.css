@@ -1897,7 +1897,6 @@ html[data-theme="dark"] .project-image {
   border-radius: var(--radius-control);
   overflow: hidden;
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
-  background: var(--color-bg-secondary);
 }
 .cs-figure-media--fill {
   position: relative;
@@ -1960,7 +1959,6 @@ html[data-theme="dark"] .project-image {
   padding: var(--space-4);
   border-radius: var(--radius-control);
   border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-secondary);
 }
 .cs-pill-btn {
   min-height: 44px;
@@ -2274,6 +2272,253 @@ html[data-theme="dark"] .project-image {
     width: 100% !important;
     height: 1px !important;
     align-self: auto !important;
+  }
+}
+
+/* ─── Process flow diagram (BruinLease Before / After) ─────────────── */
+.cs-flow {
+  --flow-line: color-mix(in srgb, var(--color-text-muted) 65%, transparent);
+  background: var(--color-surface-1, var(--color-placeholder));
+  border-radius: var(--radius-control);
+  padding: 24px;
+  min-width: 0;
+}
+.cs-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 24px;
+  min-width: 0;
+}
+.cs-flow-col--before {
+  grid-column: 1;
+  grid-row: var(--flow-row);
+}
+.cs-flow-col--after {
+  grid-column: 2;
+  grid-row: var(--flow-row);
+}
+.cs-flow-head {
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  margin: 0 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: center;
+  text-align: center;
+}
+.cs-flow-head-title {
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.cs-flow-head-sub {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.cs-flow-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.cs-flow-step {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.cs-flow-step--stack {
+  flex-direction: column;
+  align-items: center;
+}
+.cs-flow-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.cs-flow-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.cs-flow-node {
+  background: var(--color-surface-2, var(--color-bg));
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border, var(--color-border-subtle));
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 400;
+  text-align: center;
+  text-wrap: wrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.cs-flow-sources .cs-flow-node,
+.cs-flow-pair .cs-flow-node {
+  width: 100%;
+}
+.cs-flow-node--pain {
+  background: var(--color-warm-bg);
+  border-color: var(--color-border-strong, var(--color-border-subtle));
+}
+.cs-flow-node--gain {
+  background: var(--color-hero-tint);
+  border-color: var(--color-border, var(--color-border-subtle));
+}
+.cs-flow-sub {
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-muted);
+  text-align: center;
+  margin: 6px 0 0;
+}
+.cs-flow-conn {
+  flex: 1 0 auto;
+  min-height: 24px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--flow-line);
+  padding: 3px 0;
+}
+.cs-flow-stem {
+  flex: 1 0 12px;
+  width: 1px;
+  background: currentColor;
+}
+.cs-flow-chevron {
+  display: block;
+  flex: none;
+  margin-top: -2px;
+}
+.cs-flow-cell--pre-skip .cs-flow-only-desktop {
+  padding-bottom: 0;
+}
+.cs-flow-cell--pre-skip .cs-flow-only-desktop .cs-flow-chevron {
+  display: none;
+}
+.cs-flow-only-mobile {
+  display: none;
+}
+.cs-flow-only-desktop {
+  display: flex;
+}
+.cs-flow-fork {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--flow-line);
+  padding: 3px 0;
+}
+.cs-flow-fork-stem {
+  flex: 1 0 6px;
+  width: 1px;
+  background: currentColor;
+}
+.cs-flow-fork-arms {
+  width: calc(50% + 4px);
+  height: 10px;
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  border-radius: 6px 6px 0 0;
+}
+.cs-flow-fork-chevs {
+  width: calc(50% + 4px);
+  display: flex;
+  justify-content: space-between;
+  margin-left: 0;
+}
+.cs-flow-fork-chevs .cs-flow-chevron:first-child {
+  margin-left: -4px;
+}
+.cs-flow-fork-chevs .cs-flow-chevron:last-child {
+  margin-right: -4px;
+}
+.cs-flow-merge {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--flow-line);
+  padding: 3px 0;
+}
+.cs-flow-merge-arms {
+  width: calc(50% + 4px);
+  height: 10px;
+  border-bottom: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  border-radius: 0 0 6px 6px;
+}
+.cs-flow-merge-stem {
+  flex: 1 0 6px;
+  width: 1px;
+  background: currentColor;
+}
+.cs-flow-skip-conn {
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--flow-line);
+}
+.cs-flow-skip-line {
+  flex: 1 0 24px;
+  width: 0;
+  border-left: 1px dashed currentColor;
+}
+.cs-flow-fork--from-skip {
+  flex: 0 0 auto;
+  min-height: 18px;
+  padding-top: 0;
+}
+.cs-flow-fork--from-skip .cs-flow-fork-stem {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .cs-flow {
+    padding: 16px;
+  }
+  .cs-flow-grid {
+    display: flex;
+    flex-direction: column;
+    column-gap: 0;
+  }
+  .cs-flow-col--after.cs-flow-head {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border, var(--color-border-subtle));
+  }
+  .cs-flow-cell--skip {
+    display: none;
+  }
+  .cs-flow-only-desktop {
+    display: none;
+  }
+  .cs-flow-only-mobile {
+    display: flex;
+  }
+  .cs-flow-node {
+    padding: 8px 10px;
   }
 }
 
@@ -3074,8 +3319,6 @@ html[data-ds="1"] {
   --color-toc-track: var(--color-border);
   --color-link-blue: var(--color-link);
   --color-accent-subtle: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  /* Was read but never defined (so transparent); now explicit. */
-  --color-bg-secondary: transparent;
   --minimap-bg: var(--color-surface-2);
   --minimap-border: var(--color-border-strong);
 
