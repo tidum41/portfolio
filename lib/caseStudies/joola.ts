@@ -9,7 +9,7 @@ export const JOOLA_HERO_HEIGHT = 1600;
 
 /** Homepage card film. Native frame is 4:3. */
 export const JOOLA_MUX_PLAYBACK_ID =
-  "9zzC6FqHiCyhHoHKl029N00DallRItslVJeLBSR01PgJhg";
+  "lGpiGVVdWfbBENPvTzWY4bDSg5vGspUbcOgcp5UULnw";
 
 /** Homepage card media: "image" shows the still below, "video" plays the Mux film, "film" loops the self-hosted film over the still while the card is in view. */
 export const JOOLA_CARD_MEDIA: "video" | "image" | "film" = "video";
