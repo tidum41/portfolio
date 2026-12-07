@@ -2951,8 +2951,6 @@ html[data-ds="1"] {
 
   /* Component DS tokens (undefined on default site) */
   --size-stat-icon: 20px;
-  --ow-def-display: none;
-  --ow-ds-display: inline-flex;
   --ds-preview-inset: var(--space-1);
   --ds-preview-pad: 4px 10px;
   --ds-d1-label-fw: 500;

@@ -21,12 +21,13 @@ const FONT = process.env.FONT
   : path.join(__dirname, "../../../public/fonts/helvetica-neue-400-v1.woff2");
 const OUT = process.env.OUT
   ? path.resolve(process.env.OUT)
-  : path.join(__dirname, "../../../components/outlineMorphData.ts");
-const EXPORT_NAME = process.env.EXPORT_NAME || "OUTLINE_WORDS";
+  : path.join(__dirname, "../../../components/outlineMorphData15.ts");
+const EXPORT_NAME = process.env.EXPORT_NAME || "OUTLINE_WORDS_15";
 
-const WORDS = ["Work", "Archive", "About", "work", "archive", "about"];
-const FONT_SIZE = Number(process.env.FONT_SIZE) || 16;
-const LINE_HEIGHT = Number(process.env.LINE_HEIGHT) || 24;
+// Only the nav labels; the site ships the 15px design-system set only.
+const WORDS = ["Work", "Archive", "About"];
+const FONT_SIZE = Number(process.env.FONT_SIZE) || 15;
+const LINE_HEIGHT = Number(process.env.LINE_HEIGHT) || 20;
 const PITCH = 2.25;
 const DOT_SIZE = 0.8;
 const SIZE_CONTRAST = 0.95;
