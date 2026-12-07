@@ -105,3 +105,30 @@ export type AboutDirsState = {
   look: AboutDirsLook;
   caption: boolean;
 };
+
+
+export function aboutDirsFromSearch(search: string): AboutDirsState {
+  const q = new URLSearchParams(search.startsWith("?") ? search : `?${search}`);
+  const dir = (q.get("dir") || "").toUpperCase();
+  const vp = q.get("vp") || "";
+  const theme = (q.get("theme") || "").toLowerCase();
+  const look = (q.get("look") || "").toLowerCase();
+  const caption = (q.get("caption") || "").toLowerCase();
+  return {
+    direction: dir === "A" || dir === "C" || dir === "B" ? dir : "B",
+    viewport: vp === "all" ? "all" : vp === "392" ? 392 : vp === "768" ? 768 : 1440,
+    theme: theme === "dark" ? "dark" : "light",
+    look: look === "rest" ? "rest" : "playing",
+    caption: caption === "on" || caption === "1" || caption === "true",
+  };
+}
+
+export function aboutDirsToDialValues(s: AboutDirsState) {
+  return {
+    direction: s.direction === "A" ? "A Crossbar" : s.direction === "C" ? "C Type to Play" : "B Disc",
+    viewport: s.viewport === "all" ? "All widths" : String(s.viewport),
+    theme: s.theme === "dark" ? "Dark" : "Light",
+    look: s.look === "rest" ? "Rest" : "Playing",
+    caption: s.caption ? "On" : "Off",
+  };
+}

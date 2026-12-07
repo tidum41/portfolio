@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import AboutDirsMock from "@/components/about/AboutDirsMock";
 import "@/components/about/AboutDirs.css";
-import type { AboutDirsState } from "@/lib/aboutDirs";
+import { aboutDirsFromSearch, type AboutDirsState } from "@/lib/aboutDirs";
 
 const AboutDirsPlayground = dynamic(() => import("@/components/AboutDirsPlayground"), { ssr: false });
 
@@ -43,7 +43,10 @@ function Frame({
 }
 
 export default function AboutDirsViewer() {
-  const [state, setState] = useState<AboutDirsState>(DEFAULT);
+  const [state, setState] = useState<AboutDirsState>(() => {
+    if (typeof window === "undefined") return DEFAULT;
+    return aboutDirsFromSearch(window.location.search);
+  });
   const onChange = useCallback((next: AboutDirsState) => setState(next), []);
   const widths: Array<392 | 768 | 1440> =
     state.viewport === "all" ? [392, 768, 1440] : [state.viewport];

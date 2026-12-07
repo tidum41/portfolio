@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { DialRoot, useDialKitController } from "../node_modules/dialkit/dist/index.js";
 import "dialkit/styles.css";
-import type { AboutDirsState } from "@/lib/aboutDirs";
+import { aboutDirsFromSearch, aboutDirsToDialValues, type AboutDirsState } from "@/lib/aboutDirs";
 
 const CONFIG = {
   direction: { type: "select" as const, options: ["B Disc", "A Crossbar", "C Type to Play"], default: "B Disc" },
@@ -36,7 +36,15 @@ export default function AboutDirsPlayground({ onChange }: { onChange: (s: AboutD
   const v = dial.values as { direction: string; viewport: string; theme: string; look: string; caption: string };
   const serialized = JSON.stringify(v);
 
+  const seeded = useRef(false);
   useEffect(() => {
+    if (!seeded.current) {
+      seeded.current = true;
+      const fromUrl = aboutDirsFromSearch(window.location.search);
+      api.current.setValues(aboutDirsToDialValues(fromUrl));
+      onChange(fromUrl);
+      return;
+    }
     onChange(parse(JSON.parse(serialized)));
   }, [serialized, onChange]);
 

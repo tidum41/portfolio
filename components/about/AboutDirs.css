@@ -3,7 +3,7 @@
 .about-dirs-studio {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 20000;
   background: #e6e6e4;
   color: #2e2e2e;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -1039,4 +1039,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+
+/* Keep the DialKit panel above the studio (nav is 9999; dialkit defaults are 9999/10000). */
+body > .dialkit-root,
+.dialkit-root {
+  z-index: 40000 !important;
 }
