@@ -84,7 +84,7 @@ export default function AnimationProvider({ children }: { children: React.ReactN
 
   return (
     <div style={{ position: "relative", zIndex: 1 }}>
-      {primaryTab ? null : softSwap ? (
+      {primaryTab ? (primaryTab === "archive" && pathname === "/archive" ? children : null) : softSwap ? (
         <div key={pathname}>{children}</div>
       ) : (
         <AnimatePresence mode="sync" initial={false}>

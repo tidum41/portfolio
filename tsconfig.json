@@ -24,6 +24,9 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "dialkit-real": [
+        "./node_modules/dialkit/dist/index.d.ts"
       ]
     },
     "target": "ES2017"

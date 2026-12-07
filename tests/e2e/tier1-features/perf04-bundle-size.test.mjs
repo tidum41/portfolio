@@ -32,9 +32,9 @@ export const tests = [
     },
   },
   {
-    name: "PERF-04.2: components/outlineMorphData.ts has no unused lowercase keys",
+    name: "PERF-04.2: components/outlineMorphData15.ts has no unused lowercase keys",
     fn: async () => {
-      const morphPath = path.join(process.cwd(), "components/outlineMorphData.ts");
+      const morphPath = path.join(process.cwd(), "components/outlineMorphData15.ts");
       const src = fs.readFileSync(morphPath, "utf8");
 
       const hasLowerWork = src.includes('label: "work"');
@@ -43,7 +43,7 @@ export const tests = [
 
       assert(
         !hasLowerWork && !hasLowerArchive && !hasLowerAbout,
-        `components/outlineMorphData.ts still contains unused lowercase keys: work=${hasLowerWork}, archive=${hasLowerArchive}, about=${hasLowerAbout}`
+        `components/outlineMorphData15.ts still contains unused lowercase keys: work=${hasLowerWork}, archive=${hasLowerArchive}, about=${hasLowerAbout}`
       );
     },
   },

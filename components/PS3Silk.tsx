@@ -1,15 +1,213 @@
 "use client";
 
-import { useEffect, useRef, useState, startTransition } from "react";
-import { useDialKit } from "dialkit";
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { introTimings } from "@/lib/introTimings";
+import { SILK_DEFAULTS, type SilkTuning } from "@/lib/silkTuning";
+
+// Dev tool, loaded only when the URL has ?silk=dial. Visitors never fetch it.
+const SilkDialPlayground = dynamic(() => import("@/components/SilkDialPlayground"), { ssr: false });
 
 // Module-level flag: persists during client-side nav, resets on page reload
 let _hasMounted = false;
 
-const FRAME_MS = 1000 / 30; // 30fps cap
-const FRAME_TOLERANCE_MS = 3.5; // allow 2nd 60Hz vsync (~33.3ms ± jitter) to hit cleanly
+const MAX_POINTS = 160000; // keeps the 3.5px pitch on heroes up to ~2560x560
+const BASE_TICK_MS = 1000 / 30; // all damping is dt-normalized against a 30fps tick
+// Frame budget. The wave drifts slowly, so it renders at 30fps (live main's
+// cadence); while the cursor is shaping it, 60fps keeps the tilt smooth.
+// Never above 60: an uncapped loop doubled GPU work on 120Hz displays and
+// backed up the GPU process when the card videos start (long tasks at ~5s).
+const IDLE_FRAME_MS = 1000 / 30;
+const ACTIVE_FRAME_MS = 1000 / 60;
+const FRAME_TOLERANCE_MS = 3.5; // lets the 2nd (or 1st) vsync land cleanly despite jitter
 const MAX_FADE_DT_MS = 50; // clamp per-frame fade step so stalled frames delay rather than skip
+const START_OPACITY = 0.5; // constant CSS opacity of the wrapper; intro fades in the shader
+const REDUCED_INTRO_MS = 350; // reduced-motion intro length (completion event only)
+const END_OPACITY = 0.15; // resting opacity once the hero is scrolled
+// Cursor reactivity gains, tuned so Mudit's strength 0.15 reads clearly.
+// At 22px (#236) 0.15 drifted the deepest strand 3.3px at the hero edge and
+// 0px at its centre: under one 3.5px dot pitch, masked by the wave's own
+// motion (0.13 pp more hero pixels changed than with reactivity off).
+const PARALLAX_MAX_PX = 120; // deepest strand drift, cursor at an edge, strength 1 (0.15 -> 18px)
+const PARALLAX_Y_SCALE = 0.5; // the hero is short; vertical tilt stays gentler
+const POINT_PULL_PX = 24; // peak shift of dots toward the cursor at strength 1 (0.15 -> 3.6px)
+const LATTICE_PAD_CELLS = 2.5; // lattice overscan per side; the lattice is centred on the hero
+const FIELD_EDGE = 0.02; // points may sample up to 2% past the field edge (clamped)
+
+// 8 layered silk strands packed as 2 vec4s per strand for uniform upload:
+// [spd, freq, amp, cy,  colorScale, width, sharp, flip(0|1)]
+const STRAND_UNIFORM_DATA = new Float32Array([
+  0.18, 0.22, 0.32, 0.62,  0.90, 0.090, 18.0, 0.0,
+  0.38, 0.42, 0.24, 0.62,  0.68, 0.085, 20.0, 0.0,
+  0.28, 0.62, 0.20, 0.62,  0.38, 0.042, 28.0, 0.0,
+  0.12, 0.18, 0.14, 0.62,  0.16, 0.065, 22.0, 0.0,
+  0.14, 0.28, 0.14, 0.58,  0.84, 0.095, 20.0, 1.0,
+  0.33, 0.39, 0.11, 0.58,  0.62, 0.088, 22.0, 1.0,
+  0.48, 0.50, 0.09, 0.56,  0.32, 0.040, 30.0, 1.0,
+  0.22, 0.57, 0.08, 0.52,  0.14, 0.160, 18.0, 1.0,
+]);
+
+// Pass 1 (field): bufferless fullscreen triangle covering the fieldCols x fieldRows target
+const FIELD_VS = `#version 300 es
+precision highp float;
+
+void main() {
+  vec2 pos = vec2(
+    float((gl_VertexID & 1) << 2) - 1.0,
+    float((gl_VertexID & 2) << 1) - 1.0
+  );
+  gl_Position = vec4(pos, 0.0, 1.0);
+}`;
+
+// Pass 1 (field): evaluates the 8-strand wave once per grid cell into texel
+// (col, row). R = waveLight. Cursor parallax shifts each strand by its depth.
+const FIELD_FS = `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform vec4  uStrands[16];
+uniform float uTime;
+uniform vec2  uResolution;
+uniform vec2  uMouse;
+uniform float uIntensity;
+uniform float uWarp;       // cursor phase nudge (mouseStrength * liveWarp)
+uniform float uAspect;
+uniform float uYOffsetPx;
+uniform float uCellSize;
+uniform vec3  uWaveColor;
+uniform float uSpeed;
+uniform float uAmplitude;
+uniform float uFrequency;
+uniform float uThickness;
+uniform vec2  uGroupGain;  // (upper strands, mirrored lower strands)
+uniform vec2  uDrift;      // parallax drift of the deepest strand, uv
+uniform int   uClampField; // 1 when using the RGBA8 fallback
+
+out vec4 fragColor;
+
+vec3 wave(vec2 uv, float uvx, float spd, float freq, float amp,
+  float cy, vec3 col, float width, float sharp, bool flip) {
+  float md = length(uv - uMouse);
+  float mnudge = smoothstep(0.45, 0.0, md) * uWarp;
+  float angle = uTime * uSpeed * spd * freq * -1.0 + (mnudge + uvx) * 2.0 * uFrequency;
+  float wy = sin(angle) * amp + cy;
+  float dy = wy - uv.y;
+  float dist = abs(dy);
+  if (flip) { if (dy > 0.0) dist *= 4.0; }
+  else      { if (dy < 0.0) dist *= 4.0; }
+  float s = smoothstep(width * 1.5, 0.0, dist);
+  float p = s > 0.0 ? pow(s, sharp) : 0.0;
+  return min(col * p, col);
+}
+
+void main() {
+  vec2 cellCenter = (floor(gl_FragCoord.xy) + 0.5) * uCellSize;
+  vec2 uv = cellCenter / uResolution;
+  uv.y += uYOffsetPx / uResolution.y;
+  float aspectScale = uAspect / 2.414;
+
+  vec3 c = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    vec4 a = uStrands[i * 2];
+    vec4 b = uStrands[i * 2 + 1];
+    bool flip = b.w > 0.5;
+    float depth = 0.25 + 0.75 * float(i) / 7.0; // strands sit at different depths
+    vec2 suv = uv + uDrift * depth;
+    c += wave(
+      suv, suv.x * aspectScale,
+      a.x, a.y, a.z * uAmplitude, a.w,
+      uWaveColor * b.x * (flip ? uGroupGain.y : uGroupGain.x),
+      b.y * uThickness, b.z, flip
+    );
+  }
+  c = clamp(c, 0.0, 1.0);
+
+  float waveLight = max(max(c.r, c.g), c.b) * uIntensity * 4.5;
+  if (uClampField != 0) waveLight = clamp(waveLight, 0.0, 1.0);
+  fragColor = vec4(waveLight, 0.0, 0.0, 1.0);
+}`;
+
+// Pass 2 (points): bufferless gl_VertexID lattice, one bilinear field lookup
+// per point. Tone drives the dot radius from rMin to rMax.
+const POINT_VS = `#version 300 es
+precision highp float;
+precision highp int;
+
+uniform sampler2D uFieldTex;
+uniform vec2  uResolution;
+uniform vec2  uOrigin;     // lattice origin, px (first visible point's cell corner)
+uniform vec2  uFieldPx;    // field coverage, px
+uniform float uCellSize;
+uniform int   uCols;
+uniform vec3  uWaveColor;
+uniform float uOpacity;
+uniform float uDotSize;
+uniform float uGamma;
+uniform float uBrightness;
+uniform float uRMin;
+uniform float uRMax;
+uniform float uToneContrast;
+uniform float uHalfCell;
+uniform vec2  uReactPx;    // smoothed cursor, px (canvas space, y up)
+uniform float uPull;       // peak pull toward the cursor, px (strength * presence)
+uniform float uReactRadius;
+
+out vec3  vColor;
+out float vAlpha;
+out float vRadius;
+
+void main() {
+  int col = gl_VertexID % uCols;
+  int row = gl_VertexID / uCols;
+  vec2 cellCenter = uOrigin + (vec2(float(col), float(row)) + 0.5) * uCellSize;
+  float waveLight = texture(uFieldTex, cellCenter / uFieldPx).r;
+
+  float vis = smoothstep(0.02, 0.08, waveLight);
+  if (vis <= 0.001) {
+    gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
+    gl_PointSize = 0.0;
+    vColor = vec3(0.0);
+    vAlpha = 0.0;
+    vRadius = 0.0;
+    return;
+  }
+
+  // Dots near the cursor lean toward it (no ripple: a static, eased lens).
+  // r * exp(-r^2/R^2) peaks at 0.429R, so uPull is the true maximum.
+  vec2 pos = cellCenter;
+  if (uPull > 0.0) {
+    vec2 d = uReactPx - cellCenter;
+    pos += d / (uReactRadius * 0.4289) * exp(-dot(d, d) / (uReactRadius * uReactRadius)) * uPull;
+  }
+  gl_Position = vec4(pos / uResolution * 2.0 - 1.0, 0.0, 1.0);
+
+  float tone = pow(clamp((waveLight - 0.05) / 1.2, 0.0, 1.0), uGamma);
+  tone = clamp((tone - 0.5) * max(uToneContrast, 0.001) + 0.5, 0.0, 1.0);
+  vRadius = max(uCellSize * 0.5 * mix(uRMin, uRMax, tone) * uDotSize, 0.0);
+  vColor = clamp(uWaveColor * 0.55, 0.0, 1.0);
+  vAlpha = clamp(vis * uBrightness, 0.0, 1.0) * uOpacity;
+  gl_PointSize = uHalfCell * 2.0 + 2.0;
+}`;
+
+const POINT_FS = `#version 300 es
+precision highp float;
+
+uniform float uSoftness;
+uniform float uHalfCell;
+
+in vec3  vColor;
+in float vAlpha;
+in float vRadius;
+out vec4 fragColor;
+
+void main() {
+  vec2 p = (gl_PointCoord - 0.5) * (uHalfCell * 2.0 + 2.0);
+  // Soft dot, clipped to its (slightly widened) cell
+  float dotVal = 1.0 - smoothstep(vRadius - uSoftness, vRadius + uSoftness, length(p));
+  float clip = clamp(uHalfCell + 0.5 - max(abs(p.x), abs(p.y)), 0.0, 1.0);
+  float alpha = dotVal * clip * vAlpha;
+  fragColor = vec4(vColor * alpha, alpha);
+}`;
 
 function hexToRgb(hex: string): [number, number, number] {
   if (!hex || typeof hex !== "string") return [1, 1, 1];
@@ -47,7 +245,6 @@ export interface PS3SilkProps {
   mouseStrength?: number;
   yOffset?: number;
   waveColor?: string;
-  mode?: number;
   style?: React.CSSProperties;
   /** When false (work shell hidden via display:none), pause rendering and
    *  never write a 0×0 drawing buffer — that path is what flattened the
@@ -56,53 +253,40 @@ export interface PS3SilkProps {
 }
 
 export default function PS3Silk({
-  intensity = 0.22,
+  intensity = SILK_DEFAULTS.intensity,
   mouseStrength = 0.11,
   yOffset = 49,
   waveColor = "#ffffff",
-  mode: initialMode = 1,
   style,
   active = true,
 }: PS3SilkProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const modeRef = useRef(initialMode);
   const activeRef = useRef(active);
-  const lifecycleRef = useRef<{ wake: () => void; pause: () => void } | null>(null);
-  const [mode, setMode] = useState(initialMode);
+  const lifecycleRef = useRef<{ wake: () => void; pause: () => void; redraw: () => void } | null>(null);
+  const [dialMode, setDialMode] = useState(false);
+  const tuneRef = useRef<SilkTuning>(SILK_DEFAULTS);
+
+  useEffect(() => {
+    setDialMode(new URLSearchParams(window.location.search).get("silk") === "dial");
+  }, []);
 
   useEffect(() => { activeRef.current = active; }, [active]);
 
-  const dk = useDialKit("PS3Silk", {
-    intensity:     [intensity,      0,    1.0],
-    mouseStrength: [mouseStrength,  0,    0.5],
-    yOffset:       [yOffset,        -50,  100],
-    halftoneSize:  [3.0,            1,    20],
-    speed:         [1.2,            0,    4],
-    endOpacity:    [0.15,           0,    0.5,  0.01],
-  });
+  const intensityRef  = useRef(intensity);
+  const mouseStrRef   = useRef(mouseStrength);
+  const yOffsetRef    = useRef(yOffset);
+  const waveColorRef  = useRef<[number, number, number]>(hexToRgb(waveColor));
+  const pitchRef      = useRef(SILK_DEFAULTS.pitch);
+  const speedRef      = useRef(SILK_DEFAULTS.speed);
 
-  const intensityRef    = useRef(intensity);
-  const mouseStrRef     = useRef(mouseStrength);
-  const yOffsetRef      = useRef(yOffset);
-  const waveColorRef    = useRef<[number, number, number]>(hexToRgb(waveColor));
-  const halftSizeRef    = useRef(3.0);
-  const speedRef        = useRef(1.2);
-  const endOpacityRef   = useRef(0.15);
-
-  // Sync DialKit live values into refs each frame
-  useEffect(() => { intensityRef.current = dk.intensity; }, [dk.intensity]);
-  useEffect(() => { mouseStrRef.current = dk.mouseStrength; }, [dk.mouseStrength]);
-  useEffect(() => { yOffsetRef.current = dk.yOffset; }, [dk.yOffset]);
-  useEffect(() => { halftSizeRef.current = dk.halftoneSize; }, [dk.halftoneSize]);
-  useEffect(() => { speedRef.current = dk.speed; }, [dk.speed]);
-  useEffect(() => { endOpacityRef.current = dk.endOpacity; }, [dk.endOpacity]);
-  useEffect(() => { waveColorRef.current = hexToRgb(waveColor); }, [waveColor]);
-  useEffect(() => { modeRef.current = mode; }, [mode]);
+  useEffect(() => { intensityRef.current = intensity; lifecycleRef.current?.redraw(); }, [intensity]);
+  useEffect(() => { mouseStrRef.current = mouseStrength; }, [mouseStrength]);
+  useEffect(() => { yOffsetRef.current = yOffset; lifecycleRef.current?.redraw(); }, [yOffset]);
+  useEffect(() => { waveColorRef.current = hexToRgb(waveColor); lifecycleRef.current?.redraw(); }, [waveColor]);
 
   // Wake immediately on return so soft-nav back to work doesn't blank the
-  // pattern for a couple of frames. Mux remount is staggered separately;
-  // silk is one canvas and should snap with the route. Pause stops RAF only.
+  // pattern for a couple of frames. Pause stops RAF only.
   useEffect(() => {
     if (!active) {
       lifecycleRef.current?.pause();
@@ -117,31 +301,36 @@ export default function PS3Silk({
     return () => window.removeEventListener("soft-nav-start", pause);
   }, []);
 
-  // ps3-update event — arm after the initial hydration turn so PS3ControlPanel's
-  // mount-time default broadcast doesn't clobber the initial prop intensity.
+  // Playground values override the same refs the props / control panel feed.
+  const applyTuning = useCallback((t: SilkTuning) => {
+    tuneRef.current = t;
+    intensityRef.current = t.intensity;
+    pitchRef.current = t.pitch;
+    speedRef.current = t.speed;
+    lifecycleRef.current?.redraw();
+  }, []);
+
+  // ps3-update event (control panel + theme sync) — arm after the initial
+  // hydration turn so a mount-time default broadcast can't clobber the
+  // initial prop intensity.
   useEffect(() => {
     let armed = false;
-    const armTimer = window.setTimeout(() => {
-      armed = true;
-    }, 0);
+    const armTimer = window.setTimeout(() => { armed = true; }, 0);
     const handler = (e: Event) => {
       if (!armed) return;
       const d = (e as CustomEvent).detail;
       if (!d) return;
-      if (d.intensity    !== undefined) intensityRef.current  = d.intensity;
+      if (d.intensity     !== undefined) intensityRef.current = d.intensity;
       if (d.mouseStrength !== undefined) mouseStrRef.current  = d.mouseStrength;
-      if (d.yOffset      !== undefined) yOffsetRef.current    = d.yOffset;
-      if (d.halftoneSize !== undefined) halftSizeRef.current  = d.halftoneSize;
-      if (d.speed        !== undefined) speedRef.current      = d.speed;
-      if (d.waveColor    !== undefined) {
+      if (d.yOffset       !== undefined) yOffsetRef.current   = d.yOffset;
+      if (d.halftoneSize  !== undefined) pitchRef.current     = d.halftoneSize;
+      if (d.speed         !== undefined) speedRef.current     = d.speed;
+      if (d.waveColor     !== undefined) {
         waveColorRef.current = Array.isArray(d.waveColor)
           ? (d.waveColor as [number, number, number])
           : hexToRgb(d.waveColor);
       }
-      if (d.mode !== undefined && d.mode !== modeRef.current) {
-        modeRef.current = d.mode;
-        startTransition(() => setMode(d.mode));
-      }
+      lifecycleRef.current?.redraw();
     };
     window.addEventListener("ps3-update", handler);
     return () => {
@@ -150,31 +339,7 @@ export default function PS3Silk({
     };
   }, []);
 
-  // click-to-cycle mode — ignore rabbit-holes trigger/hover (and any click
-  // already swallowed by RabbitHoleVideo's mobile dismiss handler) so opening
-  // or closing the video popup never flips the wave pattern.
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (!wrapperRef.current) return;
-      const el = e.target as Element | null;
-      if (el?.closest?.("a, button, [role='button'], #rh-trigger, #rh-hover-zone, #rh-rabbit-wrapper")) return;
-      const rect = wrapperRef.current.getBoundingClientRect();
-      if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
-        startTransition(() => {
-          setMode(m => {
-            const next = m === 0 ? 1 : 0;
-            modeRef.current = next;
-            window.dispatchEvent(new CustomEvent("ps3-mode-sync", { detail: { mode: next } }));
-            return next;
-          });
-        });
-      }
-    };
-    window.addEventListener("click", onClick);
-    return () => window.removeEventListener("click", onClick);
-  }, []);
-
-  // WebGL
+  // WebGL2 two-pass field + points pipeline
   useEffect(() => {
     const _canvas = canvasRef.current;
     const _wrapper = wrapperRef.current;
@@ -183,118 +348,406 @@ export default function PS3Silk({
     const wrapper = _wrapper as HTMLDivElement;
 
     const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    // Reactivity cursor: separate smoothing, plus presence so it eases out off-hero
+    const react = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, p: 0, tp: 0 };
+
     let rafId = 0, lastT = 0;
-    const START_OPACITY = 0.5;
     let currentOpacity = 0, targetOpacity = START_OPACITY;
 
-    // StrictMode-safety: in dev, React mounts this effect, tears it straight
-    // back down, then mounts it again for real — without capturing/restoring
-    // the pre-mount value here, that phantom first invocation would flip
-    // _hasMounted permanently, making the real, persisting invocation always
-    // compute isFirstLoad=false and silently skip the intro fade on every
-    // dev reload. In production StrictMode double-invoke doesn't happen, so
-    // this is a no-op there. Matches the same guard IntroOrchestrator uses.
+    // StrictMode-safety: capture/restore module flag so dev double-mount
+    // doesn't permanently consume the first-load intro fade.
     const hadMountedBefore = _hasMounted;
     const isFirstLoad = !_hasMounted;
     if (isFirstLoad) _hasMounted = true;
 
-    // Reduced motion: keep the slow ambient wave loop (low-amplitude, not the
-    // kind of motion this preference is meant to suppress), but skip the
-    // entrance fade and the cursor-reactive ripple/warp below — those are the
-    // faster, more attention-grabbing pieces.
     const reducedMotion = typeof window !== "undefined"
       && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // First-ever mount this session: start transparent in the shader (uOpacity=0),
-    // RAF loop fades in slowly to START_OPACITY while wrapper stays at constant
-    // CSS opacity 0.5 (no per-frame style writes or layer recompositing).
-    // Every later page nav: appear at full resting opacity immediately — no fade, no gap.
-    if (isFirstLoad) {
-      currentOpacity = 0;
-    } else {
-      currentOpacity = START_OPACITY;
-      targetOpacity  = START_OPACITY;
-    }
+    // First mount of the session starts transparent in the shader; later
+    // mounts appear at resting opacity. The wrapper's CSS opacity never moves.
+    if (!isFirstLoad) currentOpacity = START_OPACITY;
 
     const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
     const ease3 = (t: number) => t * t * t;
 
     let removeListeners = () => {};
-    let glRef: WebGLRenderingContext | null = null;
-    let glProg: WebGLProgram | null = null;
+    let glRef: WebGL2RenderingContext | null = null;
+    let fieldProg: WebGLProgram | null = null;
+    let pointProg: WebGLProgram | null = null;
+    let glVao: WebGLVertexArrayObject | null = null;
+    let fieldFbo: WebGLFramebuffer | null = null;
+    let fieldTex: WebGLTexture | null = null;
+    let fieldCols = 0;
+    let fieldRows = 0;
+    let useFloatField = false;
     let running = false;
 
-    // Intro fade-in: smoothstep from 0 → START_OPACITY over patternDuration,
-    // first load only. Starts on the first *drawn* frame (not at mount) and
-    // advances per rendered frame with clamped dt so stalled frames delay the
-    // fade rather than skipping ahead on wall-clock time.
-    // Reduced-motion uses a gentle 350ms opacity fade with static ribbons.
-    let introDuration = isFirstLoad ? (reducedMotion ? 350 : introTimings.patternDuration * 1000) : 0;
+    // Reusable grid metrics (no per-frame allocation)
+    const grid = {
+      w: 0, h: 0, pitch: 0,
+      cellSize: 3.5, cols: 0, rows: 0,
+      fieldCols: 0, fieldRows: 0,
+      originX: 0, originY: 0,
+    };
+
+    // Intro fade: starts on the first drawn frame and advances with clamped dt.
+    const introLength = () => (reducedMotion ? REDUCED_INTRO_MS : introTimings.patternDuration * 1000);
+    let introDuration = isFirstLoad ? introLength() : 0;
     let introElapsed = 0;
     let lastFadeMs: number | null = null;
     let introActive = introDuration > 0;
 
     function onReplay() {
-      introDuration = reducedMotion ? 350 : introTimings.patternDuration * 1000;
+      introDuration = introLength();
       introElapsed = 0;
       lastFadeMs = null;
       introActive = introDuration > 0;
       currentOpacity = 0;
+      lifecycleRef.current?.wake();
     }
     window.addEventListener("intro-replay", onReplay);
 
-    // Cinematic hold stays 180ms of black before the fade clock starts.
-    // GL is created on the next task, inside that hold, so shader compile
-    // and the first invisible draws don't land on the opening visible frames.
-    // Reduced motion and later mounts skip the hold.
-    const preRollMs = isFirstLoad && !reducedMotion ? 180 : 0;
-    const fadeNotBefore = performance.now() + preRollMs;
-    const initTimer = setTimeout(() => {
-      const _glNullable = canvas.getContext("webgl", { alpha: true, preserveDrawingBuffer: false });
-      if (!_glNullable) return;
-      const gl = _glNullable as WebGLRenderingContext;
-      glRef = gl;
-      const glCtx = gl;
+    function finishIntro() {
+      introActive = false;
+      window.dispatchEvent(new CustomEvent("ps3-silk-intro-complete"));
+    }
 
-      // Cached on resize/scroll and reused by onMouseMove below, instead of
-      // calling getBoundingClientRect() on every raw mousemove event — that
-      // forces a synchronous layout read well over 60x/second on a modern
-      // trackpad/high-poll mouse, exactly while a visitor is interacting
-      // with the hero.
+    // 180ms cinematic hold before the fade clock starts (first load only)
+    const fadeNotBefore = performance.now() + (isFirstLoad && !reducedMotion ? 180 : 0);
+
+    // GL is created on the next task so compile doesn't block the mount turn.
+    const initTimer = setTimeout(() => {
+      const _glNullable = canvas.getContext("webgl2", {
+        antialias: false,
+        alpha: true,
+        depth: false,
+        stencil: false,
+        preserveDrawingBuffer: false,
+      });
+      if (!_glNullable) return;
+      const gl = _glNullable as WebGL2RenderingContext;
+      glRef = gl;
+
+      // Cached on resize/scroll and reused by onMouseMove to avoid layout reads
+      // inside raw mousemove events.
       let wrapperRect: DOMRect | null = null;
+
+      const FIELD_UNIFORMS = [
+        "uStrands", "uTime", "uResolution", "uMouse", "uIntensity", "uWarp", "uAspect",
+        "uYOffsetPx", "uCellSize", "uWaveColor", "uSpeed", "uAmplitude", "uFrequency",
+        "uThickness", "uGroupGain", "uDrift", "uClampField",
+      ] as const;
+      const POINT_UNIFORMS = [
+        "uFieldTex", "uResolution", "uOrigin", "uFieldPx", "uCellSize", "uCols",
+        "uWaveColor", "uOpacity", "uDotSize", "uGamma", "uBrightness",
+        "uRMin", "uRMax", "uToneContrast", "uHalfCell", "uSoftness",
+        "uReactPx", "uPull", "uReactRadius",
+      ] as const;
+      type Locations<K extends string> = Record<K, WebGLUniformLocation | null>;
+      let fieldUniforms: Locations<(typeof FIELD_UNIFORMS)[number]> | null = null;
+      let pointUniforms: Locations<(typeof POINT_UNIFORMS)[number]> | null = null;
+
+      function locate<K extends string>(prog: WebGLProgram, names: readonly K[]): Locations<K> {
+        return Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)])) as Locations<K>;
+      }
+
+      // Compile + link are issued without querying status, so with
+      // KHR_parallel_shader_compile the driver compiles off the main thread
+      // and the first status query (which blocks until done, 50-200ms on
+      // some Windows/ANGLE drivers) only runs once COMPLETION_STATUS is true.
+      const parallelCompile = gl.getExtension("KHR_parallel_shader_compile") as
+        | { COMPLETION_STATUS_KHR: number }
+        | null;
+      type PendingProgram = { prog: WebGLProgram; shaders: WebGLShader[] };
+      let pending: PendingProgram[] | null = null;
+      let pipelineFailed = false;
+
+      function startProgram(vsSrc: string, fsSrc: string): PendingProgram | null {
+        const prog = gl.createProgram();
+        if (!prog) return null;
+        const shaders: WebGLShader[] = [];
+        for (const [src, type] of [[vsSrc, gl.VERTEX_SHADER], [fsSrc, gl.FRAGMENT_SHADER]] as const) {
+          const sh = gl.createShader(type);
+          if (!sh) return null;
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          gl.attachShader(prog, sh);
+          shaders.push(sh);
+        }
+        gl.linkProgram(prog);
+        return { prog, shaders };
+      }
+
+      function finishProgram({ prog, shaders }: PendingProgram): WebGLProgram | null {
+        const ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
+        if (!ok) {
+          for (const sh of shaders) {
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+          }
+          console.error(gl.getProgramInfoLog(prog));
+        }
+        for (const sh of shaders) {
+          gl.detachShader(prog, sh);
+          gl.deleteShader(sh);
+        }
+        if (!ok) {
+          gl.deleteProgram(prog);
+          return null;
+        }
+        return prog;
+      }
+
+      // Square lattice centred on the hero (LATTICE_PAD_CELLS of overscan per
+      // side, capped at MAX_POINTS), trimmed to the points that land on the
+      // field. Recomputed only when the size or pitch changes.
+      function computeGrid(w: number, h: number) {
+        const pitch = pitchRef.current;
+        if (grid.w === w && grid.h === h && grid.pitch === pitch) return;
+        let cellSize = Math.max(1.0, pitch);
+        const dims = (cs: number) => {
+          const pad = cs * LATTICE_PAD_CELLS * 2;
+          return { cols: Math.max(1, Math.ceil((w + pad) / cs)), rows: Math.max(1, Math.ceil((h + pad) / cs)) };
+        };
+        let { cols, rows } = dims(cellSize);
+        if (cols * rows > MAX_POINTS) {
+          cellSize *= Math.sqrt((cols * rows) / MAX_POINTS);
+          ({ cols, rows } = dims(cellSize));
+          while (cols * rows > MAX_POINTS) {
+            cellSize *= 1.01;
+            ({ cols, rows } = dims(cellSize));
+          }
+        }
+        const fc = Math.max(1, Math.ceil(w / cellSize));
+        const fr = Math.max(1, Math.ceil(h / cellSize));
+        // Keep only lattice points whose field lookup is within FIELD_EDGE of the field.
+        const trim = (n: number, span: number, fieldPx: number) => {
+          const o = 0.5 * span - 0.5 * n * cellSize;
+          const k0 = Math.max(0, Math.ceil((-FIELD_EDGE * fieldPx - o) / cellSize - 0.5));
+          const k1 = Math.min(n - 1, Math.floor(((1 + FIELD_EDGE) * fieldPx - o) / cellSize - 0.5));
+          return { origin: o + k0 * cellSize, count: Math.max(0, k1 - k0 + 1) };
+        };
+        const tx = trim(cols, w, fc * cellSize);
+        const ty = trim(rows, h, fr * cellSize);
+        grid.w = w;
+        grid.h = h;
+        grid.pitch = pitch;
+        grid.cellSize = cellSize;
+        grid.cols = tx.count;
+        grid.rows = ty.count;
+        grid.originX = tx.origin;
+        grid.originY = ty.origin;
+        grid.fieldCols = fc;
+        grid.fieldRows = fr;
+      }
+
+      function ensureFieldTarget(cols: number, rows: number): boolean {
+        if (!fieldFbo || !fieldTex || gl.isContextLost()) return false;
+        if (cols === fieldCols && rows === fieldRows) return true;
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+        if (useFloatField) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cols, rows, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        } else {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fieldFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTex, 0);
+
+        let status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        if (status !== gl.FRAMEBUFFER_COMPLETE && useFloatField) {
+          // Fallback to RGBA8 if RGBA16F attachment is unsupported
+          useFloatField = false;
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTex, 0);
+          status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+
+        if (status !== gl.FRAMEBUFFER_COMPLETE) {
+          console.error("PS3Silk field FBO incomplete:", status);
+          return false;
+        }
+        fieldCols = cols;
+        fieldRows = rows;
+        return true;
+      }
+
+      /** True once both programs are linked and their uniforms bound.
+       *  Polled from the frame loop; never blocks while compiling. */
+      function pipelineReady(): boolean {
+        if (fieldProg && pointProg) return true;
+        if (!pending || pipelineFailed || gl.isContextLost()) return false;
+        if (parallelCompile && !pending.every(p => gl.getProgramParameter(p.prog, parallelCompile.COMPLETION_STATUS_KHR))) {
+          return false;
+        }
+        const [fpp, ppp] = pending;
+        pending = null;
+        const fp = finishProgram(fpp);
+        const pp = finishProgram(ppp);
+        if (!fp || !pp) {
+          if (fp) gl.deleteProgram(fp);
+          if (pp) gl.deleteProgram(pp);
+          pipelineFailed = true;
+          return false;
+        }
+        fieldProg = fp;
+        pointProg = pp;
+        fieldUniforms = locate(fp, FIELD_UNIFORMS);
+        pointUniforms = locate(pp, POINT_UNIFORMS);
+        gl.useProgram(fp);
+        gl.uniform4fv(fieldUniforms.uStrands, STRAND_UNIFORM_DATA);
+        gl.useProgram(pp);
+        gl.uniform1i(pointUniforms.uFieldTex, 0);
+        return true;
+      }
+
+      function initPipeline(): boolean {
+        if (gl.isContextLost()) return false;
+
+        const fpp = startProgram(FIELD_VS, FIELD_FS);
+        const ppp = startProgram(POINT_VS, POINT_FS);
+        if (!fpp || !ppp) return false;
+        pending = [fpp, ppp];
+        pipelineFailed = false;
+
+        // Empty VAO for bufferless fullscreen triangle and gl_VertexID point draws
+        glVao = gl.createVertexArray();
+        gl.bindVertexArray(glVao);
+
+        // Float/half-float render target if available; RGBA8 otherwise
+        const extFloat = gl.getExtension("EXT_color_buffer_float");
+        const extHalfFloat = extFloat ? null : gl.getExtension("EXT_color_buffer_half_float");
+        useFloatField = Boolean(extFloat || extHalfFloat);
+
+        fieldFbo = gl.createFramebuffer();
+        fieldTex = gl.createTexture();
+        fieldCols = 0;
+        fieldRows = 0;
+        grid.w = 0; // force a grid recompute
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+        // LINEAR: the centred lattice samples the field between cell centres
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+
+        gl.clearColor(0, 0, 0, 0);
+        return true;
+      }
+
+      function draw(ms: number) {
+        if (!fieldProg || !pointProg || !fieldUniforms || !pointUniforms || gl.isContextLost()) return;
+        if (canvas.width < 2 || canvas.height < 2) return;
+
+        const w = canvas.width;
+        const h = canvas.height;
+        computeGrid(w, h);
+        const { cellSize, cols, rows, fieldCols: fc, fieldRows: fr } = grid;
+        if (!ensureFieldTarget(fc, fr)) return;
+
+        const t = tuneRef.current;
+        const wc = t.colorSource === "Custom" ? hexToRgb(t.customColor) : waveColorRef.current;
+        const motion = !reducedMotion;
+        const warp = motion ? mouseStrRef.current * t.liveWarp : 0;
+        const reactAmt = motion && t.reactivity !== "Off" ? t.strength * react.p : 0;
+        const driftPx = reactAmt * PARALLAX_MAX_PX;
+
+        gl.bindVertexArray(glVao);
+
+        // --- Pass 1: field (fieldCols x fieldRows target, blending off) ---
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fieldFbo);
+        gl.viewport(0, 0, fc, fr);
+        gl.disable(gl.BLEND);
+
+        const f = fieldUniforms;
+        gl.useProgram(fieldProg);
+        gl.uniform1f(f.uTime, motion ? ms * 0.001 : 0);
+        gl.uniform2f(f.uResolution, w, h);
+        gl.uniform2f(f.uMouse, mouse.x, mouse.y);
+        gl.uniform1f(f.uIntensity, intensityRef.current);
+        gl.uniform1f(f.uWarp, warp);
+        gl.uniform1f(f.uAspect, w / h);
+        gl.uniform1f(f.uYOffsetPx, yOffsetRef.current);
+        gl.uniform1f(f.uCellSize, cellSize);
+        gl.uniform3f(f.uWaveColor, wc[0], wc[1], wc[2]);
+        gl.uniform1f(f.uSpeed, speedRef.current);
+        gl.uniform1f(f.uAmplitude, t.amplitude);
+        gl.uniform1f(f.uFrequency, t.frequency);
+        gl.uniform1f(f.uThickness, t.thickness);
+        gl.uniform2f(f.uGroupGain, Math.min(1, 2 - 2 * t.layerMix), Math.min(1, 2 * t.layerMix));
+        gl.uniform2f(f.uDrift, (react.x - 0.5) * 2 * driftPx / w, (react.y - 0.5) * 2 * driftPx * PARALLAX_Y_SCALE / h);
+        gl.uniform1i(f.uClampField, useFloatField ? 0 : 1);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // --- Pass 2: points (screen target, gl.MAX premultiplied blending) ---
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, w, h);
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.MAX);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        const p = pointUniforms;
+        const softness = Math.max(0.05, t.softness);
+        // Cell clip widened for oversized or soft dots
+        const spread = Math.max(1.0, t.dotSize) + Math.max(0.0, softness - 0.8) / cellSize * 2.0;
+        gl.useProgram(pointProg);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, fieldTex);
+        gl.uniform2f(p.uResolution, w, h);
+        gl.uniform2f(p.uOrigin, grid.originX, grid.originY);
+        gl.uniform2f(p.uFieldPx, fc * cellSize, fr * cellSize);
+        gl.uniform1f(p.uCellSize, cellSize);
+        gl.uniform1i(p.uCols, cols);
+        gl.uniform3f(p.uWaveColor, wc[0], wc[1], wc[2]);
+        gl.uniform1f(p.uOpacity, clamp(currentOpacity / START_OPACITY, 0, 1));
+        gl.uniform1f(p.uDotSize, t.dotSize);
+        gl.uniform1f(p.uSoftness, softness);
+        gl.uniform1f(p.uGamma, t.gamma);
+        gl.uniform1f(p.uBrightness, t.brightness);
+        gl.uniform1f(p.uRMin, t.rMin);
+        gl.uniform1f(p.uRMax, t.rMax);
+        gl.uniform1f(p.uToneContrast, t.toneContrast);
+        gl.uniform1f(p.uHalfCell, cellSize * 0.5 * spread);
+        gl.uniform2f(p.uReactPx, react.x * w, react.y * h);
+        gl.uniform1f(p.uPull, reactAmt * POINT_PULL_PX);
+        gl.uniform1f(p.uReactRadius, Math.max(1, t.radius));
+        gl.drawArrays(gl.POINTS, 0, cols * rows);
+      }
 
       function resize() {
         const rect = wrapperRef.current?.getBoundingClientRect();
         wrapperRect = rect ?? null;
         if (!rect || !canvas) return;
-        // Never write a 0×0 (or near-zero) drawing buffer. The persistent work
-        // shell hides via display:none on non-/ routes, which reports 0×0 here;
-        // assigning that size is what made the pattern go flat/empty on return.
+        // Drawing buffer stays at CSS pixel size (no DPR upscale) to match the
+        // halftone pixel scale and keep point counts tight.
+        // Never write a drawing buffer smaller than 2x2 (display:none 0x0 guard).
         const w = Math.max(0, Math.floor(rect.width));
         const h = Math.max(0, Math.floor(rect.height));
         if (w < 2 || h < 2) return;
-        if (canvas.width === w && canvas.height === h) {
-          glCtx.viewport(0, 0, w, h);
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          computeGrid(w, h);
+          ensureFieldTarget(grid.fieldCols, grid.fieldRows);
+          gl.viewport(0, 0, w, h);
+          // Synchronous redraw closes the 1-frame clear flicker, without
+          // forcing an invisible pre-fade draw at mount.
+          if (!introActive || lastFadeMs !== null) draw(performance.now());
           return;
         }
-        canvas.width = w;
-        canvas.height = h;
-        glCtx.viewport(0, 0, w, h);
-        // Reassigning canvas.width/height clears the WebGL drawing buffer to
-        // transparent — the only thing that ever repaints it otherwise is the
-        // frame-capped frame() loop below, which can lag up to a frame (or
-        // more, if resize events keep arriving faster than it catches up)
-        // behind. That gap between "buffer cleared" and "next scheduled
-        // redraw" is what read as a flicker during a drag-resize. Redrawing
-        // synchronously while running closes it without forcing a synchronous
-        // mid-hydration GPU draw of an invisible (uOpacity=0) frame at mount.
-        if ((!introActive || lastFadeMs !== null) && buf && posLoc >= 0) draw(performance.now());
+        computeGrid(w, h);
+        ensureFieldTarget(grid.fieldCols, grid.fieldRows);
+        gl.viewport(0, 0, w, h);
       }
 
-      // Native `resize` fires many times per second during a drag; coalescing
-      // to at most once per animation frame avoids redundant clear+redraws
-      // stacking up faster than the browser can paint them, without adding
-      // any debounce delay — the canvas still resizes live, every frame.
       let resizeScheduled = false;
       function scheduledResize() {
         if (resizeScheduled) return;
@@ -306,11 +759,10 @@ export default function PS3Silk({
       }
 
       function updateScrollTarget() {
-        const scrollY    = window.scrollY || 0;
-        const fadeStart  = window.innerHeight * 0.04;  // ~36px at 900px vh
-        const fadeEnd    = window.innerHeight * 0.12;  // ~108px
-        const endOp      = endOpacityRef.current;
-        targetOpacity = START_OPACITY + (endOp - START_OPACITY) *
+        const scrollY   = window.scrollY || 0;
+        const fadeStart = window.innerHeight * 0.04;
+        const fadeEnd   = window.innerHeight * 0.12;
+        targetOpacity = START_OPACITY + (END_OPACITY - START_OPACITY) *
           ease3(clamp((scrollY - fadeStart) / (fadeEnd - fadeStart), 0, 1));
       }
 
@@ -320,36 +772,51 @@ export default function PS3Silk({
       }
 
       function updateTarget() {
-        // getBoundingClientRect() is viewport-relative, so the resize-only
-        // cache above would go stale as soon as the page scrolls without the
-        // wrapper's own size changing. This runs on scroll (not every frame),
-        // keeping onMouseMove's cached rect current without per-frame layout reads.
         wrapperRect = wrapperRef.current?.getBoundingClientRect() ?? null;
         updateScrollTarget();
+        if (reducedMotion) {
+          currentOpacity = targetOpacity;
+          redraw();
+          return;
+        }
         if (activeRef.current && !isScrolledPastHero() && canvas.width >= 2 && canvas.height >= 2) {
           startLoop();
         }
       }
 
       function onMouseMove(e: MouseEvent) {
-        if (!activeRef.current) return;
+        if (!activeRef.current || reducedMotion) return;
         const rect = wrapperRect;
         if (!rect || rect.width < 2 || rect.height < 2) return;
-        mouse.tx = (e.clientX - rect.left) / rect.width;
-        mouse.ty = 1.0 - (e.clientY - rect.top) / rect.height;
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = 1.0 - (e.clientY - rect.top) / rect.height;
+        mouse.tx = nx;
+        mouse.ty = ny;
+        const inside = nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1;
+        if (inside) {
+          // Arriving from off-hero: start at the cursor instead of sweeping in
+          if (react.p < 0.01) { react.x = nx; react.y = ny; }
+          react.tx = nx;
+          react.ty = ny;
+        }
+        react.tp = inside ? 1 : 0;
+      }
+
+      function onPointerGone() {
+        react.tp = 0;
+      }
+
+      // Touch has no hover: release the reaction when the finger lifts
+      function onPointerEnd(e: PointerEvent) {
+        if (e.pointerType !== "mouse") react.tp = 0;
       }
 
       function onPopState() {
         targetOpacity = currentOpacity = START_OPACITY;
       }
 
-      // Declared early so wake/start helpers (assigned after GL setup) can close
-      // over them; filled in once the program + quad buffer exist.
-      let posLoc = -1;
-      let buf: WebGLBuffer | null = null;
-
       function startLoop() {
-        if (running) return;
+        if (running || reducedMotion) return;
         running = true;
         lastT = 0;
         rafId = requestAnimationFrame(frame);
@@ -361,23 +828,91 @@ export default function PS3Silk({
         rafId = 0;
       }
 
-      // ResizeObserver catches the wrapper going from 0×0 (display:none) back
-      // to its real size when the work route becomes active again — window.resize
-      // alone doesn't fire on route-change visibility toggles. We still refuse
-      // to apply the 0×0 measurement itself (see resize()).
+      function frame(ms: number) {
+        if (!running) return;
+        rafId = requestAnimationFrame(frame);
+
+        if (!activeRef.current || isScrolledPastHero()) {
+          stopLoop();
+          return;
+        }
+        if (canvas.width < 2 || canvas.height < 2 || gl.isContextLost()) {
+          resize();
+          if (canvas.width < 2 || canvas.height < 2 || gl.isContextLost()) return;
+        }
+
+        // Shaders still compiling (off-thread): keep polling, don't start the intro clock.
+        if (!pipelineReady()) {
+          if (pipelineFailed) stopLoop();
+          return;
+        }
+
+        // 30fps at rest, 60fps while the cursor shapes the silk, never above 60.
+        const reacting = react.tp > 0 || react.p > 0.01;
+        const minGap = (reacting ? ACTIVE_FRAME_MS : IDLE_FRAME_MS) - FRAME_TOLERANCE_MS;
+        if (lastT !== 0 && ms - lastT < minGap) return;
+        // Damping is normalized to a 30fps tick
+        const dtSteps = lastT === 0 ? 0.5 : clamp((ms - lastT) / BASE_TICK_MS, 0, 3);
+        lastT = ms;
+
+        const mouseLerp = 1 - Math.pow(1 - 0.042, dtSteps);
+        mouse.x += (mouse.tx - mouse.x) * mouseLerp;
+        mouse.y += (mouse.ty - mouse.y) * mouseLerp;
+
+        const follow = 1 - Math.pow(1 - tuneRef.current.smoothing, dtSteps);
+        react.x += (react.tx - react.x) * follow;
+        react.y += (react.ty - react.y) * follow;
+        react.p += (react.tp - react.p) * follow;
+
+        updateScrollTarget();
+        if (introActive) {
+          if (ms < fadeNotBefore) {
+            currentOpacity = 0;
+          } else {
+            const dt = lastFadeMs === null ? BASE_TICK_MS : clamp(ms - lastFadeMs, 0, MAX_FADE_DT_MS);
+            lastFadeMs = ms;
+            introElapsed += dt;
+            const t = Math.min(introElapsed / introDuration, 1);
+            currentOpacity = t * t * (3 - 2 * t) * START_OPACITY;
+            if (t >= 1) finishIntro();
+          }
+        } else {
+          const baseLerp = currentOpacity > targetOpacity ? 0.08 : 0.035; // dim fast, recover medium
+          const fadeSteps = Math.min(dtSteps, MAX_FADE_DT_MS / BASE_TICK_MS);
+          currentOpacity += (targetOpacity - currentOpacity) * (1 - Math.pow(1 - baseLerp, fadeSteps));
+        }
+
+        draw(ms);
+      }
+
+      if (!initPipeline()) return;
+
       const ro = new ResizeObserver(() => {
         if (!activeRef.current) return;
         resize();
-        if (canvas.width >= 2 && canvas.height >= 2) startLoop();
+        if (canvas.width >= 2 && canvas.height >= 2) {
+          if (reducedMotion) redraw();
+          else startLoop();
+        }
       });
       ro.observe(wrapper);
 
       const onContextLost = (e: Event) => {
         e.preventDefault();
         stopLoop();
+        fieldProg = null;
+        pointProg = null;
+        pending = null;
+        glVao = null;
+        fieldFbo = null;
+        fieldTex = null;
+        fieldCols = 0;
+        fieldRows = 0;
+        fieldUniforms = null;
+        pointUniforms = null;
       };
       const onContextRestored = () => {
-        lifecycleRef.current?.wake();
+        if (initPipeline()) lifecycleRef.current?.wake();
       };
       canvas.addEventListener("webglcontextlost", onContextLost, false);
       canvas.addEventListener("webglcontextrestored", onContextRestored, false);
@@ -386,6 +921,10 @@ export default function PS3Silk({
       window.addEventListener("mousemove", onMouseMove);
       window.addEventListener("scroll", updateTarget, { passive: true });
       window.addEventListener("popstate", onPopState);
+      window.addEventListener("blur", onPointerGone);
+      window.addEventListener("pointerup", onPointerEnd);
+      window.addEventListener("pointercancel", onPointerEnd);
+      document.documentElement.addEventListener("mouseleave", onPointerGone);
       removeListeners = () => {
         ro.disconnect();
         lifecycleRef.current = null;
@@ -396,239 +935,49 @@ export default function PS3Silk({
         window.removeEventListener("mousemove", onMouseMove);
         window.removeEventListener("scroll", updateTarget);
         window.removeEventListener("popstate", onPopState);
+        window.removeEventListener("blur", onPointerGone);
+        window.removeEventListener("pointerup", onPointerEnd);
+        window.removeEventListener("pointercancel", onPointerEnd);
+        document.documentElement.removeEventListener("mouseleave", onPointerGone);
       };
 
-      const VS = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos,0.0,1.0); }`;
-      const FS = `
-precision highp float;
-uniform float uTime;
-uniform vec2  uResolution;
-uniform vec2  uMouse;
-uniform float uIntensity;
-uniform float uMouseStrength;
-uniform float uAspect;
-uniform float uYOffsetPx;
-uniform int   uMode;
-uniform float uHalftoneSize;
-uniform vec3  uWaveColor;
-uniform float uSpeed;
-uniform float uOpacity;
-
-vec3 wave(vec2 uv, float uvxNudged, float spd, float freq, float amp,
-  float phase, float cy, vec3 col, float width, int sharp, bool flip) {
-  float angle = uTime * uSpeed * spd * freq * -1.0 + (phase + uvxNudged) * 2.0;
-  float wy = sin(angle) * amp + cy;
-  float dy = wy - uv.y;
-  float dist = abs(dy);
-  if (flip) { if (dy > 0.0) dist *= 4.0; }
-  else       { if (dy < 0.0) dist *= 4.0; }
-  float s = smoothstep(width * 1.5, 0.0, dist);
-  float s2 = s * s;
-  float s4 = s2 * s2;
-  float s8 = s4 * s4;
-  float s16 = s8 * s8;
-  float p = sharp == 18 ? (s16 * s2)
-          : sharp == 20 ? (s16 * s4)
-          : sharp == 22 ? (s16 * s4 * s2)
-          : sharp == 28 ? (s16 * s8 * s4)
-          : (s16 * s8 * s4 * s2);
-  return min(col * p, col);
-}
-
-void main() {
-  vec2 uv = gl_FragCoord.xy / uResolution;
-  uv.y += uYOffsetPx / uResolution.y;
-  float aspectScale = uAspect / 2.414;
-  float uvx = uv.x * aspectScale;
-  float md = length(uv - uMouse);
-  float mnudge = smoothstep(0.45, 0.0, md) * uMouseStrength;
-  float uvxNudged = uvx + mnudge;
-
-  vec3 c = vec3(0.0);
-  c += wave(uv,uvxNudged,0.18,0.22,0.32,0.00,0.62,uWaveColor*0.90,0.090,18,false);
-  c += wave(uv,uvxNudged,0.38,0.42,0.24,0.00,0.62,uWaveColor*0.68,0.085,20,false);
-  c += wave(uv,uvxNudged,0.28,0.62,0.20,0.00,0.62,uWaveColor*0.38,0.042,28,false);
-  c += wave(uv,uvxNudged,0.12,0.18,0.14,0.00,0.62,uWaveColor*0.16,0.065,22,false);
-  c += wave(uv,uvxNudged,0.14,0.28,0.14,0.00,0.58,uWaveColor*0.84,0.095,20,true);
-  c += wave(uv,uvxNudged,0.33,0.39,0.11,0.00,0.58,uWaveColor*0.62,0.088,22,true);
-  c += wave(uv,uvxNudged,0.48,0.50,0.09,0.00,0.56,uWaveColor*0.32,0.040,30,true);
-  c += wave(uv,uvxNudged,0.22,0.57,0.08,0.00,0.52,uWaveColor*0.14,0.160,18,true);
-  c = clamp(c,0.0,1.0);
-
-  float waveLuma  = max(max(c.r,c.g),c.b);
-  float waveLight = waveLuma * uIntensity * 4.5;
-
-  if (uMode == 1) {
-    vec2 cell       = floor(gl_FragCoord.xy / uHalftoneSize);
-    vec2 cellCenter = (cell + 0.5) * uHalftoneSize;
-    float d         = length(gl_FragCoord.xy - cellCenter);
-    float radius    = uHalftoneSize * 0.5 * clamp(waveLight - 0.05, 0.0, 1.2);
-    float dotVal    = smoothstep(radius + 0.8, radius - 0.8, d);
-    vec3  dotColor  = uWaveColor * 0.55;
-    float vis       = smoothstep(0.02, 0.08, waveLight);
-    float a         = dotVal * vis * uOpacity;
-    gl_FragColor = vec4(dotColor * a, a);
-    return;
-  }
-
-  vec3  darkWave = uWaveColor * 0.78;
-  float alpha    = clamp(waveLight * 1.1, 0.0, 1.0) * uOpacity;
-  gl_FragColor = vec4(darkWave * alpha, alpha);
-}`;
-
-      function compile(src: string, type: number) {
-        const s = gl.createShader(type)!;
-        gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-        return s;
-      }
-
-      const prog = gl.createProgram()!;
-      gl.attachShader(prog, compile(VS, gl.VERTEX_SHADER));
-      gl.attachShader(prog, compile(FS, gl.FRAGMENT_SHADER));
-      gl.linkProgram(prog);
-      gl.useProgram(prog);
-      glProg = prog;
-
-      posLoc                  = gl.getAttribLocation(prog, "aPos");
-      const uTimeLoc          = gl.getUniformLocation(prog, "uTime");
-      const uResLoc           = gl.getUniformLocation(prog, "uResolution");
-      const uMouseLoc         = gl.getUniformLocation(prog, "uMouse");
-      const uIntLoc           = gl.getUniformLocation(prog, "uIntensity");
-      const uMStrLoc          = gl.getUniformLocation(prog, "uMouseStrength");
-      const uAspLoc           = gl.getUniformLocation(prog, "uAspect");
-      const uYOfsLoc          = gl.getUniformLocation(prog, "uYOffsetPx");
-      const uModeLoc          = gl.getUniformLocation(prog, "uMode");
-      const uHtSizeLoc        = gl.getUniformLocation(prog, "uHalftoneSize");
-      const uWaveColorLoc     = gl.getUniformLocation(prog, "uWaveColor");
-      const uSpeedLoc         = gl.getUniformLocation(prog, "uSpeed");
-      const uOpacityLoc       = gl.getUniformLocation(prog, "uOpacity");
-
-      // Sets every uniform from current state and paints one frame. Shared by
-      // frame()'s regular throttled loop and resize()'s immediate post-resize
-      // repaint (see resize() above) — both just need "paint whatever the
-      // current state is right now," so there's one definition of what that
-      // means instead of two copies drifting apart.
-      function draw(ms: number) {
-        if (introActive && lastFadeMs === null) {
-          lastFadeMs = ms;
+      // Reduced motion: one static frame at resting opacity, no loop
+      const drawStatic = () => {
+        if (!pipelineReady()) {
+          if (!pipelineFailed) requestAnimationFrame(() => { if (activeRef.current) drawStatic(); });
+          return;
         }
-        const wc = waveColorRef.current;
-        const shaderOpacity = clamp(currentOpacity / START_OPACITY, 0, 1);
-        // Reduced-motion: freeze the shader's time input instead of feeding
-        // it the running clock, so the wave pattern still renders (just as a
-        // static frame) rather than keeping the animation loop's only
-        // visible effect running at full speed regardless of the preference.
-        gl.uniform1f(uTimeLoc, reducedMotion ? 0 : ms * 0.001);
-        gl.uniform2f(uResLoc, canvas.width, canvas.height);
-        gl.uniform2f(uMouseLoc, mouse.x, mouse.y);
-        gl.uniform1f(uIntLoc, intensityRef.current);
-        gl.uniform1f(uMStrLoc, reducedMotion ? 0 : mouseStrRef.current);
-        gl.uniform1f(uAspLoc, canvas.height > 0 ? canvas.width / canvas.height : 2.414);
-        gl.uniform1f(uYOfsLoc, yOffsetRef.current);
-        gl.uniform1i(uModeLoc, modeRef.current);
-        gl.uniform1f(uHtSizeLoc, halftSizeRef.current);
-        gl.uniform3f(uWaveColorLoc, wc[0], wc[1], wc[2]);
-        gl.uniform1f(uSpeedLoc, speedRef.current);
-        gl.uniform1f(uOpacityLoc, shaderOpacity);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      }
+        currentOpacity = targetOpacity;
+        draw(0);
+        if (introActive && canvas.width >= 2) finishIntro();
+      };
 
-      buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(posLoc);
-      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-      gl.clearColor(0, 0, 0, 0);
-
-      // Called when the work route becomes visible again (and once at init if
-      // already active). Re-measure against a real box and rebind GL state so
-      // the pattern keeps intensity / halftone / aspect after a round-trip.
       const wake = () => {
-        if (glCtx.isContextLost()) return;
+        if (gl.isContextLost()) return;
+        react.p = react.tp = 0;
         resize();
         updateTarget();
-        // Snap opacity to the scroll-derived target — no leftover intro/
-        // hidden-state value that would wash the pattern out.
-        if (!introActive) {
-          currentOpacity = targetOpacity;
-        }
-        if (glProg && buf) {
-          glCtx.useProgram(glProg);
-          glCtx.bindBuffer(glCtx.ARRAY_BUFFER, buf);
-          glCtx.enableVertexAttribArray(posLoc);
-          glCtx.vertexAttribPointer(posLoc, 2, glCtx.FLOAT, false, 0, 0);
+        if (!introActive) currentOpacity = targetOpacity;
+        if (glVao) gl.bindVertexArray(glVao);
+        if (reducedMotion) {
+          drawStatic();
+          return;
         }
         startLoop();
       };
-      // Stop RAF while off-route, but keep the last framebuffer. Shrinking to
-      // 1×1 blanked the pattern until wake()+draw, which read as a split-
-      // second pop-in on About/Archive → Work. One silk canvas is cheap vs Mux.
+
       const pause = () => {
         stopLoop();
       };
-      lifecycleRef.current = { wake, pause };
 
-      function frame(ms: number) {
-        if (!running) return;
-        rafId = requestAnimationFrame(frame);
+      const redraw = () => {
+        if (!activeRef.current || gl.isContextLost()) return;
+        if (reducedMotion) drawStatic();
+      };
 
-        // Pause draws while the work shell is hidden (or still 0-sized), or
-        // when the hero is scrolled completely offscreen above the viewport.
-        if (!activeRef.current || isScrolledPastHero()) {
-          stopLoop();
-          return;
-        }
-        if (canvas.width < 2 || canvas.height < 2 || glCtx.isContextLost()) {
-          resize();
-          if (canvas.width < 2 || canvas.height < 2 || glCtx.isContextLost()) return;
-        }
+      lifecycleRef.current = { wake, pause, redraw };
 
-        if (lastT !== 0 && ms - lastT < FRAME_MS - FRAME_TOLERANCE_MS) return;
-        lastT = ms;
-
-        mouse.x += (mouse.tx - mouse.x) * 0.042;
-        mouse.y += (mouse.ty - mouse.y) * 0.042;
-
-        updateScrollTarget();
-        if (introActive && introDuration > 0 && ms < fadeNotBefore) {
-          currentOpacity = 0;
-          draw(ms);
-          return;
-        }
-        if (introActive && introDuration > 0) {
-          if (lastFadeMs === null) {
-            lastFadeMs = ms;
-            introElapsed = FRAME_MS;
-          } else {
-            const dt = Math.min(Math.max(0, ms - lastFadeMs), MAX_FADE_DT_MS);
-            lastFadeMs = ms;
-            introElapsed += dt;
-          }
-          const t = Math.min(introElapsed / introDuration, 1);
-          const eased = t * t * (3 - 2 * t); // smoothstep
-          currentOpacity = eased * START_OPACITY;
-          if (t >= 1) {
-            introActive = false;
-            if (typeof window !== "undefined") {
-              window.dispatchEvent(new CustomEvent("ps3-silk-intro-complete"));
-            }
-          }
-        } else {
-          const lerpSpeed = currentOpacity > targetOpacity ? 0.08 : 0.035; // dim fast, recover medium
-          currentOpacity += (targetOpacity - currentOpacity) * lerpSpeed;
-        }
-
-        draw(ms);
-      }
-
-      // Start only if we're currently the visible work route; otherwise wait
-      // for the active→true wake. Avoids the old path of sizing to 0×0 on
-      // about/archive first-paint and then permanently flattening the pattern.
-      if (activeRef.current) {
-        wake();
-      }
+      if (activeRef.current) wake();
     }, 0);
 
     return () => {
@@ -638,23 +987,32 @@ void main() {
       lifecycleRef.current = null;
       cancelAnimationFrame(rafId);
       removeListeners();
-      if (glRef && glProg && !glRef.isContextLost()) glRef.deleteProgram(glProg);
+      if (glRef && !glRef.isContextLost()) {
+        if (fieldTex) glRef.deleteTexture(fieldTex);
+        if (fieldFbo) glRef.deleteFramebuffer(fieldFbo);
+        if (glVao) glRef.deleteVertexArray(glVao);
+        if (fieldProg) glRef.deleteProgram(fieldProg);
+        if (pointProg) glRef.deleteProgram(pointProg);
+      }
     };
   }, []);
 
   return (
-    <div
-      ref={wrapperRef}
-      style={{
-        ...style,
-        position: "absolute",
-        top: 0, left: 0,
-        width: "100%", height: "100%",
-        pointerEvents: "none",
-        opacity: 0.5,
-      }}
-    >
-      <canvas id="ps3-silk-canvas" ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", background: "transparent" }} />
-    </div>
+    <>
+      <div
+        ref={wrapperRef}
+        style={{
+          ...style,
+          position: "absolute",
+          top: 0, left: 0,
+          width: "100%", height: "100%",
+          pointerEvents: "none",
+          opacity: START_OPACITY,
+        }}
+      >
+        <canvas id="ps3-silk-canvas" ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", background: "transparent" }} />
+      </div>
+      {dialMode && active && <SilkDialPlayground onChange={applyTuning} />}
+    </>
   );
 }

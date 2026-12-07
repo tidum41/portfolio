@@ -2,6 +2,8 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { sanityClient } from "./client";
 import { JOOLA_CARD_MEDIA, JOOLA_CARD_STILL_SRC, JOOLA_MUX_PLAYBACK_ID } from "@/lib/caseStudies/joola";
+import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID } from "@/lib/projectConstants";
+export { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID };
 import {
   sanityImageUrl,
   sanityCdnUrl,
@@ -168,9 +170,6 @@ const PROJECT_CARD_COPY: Record<string, Pick<SanityProject, "title" | "label">> 
   },
 };
 
-/** Same-origin Allinone demo embed (seed trimmed; see public/allinone-demo). */
-export const ALLINONE_APP_URL = "/allinone-demo/index.html";
-
 const PROJECT_HREF_OVERRIDES: Record<string, string> = {
   // Already the production Sanity href. Pinned here so the card stays on the
   // existing case study even if that document's href changes.
@@ -179,8 +178,6 @@ const PROJECT_HREF_OVERRIDES: Record<string, string> = {
   // opens this in ProjectPopup rather than navigating away.
   "project-todolist": ALLINONE_APP_URL,
 };
-
-export const DIALOGUE_PROJECT_ID = "project-dialogue";
 
 /** Local third card. No case study page yet, so no href: the card is static
  *  and the grid pill reads "Case Study Coming Soon!". */

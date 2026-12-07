@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
-import LiveLightbox from "@/components/joola/v68/LiveLightbox";
+import dynamic from "next/dynamic";
 import "./figure-zoom.css";
+
+const LiveLightbox = dynamic(() => import("@/components/joola/v68/LiveLightbox"), { ssr: false });
 
 /* Ground inset around the visual in the lightbox, in the visual's own layout px. */
 const PAD = 32;
@@ -34,10 +36,13 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
       root.setAttribute("data-jf-fit", "transform");
       scale.style.height = `${canvas.offsetHeight * k}px`;
     };
-    apply();
-    if (typeof ResizeObserver === "undefined") return;
+    /* CSS computes --jf-k on first paint; defer the verification pass off the
+       hydration task so 9+ figures on /joola don't force 18 synchronous layouts. */
+    let frameId = requestAnimationFrame(apply);
+    if (typeof ResizeObserver === "undefined") {
+      return () => cancelAnimationFrame(frameId);
+    }
     /* Next frame: writing k inside the callback resizes the observed box and trips the "ResizeObserver loop" error. */
-    let frameId = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frameId);
       frameId = requestAnimationFrame(apply);

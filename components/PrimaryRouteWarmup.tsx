@@ -14,9 +14,6 @@ export default function PrimaryRouteWarmup() {
   const pathname = usePathname();
 
   useEffect(() => {
-    let heavyIdleId = 0;
-    let heavyTimeoutId = 0;
-
     const warmJs = () => {
       void import("@/components/AboutPageContent");
       void import("@/components/BentoHero");
@@ -27,28 +24,15 @@ export default function PrimaryRouteWarmup() {
       });
     };
 
-    const warmHeavy = () => {
-      void import("@/components/CDPlayer");
-    };
-
     const schedule = () => {
       if (!allowIdlePrefetch()) return;
       warmJs();
-      if (typeof window.requestIdleCallback === "function") {
-        heavyIdleId = window.requestIdleCallback(warmHeavy, { timeout: 8000 });
-      } else {
-        heavyTimeoutId = window.setTimeout(warmHeavy, 2400);
-      }
     };
 
     const cancelIntro = afterIntroIdle(schedule, 6000);
 
     return () => {
       cancelIntro();
-      if (heavyIdleId && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(heavyIdleId);
-      }
-      if (heavyTimeoutId) window.clearTimeout(heavyTimeoutId);
     };
   }, [pathname]);
 

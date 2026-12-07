@@ -1,9 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import PS3Silk from "@/components/PS3Silk";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
+
+const PS3Silk = dynamic(() => import("@/components/PS3Silk"));
 
 // 0 until the hero is measured — a 420px guess then ResizeObserver shrink
 // was a visible silk-height jump on first load (hero is ~230–320px).
@@ -67,6 +69,7 @@ export default function PersistentSilkLayer() {
   return (
     <div
       ref={hostRef}
+      className="ph-no-capture"
       aria-hidden
       data-silk-phase={onWork ? "work" : "hidden"}
       style={{
@@ -83,7 +86,6 @@ export default function PersistentSilkLayer() {
       }}
     >
       <PS3Silk
-        mode={1}
         active={onWork}
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
       />

@@ -12,15 +12,20 @@ import {
 } from "react";
 import { useDialKit } from "dialkit";
 import { cssEase, EASE_OPACITY, ENTRANCE_DEFAULTS, SPAWN_FROM_OPACITY } from "@/lib/motion";
+import { archiveImgSizes, archiveImgSrcSet, sanitySizedUrl } from "@/lib/archiveImageSrc";
 import BentoMinimap from "./BentoMinimap";
 
 /** Full image over LQIP. Eager-load: this canvas is transformed, so `lazy`
- *  intersection never fires and tiles stay empty. */
+ *  intersection never fires and tiles stay empty. Uses responsive Sanity CDN
+ *  srcSet/sizes so overview tiles download 400–640w instead of 2000w originals,
+ *  upgrading to 1280–1600w when zoomed. */
 function BlurUpImage({
     src,
     blurDataURL,
     alt,
     priority,
+    colSpan = 1,
+    zoomed = false,
     onLoad,
     deferFullSrc,
 }: {
@@ -28,24 +33,28 @@ function BlurUpImage({
     blurDataURL?: string;
     alt: string;
     priority?: boolean;
+    colSpan?: number;
+    zoomed?: boolean;
     onLoad?: () => void;
-    /** Keep-alive: decode LQIP posters off-route; attach the full image on show. */
+    /** Keep-alive or below-fold staging: show LQIP first; attach full src when ready. */
     deferFullSrc?: boolean;
 }) {
     const imgRef = useRef<HTMLImageElement>(null);
     const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-    const liveSrc = deferFullSrc ? "" : src;
-    const loaded = Boolean(liveSrc) && loadedSrc === liveSrc;
+    const liveSrc = deferFullSrc ? "" : sanitySizedUrl(src, zoomed ? 1280 : 640, zoomed ? 85 : 80);
+    const srcSet = deferFullSrc ? undefined : archiveImgSrcSet(src, colSpan, zoomed);
+    const sizes = deferFullSrc ? undefined : archiveImgSizes(colSpan, zoomed);
+    const loaded = Boolean(liveSrc) && loadedSrc === src;
 
     useLayoutEffect(() => {
         const el = imgRef.current;
-        if (el && el.complete && el.naturalWidth > 0) {
-            setLoadedSrc(liveSrc);
+        if (liveSrc && el && el.complete && el.naturalWidth > 0) {
+            setLoadedSrc(src);
         }
-    }, [liveSrc]);
+    }, [liveSrc, src]);
 
     const markLoaded = () => {
-        setLoadedSrc(liveSrc);
+        setLoadedSrc(src);
         onLoad?.();
     };
 
@@ -78,6 +87,8 @@ function BlurUpImage({
                     decoding="async"
                     {...(priority ? { fetchPriority: "high" as const } : {})}
                     src={liveSrc}
+                    srcSet={srcSet}
+                    sizes={sizes}
                     alt={alt}
                     draggable={false}
                     onLoad={markLoaded}
@@ -451,22 +462,61 @@ export default function BentoGallery({
     const attachFullSrcRef = useRef(visible);
     if (visible) attachFullSrcRef.current = true;
     const deferFullSrc = !attachFullSrcRef.current;
-    // Finished `.ps3-enter` will not restart on the same tile. Restart the
-    // class in a layout effect on each non-Back show; Back leaves tiles at rest.
+    // Stage off-screen tiles slightly behind the initial viewport row so the
+    // visible LCP tiles get full bandwidth first; unlock immediately on pan/zoom.
+    const [belowFoldReady, setBelowFoldReady] = useState(false);
+    useEffect(() => {
+        if (!visible || !layoutReady || belowFoldReady) return;
+        let done = false;
+        let idleId = 0;
+        const unlock = () => {
+            if (done) return;
+            done = true;
+            setBelowFoldReady(true);
+        };
+        const t = window.setTimeout(() => {
+            if (typeof window.requestIdleCallback === "function") {
+                idleId = window.requestIdleCallback(unlock, { timeout: 1500 });
+            } else {
+                unlock();
+            }
+        }, 900);
+        const onInteract = () => unlock();
+        window.addEventListener("wheel", onInteract, { passive: true, once: true });
+        window.addEventListener("pointerdown", onInteract, { passive: true, once: true });
+        return () => {
+            done = true;
+            window.clearTimeout(t);
+            if (idleId && typeof window.cancelIdleCallback === "function") {
+                window.cancelIdleCallback(idleId);
+            }
+            window.removeEventListener("wheel", onInteract);
+            window.removeEventListener("pointerdown", onInteract);
+        };
+    }, [visible, layoutReady, belowFoldReady]);
+
+    // Finished `.ps3-enter` will not restart on the same tile. Only replay on
+    // keep-alive returns (enterEpoch > lastEpoch) and batch the single reflow
+    // across all tiles instead of forcing N sequential layouts during hydration.
     const playEnter = Boolean(layoutReady && visible && !snap);
+    const lastEnterEpochRef = useRef(enterEpoch);
 
     useLayoutEffect(() => {
         if (!layoutReady) return;
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const tiles = canvas.querySelectorAll<HTMLElement>("[data-ps3-enter]");
-        for (const el of tiles) {
-            el.classList.remove("ps3-enter");
-            if (visible && !snap) {
-                void el.offsetWidth;
-                el.classList.add("ps3-enter");
-            }
+        if (!visible || snap) {
+            const tiles = canvas.querySelectorAll<HTMLElement>("[data-ps3-enter]");
+            for (const el of tiles) el.classList.remove("ps3-enter");
+            lastEnterEpochRef.current = enterEpoch;
+            return;
         }
+        if (enterEpoch === lastEnterEpochRef.current) return;
+        lastEnterEpochRef.current = enterEpoch;
+        const tiles = canvas.querySelectorAll<HTMLElement>("[data-ps3-enter]");
+        for (const el of tiles) el.classList.remove("ps3-enter");
+        void canvas.offsetWidth;
+        for (const el of tiles) el.classList.add("ps3-enter");
     }, [visible, snap, enterEpoch, layoutReady]);
 
 
@@ -1639,8 +1689,16 @@ export default function BentoGallery({
                                         src={item.src}
                                         blurDataURL={item.blurDataURL}
                                         alt={item.alt ?? ""}
-                                        priority={item.priority}
-                                        deferFullSrc={deferFullSrc}
+                                        priority={(staggerRank[i] ?? 99) < (isMobile ? 2 : 4)}
+                                        colSpan={cs}
+                                        zoomed={isActive}
+                                        deferFullSrc={
+                                            deferFullSrc ||
+                                            (!belowFoldReady &&
+                                                !isActive &&
+                                                pos.top > vh * 1.15 &&
+                                                (staggerRank[i] ?? 99) >= (isMobile ? 4 : 6))
+                                        }
                                     />
                                 ) : (
                                     <div

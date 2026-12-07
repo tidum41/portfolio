@@ -11,6 +11,7 @@ import {
   type OutlineMorphComponent,
 } from "./outlineMorphLoader";
 import { afterIntroIdle } from "@/lib/introReady";
+import { allowIdlePrefetch } from "@/lib/networkHint";
 import { markSoftNav, markPrimaryShow, hrefToPrimaryTab, isAlreadyShowingPrimary } from "@/lib/instantNav";
 
 const PRIMARY_NAV = new Set(["/", "/about", "/archive"]);
@@ -116,8 +117,12 @@ export default function HalftoneNavLink({
   const [armed, setArmed] = useState(false);
 
   useEffect(() => {
+    // Only background-warm the 150 KB gz hover-morph path chunk on fine-pointer
+    // desktop devices after load+idle. Touch devices load it on tap only.
+    if (!canHover()) return;
     let cancel = false;
     const cancelIdle = afterIntroIdle(() => {
+      if (!allowIdlePrefetch()) return;
       loadOutlineMorph().then((component) => {
         if (!cancel) setMorph(() => component);
       });

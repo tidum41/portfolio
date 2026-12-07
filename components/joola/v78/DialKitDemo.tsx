@@ -61,7 +61,7 @@ function Clip() {
           ref={video}
           muted
           playsInline
-          preload="metadata"
+          preload="none"
           disablePictureInPicture
           aria-hidden="true"
           tabIndex={-1}

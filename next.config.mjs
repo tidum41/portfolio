@@ -15,10 +15,14 @@ if (fs.existsSync(hlsLightSrc)) {
 
 // `next build` runs with NODE_ENV=production. `next dev` does not, so local
 // tuning still loads the real DialKit package.
+// `dialkit-real` always points at the real package, so a lazily loaded dev
+// tool (the ?silk=dial playground) can use the real panel in production
+// builds while every other `dialkit` import stays on the stub.
+const DIALKIT_REAL = "./node_modules/dialkit/dist/index.js";
 const dialkitAlias =
   process.env.NODE_ENV === "production"
-    ? { dialkit: "./lib/dialkit-prod.tsx" }
-    : undefined;
+    ? { dialkit: "./lib/dialkit-prod.tsx", "dialkit-real": DIALKIT_REAL }
+    : { "dialkit-real": DIALKIT_REAL };
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -28,9 +32,13 @@ const nextConfig = {
   // "Can't resolve '@/components/PhoneEmbed'" against a stale page.tsx.
   turbopack: {
     root: __dirname,
-    ...(dialkitAlias ? { resolveAlias: dialkitAlias } : {}),
+    resolveAlias: dialkitAlias,
   },
   webpack: (config, { dev }) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "dialkit-real$": path.join(__dirname, DIALKIT_REAL),
+    };
     if (!dev) {
       config.resolve.alias = {
         ...config.resolve.alias,
@@ -63,6 +71,29 @@ const nextConfig = {
       "@mux/mux-player-react",
       "@phosphor-icons/react",
     ],
+  },
+  // Required so PostHog's trailing-slash ingest endpoints (/ingest/e/, /ingest/s/)
+  // are proxied cleanly without a 308 redirect loop.
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    const rawHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+    const isEu = rawHost.includes("eu.");
+    const ingestHost = isEu ? "https://eu.i.posthog.com" : "https://us.i.posthog.com";
+    const assetsHost = isEu ? "https://eu-assets.i.posthog.com" : "https://us-assets.i.posthog.com";
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `${assetsHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/array/:path*",
+        destination: `${assetsHost}/array/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `${ingestHost}/:path*`,
+      },
+    ];
   },
   async redirects() {
     return [
