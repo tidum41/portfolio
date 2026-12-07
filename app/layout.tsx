@@ -5,7 +5,7 @@ import NavFrame from "@/components/NavFrame";
 import Footer from "@/components/Footer";
 import BootScripts from "@/components/BootScripts";
 import { getSiteJsonLd } from "@/components/JsonLd";
-import GlobalCustomCursor from "@/components/GlobalCustomCursor";
+import DesktopCustomCursor from "@/components/DesktopCustomCursor";
 import UiSoundRoot from "@/components/UiSoundRoot";
 import AnimationProvider from "@/components/AnimationProvider";
 import { DevDialSlot, DevToolbarSlot } from "@/components/DevChrome";
@@ -194,7 +194,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           playlists={muxWarm.playlists}
         />
         <a href="#main-content" className="skip-link">Skip to content</a>
-        <GlobalCustomCursor />
+        <DesktopCustomCursor />
         <UiSoundRoot />
         <div className="site-shell">
           <NavFrame />

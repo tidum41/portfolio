@@ -1,3 +1,4 @@
+import Image from "next/image";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./hero-stage.css";
 
@@ -18,10 +19,26 @@ export default function HeroStage() {
     <FigureZoom width={STAGE_W} name="Two portal screens" fluid pad={0}>
       <figure className="jh-stage" role="img" aria-label={ALT}>
         <div className="jf-ui jh-c jh-import">
-          <img src={`${V_IMPORT}hero-import-3x.webp`} width={2274} height={1980} alt="" decoding="async" fetchPriority="high" loading="eager" />
+          <Image
+            src={`${V_IMPORT}hero-import-3x.webp`}
+            width={2274}
+            height={1980}
+            alt=""
+            priority
+            quality={92}
+            sizes="(max-width: 767px) 60vw, 540px"
+          />
         </div>
         <div className="jf-ui jh-c jh-rep">
-          <img src={`${V}hero-panel-3x.webp`} width={1332} height={1832} alt="" decoding="async" />
+          <Image
+            src={`${V}hero-panel-3x.webp`}
+            width={1332}
+            height={1832}
+            alt=""
+            loading="eager"
+            quality={90}
+            sizes="(max-width: 767px) 30vw, 270px"
+          />
         </div>
       </figure>
     </FigureZoom>

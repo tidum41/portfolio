@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { preconnect } from "react-dom";
-import { HLS_LIGHT_SRC } from "@/lib/hlsLight";
 import { getMuxCardWarmup } from "@/lib/muxCardWarmup";
 import {
   OG_IMAGE_ALT,
@@ -58,15 +57,8 @@ export default async function Home() {
   for (const origin of warm.preconnect) {
     preconnect(origin, { crossOrigin: "anonymous" });
   }
-  return (
-    <>
-      {/* Download the player with the HTML. Reduced motion never plays it. */}
-      <link
-        rel="preload"
-        as="script"
-        href={HLS_LIGHT_SRC}
-        media="(prefers-reduced-motion: no-preference)"
-      />
-    </>
-  );
+  // BootScripts defers /vendor/hls-light.min.js until after the 3.15s intro so
+  // the 117 KB player doesn't compete with above-the-fold paint or get hoisted
+  // onto /about, /archive, /joola when Nav prefetches "/".
+  return null;
 }

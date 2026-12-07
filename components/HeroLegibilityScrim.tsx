@@ -91,45 +91,72 @@ function generateDitheredFalloff(feather: number, opacity: number, grain: number
   return canvas.toDataURL();
 }
 
+const DEFAULT_FEATHER = 87;
+const DEFAULT_OPACITY = 0.69;
+const DEFAULT_GRAIN = 0.19;
+
 export default function HeroLegibilityScrim() {
   const dk = useDialKit("Hero Scrim", {
-    opacity: [0.69, 0, 1, 0.01],
+    opacity: [DEFAULT_OPACITY, 0, 1, 0.01],
     width: [86, 20, 100, 1],
     height: [111, 20, 150, 1],
     x: [24, 0, 100, 1],
     y: [53, 0, 100, 1],
-    feather: [87, 20, 100, 1],
+    feather: [DEFAULT_FEATHER, 20, 100, 1],
     // Dither amount — spread into each pixel's alpha at generation time (see
     // generateDitheredFalloff above), not a visible overlay layer, so this
     // now controls real quantization-error diffusion rather than a texture.
-    grain: [0.19, 0, 1, 0.01],
+    grain: [DEFAULT_GRAIN, 0, 1, 0.01],
     // Outlines the ellipse this shape occupies (dashed) and the edge the
     // falloff actually fades to transparent by (solid) — a tuning aid for
     // width/height/x/y/feather, no effect on the rendered scrim itself.
     debug: false,
   });
 
-  const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const themeRef = useRef<string | null>(null);
+  const isDefault =
+    dk.feather === DEFAULT_FEATHER &&
+    dk.opacity === DEFAULT_OPACITY &&
+    dk.grain === DEFAULT_GRAIN;
+
+  // SSR defaults to dark (<html data-theme="dark">); if BootScripts flipped
+  // to light before hydration, CSS hides the dark asset for the single frame
+  // until this state syncs — zero canvas work, zero layout reflow, zero
+  // synchronous toDataURL() PNG encode in production.
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [customDataUrl, setCustomDataUrl] = useState<string | null>(null);
+  const themeRef = useRef<"dark" | "light">("dark");
 
   useLayoutEffect(() => {
-    const generate = () => {
-      const theme = document.documentElement.getAttribute("data-theme") ?? "dark";
-      themeRef.current = theme;
-      setDataUrl(generateDitheredFalloff(dk.feather, dk.opacity, dk.grain, "var(--color-bg)"));
+    const sync = () => {
+      const next =
+        document.documentElement.getAttribute("data-theme") === "light"
+          ? "light"
+          : "dark";
+      themeRef.current = next;
+      setTheme(next);
+      if (!isDefault) {
+        setCustomDataUrl(
+          generateDitheredFalloff(dk.feather, dk.opacity, dk.grain, "var(--color-bg)"),
+        );
+      } else {
+        setCustomDataUrl(null);
+      }
     };
-    generate();
+    sync();
 
-    // Regenerate on a light/dark switch — the bitmap has a concrete color
-    // baked in, unlike the old gradient string which read the CSS variable
-    // live, so a theme flip needs a fresh bitmap to match.
     const observer = new MutationObserver(() => {
-      const theme = document.documentElement.getAttribute("data-theme") ?? "dark";
-      if (theme !== themeRef.current) generate();
+      const next =
+        document.documentElement.getAttribute("data-theme") === "light"
+          ? "light"
+          : "dark";
+      if (next !== themeRef.current) sync();
     });
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     return () => observer.disconnect();
-  }, [dk.feather, dk.opacity, dk.grain]);
+  }, [isDefault, dk.feather, dk.opacity, dk.grain]);
 
   // `left/top: X%/Y%` + `translate(-50%,-50%)` centers the element's own
   // middle at X%,Y% of the section — matching the old radial-gradient's
@@ -148,21 +175,36 @@ export default function HeroLegibilityScrim() {
     pointerEvents: "none",
   });
 
+  const imgStyle: React.CSSProperties = {
+    ...centered(dk.width, dk.height),
+    objectFit: "fill",
+  };
+
   return (
-    <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      {/* Only rendered once a real data URL exists — an <img> with no src but
-          an explicit (and deliberately oversized/off-center, see centered())
-          box still gets the browser's "no image loaded" placeholder box
-          painted. Because 3 of its 4 edges sit off-screen by design, only
-          the 4th (usually the right edge) falls inside the viewport, which
-          on first paint (before the useLayoutEffect below generates dataUrl)
-          showed up as a stray vertical line. */}
-      {dataUrl && (
-        <img
-          src={dataUrl}
-          alt=""
-          style={{ ...centered(dk.width, dk.height), objectFit: "fill" }}
-        />
+    <div className="ph-no-capture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      {isDefault ? (
+        <picture>
+          <source srcSet={`/images/hero-scrim-${theme}.avif`} type="image/avif" />
+          <img
+            src={`/images/hero-scrim-${theme}.webp`}
+            alt=""
+            width={1024}
+            height={1024}
+            decoding="async"
+            fetchPriority="high"
+            className="hero-scrim-img"
+            data-scrim-theme={theme}
+            style={imgStyle}
+          />
+        </picture>
+      ) : (
+        customDataUrl && (
+          <img
+            src={customDataUrl}
+            alt=""
+            style={imgStyle}
+          />
+        )
       )}
       {dk.debug && (
         <>

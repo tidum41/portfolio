@@ -38,13 +38,64 @@ function whenInputQuiet(cb: () => void) {
   arm();
 }
 
+// Exclude heavy/non-informative subtrees from rrweb's full DOM snapshot:
+// WebGL silk canvas, Mux/demo <video> elements, hidden keep-alive shells,
+// decorative scrim, and aria-hidden decorative SVGs.
+const REPLAY_BLOCK_SELECTOR =
+  "canvas, video, [inert], [data-ph-block], .hero-scrim-img, svg[aria-hidden='true']";
+
+function resolveUiHost(rawHost?: string): string {
+  if (!rawHost) return "https://us.posthog.com";
+  if (rawHost.includes("eu.")) return "https://eu.posthog.com";
+  return "https://us.posthog.com";
+}
+
 if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+  const uiHost = resolveUiHost(host);
   afterIntroIdle(() => {
     whenInputQuiet(() => {
       import("posthog-js").then(({ default: posthog }) => {
-        posthog.init(key, { api_host: host, defaults: "2026-05-30" });
+        // Yield once after dynamic module evaluation so chunk eval and
+        // posthog.init() never stack into a single main-thread long task.
+        window.setTimeout(() => {
+          posthog.init(key, {
+            // First-party reverse proxy via next.config.mjs rewrites (/ingest -> PostHog).
+            api_host: "/ingest",
+            ui_host: uiHost,
+            defaults: "2026-05-30",
+            disable_surveys: true,
+            capture_dead_clicks: false,
+            __preview_deferred_init_extensions: true,
+            // Keep full session replay ON, but start the lazy recorder in an idle
+            // callback after init so SDK bootstrap and rrweb snapshot never stack
+            // into a single long task.
+            disable_session_recording: true,
+            session_recording: {
+              blockClass: "ph-no-capture",
+              blockSelector: REPLAY_BLOCK_SELECTOR,
+              slimDOMOptions: "all",
+              // Stylesheets are public first-party URLs; skip synchronous cssRules
+              // serialization on the main thread (~30–36ms saved on 4x CPU mobile).
+              inlineStylesheet: false,
+              // Keep compress_events at default (true): posthog-js 1.402+ uses native
+              // async CompressionStream off the snapshot task; disabling it falls back
+              // to synchronous estimateSize() (JSON.stringify + Blob) inside onRRwebEmit.
+              captureCanvas: { recordCanvas: false },
+              recordCrossOriginIframes: false,
+              collectFonts: false,
+            },
+          });
+          const startReplay = () => {
+            posthog.startSessionRecording();
+          };
+          if (typeof requestIdleCallback === "function") {
+            requestIdleCallback(startReplay, { timeout: 2000 });
+          } else {
+            window.setTimeout(startReplay, 50);
+          }
+        }, 0);
       });
     });
   }, 6000);

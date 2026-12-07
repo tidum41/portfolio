@@ -11,6 +11,7 @@ const ArchivePageClient = dynamic(
 import {
   peekArchiveGallery,
   rememberArchiveGallery,
+  subscribeArchiveGallery,
   warmArchiveGallery,
 } from "@/lib/archiveGalleryCache";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
@@ -43,8 +44,22 @@ export default function PersistentArchiveShell({
   if (visible && !hasShown) setHasShown(true);
 
   useEffect(() => {
+    const sync = (next: PlaygroundGalleryItem[]) => {
+      if (next.length) setItems((prev) => (prev.length ? prev : next));
+    };
+    const existing = peekArchiveGallery();
+    if (existing?.length) sync(existing);
+    return subscribeArchiveGallery(sync);
+  }, []);
+
+  useEffect(() => {
     if (!hasShown) return;
     if (items.length) return;
+    const seeded = peekArchiveGallery();
+    if (seeded?.length) {
+      setItems(seeded);
+      return;
+    }
     let cancelled = false;
     void warmArchiveGallery().then((data) => {
       if (!cancelled && data.length) setItems(data);

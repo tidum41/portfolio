@@ -1,9 +1,45 @@
 "use client";
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import CopyEmail from "@/components/CopyEmail";
-import CDPlayer from "@/components/CDPlayer";
 import BentoHero from "@/components/BentoHero";
+
+const CDPlayer = dynamic(() => import("@/components/CDPlayer"), { ssr: false });
+
+/** Below-the-fold CDPlayer: reserves exact slot height (zero CLS) and mounts
+ *  when approaching the viewport so ~900 KB of album art + dnd-kit never
+ *  compete with About's hero LCP or hydration TBT. */
+function LazyCDPlayer({ active }: { active: boolean }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    if (mounted || !active) return;
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setMounted(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setMounted(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "350px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [mounted, active]);
+
+  return (
+    <div ref={hostRef} style={{ marginTop: 16, minHeight: 520, width: "100%" }}>
+      {mounted ? <CDPlayer active={active} style={{ minHeight: 520 }} variant="about" /> : null}
+    </div>
+  );
+}
 import { ScrollReveal, StaggerReveal, StaggerItem } from "@/components/ScrollReveal";
 import {
   ABOUT_BIO,
@@ -52,13 +88,22 @@ function Enter({
   enterEpoch: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  // Finished CSS animations do not restart on the same node. Remove → reflow
-  // → add on each non-Back About arrival so keep-alive visits still enter.
+  const lastEpochRef = useRef(enterEpoch);
+  // Finished CSS animations do not restart on the same node. Only replay
+  // (remove → reflow → add) when enterEpoch advances on a keep-alive return,
+  // never on initial mount — restarting on mount caused 6 synchronous forced
+  // layouts during hydration and reset above-the-fold copy back to opacity: 0.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (!playEnter) {
+      el.classList.remove("ps3-enter");
+      lastEpochRef.current = enterEpoch;
+      return;
+    }
+    if (enterEpoch === lastEpochRef.current) return;
+    lastEpochRef.current = enterEpoch;
     el.classList.remove("ps3-enter");
-    if (!playEnter) return;
     void el.offsetWidth;
     el.classList.add("ps3-enter");
   }, [playEnter, enterEpoch]);
@@ -208,7 +253,7 @@ export default function AboutPageContent({
         <ScrollReveal>
           <section style={{ marginBottom: "var(--space-7)" }}>
             <SectionLabel>Favorite Albums</SectionLabel>
-            <CDPlayer active={visible} style={{ marginTop: 16, minHeight: 520 }} variant="about" />
+            <LazyCDPlayer active={visible} />
           </section>
         </ScrollReveal>
 

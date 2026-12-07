@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { preload } from "react-dom";
 import { useEffect, useState, type CSSProperties } from "react";
 import { CASE_STUDY_PAGES } from "@/lib/caseStudyRegistry";
 import MuxMediaSlot, { muxPosterUrl, preloadHlsModule } from "@/components/MuxMediaSlot";
@@ -17,8 +16,6 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
   const [armed, setArmed] = useState(false);
   const poster = muxPosterUrl(page.muxPlaybackId, 480);
 
-  preload(poster, { as: "image" });
-
   useEffect(() => {
     const mq = window.matchMedia(FINE_POINTER);
     const sync = () => setCanHover(mq.matches);
@@ -26,10 +23,6 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-
-  useEffect(() => {
-    if (canHover) preloadHlsModule();
-  }, [canHover]);
 
   const label = `${dir === "back" ? "Previous" : "Next"}: ${page.crumb}`;
 
@@ -44,6 +37,7 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
           ? () => {
               setHovered(true);
               if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                preloadHlsModule();
                 setArmed(true);
               }
             }
@@ -55,9 +49,9 @@ function PagerLink({ page, dir }: { page: Page; dir: "back" | "next" }) {
       <span className="cs-pager-name">{page.crumb}</span>
       {dir === "next" ? <Icon name="chevron-right" className="cs-pager-chevron" /> : null}
       <span className="cs-pager-preview" aria-hidden>
-        {/* Poster is always in the tree so the hover frame is cached before first open. */}
+        {/* Lazy-loaded so footer hover thumbnails never compete with hero LCP. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="cs-pager-preview-poster" src={poster} alt="" decoding="async" />
+        <img className="cs-pager-preview-poster" src={poster} alt="" loading="lazy" decoding="async" />
         {armed ? (
           <MuxMediaSlot
             playbackId={page.muxPlaybackId}

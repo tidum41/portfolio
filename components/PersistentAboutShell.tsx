@@ -1,21 +1,19 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useResolvedPrimaryTab } from "@/lib/usePrimaryTab";
 import { useTabArrival } from "@/lib/useTabArrival";
 import { useScrollTopOnArrival } from "@/lib/useScrollTopOnArrival";
-import { afterIntroIdle } from "@/lib/introReady";
-import { allowIdlePrefetch } from "@/lib/networkHint";
 
 const AboutPageContent = dynamic(() => import("@/components/AboutPageContent"));
 
 /**
  * About keep-alive — same hide contract as Work/Archive (`display: none` +
- * inert). Not mounted on first Work paint (that pulled CDPlayer + BentoHero
- * + priority About images into `/`). Idle-mounts after intro so Work → About
- * is still a display flip once warmed.
+ * inert). Mounts only once About is actually visited (never eagerly on `/`,
+ * `/joola`, or `/archive`, which pulled CDPlayer + ~1 MB of album art onto
+ * every route). PrimaryRouteWarmup + nav hover still warm the JS chunk.
  */
 export default function PersistentAboutShell() {
   const pathname = usePathname();
@@ -27,16 +25,6 @@ export default function PersistentAboutShell() {
 
   const [hasShown, setHasShown] = useState(visible);
   if (visible && !hasShown) setHasShown(true);
-
-  useEffect(() => {
-    if (hasShown) return;
-    return afterIntroIdle(() => {
-      // Album covers are about a megabyte. On a slow or metered connection
-      // they wait until About is actually opened.
-      if (!allowIdlePrefetch()) return;
-      setHasShown(true);
-    }, 4000);
-  }, [hasShown]);
 
   return (
     <div

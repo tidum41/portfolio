@@ -531,6 +531,12 @@ export default function MuxMediaSlot({
         <img
           className="mux-media-sizer"
           src={poster}
+          srcSet={
+            !fill
+              ? `${muxPosterUrl(playbackId, 640, thumbnailTime)} 640w, ${muxPosterUrl(playbackId, 960, thumbnailTime)} 960w, ${poster} 1280w`
+              : undefined
+          }
+          sizes={!fill ? "(max-width: 767px) 100vw, 910px" : undefined}
           alt=""
           aria-hidden
           width={posterWidth}
@@ -551,7 +557,7 @@ export default function MuxMediaSlot({
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         ref={videoRef}
-        className="mux-cover"
+        className="mux-cover ph-no-capture"
         style={
           objectFit || videoBackground
             ? ({
