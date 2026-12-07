@@ -3,6 +3,7 @@
 import { useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
+import { preloadLightboxImage } from "@/lib/lightboxPreload";
 
 /**
  * v30 frame: one real prototype capture on the #EFEEEA plate.
@@ -72,6 +73,9 @@ export function Plate({
           type="button"
           className={`jv-shot jv-shot--${mode}`}
           style={style}
+          onPointerEnter={() => preloadLightboxImage(still.src)}
+          onPointerDown={() => preloadLightboxImage(still.src)}
+          onFocus={() => preloadLightboxImage(still.src)}
           onClick={() => setOpen(true)}
           aria-label={`Enlarge: ${still.alt}`}
         >

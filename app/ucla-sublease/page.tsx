@@ -184,17 +184,45 @@ function PainPoint({ text }: { text: string }) {
   );
 }
 
+/** Sanity CDN asset URLs embed intrinsic pixel dimensions (`-<w>x<h>.<ext>`). */
+function sanityImgDims(url?: string): { width: number; height: number } | null {
+  if (!url) return null;
+  const m = url.match(/-(\d+)x(\d+)\.[a-z0-9]+(?:[?#]|$)/i);
+  if (!m) return null;
+  const width = Number(m[1]);
+  const height = Number(m[2]);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
 function CardBox({ src, alt, label, position }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right" }) {
   const radius = position === "left"
     ? "var(--radius-card) 0 0 var(--radius-card)"
     : position === "right"
     ? "0 var(--radius-card) var(--radius-card) 0"
     : "0";
+  const dims = sanityImgDims(src);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {src
-          ? <img src={src} alt={alt} loading="lazy" decoding="async" style={{ width: "100%", display: "block", objectFit: "cover" }} />
+          ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={src}
+              alt={alt}
+              width={dims?.width}
+              height={dims?.height}
+              loading="lazy"
+              decoding="async"
+              style={{
+                width: "100%",
+                height: "auto",
+                display: "block",
+                objectFit: "cover",
+                ...(dims ? { aspectRatio: `${dims.width} / ${dims.height}` } : null),
+              }}
+            />
+          )
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>

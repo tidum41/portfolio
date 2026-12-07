@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import { lockScroll, unlockScroll } from "@/lib/scrollLock";
 import { usePinchZoom } from "@/lib/usePinchZoom";
+import { isLightboxImageDecoded, markLightboxImageDecoded, withoutUpscale } from "@/lib/lightboxPreload";
 
 const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 
@@ -16,7 +17,7 @@ function pinToVisualViewport(el: HTMLElement) {
   const sync = () => {
     const view = window.visualViewport;
     if (!view || (view.scale === 1 && view.offsetLeft === 0 && view.offsetTop === 0)) {
-      el.style.transform = "";
+      if (el.style.transform) el.style.transform = "";
       return;
     }
     // The button is laid out against the layout viewport; move its top-right corner to
@@ -37,7 +38,7 @@ function pinToVisualViewport(el: HTMLElement) {
     vv?.removeEventListener("resize", sync);
     vv?.removeEventListener("scroll", sync);
     window.removeEventListener("resize", sync);
-    el.style.transform = "";
+    if (el.style.transform) el.style.transform = "";
   };
 }
 
@@ -53,15 +54,6 @@ type Props = {
 };
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
-
-// Sanity upscales to the requested width unless told otherwise; `fit=max` keeps
-// the delivered file at or below the asset's own pixels.
-function withoutUpscale(src: string): string {
-  if (!src.startsWith("https://cdn.sanity.io/")) return src;
-  const url = new URL(src);
-  url.searchParams.set("fit", "max");
-  return url.toString();
-}
 
 // Full-screen image viewer: portal to <body> (escapes transformed ancestors that would
 // break `position: fixed`), page frozen behind it, pinch / double-tap zoom, Close in its
@@ -84,13 +76,15 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
     onCloseRef.current = onClose;
   });
   const opener = useRef<HTMLElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const fullSrc = withoutUpscale(src);
+  const [loaded, setLoaded] = useState(() => isLightboxImageDecoded(src));
 
   const requestClose = useCallback(() => onCloseRef.current(), []);
 
   useEffect(() => {
     opener.current = returnFocusRef?.current ?? (document.activeElement as HTMLElement | null);
-    lockScroll();
+    // Focus before lockScroll() so focus() never forces a synchronous layout flush
+    // on a freshly mutated <body>/<html> scroll-lock style.
     // Fine pointer: focus Close (keyboard / hover). Coarse: focus the dialog
     // so iOS Safari does not paint :focus-visible chrome on the X at open.
     if (window.matchMedia(FINE_POINTER).matches) {
@@ -98,6 +92,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
     } else {
       dialogRef.current?.focus({ preventScroll: true });
     }
+    lockScroll();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -166,13 +161,17 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
           <Image
             ref={imgRef}
             data-loaded={loaded ? "true" : "false"}
-            onLoad={() => setLoaded(true)}
-            src={withoutUpscale(src)}
+            onLoad={() => {
+              markLightboxImageDecoded(src);
+              setLoaded(true);
+            }}
+            src={fullSrc}
             alt={alt}
             fill
             // No srcset: width descriptors rescale `naturalWidth`, and `scale-down`
             // (never upscale) plus the zoom hit test need the file's real pixels.
             unoptimized
+            decoding="async"
             draggable={false}
             className="cs-lightbox-img"
           />

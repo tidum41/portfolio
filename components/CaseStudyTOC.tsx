@@ -32,23 +32,6 @@ const CLICK_LOCK_MAX_MS = 1800;
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
 let metricsCanvas: HTMLCanvasElement | null = null;
-function measureInk(el: HTMLElement, fs: number, cs: CSSStyleDeclaration) {
-  if (!metricsCanvas) metricsCanvas = document.createElement("canvas");
-  const ctx = metricsCanvas.getContext("2d");
-  if (!ctx) {
-    return { left: 0, ascent: fs * 0.975, descent: fs * 0.217, cap: fs * CAP_RATIO };
-  }
-  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const m = ctx.measureText(el.textContent ?? "H");
-  const mh = ctx.measureText("H");
-  return {
-    // actualBoundingBoxLeft is distance leftward from origin, so inkStart = x - left
-    left: m.actualBoundingBoxLeft,
-    ascent: m.fontBoundingBoxAscent || fs * 0.975,
-    descent: m.fontBoundingBoxDescent || fs * 0.217,
-    cap: mh.actualBoundingBoxAscent || fs * CAP_RATIO,
-  };
-}
 
 /** Desktop (>=1200) section rail. Back lives in the nav row frame (CaseStudyBack). */
 export default function CaseStudyTOC({
@@ -141,6 +124,23 @@ export default function CaseStudyTOC({
     const gap = Number.isFinite(rowPadLeft) ? rowPadLeft - mark : DEFAULT_GAP;
     const sr = stack.getBoundingClientRect();
 
+    // All TOC labels share one font/size/line-height: read computed style + "H" cap once.
+    const firstCs = getComputedStyle(firstLbl);
+    const fs = parseFloat(firstCs.fontSize) || 14;
+    const lh = parseFloat(firstCs.lineHeight) || fs * 1.5;
+    if (!metricsCanvas) metricsCanvas = document.createElement("canvas");
+    const ctx = metricsCanvas.getContext("2d");
+    let sharedCap = fs * CAP_RATIO;
+    let sharedAscent = fs * 0.975;
+    let sharedDescent = fs * 0.217;
+    if (ctx) {
+      ctx.font = `${firstCs.fontWeight} ${firstCs.fontSize} ${firstCs.fontFamily}`;
+      const mh = ctx.measureText("H");
+      sharedCap = mh.actualBoundingBoxAscent || sharedCap;
+      sharedAscent = mh.fontBoundingBoxAscent || sharedAscent;
+      sharedDescent = mh.fontBoundingBoxDescent || sharedDescent;
+    }
+
     const nextCache: CachedRow[] = [];
     for (let i = 0; i < activeSections.length; i++) {
       const lbl = labelRefs.current[i];
@@ -149,16 +149,21 @@ export default function CaseStudyTOC({
         return false;
       }
       const br = lbl.getBoundingClientRect();
-      const cs = getComputedStyle(lbl);
-      const fs = parseFloat(cs.fontSize) || 14;
-      const lh = parseFloat(cs.lineHeight) || fs * 1.5;
-      const ink = measureInk(lbl, fs, cs);
+      let left = 0;
+      let ascent = sharedAscent;
+      let descent = sharedDescent;
+      if (ctx) {
+        const m = ctx.measureText(lbl.textContent ?? "H");
+        left = m.actualBoundingBoxLeft;
+        ascent = m.fontBoundingBoxAscent || sharedAscent;
+        descent = m.fontBoundingBoxDescent || sharedDescent;
+      }
 
       // Square sits left of the first-line ink with even gap, centred on cap height.
-      const inkLeft = br.left - ink.left;
+      const inkLeft = br.left - left;
       const targetX = inkLeft - sr.left - mark - gap;
-      const capTopInLine = (lh + ink.ascent - ink.descent) / 2 - ink.cap;
-      const targetY = br.top - sr.top + capTopInLine + (ink.cap - mark) / 2;
+      const capTopInLine = (lh + ascent - descent) / 2 - sharedCap;
+      const targetY = br.top - sr.top + capTopInLine + (sharedCap - mark) / 2;
 
       nextCache.push({ targetX, targetY });
     }
@@ -361,6 +366,16 @@ export default function CaseStudyTOC({
     const item = activeSections[idx];
     if (!item) return;
 
+    // Trigger scroll before mutating active DOM attributes so scrollIntoView
+    // never forces a synchronous style/layout flush after setActiveIndex().
+    const el = document.getElementById(item.id);
+    if (el) {
+      el.scrollIntoView({
+        behavior: reducedRef.current ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+
     clearClickLock();
     clickLockRef.current = true;
     setActiveIndex(idx, !reducedRef.current);
@@ -406,14 +421,6 @@ export default function CaseStudyTOC({
       if (noScrollTimer !== null) window.clearTimeout(noScrollTimer);
       if (maxTimer !== null) window.clearTimeout(maxTimer);
     };
-
-    const el = document.getElementById(item.id);
-    if (el) {
-      el.scrollIntoView({
-        behavior: reducedRef.current ? "auto" : "smooth",
-        block: "start",
-      });
-    }
   };
 
   if (activeSections.length === 0) return null;

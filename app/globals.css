@@ -2086,6 +2086,7 @@ html[data-theme="dark"] .project-image {
   position: fixed;
   inset: 0;
   z-index: 10000;
+  contain: layout style;
   /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
   background: var(--color-lightbox-scrim-fallback);
   overscroll-behavior: contain;

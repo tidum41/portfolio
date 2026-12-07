@@ -1,10 +1,41 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
 import "./figure-zoom.css";
 
-const LiveLightbox = dynamic(() => import("@/components/joola/v68/LiveLightbox"), { ssr: false });
+type LiveLightboxProps = {
+  label: string;
+  aspectRatio: number;
+  onClose: () => void;
+  returnFocusRef: RefObject<HTMLElement | null>;
+  quietReturn: boolean;
+  children: ReactNode;
+};
+
+let resolvedLiveLightbox: ComponentType<LiveLightboxProps> | null = null;
+let liveLightboxPromise: Promise<ComponentType<LiveLightboxProps>> | null = null;
+
+function ensureLiveLightbox(): Promise<ComponentType<LiveLightboxProps>> {
+  if (resolvedLiveLightbox) return Promise.resolve(resolvedLiveLightbox);
+  if (!liveLightboxPromise) {
+    liveLightboxPromise = import("@/components/joola/v68/LiveLightbox").then((m) => {
+      resolvedLiveLightbox = m.default;
+      return m.default;
+    });
+  }
+  return liveLightboxPromise;
+}
+
+function preloadLiveLightbox(canvasEl: HTMLDivElement | null) {
+  void ensureLiveLightbox();
+  // Decode any visible images inside the figure off the click task so opening is instant.
+  if (!canvasEl) return;
+  canvasEl.querySelectorAll("img").forEach((img) => {
+    if (img.complete && img.naturalWidth > 0 && typeof img.decode === "function") {
+      img.decode().catch(() => {});
+    }
+  });
+}
 
 /* Ground inset around the visual in the lightbox, in the visual's own layout px. */
 const PAD = 32;
@@ -12,6 +43,71 @@ const PAD = 32;
 const fit = (w: number) => ({ "--jf-fit-w": `${w}px` }) as CSSProperties;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+type FitEntry = {
+  root: HTMLDivElement;
+  scale: HTMLElement;
+  canvas: HTMLElement;
+  fitW: number;
+  cap: number;
+};
+
+/* Batch all FigureZoom scale passes into one read -> write -> verify-read -> fallback-write
+   frame so N figures on /joola trigger 2 layouts total instead of 2N forced synchronous reflows. */
+const pendingFits = new Set<FitEntry>();
+let fitBatchRaf = 0;
+
+function flushFitBatch() {
+  fitBatchRaf = 0;
+  const entries = Array.from(pendingFits);
+  pendingFits.clear();
+  if (entries.length === 0) return;
+
+  // Phase 1: layout reads only
+  const measured: Array<{ entry: FitEntry; outer: number; k: number }> = [];
+  for (const entry of entries) {
+    const { root, fitW, cap } = entry;
+    if (!root.isConnected || root.classList.contains("jf-fit--fluid")) continue;
+    const box = root.getBoundingClientRect().width;
+    if (!box) continue;
+    /* A transform above (the lightbox pinch) scales rects but not layout: divide it out. */
+    const outer = box / (parseFloat(getComputedStyle(root).width) || box);
+    const k = Math.min(cap, box / outer / fitW);
+    measured.push({ entry, outer, k });
+  }
+  if (measured.length === 0) return;
+
+  // Phase 2: writes only (apply measured --jf-k)
+  for (const { entry, k } of measured) {
+    const { root, scale } = entry;
+    /* Test zoom afresh each time, so leave any earlier fallback first. */
+    if (root.hasAttribute("data-jf-fit")) root.removeAttribute("data-jf-fit");
+    if (scale.style.height) scale.style.removeProperty("height");
+    /* "important": the measured value outranks any stylesheet value. */
+    scale.style.setProperty("--jf-k", String(k), "important");
+  }
+
+  // Phase 3: verify reads only (one shared layout pass for all figures)
+  const fallbacks: Array<{ entry: FitEntry; height: number }> = [];
+  for (const { entry, outer, k } of measured) {
+    const { canvas, fitW } = entry;
+    if (Math.abs(canvas.getBoundingClientRect().width / outer - fitW * k) <= 1.5) continue;
+    fallbacks.push({ entry, height: canvas.offsetHeight * k });
+  }
+
+  // Phase 4: fallback writes only
+  for (const { entry, height } of fallbacks) {
+    entry.root.setAttribute("data-jf-fit", "transform");
+    entry.scale.style.height = `${height}px`;
+  }
+}
+
+function scheduleFitEntry(entry: FitEntry) {
+  pendingFits.add(entry);
+  if (!fitBatchRaf) {
+    fitBatchRaf = requestAnimationFrame(flushFitBatch);
+  }
+}
 
 /* Writes the measured --jf-k for one .jf-fit; falls back to a transform where CSS zoom misses the asked width. */
 function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: number) {
@@ -21,37 +117,24 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
     const canvas = scale?.querySelector<HTMLElement>(":scope > .jf-fit__canvas");
     /* A fluid figure is not zoomed inline. */
     if (!root || !scale || !canvas || root.classList.contains("jf-fit--fluid")) return;
-    const apply = () => {
-      const box = root.getBoundingClientRect().width;
-      if (!box) return;
-      /* A transform above (the lightbox pinch) scales rects but not layout: divide it out. */
-      const outer = box / (parseFloat(getComputedStyle(root).width) || box);
-      const k = Math.min(cap, box / outer / fitW);
-      /* Test zoom afresh each time, so leave any earlier fallback first. */
-      root.removeAttribute("data-jf-fit");
-      scale.style.removeProperty("height");
-      /* "important": the measured value outranks any stylesheet value. */
-      scale.style.setProperty("--jf-k", String(k), "important");
-      if (Math.abs(canvas.getBoundingClientRect().width / outer - fitW * k) <= 1.5) return;
-      root.setAttribute("data-jf-fit", "transform");
-      scale.style.height = `${canvas.offsetHeight * k}px`;
-    };
-    /* CSS computes --jf-k on first paint; defer the verification pass off the
-       hydration task so 9+ figures on /joola don't force 18 synchronous layouts. */
-    let frameId = requestAnimationFrame(apply);
+    const entry: FitEntry = { root, scale, canvas, fitW, cap };
+    /* CSS computes --jf-k on first paint; batch the verification pass off the
+       hydration task so 9+ figures on /joola share a single read/write frame. */
+    scheduleFitEntry(entry);
     if (typeof ResizeObserver === "undefined") {
-      return () => cancelAnimationFrame(frameId);
+      return () => {
+        pendingFits.delete(entry);
+      };
     }
     /* Next frame: writing k inside the callback resizes the observed box and trips the "ResizeObserver loop" error. */
     const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(apply);
+      scheduleFitEntry(entry);
     });
     observer.observe(root);
     /* The fallback sets the flow height by hand, so it also has to see the canvas grow. */
     observer.observe(canvas);
     return () => {
-      cancelAnimationFrame(frameId);
+      pendingFits.delete(entry);
       observer.disconnect();
     };
   }, [ref, fitW, cap]);
@@ -101,6 +184,9 @@ export default function FigureZoom({
   const canvas = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [zoom, setZoom] = useState<{ ratio: number; byPointer: boolean } | null>(null);
+  const [LightboxComp, setLightboxComp] = useState<ComponentType<LiveLightboxProps> | null>(
+    () => resolvedLiveLightbox,
+  );
   useFitScale(root, frame ?? width, 1);
 
   const open = (e: MouseEvent) => {
@@ -109,22 +195,43 @@ export default function FigureZoom({
     const v = (frame ? canvas.current?.firstElementChild : canvas.current)?.getBoundingClientRect();
     if (!c || !v || !c.height || !v.width) return;
     const height = (width * c.height) / v.width;
+    if (resolvedLiveLightbox) {
+      if (!LightboxComp) setLightboxComp(() => resolvedLiveLightbox);
+    } else {
+      void ensureLiveLightbox().then((Comp) => setLightboxComp(() => Comp));
+    }
     /* detail is 0 for a click made from the keyboard. */
     setZoom({ ratio: (width + 2 * pad) / (height + 2 * pad), byPointer: e.detail > 0 });
   };
+
+  const warmLightbox = () => {
+    preloadLiveLightbox(canvas.current);
+  };
+
+  const ActiveLightbox = LightboxComp ?? resolvedLiveLightbox;
 
   return (
     <div ref={root} className={fluid ? "jf-fit jf-fit--fluid" : "jf-fit"} style={fit(frame ?? width)}>
       <div className="jf-fit__scale">
         <div ref={canvas} className="jf-fit__canvas">{children}</div>
       </div>
-      <button ref={trigger} type="button" className="jf-zoom" aria-haspopup="dialog" aria-label={`Enlarge: ${name}`} onClick={open} />
-      {zoom ? (
-        <LiveLightbox label={name} aspectRatio={zoom.ratio} onClose={() => setZoom(null)} returnFocusRef={trigger} quietReturn={zoom.byPointer}>
+      <button
+        ref={trigger}
+        type="button"
+        className="jf-zoom"
+        aria-haspopup="dialog"
+        aria-label={`Enlarge: ${name}`}
+        onPointerEnter={warmLightbox}
+        onPointerDown={warmLightbox}
+        onFocus={warmLightbox}
+        onClick={open}
+      />
+      {zoom && ActiveLightbox ? (
+        <ActiveLightbox label={name} aspectRatio={zoom.ratio} onClose={() => setZoom(null)} returnFocusRef={trigger} quietReturn={zoom.byPointer}>
           <div className="jo-cs jv jf-zoomed">
             <ZoomedFit fitW={width + 2 * pad} pad={pad}>{children}</ZoomedFit>
           </div>
-        </LiveLightbox>
+        </ActiveLightbox>
       ) : null}
     </div>
   );

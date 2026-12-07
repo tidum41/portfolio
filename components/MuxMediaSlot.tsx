@@ -191,6 +191,8 @@ export default function MuxMediaSlot({
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const revealedRef = useRef(false);
+  const inViewportRef = useRef(false);
+  const attachedRef = useRef(false);
   const detachRevealListenersRef = useRef<(() => void) | null>(null);
 
 
@@ -372,8 +374,39 @@ export default function MuxMediaSlot({
 
   useEffect(() => {
     revealedRef.current = rootRef.current?.getAttribute("data-frame") === "shown";
+    attachedRef.current = false;
     const video = videoRef.current;
-    const stop = attachVideo(video);
+    const root = rootRef.current;
+    let stop: (() => void) | undefined;
+    let io: IntersectionObserver | null = null;
+
+    // Load hls.js and attach MSE only when this video nears the viewport (and is playing),
+    // so below-fold or offscreen video slots never pay for hls-light.min.js eagerly.
+    const maybeAttach = () => {
+      if (attachedRef.current || !video) return;
+      if (!playingRef.current) return;
+      attachedRef.current = true;
+      stop = attachVideo(video);
+    };
+
+    if (root && typeof IntersectionObserver !== "undefined") {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            inViewportRef.current = true;
+            io?.disconnect();
+            io = null;
+            maybeAttach();
+          }
+        },
+        { rootMargin: "250px 0px" },
+      );
+      io.observe(root);
+    } else {
+      inViewportRef.current = true;
+      maybeAttach();
+    }
+
     const onFrame = () => revealIfOnPoster();
 
 
@@ -465,6 +498,7 @@ export default function MuxMediaSlot({
         }
         // Hide the empty video so the poster underneath stays painted.
         revealedRef.current = false;
+        attachedRef.current = false;
         rootRef.current?.removeAttribute("data-frame");
       }, 0);
     };
@@ -472,7 +506,9 @@ export default function MuxMediaSlot({
     window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", onVis);
     return () => {
+      io?.disconnect();
       stop?.();
+      attachedRef.current = false;
       detachReveal();
       video?.removeEventListener("ended", onEnded);
       window.clearTimeout(t1);
@@ -488,8 +524,10 @@ export default function MuxMediaSlot({
 
   useEffect(() => {
     if (playing) {
-      // Returning home after soft-nav destroy: reattach the stream, then play.
-      if (!hlsRef.current && videoRef.current) {
+      // Returning home after soft-nav destroy, or entering playing while already
+      // near viewport: attach the stream on demand, then play.
+      if (!hlsRef.current && !attachedRef.current && inViewportRef.current && videoRef.current) {
+        attachedRef.current = true;
         attachVideo(videoRef.current);
       }
       kickPlay();
