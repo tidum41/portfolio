@@ -17,7 +17,13 @@ const MAX_FADE_DT_MS = 50; // clamp per-frame fade step so stalled frames delay 
 const START_OPACITY = 0.5; // constant CSS opacity of the wrapper; intro fades in the shader
 const REDUCED_INTRO_MS = 350; // reduced-motion intro length (completion event only)
 const END_OPACITY = 0.15; // resting opacity once the hero is scrolled
-const PARALLAX_MAX_PX = 22; // drift of the deepest strand, cursor at an edge, strength 1
+// Cursor reactivity gains, tuned so Mudit's strength 0.15 reads clearly.
+// At 22px (#236) 0.15 drifted the deepest strand 3.3px at the hero edge and
+// 0px at its centre: under one 3.5px dot pitch, masked by the wave's own
+// motion (0.13 pp more hero pixels changed than with reactivity off).
+const PARALLAX_MAX_PX = 120; // deepest strand drift, cursor at an edge, strength 1 (0.15 -> 18px)
+const PARALLAX_Y_SCALE = 0.5; // the hero is short; vertical tilt stays gentler
+const POINT_PULL_PX = 24; // peak shift of dots toward the cursor at strength 1 (0.15 -> 3.6px)
 const LATTICE_PAD_CELLS = 2.5; // lattice overscan per side; the lattice is centred on the hero
 const FIELD_EDGE = 0.02; // points may sample up to 2% past the field edge (clamped)
 
@@ -135,6 +141,9 @@ uniform float uRMin;
 uniform float uRMax;
 uniform float uToneContrast;
 uniform float uHalfCell;
+uniform vec2  uReactPx;    // smoothed cursor, px (canvas space, y up)
+uniform float uPull;       // peak pull toward the cursor, px (strength * presence)
+uniform float uReactRadius;
 
 out vec3  vColor;
 out float vAlpha;
@@ -156,7 +165,14 @@ void main() {
     return;
   }
 
-  gl_Position = vec4(cellCenter / uResolution * 2.0 - 1.0, 0.0, 1.0);
+  // Dots near the cursor lean toward it (no ripple: a static, eased lens).
+  // r * exp(-r^2/R^2) peaks at 0.429R, so uPull is the true maximum.
+  vec2 pos = cellCenter;
+  if (uPull > 0.0) {
+    vec2 d = uReactPx - cellCenter;
+    pos += d / (uReactRadius * 0.4289) * exp(-dot(d, d) / (uReactRadius * uReactRadius)) * uPull;
+  }
+  gl_Position = vec4(pos / uResolution * 2.0 - 1.0, 0.0, 1.0);
 
   float tone = pow(clamp((waveLight - 0.05) / 1.2, 0.0, 1.0), uGamma);
   tone = clamp((tone - 0.5) * max(uToneContrast, 0.001) + 0.5, 0.0, 1.0);
@@ -418,6 +434,7 @@ export default function PS3Silk({
         "uFieldTex", "uResolution", "uOrigin", "uFieldPx", "uCellSize", "uCols",
         "uWaveColor", "uOpacity", "uDotSize", "uGamma", "uBrightness",
         "uRMin", "uRMax", "uToneContrast", "uHalfCell", "uSoftness",
+        "uReactPx", "uPull", "uReactRadius",
       ] as const;
       type Locations<K extends string> = Record<K, WebGLUniformLocation | null>;
       let fieldUniforms: Locations<(typeof FIELD_UNIFORMS)[number]> | null = null;
@@ -635,7 +652,7 @@ export default function PS3Silk({
         gl.uniform1f(f.uFrequency, t.frequency);
         gl.uniform1f(f.uThickness, t.thickness);
         gl.uniform2f(f.uGroupGain, Math.min(1, 2 - 2 * t.layerMix), Math.min(1, 2 * t.layerMix));
-        gl.uniform2f(f.uDrift, (react.x - 0.5) * 2 * driftPx / w, (react.y - 0.5) * 2 * driftPx / h);
+        gl.uniform2f(f.uDrift, (react.x - 0.5) * 2 * driftPx / w, (react.y - 0.5) * 2 * driftPx * PARALLAX_Y_SCALE / h);
         gl.uniform1i(f.uClampField, useFloatField ? 0 : 1);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -669,6 +686,9 @@ export default function PS3Silk({
         gl.uniform1f(p.uRMax, t.rMax);
         gl.uniform1f(p.uToneContrast, t.toneContrast);
         gl.uniform1f(p.uHalfCell, cellSize * 0.5 * spread);
+        gl.uniform2f(p.uReactPx, react.x * w, react.y * h);
+        gl.uniform1f(p.uPull, reactAmt * POINT_PULL_PX);
+        gl.uniform1f(p.uReactRadius, Math.max(1, t.radius));
         gl.drawArrays(gl.POINTS, 0, cols * rows);
       }
 
