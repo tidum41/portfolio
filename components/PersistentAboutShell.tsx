@@ -10,6 +10,7 @@ import { afterIntroIdle } from "@/lib/introReady";
 import { allowIdlePrefetch } from "@/lib/networkHint";
 
 const AboutPageContent = dynamic(() => import("@/components/AboutPageContent"));
+const AboutDirsViewer = dynamic(() => import("@/components/AboutDirsViewer"), { ssr: false });
 
 /**
  * About keep-alive — same hide contract as Work/Archive (`display: none` +
@@ -25,6 +26,11 @@ export default function PersistentAboutShell() {
   useScrollTopOnArrival(visible);
   const playEnter = visible && !snap;
 
+  const [dialMode, setDialMode] = useState(false);
+  useEffect(() => {
+    setDialMode(new URLSearchParams(window.location.search).get("about") === "dial");
+  }, [pathname, visible]);
+
   const [hasShown, setHasShown] = useState(visible);
   if (visible && !hasShown) setHasShown(true);
 
@@ -37,6 +43,8 @@ export default function PersistentAboutShell() {
       setHasShown(true);
     }, 4000);
   }, [hasShown]);
+
+  if (dialMode && visible) return <AboutDirsViewer />;
 
   return (
     <div
