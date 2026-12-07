@@ -3,6 +3,11 @@
 import { useEffect } from "react";
 import { useDialKit } from "dialkit";
 import { cssEase, EASE_OPACITY } from "@/lib/motion";
+import {
+  type TrailMode,
+  parseTrailMode,
+  trailLibraryHex,
+} from "@/lib/trailPalette";
 
 const PRESS_EASE = cssEase(EASE_OPACITY);
 const PRESS_IN_MS = 90;
@@ -148,26 +153,37 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     /** Path direction at spawn — used for perpendicular scatter on freeze. */
     dirX: number;
     dirY: number;
+    /** Library hex captured at spawn so theme flips re-tint without wiping to gray. */
+    color: string | null;
   };
   const stamps: Stamp[] = Array.from({ length: MAX_ECHO }, () => ({
     active: false, x: 0, y: 0, vx: 0, vy: 0, born: 0, frozen: false,
     pop: 1, variance: 1, opVariance: 1, lifeMul: 1, dirX: 1, dirY: 0,
+    color: null,
   }));
   let stampCursor = 0;
   let lastStampX = 0;
   let lastStampY = 0;
   let stampTravel = 0;
   let lastTrailStyle: "classic" | "xmb" | "" = "";
+  const lastEchoBg = new Array<string>(MAX_ECHO).fill("");
 
-  const paintEchoAppearance = (style: "classic" | "xmb") => {
-    echoEls.forEach((el) => {
-      el.style.backgroundImage = "none";
-      el.style.boxShadow = "none";
-      el.style.mixBlendMode = "normal";
-      // Flat hard disk — XMB dimness comes from stamp opacity, not glow/gradients.
-      el.style.backgroundColor = currentColor;
-    });
-    lastTrailStyle = style;
+  let lastSearch = window.location.search;
+  let trailMode: TrailMode = parseTrailMode(lastSearch);
+  const syncTrailMode = () => {
+    const search = window.location.search;
+    if (search !== lastSearch) {
+      lastSearch = search;
+      trailMode = parseTrailMode(search);
+      lastTrailStyle = "";
+    }
+  };
+
+  const setEchoBg = (i: number, bg: string) => {
+    const el = echoEls[i];
+    if (!el || lastEchoBg[i] === bg) return;
+    el.style.backgroundColor = bg;
+    lastEchoBg[i] = bg;
   };
 
   // ph: pill height when expanded — 4px taller than the resting dot.
@@ -274,6 +290,24 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
   });
   arrowEl.innerHTML = ARROW_ICON_SVG;
   cursorEl.appendChild(arrowEl);
+
+  const paintEchoAppearance = (style: "classic" | "xmb") => {
+    echoEls.forEach((el, i) => {
+      el.style.backgroundImage = "none";
+      el.style.boxShadow = "none";
+      el.style.mixBlendMode = "normal";
+      // Flat hard disk — XMB dimness comes from stamp opacity, not glow/gradients.
+      if (trailMode === "mono") {
+        setEchoBg(i, currentColor);
+      } else if (style === "xmb") {
+        const stampColor = stamps[i]?.color;
+        if (stampColor) setEchoBg(i, stampColor);
+      } else {
+        setEchoBg(i, trailLibraryHex(i));
+      }
+    });
+    lastTrailStyle = style;
+  };
 
   const mouse = {
     x: seededPos?.x ?? -999,
@@ -609,11 +643,12 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
       if (pillVisible) { pillVisible = false; morphToRest(); }
     }
 
+    syncTrailMode();
     const style = tc.style === "classic" ? "classic" : "xmb";
     if (style !== lastTrailStyle) paintEchoAppearance(style);
 
     const count = Math.max(0, Math.min(MAX_ECHO, Math.round(tc.echoCount ?? 6)));
-    const opacityBase = tc.opacity ?? (style === "xmb" ? 0.18 : 0.55);
+    const opacityBase = tc.opacity ?? (style === "xmb" ? 0.48 : 0.55);
     const scaleBase   = tc.scale   ?? (style === "xmb" ? 0.5  : 0.78);
 
     let allSettled = true;
@@ -670,6 +705,14 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
           // Pop dial: 0 = no overshoot; 1 ≈ 22% spawn scale pop, hashed per stamp.
           const popJitter = 0.7 + 0.6 * unit(gen * 19, 8);
           s.pop = 1 + 0.22 * popAmt * popJitter;
+          if (trailMode === "mono") {
+            s.color = null;
+            setEchoBg(slot, currentColor);
+          } else {
+            const stampColor = trailLibraryHex(gen);
+            s.color = stampColor;
+            setEchoBg(slot, stampColor);
+          }
         }
       } else {
         lastStampX = mouse.x;
@@ -749,6 +792,7 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
           if (lastOpacity[i] !== 0) { el.style.opacity = "0"; lastOpacity[i] = 0; }
           continue;
         }
+        setEchoBg(i, trailMode === "mono" ? currentColor : trailLibraryHex(i));
         const tx = i === 0 ? mouse.x : echoes[i - 1].x;
         const ty = i === 0 ? mouse.y : echoes[i - 1].y;
         const lerpF = Math.max(lerpMin, lag - i * stretch * speedFactor);
@@ -880,6 +924,11 @@ function bootCursor(lightColor: string, darkColor: string, size: number, zIndex:
     mouse.inside = true; wakeUp();
   }, { signal: sig });
 
+  window.addEventListener("popstate", () => {
+    syncTrailMode();
+    paintEchoAppearance(window.gc_trailConfig?.style === "classic" ? "classic" : "xmb");
+  }, { signal: sig });
+
   const applyColor = (color: string) => {
     currentColor = color;
     const cfg = window.gc_morphConfig ?? {} as NonNullable<typeof window.gc_morphConfig>;
@@ -958,7 +1007,7 @@ export default function GlobalCustomCursor({
       lifetime:  [360,  80,  500, 10],
       driftMs:   [40,   0,   160, 5],
       spawnGap:  [42,   6,   64,  1],
-      opacity:   [0.18, 0.05, 1,  0.01],
+      opacity:   [0.48, 0.05, 1,  0.01],
       scale:     [0.5,  0.2, 1.1, 0.01],
       scatter:   [1.15, 0,   1.8, 0.05],
       pop:       [0.65, 0,   1,   0.05],
