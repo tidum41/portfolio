@@ -96,6 +96,7 @@ export default function HalftoneNavLink({
   // settle the morph once into solid active instead of leaving hover/tap on
   // (which double-flickered as soft-nav shifted layout under the cursor).
   const pendingNavSettleRef = useRef(false);
+  const wasHoveredOnCommitRef = useRef(false);
   const ignoreHoverUntilRef = useRef(0);
   const onHoverEndRef = useRef(onHoverEnd);
   useEffect(() => {
@@ -138,7 +139,7 @@ export default function HalftoneNavLink({
   }, []);
 
   useEffect(() => {
-    if (!morphOn) return;
+    if (!morphOn && !activeVariant) return;
     let cancel = false;
     loadOutlineMorph().then((component) => {
       if (cancel) return;
@@ -148,7 +149,7 @@ export default function HalftoneNavLink({
     return () => {
       cancel = true;
     };
-  }, [morphOn]);
+  }, [morphOn, activeVariant]);
 
   const clearTapTimer = () => {
     if (tapTimeoutRef.current) {
@@ -179,6 +180,7 @@ export default function HalftoneNavLink({
 
   const markNavCommit = () => {
     pendingNavSettleRef.current = true;
+    wasHoveredOnCommitRef.current = navHovered;
     // Ignore hover immediately — soft-nav can leave→enter under the cursor
     // during the morph-in window, which restarted the effect (double flicker)
     // before the settle timeout below could clear state.
@@ -198,15 +200,19 @@ export default function HalftoneNavLink({
     clearSettleTimer();
     // Hold isTapped through the morph-in so a mouseleave mid-nav doesn't
     // kill the press feedback early; then clear hover+tap together.
+    // Under ?navactive preview, if the user was already hovering (dots already
+    // formed), settle promptly so hover -> click -> active reads as one fluid move.
+    const settleDelay =
+      reduced ? 0 : activeVariant && wasHoveredOnCommitRef.current ? 80 : morphMs;
     settleTimeoutRef.current = setTimeout(() => {
       setIsTapped(false);
       onHoverEndRef.current?.();
       ignoreHoverUntilRef.current =
         performance.now() + POST_NAV_HOVER_IGNORE_MS;
-    }, morphMs);
+    }, settleDelay);
 
     return () => clearSettleTimer();
-  }, [isActive, morphMs]);
+  }, [isActive, morphMs, activeVariant, reduced]);
 
   // Don't let mouseleave clear the press morph while we're settling into the
   // active solid state after a nav commit — that off/on pair was the flicker.
@@ -242,9 +248,13 @@ export default function HalftoneNavLink({
     clearSettleTimer();
   }, []);
 
+  // Preserve ?navactive=N across nav clicks ONLY when previewing a variant.
+  // Default (no param) keeps href completely untouched.
+  const navTargetHref = activeVariant ? `${href}?navactive=${activeVariant}` : href;
+
   return (
     <Link
-      href={href}
+      href={navTargetHref}
       prefetch={false}
       aria-current={isActive ? "page" : undefined}
       className="nav-link"
@@ -327,7 +337,7 @@ export default function HalftoneNavLink({
 
           markNavCommit();
           commitPrimary(href);
-          router.push(href);
+          router.push(navTargetHref);
           return;
         }
 
@@ -359,12 +369,9 @@ export default function HalftoneNavLink({
         // Keep-alive shells are already in the tree; push() syncs the URL.
         // cmd/middle-click stay native above.
         e.preventDefault();
-        router.push(href);
+        router.push(navTargetHref);
       }}
     >
-      {isActive && activeVariant ? (
-        <span aria-hidden className={`nav-active-mark nav-active-mark--${activeVariant}`} />
-      ) : null}
       <span
         style={{
           position: "absolute",
@@ -382,6 +389,7 @@ export default function HalftoneNavLink({
           label={label}
           active={morphOn}
           emphasized={!!isActive}
+          activeVariant={activeVariant}
           duration={morphDuration}
         />
       ) : (

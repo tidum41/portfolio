@@ -3626,146 +3626,76 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 /* Prevent a 1-frame dark scrim flash when BootScripts flips to light before hydration. */
 html[data-theme="light"] .hero-scrim-img[data-scrim-theme="dark"] { visibility: hidden; }
 
-/* ─── Preview-only nav active halftone marks (?navactive=1|2|3) ──────
-   Active ONLY when data-navactive is set on .site-nav after mount.
-   Default (no param) has zero DOM or style changes.
+/* ─── Preview-only nav active halftone states (?navactive=1|2|3) ─────
+   Round 2: active states grow directly out of OutlineMorphWord's live hover
+   halftone droplets. Active ONLY when data-navactive is set on .site-nav
+   after mount. Default (no param) has zero DOM or style changes.
    a.nav-link::before remains untouched (44px hit-target expansion). */
 .site-nav[data-navactive] {
-  /* Give rightmost word ("About") horizontal room inside --page-px (24px)
-     so pills extending past the word box are never clipped by overflow-x: clip,
-     while keeping every nav word at the exact same x-coordinate. */
-  padding-inline: 10px;
-  margin-inline: -10px;
+  /* Small horizontal breathing room inside --page-px (24px) so Take 1's
+     +1.125px echo on rightmost "About" is never clipped by overflow-x: clip,
+     with 0.0px shift on every nav word. */
+  padding-inline: 4px;
+  margin-inline: -4px;
 }
 
-.site-nav[data-navactive] a.nav-link[aria-current="page"] {
-  isolation: isolate;
-}
-
-.nav-active-mark {
-  position: absolute;
-  z-index: -1;
+.nav-ht-layer {
+  opacity: 0;
+  transform: translate(0, 0);
+  transition: transform 0.25s ease, opacity 0.25s ease;
   pointer-events: none;
-  opacity: 1;
-  transition: opacity 0.25s ease;
 }
 
-@starting-style {
-  .nav-active-mark {
-    opacity: 0;
-  }
+/* Take 1: Settled Halftone Echo — exact end-droplets linger offset behind
+   crisp solid letterforms, reunifying smoothly on hover. */
+.nav-ht-echo[data-settled="true"] {
+  opacity: 0.36;
+  transform: translate(1.5px, 2px);
 }
 
-/* Variant 1: Halftone dot pill behind crisp solid label (2.25px pitch). */
-.nav-active-mark--1 {
-  --nav-act-dot: color-mix(in srgb, var(--color-text-primary) 18%, transparent);
-  --nav-act-fill: color-mix(in srgb, var(--color-surface-1) 68%, transparent);
-  inset-inline: calc(-1 * var(--space-1));
-  top: 50%;
-  height: 28px;
-  transform: translateY(-50%);
-  border-radius: var(--radius-card);
-  background-color: var(--nav-act-fill);
-  background-image: radial-gradient(
-    circle at 1.125px 1.125px,
-    var(--nav-act-dot) 0.74px,
-    transparent 0.9px
-  );
-  background-size: 2.25px 2.25px;
-  box-shadow: inset 0 0 0 1px var(--color-border);
+html[data-theme="dark"] .nav-ht-echo[data-settled="true"] {
+  opacity: 0.42;
 }
 
-html[data-theme="dark"] .nav-active-mark--1 {
-  --nav-act-dot: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
-  --nav-act-fill: color-mix(in srgb, var(--color-surface-1) 74%, transparent);
+/* Take 2: Precipitated Baseline Droplets — the word's own baseline
+   end-droplets settle 3.5px below its stems, rising back in on hover. */
+.nav-ht-precip[data-settled="true"] {
+  opacity: 0.86;
+  transform: translateY(3.5px);
 }
 
-/* Variant 2: Two-row staggered halftone underline, word-width, 2.25px pitch. */
-.nav-active-mark--2 {
-  left: 0;
-  right: 0;
-  top: calc(50% + 9.5px);
-  height: 4.5px;
-  background-image:
-    radial-gradient(
-      circle at 1.125px 1.125px,
-      color-mix(in srgb, var(--color-text-primary) 76%, transparent) 0.78px,
-      transparent 0.94px
-    ),
-    radial-gradient(
-      circle at 1.125px 1.125px,
-      color-mix(in srgb, var(--color-text-primary) 34%, transparent) 0.56px,
-      transparent 0.72px
-    );
-  background-size: 2.25px 2.25px, 2.25px 2.25px;
-  background-position: 0 0, 1.125px 2.25px;
-  background-repeat: repeat-x, repeat-x;
+html[data-theme="dark"] .nav-ht-precip[data-settled="true"] {
+  opacity: 0.92;
 }
 
-html[data-theme="dark"] .nav-active-mark--2 {
-  background-image:
-    radial-gradient(
-      circle at 1.125px 1.125px,
-      color-mix(in srgb, var(--color-text-primary) 80%, transparent) 0.78px,
-      transparent 0.94px
-    ),
-    radial-gradient(
-      circle at 1.125px 1.125px,
-      color-mix(in srgb, var(--color-text-primary) 38%, transparent) 0.56px,
-      transparent 0.72px
-    );
+/* Take 3: Two-Tier Halftone Wake — word-born baseline droplets settle into
+   two staggered rows at the exact 2.25px halftone pitch beneath the stems. */
+.nav-ht-wake-a[data-settled="true"] {
+  opacity: 0.8;
+  transform: translateY(2.75px);
 }
 
-/* Variant 3: Solid quiet surface pill with halftone dot band around its edges. */
-.nav-active-mark--3 {
-  --nav-act-edge-dot: color-mix(in srgb, var(--color-text-primary) 34%, transparent);
-  inset-inline: -9px;
-  top: 50%;
-  height: 28px;
-  transform: translateY(-50%);
-  border-radius: var(--radius-card);
-  background-color: var(--color-surface-1);
-  box-shadow: inset 0 0 0 1px var(--color-border);
-  overflow: hidden;
+html[data-theme="dark"] .nav-ht-wake-a[data-settled="true"] {
+  opacity: 0.86;
 }
 
-html[data-theme="dark"] .nav-active-mark--3 {
-  --nav-act-edge-dot: color-mix(in srgb, var(--color-text-primary) 38%, transparent);
+.nav-ht-wake-b {
+  transition-delay: 0ms;
 }
 
-.nav-active-mark--3::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: radial-gradient(
-    circle at 1.125px 1.125px,
-    var(--nav-act-edge-dot) 0.72px,
-    transparent 0.88px
-  );
-  background-size: 2.25px 2.25px;
-  -webkit-mask-image: radial-gradient(
-    ellipse 72% 56% at 50% 50%,
-    transparent 58%,
-    color-mix(in srgb, currentColor 42%, transparent) 82%,
-    currentColor 100%
-  );
-  mask-image: radial-gradient(
-    ellipse 72% 56% at 50% 50%,
-    transparent 58%,
-    color-mix(in srgb, currentColor 42%, transparent) 82%,
-    currentColor 100%
-  );
+.nav-ht-wake-b[data-settled="true"] {
+  opacity: 0.34;
+  transform: translate(1.125px, 5px);
+  transition-delay: 35ms;
 }
 
-@media (max-width: 479px) {
-  .nav-active-mark--3 {
-    inset-inline: calc(-1 * var(--space-1));
-  }
+html[data-theme="dark"] .nav-ht-wake-b[data-settled="true"] {
+  opacity: 0.4;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-active-mark {
+  .nav-ht-layer {
     transition: none;
+    transition-delay: 0ms !important;
   }
 }

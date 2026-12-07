@@ -1,8 +1,15 @@
 "use client";
 
 import "./AboutDirectionD.css";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import dynamic from "next/dynamic";
 import CopyEmail from "@/components/CopyEmail";
 import {
@@ -14,10 +21,8 @@ import {
 } from "@/lib/about";
 import {
   ABOUT_D_PHOTOS,
-  ABOUT_D_SHELF,
   ABOUT_D_TRACKS,
   ARCHIVE_IG_URL,
-  type AboutDShelfKind,
 } from "@/lib/aboutDirectionD";
 
 const PS3Silk = dynamic(() => import("@/components/PS3Silk"), { ssr: false });
@@ -26,25 +31,6 @@ function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0:00";
   const s = Math.floor(sec);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function CameraMark({ size = 13 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M8 8.5h1.4l1-1.5h3.2l1 1.5H16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z" />
-      <circle cx="12" cy="13.2" r="2.2" />
-    </svg>
-  );
 }
 
 function PlayGlyph() {
@@ -64,67 +50,21 @@ function PauseGlyph() {
   );
 }
 
-/** Small system-native halftone specimens for the four "Things I'm into" cards.
- *  Pure CSS/SVG, 0.25s ease on hover/focus/tap, static under prefers-reduced-motion. */
-function ShelfSpecimen({ kind }: { kind: AboutDShelfKind }) {
-  if (kind === "keyboards") {
-    return (
-      <div className="about-d-spec about-d-spec--keys" aria-hidden>
-        {(["s", "v", "i", "z"] as const).map((ch, idx) => (
-          <span
-            key={ch}
-            className="about-d-keycap"
-            style={{ ["--key-i" as string]: idx }}
-          >
-            {ch}
-          </span>
-        ))}
-      </div>
-    );
-  }
-
-  if (kind === "photography") {
-    return (
-      <div className="about-d-spec about-d-spec--finder" aria-hidden>
-        <svg width="44" height="30" viewBox="0 0 44 30" fill="none">
-          <g className="about-d-finder-outer" stroke="currentColor" strokeWidth="1.25">
-            <path d="M2 8V2h6M36 2h6v6M42 22v6h-6M8 28H2v-6" />
-          </g>
-          <g className="about-d-finder-inner" stroke="currentColor" strokeWidth="1.1">
-            <path d="M16 11h3M25 11h3M16 19h3M25 19h3" />
-            <circle cx="22" cy="15" r="2.2" fill="currentColor" stroke="none" />
-          </g>
-        </svg>
-      </div>
-    );
-  }
-
-  if (kind === "cooking") {
-    return (
-      <div className="about-d-spec about-d-spec--cook" aria-hidden>
-        <div className="about-d-steam">
-          <span className="about-d-steam-col about-d-steam-col--1" />
-          <span className="about-d-steam-col about-d-steam-col--2" />
-          <span className="about-d-steam-col about-d-steam-col--3" />
-        </div>
-        <div className="about-d-bowl" />
-      </div>
-    );
-  }
-
+function PrevGlyph() {
   return (
-    <div className="about-d-spec about-d-spec--eq" aria-hidden>
-      {[0.45, 0.82, 0.62, 0.95, 0.52].map((h, i) => (
-        <span
-          key={i}
-          className="about-d-eq-bar"
-          style={{
-            ["--eq-rest" as string]: h,
-            ["--eq-i" as string]: i,
-          }}
-        />
-      ))}
-    </div>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <rect x="5.5" y="6.5" width="2" height="11" rx="0.5" />
+      <path d="M18.5 6.5v11L9 12l9.5-5.5Z" />
+    </svg>
+  );
+}
+
+function NextGlyph() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M5.5 6.5v11L15 12 5.5 6.5Z" />
+      <rect x="16.5" y="6.5" width="2" height="11" rx="0.5" />
+    </svg>
   );
 }
 
@@ -133,24 +73,40 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 }
 
 export default function AboutDirectionD({ visible = true }: { visible?: boolean }) {
-  // Active hovered / focused / tapped photo for the story rail & touch toggle
-  const [hoveredPhotoId, setHoveredPhotoId] = useState<string | null>(null);
+  // Touch toggle for contact-sheet photo reveal (desktop uses pure hover/focus)
   const [tappedPhotoId, setTappedPhotoId] = useState<string | null>(null);
-  const [activeShelf, setActiveShelf] = useState<AboutDShelfKind | null>(null);
 
-  // Music state — silent by default; plays only on explicit click.
+  // XMB / Sony / Apple / Nothing music deck state — silent by default.
   const [selectedIdx, setSelectedIdx] = useState(3); // Jupiter (The Marías)
+  const [travelDir, setTravelDir] = useState<1 | -1>(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [scrubRatio, setScrubRatio] = useState<number | null>(null);
 
-  // Track site light/dark theme so PS3Silk's halftone dots read clearly in both.
-  const [isDark, setIsDark] = useState(true);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const scrubRef = useRef<HTMLDivElement | null>(null);
+  const scrubbingRef = useRef(false);
+  const railRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Read PS3Silk colour from live CSS theme tokens (zero raw hex literals).
+  const [themeSilk, setThemeSilk] = useState<{ isDark: boolean; color: string }>({
+    isDark: true,
+    color: "rgb(237, 237, 236)",
+  });
+
   useEffect(() => {
     const sync = () => {
-      setIsDark(document.documentElement.getAttribute("data-theme") !== "light");
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") !== "light";
+      const cs = getComputedStyle(root);
+      const tokenVal = cs.getPropertyValue(isDark ? "--color-text-1" : "--color-accent").trim();
+      setThemeSilk({
+        isDark,
+        color: tokenVal || (isDark ? "rgb(237, 237, 236)" : "rgb(149, 144, 194)"),
+      });
     };
     sync();
     const mo = new MutationObserver(sync);
@@ -177,11 +133,12 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
 
   const activeTrack = ABOUT_D_TRACKS[selectedIdx] ?? ABOUT_D_TRACKS[0];
 
-  const ensureAudio = () => {
+  const ensureAudio = useCallback(() => {
     if (!audioRef.current) {
       const a = new Audio();
       a.preload = "none";
       a.addEventListener("timeupdate", () => {
+        if (scrubbingRef.current) return;
         setCurrentTime(a.currentTime || 0);
         setDuration(a.duration || 0);
         setProgress(a.duration ? a.currentTime / a.duration : 0);
@@ -197,44 +154,177 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
       audioRef.current = a;
     }
     return audioRef.current;
-  };
+  }, []);
 
-  const playTrackAt = (idx: number) => {
-    const track = ABOUT_D_TRACKS[idx];
+  const selectTrack = useCallback(
+    (idx: number, opts?: { autoplay?: boolean; dir?: 1 | -1; scrollRail?: boolean }) => {
+      const count = ABOUT_D_TRACKS.length;
+      const wrapped = ((idx % count) + count) % count;
+      const track = ABOUT_D_TRACKS[wrapped];
+      if (!track) return;
+
+      const dir = opts?.dir ?? (wrapped >= selectedIdx ? 1 : -1);
+      const a = ensureAudio();
+      const same = wrapped === selectedIdx && a.src.endsWith(encodeURI(track.audioUrl));
+
+      if (same && opts?.autoplay) {
+        if (!a.paused) {
+          a.pause();
+          setIsPlaying(false);
+        } else {
+          void a.play().then(
+            () => setIsPlaying(true),
+            () => setIsPlaying(false),
+          );
+        }
+        return;
+      }
+
+      const wasPlaying = isPlaying;
+      setTravelDir(dir);
+      setSelectedIdx(wrapped);
+
+      if (opts?.scrollRail) {
+        railRefs.current[wrapped]?.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "center",
+        });
+      }
+
+      if (!same) {
+        a.pause();
+        a.src = track.audioUrl;
+        setCurrentTime(0);
+        setProgress(0);
+        setDuration(0);
+        setScrubRatio(null);
+      }
+
+      const shouldPlay = opts?.autoplay ?? wasPlaying;
+      if (shouldPlay) {
+        void a.play().then(
+          () => setIsPlaying(true),
+          () => setIsPlaying(false),
+        );
+      } else {
+        setIsPlaying(false);
+      }
+    },
+    [ensureAudio, isPlaying, selectedIdx],
+  );
+
+  const togglePlay = useCallback(() => {
+    const track = ABOUT_D_TRACKS[selectedIdx];
     if (!track) return;
     const a = ensureAudio();
-    const same = idx === selectedIdx && a.src.endsWith(encodeURI(track.audioUrl));
-    if (same && !a.paused) {
+    const loaded = a.src.endsWith(encodeURI(track.audioUrl));
+    if (loaded && !a.paused) {
       a.pause();
       setIsPlaying(false);
       return;
     }
-    setSelectedIdx(idx);
-    if (!same) {
+    if (!loaded) {
       a.src = track.audioUrl;
-      setCurrentTime(0);
-      setProgress(0);
-      setDuration(0);
+      if (progress > 0 && a.duration) {
+        a.currentTime = progress * a.duration;
+      }
     }
     void a.play().then(
       () => setIsPlaying(true),
       () => setIsPlaying(false),
     );
+  }, [ensureAudio, progress, selectedIdx]);
+
+  const stepTrack = useCallback(
+    (delta: 1 | -1) => {
+      selectTrack(selectedIdx + delta, { dir: delta, scrollRail: true });
+    },
+    [selectTrack, selectedIdx],
+  );
+
+  // Interactive Apple Music-style halftone scrub bar (click + pointer-capture drag)
+  const ratioFromClientX = (clientX: number): number => {
+    const el = scrubRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   };
 
-  const togglePlay = () => playTrackAt(selectedIdx);
+  const commitSeek = (ratio: number) => {
+    setProgress(ratio);
+    const a = audioRef.current;
+    if (a && Number.isFinite(a.duration) && a.duration > 0) {
+      const nextTime = ratio * a.duration;
+      a.currentTime = nextTime;
+      setCurrentTime(nextTime);
+    }
+  };
 
-  const activePhoto =
-    ABOUT_D_PHOTOS.find((p) => p.id === (hoveredPhotoId ?? tappedPhotoId)) ?? null;
+  const onScrubPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    scrubbingRef.current = true;
+    setIsScrubbing(true);
+    const r = ratioFromClientX(e.clientX);
+    setScrubRatio(r);
+    setProgress(r);
+    if (duration > 0) setCurrentTime(r * duration);
+  };
 
-  // Dark mode uses crisp light silk dots (#EDEDEC); light mode uses the site's
-  // accent tone (#9590C2) multiplied onto the light surface so dots stay legible
-  // without breaking PS3Silk's max(rgb) luminance threshold.
-  const silkColor = isDark ? "#EDEDEC" : "#9590C2";
-  const silkIntensity = isDark ? 0.2 : 0.28;
+  const onScrubPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!scrubbingRef.current) return;
+    const r = ratioFromClientX(e.clientX);
+    setScrubRatio(r);
+    setProgress(r);
+    if (duration > 0) setCurrentTime(r * duration);
+  };
+
+  const onScrubPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    if (!scrubbingRef.current) return;
+    scrubbingRef.current = false;
+    setIsScrubbing(false);
+    const r = ratioFromClientX(e.clientX);
+    setScrubRatio(null);
+    commitSeek(r);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const onScrubKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      e.stopPropagation();
+      const step = duration > 0 ? 5 / duration : 0.05;
+      const next = Math.max(0, Math.min(1, progress + (e.key === "ArrowRight" ? step : -step)));
+      commitSeek(next);
+    }
+  };
+
+  // XMB-like deterministic Left/Right stepping anywhere inside the music stage
+  const onStageKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement)?.getAttribute("role") === "slider") return;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepTrack(1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepTrack(-1);
+    }
+  };
+
+  const displayProgress = scrubRatio ?? progress;
+  const silkIntensity = themeSilk.isDark
+    ? isPlaying ? 0.24 : 0.17
+    : isPlaying ? 0.30 : 0.22;
 
   return (
     <div className="about-d-page">
+      {/* Decorative element #1: subtle halftone-consistent page background theme */}
+      <div className="about-d-bg" aria-hidden />
+
       <div className="about-d-inner">
         {/* ── 1. Intro (existing About copy preserved intact) ── */}
         <section className="about-d-intro">
@@ -284,7 +374,7 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
           </nav>
         </section>
 
-        {/* ── 2. Contact Sheet: Halftoned at rest -> full colour + story on hover/tap ── */}
+        {/* ── 2. Unified 8-photo grid: halftone at rest -> colour + caption on hover/tap ── */}
         <section className="about-d-section" aria-label="Photos">
           <div className="about-d-photo-grid">
             {ABOUT_D_PHOTOS.map((photo) => {
@@ -297,20 +387,11 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
                   data-photo-id={photo.id}
                   data-revealed={revealed ? "true" : undefined}
                   aria-pressed={revealed}
-                  aria-label={`${photo.alt}. ${photo.place}, ${photo.date}. ${photo.story}`}
-                  onMouseEnter={() => setHoveredPhotoId(photo.id)}
-                  onMouseLeave={() =>
-                    setHoveredPhotoId((cur) => (cur === photo.id ? null : cur))
-                  }
-                  onFocus={() => setHoveredPhotoId(photo.id)}
-                  onBlur={() =>
-                    setHoveredPhotoId((cur) => (cur === photo.id ? null : cur))
-                  }
+                  aria-label={`${photo.alt}. ${photo.place}. ${photo.story}`}
                   onClick={() =>
                     setTappedPhotoId((cur) => (cur === photo.id ? null : photo.id))
                   }
                 >
-                  {/* Full-colour layer underneath */}
                   <img
                     src={photo.src}
                     alt={photo.alt}
@@ -319,7 +400,6 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
                     loading="eager"
                     decoding="async"
                   />
-                  {/* Resting halftone layer: monochrome + 3.5px dot screen; fades out via opacity */}
                   <span className="about-d-halftone" aria-hidden>
                     <img
                       src={photo.src}
@@ -332,43 +412,17 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
                     <span className="about-d-dot-screen" />
                   </span>
 
-                  {/* Subtle always-present story index indicator */}
-                  <span className="about-d-frame-tag" aria-hidden>
-                    <span className="about-d-frame-pip" />
-                    {photo.index}
-                  </span>
-
-                  {/* Caption revealed on hover / focus / tap */}
                   <span className="about-d-photo-cap" aria-hidden>
-                    <span className="about-d-photo-meta">
-                      {photo.place} · {photo.date}
-                    </span>
+                    <span className="about-d-photo-place">{photo.place}</span>
                     <span className="about-d-photo-story">{photo.story}</span>
                   </span>
                 </button>
               );
             })}
           </div>
-
-          <div className="about-d-photo-rail" aria-live="polite">
-            {activePhoto ? (
-              <>
-                <span className="about-d-rail-index">
-                  {activePhoto.index} / {String(ABOUT_D_PHOTOS.length).padStart(2, "0")}
-                </span>
-                <span className="about-d-rail-copy">
-                  {activePhoto.place} · {activePhoto.date} · {activePhoto.story}
-                </span>
-              </>
-            ) : (
-              <span className="about-d-rail-hint">
-                {String(ABOUT_D_PHOTOS.length).padStart(2, "0")} frames · Hover or tap a frame for colour and notes
-              </span>
-            )}
-          </div>
         </section>
 
-        {/* ── 3. Music & Concerts on the live PS3 silk halftone pattern ── */}
+        {/* ── 3. Music & Concerts: XMB / Sony / Apple / Nothing music stage on live PS3 silk ── */}
         <section className="about-d-section" aria-label="Music and photography">
           <div className="about-d-music-head">
             <SectionHeading>
@@ -388,7 +442,11 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
             </p>
           </div>
 
-          <div className="about-d-music-stage">
+          <div
+            className="about-d-music-stage"
+            data-playing={isPlaying ? "true" : undefined}
+            onKeyDown={onStageKeyDown}
+          >
             {/* Reused PS3Silk WebGL2 halftone pattern: static eased cursor lens, no ripples */}
             <div className="about-d-silk-host" aria-hidden>
               <PS3Silk
@@ -396,7 +454,7 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
                 active={visible}
                 yOffset={0}
                 intensity={silkIntensity}
-                waveColor={silkColor}
+                waveColor={themeSilk.color}
                 style={{
                   position: "absolute",
                   inset: 0,
@@ -408,155 +466,185 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
             </div>
 
             <div className="about-d-music-content">
-              <div className="about-d-album-grid" role="list" aria-label="Favorite albums">
-                {ABOUT_D_TRACKS.map((track, idx) => {
-                  const selected = idx === selectedIdx;
-                  return (
-                    <button
-                      key={track.id}
-                      type="button"
-                      role="listitem"
-                      className="about-d-album"
-                      data-selected={selected ? "true" : undefined}
-                      data-playing={selected && isPlaying ? "true" : undefined}
-                      aria-pressed={selected && isPlaying}
-                      aria-label={`${track.title} by ${track.artist}${track.photographed ? ", photographed by Mudit" : ""}`}
-                      onClick={() => playTrackAt(idx)}
+              {/* Focal Now-Playing Stage */}
+              <div className="about-d-deck">
+                <button
+                  type="button"
+                  className="about-d-cover-btn"
+                  onClick={togglePlay}
+                  aria-label={
+                    isPlaying
+                      ? `Pause ${activeTrack.title} by ${activeTrack.artist}`
+                      : `Play ${activeTrack.title} by ${activeTrack.artist}`
+                  }
+                >
+                  <span className="about-d-cover-plate" aria-hidden />
+                  <span
+                    key={activeTrack.id}
+                    className="about-d-cover-frame"
+                    style={{ ["--travel-dir" as string]: travelDir }}
+                  >
+                    <img
+                      src={activeTrack.cover}
+                      alt={`${activeTrack.title} by ${activeTrack.artist}`}
+                      className="about-d-cover-img"
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </span>
+                </button>
+
+                <div className="about-d-deck-info">
+                  <div className="about-d-deck-kicker">
+                    <span className="about-d-track-index">
+                      {activeTrack.n} / {String(ABOUT_D_TRACKS.length).padStart(2, "0")}
+                    </span>
+                    {activeTrack.photographed ? (
+                      <span className="about-d-provenance">Photographed live</span>
+                    ) : null}
+                    <span
+                      className="about-d-live-dots"
+                      data-playing={isPlaying ? "true" : undefined}
+                      aria-hidden
                     >
-                      <img
-                        src={track.cover}
-                        alt=""
-                        className="about-d-img-color"
-                        loading="eager"
-                        decoding="async"
-                      />
-                      <span className="about-d-halftone" aria-hidden>
+                      <span className="about-d-live-dot" />
+                      <span className="about-d-live-dot" />
+                      <span className="about-d-live-dot" />
+                    </span>
+                  </div>
+
+                  <div
+                    key={activeTrack.id}
+                    className="about-d-deck-titles"
+                    style={{ ["--travel-dir" as string]: travelDir }}
+                  >
+                    <p className="about-d-deck-title">{activeTrack.title}</p>
+                    <p className="about-d-deck-artist">{activeTrack.artist}</p>
+                  </div>
+
+                  {/* Apple Music-inspired halftone-dot scrub bar */}
+                  <div className="about-d-scrub-wrap">
+                    <div
+                      ref={scrubRef}
+                      role="slider"
+                      tabIndex={0}
+                      className="about-d-scrub"
+                      data-scrubbing={isScrubbing ? "true" : undefined}
+                      aria-label="Track progress"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(displayProgress * 100)}
+                      aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
+                      onPointerDown={onScrubPointerDown}
+                      onPointerMove={onScrubPointerMove}
+                      onPointerUp={onScrubPointerUp}
+                      onPointerCancel={onScrubPointerUp}
+                      onKeyDown={onScrubKeyDown}
+                    >
+                      <span className="about-d-scrub-track" aria-hidden>
+                        <span
+                          className="about-d-scrub-fill"
+                          style={{ width: `${(displayProgress * 100).toFixed(2)}%` }}
+                        />
+                        <span
+                          className="about-d-scrub-thumb"
+                          style={{ left: `${(displayProgress * 100).toFixed(2)}%` }}
+                        />
+                      </span>
+                    </div>
+                    <div className="about-d-times">
+                      <span>{formatTime(currentTime)}</span>
+                      <span>{duration > 0 ? formatTime(duration) : "0:00"}</span>
+                    </div>
+                  </div>
+
+                  <div className="about-d-controls">
+                    <button
+                      type="button"
+                      className="about-d-ctrl-btn hit-min"
+                      onClick={() => stepTrack(-1)}
+                      aria-label="Previous track"
+                    >
+                      <PrevGlyph />
+                    </button>
+                    <button
+                      type="button"
+                      className="about-d-ctrl-btn about-d-ctrl-btn--primary hit-min"
+                      onClick={togglePlay}
+                      aria-label={isPlaying ? `Pause ${activeTrack.title}` : `Play ${activeTrack.title}`}
+                    >
+                      {isPlaying ? <PauseGlyph /> : <PlayGlyph />}
+                    </button>
+                    <button
+                      type="button"
+                      className="about-d-ctrl-btn hit-min"
+                      onClick={() => stepTrack(1)}
+                      aria-label="Next track"
+                    >
+                      <NextGlyph />
+                    </button>
+                    <span className="about-d-key-hint" aria-hidden>
+                      ← →
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* XMB Horizontal Cover Rail */}
+              <div className="about-d-rail-wrap">
+                <div className="about-d-rail" role="listbox" aria-label="Favorite albums">
+                  {ABOUT_D_TRACKS.map((track, idx) => {
+                    const selected = idx === selectedIdx;
+                    return (
+                      <button
+                        key={track.id}
+                        ref={(el) => {
+                          railRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className="about-d-rail-tile"
+                        data-selected={selected ? "true" : undefined}
+                        aria-label={`${track.title} by ${track.artist}${track.photographed ? ", photographed live" : ""}`}
+                        onClick={() => selectTrack(idx, { autoplay: true })}
+                      >
                         <img
                           src={track.cover}
                           alt=""
-                          className="about-d-img-mono"
+                          className="about-d-img-color"
                           loading="eager"
                           decoding="async"
                         />
-                        <span className="about-d-dot-screen" />
-                      </span>
-                      {track.photographed ? (
-                        <span
-                          className="about-d-album-cam"
-                          title="Photographed by Mudit"
-                          aria-hidden
-                        >
-                          <CameraMark size={12} />
+                        <span className="about-d-halftone" aria-hidden>
+                          <img
+                            src={track.cover}
+                            alt=""
+                            className="about-d-img-mono"
+                            loading="eager"
+                            decoding="async"
+                          />
+                          <span className="about-d-dot-screen" />
                         </span>
-                      ) : null}
-                      <span className="about-d-album-label" aria-hidden>
-                        <span className="about-d-album-title">{track.title}</span>
-                        <span className="about-d-album-artist">{track.artist}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="about-d-transport">
-                <button
-                  type="button"
-                  className="about-d-play-btn hit-min"
-                  onClick={togglePlay}
-                  aria-label={isPlaying ? `Pause ${activeTrack.title}` : `Play ${activeTrack.title}`}
-                >
-                  {isPlaying ? <PauseGlyph /> : <PlayGlyph />}
-                </button>
-
-                <div className="about-d-track-meta">
-                  <span className="about-d-track-title">
-                    {activeTrack.title}
-                    <span className="about-d-track-artist">, {activeTrack.artist}</span>
-                  </span>
-                  <div className="about-d-dot-bar" aria-hidden>
-                    <div
-                      className="about-d-dot-bar-fill"
-                      style={{ width: `${Math.round(progress * 100)}%` }}
-                    />
-                  </div>
+                      </button>
+                    );
+                  })}
                 </div>
-
-                <div className="about-d-track-right">
-                  {activeTrack.photographed ? (
-                    <span className="about-d-photo-note" title="Photographed live by Mudit">
-                      <CameraMark size={13} />
-                    </span>
-                  ) : null}
-                  <span className="about-d-time">
-                    {formatTime(currentTime)} / {duration ? formatTime(duration) : "0:00"}
-                  </span>
+                {/* Sliding XMB optical anchor beneath the 9-tile desktop rail */}
+                <div className="about-d-rail-track" aria-hidden>
+                  <span
+                    className="about-d-rail-anchor"
+                    style={{
+                      transform: `translateX(${selectedIdx * 100}%)`,
+                    }}
+                  />
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ── 4. Things I'm into: whimsical system-native halftone hover shelf ── */}
-        <section className="about-d-section" aria-label="Things I'm into">
-          <SectionHeading>Things I&apos;m into</SectionHeading>
-          <div className="about-d-shelf">
-            {ABOUT_D_SHELF.map((card) => {
-              const tapped = activeShelf === card.kind;
-              return (
-                <article
-                  key={card.kind}
-                  className="about-d-shelf-card"
-                  data-shelf-kind={card.kind}
-                  data-active={tapped ? "true" : undefined}
-                  tabIndex={0}
-                  onClick={(e) => {
-                    if ((e.target as HTMLElement).closest("a")) return;
-                    setActiveShelf((cur) => (cur === card.kind ? null : card.kind));
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      if ((e.target as HTMLElement).closest("a")) return;
-                      e.preventDefault();
-                      setActiveShelf((cur) => (cur === card.kind ? null : card.kind));
-                    }
-                  }}
-                >
-                  <div className="about-d-shelf-top">
-                    <div className="about-d-shelf-head">
-                      <h3 className="about-d-shelf-title">{card.title}</h3>
-                      <p className="about-d-shelf-meta">{card.meta}</p>
-                    </div>
-                    <ShelfSpecimen kind={card.kind} />
-                  </div>
-
-                  <p className="about-d-shelf-body">{card.body}</p>
-
-                  <div className="about-d-shelf-foot">
-                    <span className="about-d-shelf-note">{card.note}</span>
-                    {card.href && card.linkLabel ? (
-                      card.external ? (
-                        <a
-                          href={card.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="about-d-ig about-d-shelf-link"
-                        >
-                          {card.linkLabel}
-                        </a>
-                      ) : (
-                        <Link href={card.href} className="nav-link about-link about-d-shelf-link">
-                          {card.linkLabel}
-                        </Link>
-                      )
-                    ) : null}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ── 5. Experience (identical system & copy to default /about) ── */}
+        {/* ── 4. Experience (identical system & copy to default /about) ── */}
         <section className="about-d-section">
           <SectionHeading>Experience</SectionHeading>
           <div style={{ display: "flex", flexDirection: "column" }}>
@@ -591,8 +679,8 @@ export default function AboutDirectionD({ visible = true }: { visible?: boolean 
           </div>
         </section>
 
-        {/* ── 6. Organizations (identical system & copy to default /about) ── */}
-        <section className="about-d-section">
+        {/* ── 5. Organizations (identical system & copy to default /about) ── */}
+        <section className="about-d-section about-d-section--last">
           <SectionHeading>Organizations</SectionHeading>
           <div style={{ display: "flex", flexDirection: "column" }}>
             {ORGS.map((org) => {
