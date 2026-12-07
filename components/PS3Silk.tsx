@@ -13,6 +13,13 @@ let _hasMounted = false;
 
 const MAX_POINTS = 160000; // keeps the 3.5px pitch on heroes up to ~2560x560
 const BASE_TICK_MS = 1000 / 30; // all damping is dt-normalized against a 30fps tick
+// Frame budget. The wave drifts slowly, so it renders at 30fps (live main's
+// cadence); while the cursor is shaping it, 60fps keeps the tilt smooth.
+// Never above 60: an uncapped loop doubled GPU work on 120Hz displays and
+// backed up the GPU process when the card videos start (long tasks at ~5s).
+const IDLE_FRAME_MS = 1000 / 30;
+const ACTIVE_FRAME_MS = 1000 / 60;
+const FRAME_TOLERANCE_MS = 3.5; // lets the 2nd (or 1st) vsync land cleanly despite jitter
 const MAX_FADE_DT_MS = 50; // clamp per-frame fade step so stalled frames delay rather than skip
 const START_OPACITY = 0.5; // constant CSS opacity of the wrapper; intro fades in the shader
 const REDUCED_INTRO_MS = 350; // reduced-motion intro length (completion event only)
@@ -444,40 +451,46 @@ export default function PS3Silk({
         return Object.fromEntries(names.map(n => [n, gl.getUniformLocation(prog, n)])) as Locations<K>;
       }
 
-      function compile(src: string, type: number): WebGLShader | null {
-        const s = gl.createShader(type);
-        if (!s) return null;
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-          console.error(gl.getShaderInfoLog(s));
-          gl.deleteShader(s);
-          return null;
+      // Compile + link are issued without querying status, so with
+      // KHR_parallel_shader_compile the driver compiles off the main thread
+      // and the first status query (which blocks until done, 50-200ms on
+      // some Windows/ANGLE drivers) only runs once COMPLETION_STATUS is true.
+      const parallelCompile = gl.getExtension("KHR_parallel_shader_compile") as
+        | { COMPLETION_STATUS_KHR: number }
+        | null;
+      type PendingProgram = { prog: WebGLProgram; shaders: WebGLShader[] };
+      let pending: PendingProgram[] | null = null;
+      let pipelineFailed = false;
+
+      function startProgram(vsSrc: string, fsSrc: string): PendingProgram | null {
+        const prog = gl.createProgram();
+        if (!prog) return null;
+        const shaders: WebGLShader[] = [];
+        for (const [src, type] of [[vsSrc, gl.VERTEX_SHADER], [fsSrc, gl.FRAGMENT_SHADER]] as const) {
+          const sh = gl.createShader(type);
+          if (!sh) return null;
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          gl.attachShader(prog, sh);
+          shaders.push(sh);
         }
-        return s;
+        gl.linkProgram(prog);
+        return { prog, shaders };
       }
 
-      function createProgram(vsSrc: string, fsSrc: string): WebGLProgram | null {
-        const vs = compile(vsSrc, gl.VERTEX_SHADER);
-        const fs = compile(fsSrc, gl.FRAGMENT_SHADER);
-        if (!vs || !fs) {
-          if (vs) gl.deleteShader(vs);
-          if (fs) gl.deleteShader(fs);
-          return null;
-        }
-        const prog = gl.createProgram();
-        if (!prog) {
-          gl.deleteShader(vs);
-          gl.deleteShader(fs);
-          return null;
-        }
-        gl.attachShader(prog, vs);
-        gl.attachShader(prog, fs);
-        gl.linkProgram(prog);
-        gl.deleteShader(vs);
-        gl.deleteShader(fs);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      function finishProgram({ prog, shaders }: PendingProgram): WebGLProgram | null {
+        const ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
+        if (!ok) {
+          for (const sh of shaders) {
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(sh));
+          }
           console.error(gl.getProgramInfoLog(prog));
+        }
+        for (const sh of shaders) {
+          gl.detachShader(prog, sh);
+          gl.deleteShader(sh);
+        }
+        if (!ok) {
           gl.deleteProgram(prog);
           return null;
         }
@@ -561,30 +574,47 @@ export default function PS3Silk({
         return true;
       }
 
-      function initPipeline(): boolean {
-        if (gl.isContextLost()) return false;
-
-        const fp = createProgram(FIELD_VS, FIELD_FS);
-        const pp = createProgram(POINT_VS, POINT_FS);
+      /** True once both programs are linked and their uniforms bound.
+       *  Polled from the frame loop; never blocks while compiling. */
+      function pipelineReady(): boolean {
+        if (fieldProg && pointProg) return true;
+        if (!pending || pipelineFailed || gl.isContextLost()) return false;
+        if (parallelCompile && !pending.every(p => gl.getProgramParameter(p.prog, parallelCompile.COMPLETION_STATUS_KHR))) {
+          return false;
+        }
+        const [fpp, ppp] = pending;
+        pending = null;
+        const fp = finishProgram(fpp);
+        const pp = finishProgram(ppp);
         if (!fp || !pp) {
           if (fp) gl.deleteProgram(fp);
           if (pp) gl.deleteProgram(pp);
+          pipelineFailed = true;
           return false;
         }
         fieldProg = fp;
         pointProg = pp;
-
-        // Empty VAO for bufferless fullscreen triangle and gl_VertexID point draws
-        glVao = gl.createVertexArray();
-        gl.bindVertexArray(glVao);
-
         fieldUniforms = locate(fp, FIELD_UNIFORMS);
         pointUniforms = locate(pp, POINT_UNIFORMS);
-
         gl.useProgram(fp);
         gl.uniform4fv(fieldUniforms.uStrands, STRAND_UNIFORM_DATA);
         gl.useProgram(pp);
         gl.uniform1i(pointUniforms.uFieldTex, 0);
+        return true;
+      }
+
+      function initPipeline(): boolean {
+        if (gl.isContextLost()) return false;
+
+        const fpp = startProgram(FIELD_VS, FIELD_FS);
+        const ppp = startProgram(POINT_VS, POINT_FS);
+        if (!fpp || !ppp) return false;
+        pending = [fpp, ppp];
+        pipelineFailed = false;
+
+        // Empty VAO for bufferless fullscreen triangle and gl_VertexID point draws
+        glVao = gl.createVertexArray();
+        gl.bindVertexArray(glVao);
 
         // Float/half-float render target if available; RGBA8 otherwise
         const extFloat = gl.getExtension("EXT_color_buffer_float");
@@ -811,7 +841,17 @@ export default function PS3Silk({
           if (canvas.width < 2 || canvas.height < 2 || gl.isContextLost()) return;
         }
 
-        // Uncapped; damping is normalized to a 30fps tick
+        // Shaders still compiling (off-thread): keep polling, don't start the intro clock.
+        if (!pipelineReady()) {
+          if (pipelineFailed) stopLoop();
+          return;
+        }
+
+        // 30fps at rest, 60fps while the cursor shapes the silk, never above 60.
+        const reacting = react.tp > 0 || react.p > 0.01;
+        const minGap = (reacting ? ACTIVE_FRAME_MS : IDLE_FRAME_MS) - FRAME_TOLERANCE_MS;
+        if (lastT !== 0 && ms - lastT < minGap) return;
+        // Damping is normalized to a 30fps tick
         const dtSteps = lastT === 0 ? 0.5 : clamp((ms - lastT) / BASE_TICK_MS, 0, 3);
         lastT = ms;
 
@@ -862,6 +902,7 @@ export default function PS3Silk({
         stopLoop();
         fieldProg = null;
         pointProg = null;
+        pending = null;
         glVao = null;
         fieldFbo = null;
         fieldTex = null;
@@ -902,6 +943,10 @@ export default function PS3Silk({
 
       // Reduced motion: one static frame at resting opacity, no loop
       const drawStatic = () => {
+        if (!pipelineReady()) {
+          if (!pipelineFailed) requestAnimationFrame(() => { if (activeRef.current) drawStatic(); });
+          return;
+        }
         currentOpacity = targetOpacity;
         draw(0);
         if (introActive && canvas.width >= 2) finishIntro();
