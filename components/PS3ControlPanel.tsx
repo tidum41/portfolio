@@ -6,6 +6,7 @@ import { useReducedMotion } from "framer-motion";
 import { useDialKit } from "dialkit";
 import { ENTRANCE_DEFAULTS, EASE_OPACITY, EASE_EXPAND, type CubicBezier } from "@/lib/motion";
 import { onIntroDone } from "@/lib/introReady";
+import { SILK_DEFAULTS } from "@/lib/silkTuning";
 
 // Module-level: persists across client-side nav, resets on page reload
 let _ps3cpHasLoaded = false;
@@ -39,40 +40,29 @@ const REVEAL_Y = ENTRANCE_DEFAULTS.y;
 // Content-tight body (not a fixed 620). First-frame estimate only —
 // ResizeObserver replaces it with the inner's visible offsetHeight.
 const BODY_COLOR_H = 107;
-const BODY_MODE_H = 65;
 const BODY_DOT_H = 49;
 const BODY_SLIDER_H = 55;
 const BODY_PAD_BOTTOM = 2;
 const PHONE_MIN_BODY_H = 200;
 
-function estimateBodyH(mode: number) {
-  return (
-    BODY_COLOR_H +
-    BODY_MODE_H +
-    BODY_SLIDER_H * 2 +
-    BODY_PAD_BOTTOM +
-    (mode === 1 ? BODY_DOT_H : 0)
-  );
+function estimateBodyH() {
+  return BODY_COLOR_H + BODY_DOT_H + BODY_SLIDER_H * 2 + BODY_PAD_BOTTOM;
 }
 
 const POS_KEY         = "ps3cp_pos";
 const WAVE_COLOR_KEY  = "ps3cp_wave_color";
-const MODE_KEY        = "ps3cp_mode";
 
-const DEFAULT_INTENSITY_HT = 0.22; // halftone mode default
-const DEFAULT_INTENSITY_WV = 0.04; // wave mode default
+const DEFAULT_INTENSITY_HT = SILK_DEFAULTS.intensity; // halftone silk default (0.13)
 const DEFAULT_MOUSE_STR    = 0.11;
 const DEFAULT_WAVE_COLOR: [number, number, number] = [1, 1, 1];
-const DEFAULT_MODE         = 1;
-const DEFAULT_HALFTONE_SIZE = 3.0;
-const DEFAULT_SPEED        = 1.2; // shared wave + halftone (+20% from 1.0)
+const DEFAULT_HALFTONE_SIZE = SILK_DEFAULTS.pitch;
+const DEFAULT_SPEED        = SILK_DEFAULTS.speed;
 // First-pick intensity for any colored preset (index >= 1 in PRESETS below —
-// index 0 is the white/"no color" swatch and keeps using DEFAULT_INTENSITY_HT/WV
-// above). Only applied the first time a given preset is picked in a given
-// mode; after that, whatever intensity was last active for that preset+mode
-// (default or user-adjusted) is what's remembered — see presetIntensity state.
+// index 0 is the white/"no color" swatch and keeps using DEFAULT_INTENSITY_HT
+// above). Only applied the first time a given preset is picked; after that,
+// whatever intensity was last active for that preset (default or
+// user-adjusted) is what's remembered — see presetIntensity state.
 const PRESET_INTENSITY_HT = 0.33;
-const PRESET_INTENSITY_WV = 0.16;
 
 const PRESETS = [
   { swatch: "#CBCBCB", wave: [1.0, 1.0, 1.0] as [number,number,number] },
@@ -92,8 +82,6 @@ const PRESETS = [
 // ── Persistence ────────────────────────────────────────────────────────────
 function readWaveColor(): [number,number,number] { try { const r = sessionStorage.getItem(WAVE_COLOR_KEY); return r ? JSON.parse(r) : DEFAULT_WAVE_COLOR; } catch { return DEFAULT_WAVE_COLOR; } }
 function saveWaveColor(c: [number,number,number]) { try { sessionStorage.setItem(WAVE_COLOR_KEY, JSON.stringify(c)); } catch {} }
-function readMode() { try { const r = sessionStorage.getItem(MODE_KEY); return r !== null ? parseInt(r, 10) : DEFAULT_MODE; } catch { return DEFAULT_MODE; } }
-function saveMode(m: number) { try { sessionStorage.setItem(MODE_KEY, String(m)); } catch {} }
 function readSavedPos() { try { const r = sessionStorage.getItem(POS_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
 function savePos(pos: {x:number;y:number}) { try { sessionStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch {} }
 
@@ -229,7 +217,7 @@ function getGeometry(
 }
 
 /** Closing on pointerdown does not cancel the click that follows, so a
- *  dismissing tap on the hero also cycled the wave mode. Eat that one click.
+ *  dismissing tap on the hero would also click whatever sits under it. Eat that one click.
  *  Links and controls keep their single tap; a swipe sends no click. */
 function swallowDismissClick(target: EventTarget | null) {
   if (target instanceof Element && target.closest("a, button, input, label, [role='button']")) return;
@@ -430,26 +418,6 @@ function useLabelOpticalOffset(
   return offset;
 }
 
-// ── Expand/collapse section ─────────────────────────────────────────────────
-function ExpandSection({ open, maxH, children }: { open: boolean; maxH: number; children: React.ReactNode }) {
-  return (
-    <div style={{
-      display: "grid",
-      gridTemplateRows: open ? "1fr" : "0fr",
-      opacity: open ? 1 : 0,
-      transition: open
-        ? `grid-template-rows ${OPEN_MS}ms ${OPEN_EASE}, opacity 120ms ${OPEN_EASE}`
-        : `grid-template-rows ${CLOSE_MS}ms ${CLOSE_EASE}, opacity 140ms ${CLOSE_EASE}`,
-      pointerEvents: open ? "auto" : "none",
-    }}>
-      <div style={{ overflow: "hidden", minHeight: 0, maxHeight: maxH }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-
 // ── CSS injected once ───────────────────────────────────────────────────────
 const PANEL_CSS = `
 .ps3cp input[type=range] { -webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent!important;margin:0;padding:0;box-sizing:border-box;touch-action:none; }
@@ -486,12 +454,6 @@ html[data-theme=dark] .ps3cp-ibtn:focus-visible { outline-color:rgba(255,255,255
 }
 .ps3cp-swatch-btn:focus-visible { outline: 2px solid rgba(0,0,0,0.65); outline-offset: 2px; }
 html[data-theme=dark] .ps3cp-swatch-btn:focus-visible { outline-color: rgba(255,255,255,0.72); }
-.ps3cp-mode-btn { position:relative;transition:background 140ms ease,color 140ms ease,box-shadow 140ms ease,transform 120ms ease; min-height:32px; cursor:pointer; }
-.ps3cp-mode-btn:focus-visible { outline: 2px solid rgba(0,0,0,0.65); outline-offset: 1px; }
-html[data-theme=dark] .ps3cp-mode-btn:focus-visible { outline-color: rgba(255,255,255,0.72); }
-@media (hover: hover) and (pointer: fine) {
-  .ps3cp-mode-btn:active { transform:scale(0.98); }
-}
 `;
 
 export default function PS3ControlPanel({
@@ -519,7 +481,7 @@ export default function PS3ControlPanel({
   const panelRef       = useRef<HTMLDivElement>(null);
   const headerRef      = useRef<HTMLDivElement>(null);
   const bodyInnerRef   = useRef<HTMLDivElement>(null);
-  const contentBodyHRef = useRef(estimateBodyH(DEFAULT_MODE));
+  const contentBodyHRef = useRef(estimateBodyH());
   const [measuredBodyH, setMeasuredBodyH] = useState(0);
   const dragRef        = useRef<{startX:number;startY:number;origX:number;origY:number} | null>(null);
   const didDragRef     = useRef(false);
@@ -544,19 +506,14 @@ export default function PS3ControlPanel({
     savedPos.current !== null && !isVeryFirstLoad.current
   );
 
-  const [intensityHt,  setIntensityHt]  = useState(DEFAULT_INTENSITY_HT);
-  const [intensityWv,  setIntensityWv]  = useState(DEFAULT_INTENSITY_WV);
+  const [intensity,    setIntensity]    = useState(DEFAULT_INTENSITY_HT);
   const [presetIntensity, setPresetIntensity] = useState<Record<string, number>>({});
   const [mouseStr,     setMouseStr]     = useState(DEFAULT_MOUSE_STR);
   const [waveColor,    setWaveColor]    = useState<[number,number,number]>(() =>
     typeof window !== "undefined" ? readWaveColor() : DEFAULT_WAVE_COLOR
   );
-  const [mode,         setMode]         = useState(() =>
-    typeof window !== "undefined" ? readMode() : DEFAULT_MODE
-  );
   const [halftoneSize, setHalftoneSize] = useState(DEFAULT_HALFTONE_SIZE);
   const [speed,        setSpeed]        = useState(DEFAULT_SPEED);
-  const intensity = mode === 1 ? intensityHt : intensityWv;
 
   const [isDark, setIsDark] = useState(() =>
     typeof window !== "undefined" ? document.documentElement.getAttribute("data-theme") === "dark" : true
@@ -577,7 +534,7 @@ export default function PS3ControlPanel({
     const ro = new ResizeObserver(sync);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [mode, portalEl]);
+  }, [portalEl]);
 
   // Portal setup
   useEffect(() => {
@@ -610,24 +567,11 @@ export default function PS3ControlPanel({
     return () => { try { el.remove(); } catch {} };
   }, []);
 
-  // Push persisted wave color + mode (+ correct default intensity) to PS3Silk on mount
+  // Push persisted wave color (+ default intensity) to PS3Silk on mount
   useEffect(() => {
-    const storedColor = readWaveColor();
-    const storedMode  = readMode();
-    const initIntensity = storedMode === 1 ? DEFAULT_INTENSITY_HT : DEFAULT_INTENSITY_WV;
     window.dispatchEvent(new CustomEvent("ps3-update", {
-      detail: { waveColor: storedColor, mode: storedMode, intensity: initIntensity },
+      detail: { waveColor: readWaveColor(), intensity: DEFAULT_INTENSITY_HT },
     }));
-  }, []);
-
-  // Sync mode from canvas click — defer to avoid setState-during-render
-  useEffect(() => {
-    const h = (e: Event) => {
-      const newMode = (e as CustomEvent).detail.mode;
-      setTimeout(() => { startTransition(() => setMode(newMode)); saveMode(newMode); }, 0);
-    };
-    window.addEventListener("ps3-mode-sync", h);
-    return () => window.removeEventListener("ps3-mode-sync", h);
   }, []);
 
   // Find the live hero alignment before paint. A normal effect plus the old
@@ -853,29 +797,20 @@ export default function PS3ControlPanel({
   }, []);
 
   function setAndDispatch(patch: {
-    waveColor?: [number,number,number]; mode?: number; intensity?: number;
+    waveColor?: [number,number,number]; intensity?: number;
     mouseStrength?: number; halftoneSize?: number; speed?: number;
   }) {
-    if (patch.intensity !== undefined) {
-      if (mode === 1) startTransition(() => setIntensityHt(patch.intensity!));
-      else            startTransition(() => setIntensityWv(patch.intensity!));
-    }
+    if (patch.intensity !== undefined) startTransition(() => setIntensity(patch.intensity!));
     if (patch.mouseStrength !== undefined) startTransition(() => setMouseStr(patch.mouseStrength!));
     if (patch.halftoneSize  !== undefined) startTransition(() => setHalftoneSize(patch.halftoneSize!));
     if (patch.speed         !== undefined) startTransition(() => setSpeed(patch.speed!));
     if (patch.waveColor     !== undefined) { startTransition(() => setWaveColor(patch.waveColor!)); saveWaveColor(patch.waveColor!); }
-    if (patch.mode          !== undefined) { startTransition(() => setMode(patch.mode!)); saveMode(patch.mode!); }
-    const payload: Record<string, unknown> = { ...patch as Record<string, unknown> };
-    if (patch.mode !== undefined && patch.intensity === undefined) {
-      payload.intensity = patch.mode === 1 ? intensityHt : intensityWv;
-    }
-    dispatch(payload);
+    dispatch({ ...patch });
   }
 
   function handleReset(e: React.MouseEvent) {
     e.stopPropagation();
-    startTransition(() => { setIntensityHt(DEFAULT_INTENSITY_HT); setIntensityWv(DEFAULT_INTENSITY_WV); });
-    setAndDispatch({ intensity: DEFAULT_MODE === 1 ? DEFAULT_INTENSITY_HT : DEFAULT_INTENSITY_WV, mouseStrength: DEFAULT_MOUSE_STR, waveColor: DEFAULT_WAVE_COLOR, mode: DEFAULT_MODE, halftoneSize: DEFAULT_HALFTONE_SIZE, speed: DEFAULT_SPEED });
+    setAndDispatch({ intensity: DEFAULT_INTENSITY_HT, mouseStrength: DEFAULT_MOUSE_STR, waveColor: DEFAULT_WAVE_COLOR, halftoneSize: DEFAULT_HALFTONE_SIZE, speed: DEFAULT_SPEED });
   }
 
   const togglePanel = useCallback(() => {
@@ -993,7 +928,7 @@ export default function PS3ControlPanel({
       ? [...baseMorphParts, `opacity ${REVEAL_MS}ms ${REVEAL_EASE}`, `transform ${REVEAL_MS}ms ${REVEAL_EASE}`].join(", ")
       : baseMorphParts.join(", "));
 
-  const contentBodyH = measuredBodyH > 80 ? measuredBodyH : estimateBodyH(mode);
+  const contentBodyH = measuredBodyH > 80 ? measuredBodyH : estimateBodyH();
   contentBodyHRef.current = contentBodyH;
   const geo = getGeometry(pillPos, isOpen, flipped, contentBodyH);
   const bodyScrolls = isOpen && geo.clampedBodyH < contentBodyH - 1;
@@ -1019,9 +954,9 @@ export default function PS3ControlPanel({
   const pickPreset = (i: number) => {
     const preset = PRESETS[i];
     if (i === 0) { setAndDispatch({ waveColor: preset.wave }); return; }
-    const key = `${mode}:${i}`;
+    const key = String(i);
     const remembered = presetIntensity[key];
-    const nextIntensity = remembered ?? (mode === 1 ? PRESET_INTENSITY_HT : PRESET_INTENSITY_WV);
+    const nextIntensity = remembered ?? PRESET_INTENSITY_HT;
     if (remembered === undefined) {
       setPresetIntensity(prev => ({ ...prev, [key]: nextIntensity }));
     }
@@ -1162,78 +1097,12 @@ export default function PS3ControlPanel({
           </div>
         </div>
 
-        {/* Pattern mode segmented toggle */}
-        <div style={{ padding: "6px 16px 8px" }}>
-          <span style={{ ...labelSt, display: "block", marginBottom: 6 }}>Pattern Mode</span>
-          <div
-            role="group"
-            aria-label="Pattern mode"
-            style={{
-              display: "flex",
-              padding: 2,
-              borderRadius: 7,
-              background: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)",
-              gap: 2,
-            }}
-          >
-            {[
-              { id: 0, label: "Wave" },
-              { id: 1, label: "Halftone" },
-            ].map(({ id, label }) => {
-              const active = mode === id;
-              return (
-                <button
-                  key={id}
-                  className="ps3cp-mode-btn"
-                  onClick={() => setAndDispatch({ mode: id })}
-                  aria-pressed={active}
-                  style={{
-                    flex: 1,
-                    minHeight: 32,
-                    height: 32,
-                    borderRadius: 5,
-                    border: "none",
-                    background: active
-                      ? isDark
-                        ? "rgba(255,255,255,0.14)"
-                        : "rgba(255,255,255,0.95)"
-                      : "transparent",
-                    boxShadow: active
-                      ? isDark
-                        ? "0 1px 2px rgba(0,0,0,0.3)"
-                        : "0 1px 2px rgba(0,0,0,0.08), 0 0 1px rgba(0,0,0,0.08)"
-                      : "none",
-                    color: active
-                      ? isDark
-                        ? "rgba(255,255,255,0.95)"
-                        : "rgba(0,0,0,0.90)"
-                      : isDark
-                        ? "rgba(255,255,255,0.45)"
-                        : "rgba(0,0,0,0.45)",
-                    fontSize: "var(--ds-menu-fs, 11px)",
-                    fontWeight: (active ? "var(--ds-w-strong, 550)" : "var(--ds-w-body, 450)") as React.CSSProperties["fontWeight"],
-                    letterSpacing: "var(--ds-menu-ls2, 0.01em)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    padding: "0 8px",
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Dot size */}
-        <ExpandSection open={mode === 1} maxH={68}>
-          <div style={{ padding: "0 16px 4px", ...rowSt }}>
-            <div style={rowH}><span style={labelSt}>Dot Size</span><span style={valueSt}>{Number(halftoneSize).toFixed(1)}px</span></div>
-            <Slider min={2} max={10} step={0.5} value={halftoneSize} isDark={isDark} label="Dot size"
-              onChange={v => setAndDispatch({ halftoneSize: v })} />
-          </div>
-        </ExpandSection>
+        <div style={{ padding: "0 16px 4px", ...rowSt }}>
+          <div style={rowH}><span style={labelSt}>Dot Size</span><span style={valueSt}>{Number(halftoneSize).toFixed(1)}px</span></div>
+          <Slider min={2} max={10} step={0.5} value={halftoneSize} isDark={isDark} label="Dot size"
+            onChange={v => setAndDispatch({ halftoneSize: v })} />
+        </div>
 
         {/* Intensity */}
         <div style={{ padding: secPad, ...rowSt }}>
@@ -1241,7 +1110,7 @@ export default function PS3ControlPanel({
           <Slider min={0} max={1.0} step={0.01} value={intensity} isDark={isDark} label="Intensity"
             onChange={v => {
               if (activePreset >= 1) {
-                setPresetIntensity(prev => ({ ...prev, [`${mode}:${activePreset}`]: v }));
+                setPresetIntensity(prev => ({ ...prev, [String(activePreset)]: v }));
               }
               setAndDispatch({ intensity: v });
             }} />
