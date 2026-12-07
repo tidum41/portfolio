@@ -1,0 +1,25 @@
+/* t521 S3: Decision 1.2 Final, the prototype's import dialog live over the card's picture area (LiveImport.tsx). */
+.jv-live { position: relative; }
+
+/* The layer sits exactly over the card's picture area (set from the measured card) and stays out of layout. Until the embed
+   says "ready" it is invisible and inert, so the poster is what the reader sees. */
+.jv-live__layer { position: absolute; z-index: 4; opacity: 0; pointer-events: none; }
+.jv-live__layer.is-ready { opacity: 1; pointer-events: auto; }
+.jv-live__clip { position: absolute; inset: 0; overflow: hidden; background: #fff; }
+.jv-live__frame { position: absolute; left: 0; top: 0; display: block; max-width: none; border: 0; background: transparent; transform-origin: 0 0; color-scheme: light; }
+.jv-live__layer:not(.is-ready) .jv-live__frame { visibility: hidden; }
+/* Keyboard focus: the dialog's own controls draw the prototype's focus ring inside the frame. */
+
+/* Live: a click on the card goes to the dialog, so the lightbox trigger steps aside. */
+.jv-live[data-live="on"] .jf-zoom { display: none; }
+
+/* The leader points at the banner; once the banner is resolved it points at nothing. */
+.jv-live .jf-leader { transition: opacity 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.jv-live[data-flagged="false"] .jf-leader { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .jv-live .jf-leader { transition: none; } }
+
+/* Reset: icon only, on the frame ground, shown after the reader changed something. */
+.jv-live__reset { position: absolute; top: 12px; right: 12px; z-index: 5; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--color-text-secondary); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.jv-live__reset:hover { color: var(--color-text-primary); }
+.jv-live__reset:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }

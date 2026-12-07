@@ -1,0 +1,3 @@
+/* t521: Decision 1.1 Before clip. The surrounding card draws the edge and radius. */
+.jbc { position: relative; width: 100%; aspect-ratio: 1600 / 1000; overflow: hidden; border-radius: calc(var(--jf-ui-radius, 8px) - 1px); background: #FFFFFF; }
+.jbc img, .jbc video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
