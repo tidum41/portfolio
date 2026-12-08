@@ -532,7 +532,7 @@ export function DialogueCaseStudyContent({
                 <Kicker id="takeaway" />
                 <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap</h2>
                 {/* Sprint 8 (NEEDS MUDIT OK, OQ 105, ?s8 only): the close returns to the answer Priya's question needed, per RULES.md
-                    "the page ends by returning to the hero card as the win". a: the held answer as a still. b: one body line. Copy is a proposal. */}
+                    "the page ends by returning to the hero card as the win". a: the held answer as a still (b, one body line, was removed in the S8 fix pass). Copy is a proposal. */}
                 {s2.s8.close === "a" ? (
                   <>
                     <figure className="cs-figure dialogue-live-block">
@@ -542,8 +542,6 @@ export function DialogueCaseStudyContent({
                     </figure>
                     <Caption><Proposal>The answer to Priya&rsquo;s question: 225 of 300 shoppers, with Ana&rsquo;s quote open under the count. A frame from my live code recreation. Illustrative data.</Proposal></Caption>
                   </>
-                ) : s2.s8.close === "b" ? (
-                  <CaseStudyBody><Proposal>Back to Priya&rsquo;s question: the answer opens on 225 of 300 shoppers, and Ana&rsquo;s quote is one tap under the count.</Proposal></CaseStudyBody>
                 ) : null}
               </ScrollReveal>
             </section>

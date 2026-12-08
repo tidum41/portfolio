@@ -8,7 +8,7 @@
 // (h) sprint 5 held hero behind ?s5=hero-b (WARN until its recording job has run)
 // (i) sprint 6 held Counts take behind ?s6=side-b (WARN until its recording job has run)
 // (j) sprint 7: takes load near view (?s7=load-a was removed in the S7 fix pass)
-// (k) sprint 8: the close behind ?s8=close-a|b; the default ends on the h2 alone
+// (k) sprint 8: the close behind ?s8=close-a (close-b removed); the default ends on the h2 alone
 import { chromium } from "playwright";
 import { readFileSync, statSync } from "node:fs";
 
@@ -356,7 +356,7 @@ try {
     log(gone.atLoad.every((f) => f.startsWith("live-hero-")), `load-a removed: ?s7=load-a loads like the default (${gone.atLoad.join(", ")})`);
   }
   // (k) Sprint 8: the close. The default ends on the spine h2 with nothing under it; close-a adds the held answer still
-  // with a proposal caption; close-b adds one proposal line and no figure. Both themes, 1440 and 390.
+  // with a proposal caption. Both themes, 1440 and 390. close-b was removed in the S8 fix pass, so it renders like the default.
   {
     const close = async (path, w, theme) => {
       const c = await browser.newContext({ viewport: { width: w, height: 1000 }, colorScheme: theme });
@@ -382,7 +382,7 @@ try {
       log(a.imgs.length === 1 && a.imgs[0][1].length > 0 && a.proposals === 1, `close-a ${w} ${theme}: alt text and one proposal caption (${a.proposals})`);
     }
     const b = await close("/dialogue?s8=close-b", 1440, "light");
-    log(b.figures === 0 && b.imgs.length === 0 && b.proposals === 1, `close-b: one proposal line, no figure (${b.figures}, ${b.proposals})`);
+    log(b.figures === 0 && b.imgs.length === 0 && b.proposals === 0, `close-b removed: ?s8=close-b ends on the h2 alone (${b.figures}, ${b.proposals})`);
   }
 } finally {
   await browser.close();

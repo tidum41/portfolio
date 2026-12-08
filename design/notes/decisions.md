@@ -240,3 +240,7 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 ### Sprint 8 (2026-12-08): the close returns to Priya's answer, behind ?s8
 
 **Decision.** Behind ?s8=close-a, the Takeaway shows the held answer (225 of 300 with Ana's quote open) as a still under the spine h2. Its caption answers Priya's question from the Problem, without saying what she did with it. ?s8=close-b says the same in one body line with no figure. The default still ends on the h2 alone, because the page's last beat is Mudit's call (OQ 105). It follows RULES.md "the page ends by returning to the hero card as the win" (Round J). New static check toc-sections: every TOC item has its section and kicker. Runtime block (k). **Tried.** Writing a lesson line (rejected: it is Mudit's words, OQ 39). A share-out figure (rejected: it would show a feature the page doesn't build, W6). **Why.** program-1207/sprints/S8-BUILD-SPEC.md, STORY-WHY W6 and W9. **Revert.** `git revert` this commit.
+
+### Sprint 8 fix (2026-12-08): close-b removed
+
+**Decision.** ?s8=close-b (one body line under the spine h2) is removed. close-a (the held answer still with a proposal caption) stays behind ?s8 and the default still ends on the h2 alone until Mudit picks (OQ 105, 106). **Why.** close-a shows Priya's answer and follows RULES.md Round J; close-b read as a subtitle with no space under the h2. program-1207/sprints/S8-CRITIQUE.md. **Revert.** `git revert` this commit.
