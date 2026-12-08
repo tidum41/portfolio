@@ -167,12 +167,15 @@ async function record(demo) {
     },
     // Sprint 5 (?s5=hero-b, NEEDS MUDIT OK): the hero held on counts. It opens on the answer with Ana's row (the poster), the
     // chat clears, the question is asked again, and one tap on the 225 brings Ana back. Right after the press the pointer
-    // leaves the bar for the blank after the answer's last word (Round 11b), so the hover percent shows only during the press (OQ 70).
+    // leaves the bar for the blank after the answer's last word (Round 11b). It arrives from there too, so the hover percent shows for under a second around the press (OQ 70, OQ 90).
     async herohold() {
-      await hold(1000);
+      await hold(900);
       await api("clear(700)"); await hold(Math.round(650 * SLOW)); await api("restart()"); await hold(250);
-      await api("type(40)"); await hold(150); await api("send()"); await api("analyze(true)"); await hold(400); await api("answer()"); await hold(800);
-      await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 500 }); const g = await grab(SEG.friday); await press(); await api("ana()"); await g.ride(150);
+      await api("type(40)"); await hold(150); await api("send()"); await api("analyze(true)"); await hold(400); await api("answer()"); await hold(300);
+      // Sprint 5 fix (OQ 90): the pointer fades in beside the answer's last word, off the bar, then makes one short move to
+      // the 225 and presses after a brief hover. It used to fade in on the bar itself, so the percent showed for about 1.8 s.
+      await cursorTo(".dlg-fill .dp-chart-title", { afterText: true, ms: 300, track: false }); await hold(150);
+      await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 350 }); const g = await grab(SEG.friday); await press(120); await api("ana()"); await g.ride(150);
       await cursorTo(".dlg-fill .dp-chart-title", { afterText: true, ms: 350, track: false }); await cursorOut();
       await api('top(".dlg-fill", 12, 500)'); await hold(1200);
     },
