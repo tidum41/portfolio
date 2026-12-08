@@ -147,7 +147,7 @@ export function DialogueDemoStill({ src, label, live, maxScale }: { src: string;
     <div className="dlg-demo">
       {dark === null ? <div className="dlg-demo__video" style={{ aspectRatio: ratio }} aria-hidden /> : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="dlg-demo__video" style={{ aspectRatio: ratio }} src={themed(ssrc, dark)} alt={label} decoding="async" />
+        <img className="dlg-demo__video" style={{ aspectRatio: ratio }} src={themed(ssrc, dark)} alt={label} loading="lazy" decoding="async" />
       )}
     </div>
   );

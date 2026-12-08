@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sprint option gate (sprints 2 to 8), one runtime script. Run on a local build:
+// Sprint option gate (sprints 2 to 9), one runtime script. Run on a local build:
 //   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
@@ -9,6 +9,7 @@
 // (i) sprint 6 held Counts take behind ?s6=side-b (WARN until its recording job has run)
 // (j) sprint 7: takes load near view (?s7=load-a was removed in the S7 fix pass)
 // (k) sprint 8: the close behind ?s8=close-a (close-b removed); the default ends on the h2 alone
+// (l) sprint 9: the close-a still loads near view; at 360 and 1920 no sideways scroll and body figures keep the 640 lock
 import { chromium } from "playwright";
 import { readFileSync, statSync } from "node:fs";
 
@@ -383,6 +384,36 @@ try {
     }
     const b = await close("/dialogue?s8=close-b", 1440, "light");
     log(b.figures === 0 && b.imgs.length === 0 && b.proposals === 0, `close-b removed: ?s8=close-b ends on the h2 alone (${b.figures}, ${b.proposals})`);
+  }
+  // (l) Sprint 9: the close-a still is not fetched at load, only once the takeaway is near. Then the edge widths: at 360
+  // and 1920, light and dark, no sideways scroll, and every body figure keeps the 640 lock (Round L; the hero spans the
+  // wrap by design, P14 item 13).
+  {
+    const c = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p = await c.newPage();
+    const seen = [];
+    p.on("request", (r) => { if (/live-hero-held[^/]*\.jpg/.test(r.url())) seen.push(r.url()); });
+    await p.goto(base + "/dialogue?s8=close-a", { waitUntil: "networkidle", timeout: 90000 });
+    await p.waitForTimeout(1500);
+    const atLoad = seen.length;
+    await p.$eval("#takeaway", (el) => el.scrollIntoView());
+    await p.waitForTimeout(1500);
+    log(atLoad === 0 && seen.length > 0, `still: close-a's still loads near view (${atLoad} at load, ${seen.length} after scroll)`);
+    await c.close();
+    for (const w of [360, 1920]) for (const theme of ["light", "dark"]) {
+      const { ctx, page } = await open(browser, "/dialogue", theme, w);
+      const r = await page.evaluate(() => ({
+        sw: document.documentElement.scrollWidth,
+        cw: document.documentElement.clientWidth,
+        wide: [...document.querySelectorAll(".dialogue-case-study .cs-figure")]
+          .filter((f) => !f.closest(".cs-hero-media-frame"))
+          .map((f) => Math.round(f.getBoundingClientRect().width))
+          .filter((x) => x > 641),
+      }));
+      log(r.sw <= r.cw, `edge ${w} ${theme}: no sideways scroll (${r.sw} of ${r.cw})`);
+      log(r.wide.length === 0, `edge ${w} ${theme}: body figures keep the 640 lock (${r.wide.join(", ") || "none wider"})`);
+      await ctx.close();
+    }
   }
 } finally {
   await browser.close();

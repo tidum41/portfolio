@@ -244,3 +244,7 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 ### Sprint 8 fix (2026-12-08): close-b removed
 
 **Decision.** ?s8=close-b (one body line under the spine h2) is removed. close-a (the held answer still with a proposal caption) stays behind ?s8 and the default still ends on the h2 alone until Mudit picks (OQ 105, 106). **Why.** close-a shows Priya's answer and follows RULES.md Round J; close-b read as a subtitle with no space under the h2. program-1207/sprints/S8-CRITIQUE.md. **Revert.** `git revert` this commit.
+
+### Sprint 9 (2026-12-08): "a rule I wrote" cut, Data viz lead rewritten
+
+**Decision.** Mudit cut "The chart follows a rule I wrote." (OQ 104, Dec 8 11:53 AM). The rows rule keeps its sentence without it. The Data viz lead is rewritten as a proposal that leads with the point: a percent hides how few people stand behind it, so the chart leads with the count and the size of its group. owner-claim now also fails on "rule I wrote" in any /dialogue source. **Why.** Mudit: the old rule content was surface level and meant nothing to a reader; no Mudit source shows the rule is his (OQ 103). program-1207/sprints/S9-BUILD-SPEC.md F0, S8-SUMMARY.md. **Revert.** `git revert` this commit.

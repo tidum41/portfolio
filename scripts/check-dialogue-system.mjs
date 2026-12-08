@@ -25,7 +25,8 @@
 //   rule-head      <RuleHead n="NN"> numbers run 01, 02, ... on the page; RuleHead carries data-copy-status="proposal"
 //   hero-lede      the "what I did" line is CaseStudyOpen's subtitle (above the hero), and no cs-hero-body remains
 //   carbon-credit  a line credits IBM Carbon with counting people out of their own group (OQ 57: that rule is Mudit's)
-//   owner-claim    no "is my rule" on /dialogue until a Mudit source shows it (OQ 75)
+//   owner-claim    no "is my rule" or "rule I wrote" in /dialogue source (OQ 75; Mudit cut "a rule I wrote" on Dec 8, OQ 104)
+//   still-lazy     DialogueDemoStill's <img> loads near view (loading="lazy"), so a still low on the page costs nothing at load
 //   toc-sections   every DIALOGUE_TOC_ITEMS id has its section and its kicker on /dialogue
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 //   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
@@ -210,8 +211,15 @@ if (existsSync(join(ROOT, PAGE))) {
   page.split("\n").forEach((l, i) => {
     if (/Carbon[^.<]{0,80}counts people out of their own group/.test(l)) report(PAGE, i + 1, "carbon-credit", "Carbon is credited with the own-group rule (OQ 57)");
     // Sprint 7 fix (program-1207/sprints/S7-FIX-SPEC.md F1, OQ 75): no source Mudit wrote has the own-group rule, so the page must not call it his.
-    if (/is my rule/.test(l)) report(PAGE, i + 1, "owner-claim", "the page credits Mudit with a rule no Mudit source shows (OQ 75)");
+    if (/is my rule|rule I wrote/i.test(l)) report(PAGE, i + 1, "owner-claim", "the page claims the chart rule as Mudit's (OQ 75, 104)");
   });
+  // Sprint 9 (program-1207/sprints/S9-BUILD-SPEC.md F0.3, OQ 104): no /dialogue source file may claim the chart rule as Mudit's.
+  for (const f of [...walk("components/dialogue"), ...walk("app/dialogue"), ...walk("lib/dialogue")])
+    if (f !== PAGE) read(f).split("\n").forEach((l, i) => { if (/is my rule|rule I wrote/i.test(l)) report(f, i + 1, "owner-claim", "a /dialogue source claims the chart rule as Mudit's (OQ 104)"); });
+  // Sprint 9 F1: the still loads near view.
+  const MOTION = "components/dialogue/motion/DialogueDemoVideo.tsx";
+  if (existsSync(join(ROOT, MOTION)) && !/<img className="dlg-demo__video"[^>]*loading="lazy"/.test(read(MOTION)))
+    report(MOTION, 0, "still-lazy", 'DialogueDemoStill <img> must carry loading="lazy"');
   // Sprint 8 (program-1207/sprints/S8-BUILD-SPEC.md §2): the TOC must track the sections, so a renamed or cut section can't leave a dead link.
   const tocIds = [...(page.match(/DIALOGUE_TOC_ITEMS = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/id: "([a-z-]+)"/g)].map((x) => x[1]);
   if (tocIds.length < 6) report(PAGE, 0, "toc-sections", `expected 6 TOC items, found ${tocIds.length}`);
@@ -221,7 +229,7 @@ if (existsSync(join(ROOT, PAGE))) {
   }
   const MUST_PROPOSE = [
     "Every decision below keeps the count in view and makes it the way in to the people behind it.",
-    "Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.",
+    "A percent hides how few people stand behind it: 64% of new shoppers is 9 people out of 14. So the chart leads with the count and the size of its group, and the percent comes second. The templates are adapted from IBM Carbon.",
     "The answer: 225 of 300 shoppers.",
     "Every level at once buried the&nbsp;count, so depth became optional",
     "The flag comes with follow-ups the same interviews can count.",

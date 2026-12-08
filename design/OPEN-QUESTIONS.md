@@ -21,7 +21,7 @@ Blanks that were visible on the /dialogue page and are now off it. Each is a cal
 
 - Problem: "A fast answer and a deep one pull apart. The paragraph reads in seconds and hides the people behind each claim, and finding them means leaving it."
 - Counts opening: "The answer format took 8 versions to settle."
-- Data viz opening: "The chart follows a rule I wrote."
+- Data viz opening: "The chart follows a rule I wrote." was cut on Dec 8 2026 (Mudit, OQ 104). The Data viz lead is a proposal (COPY-PROPOSALS.md, Sprint 9).
 - Shipped: "none of it has been tested with a research team."
 - Takeaway line: "Fast and deep can share one answer when depth waits for a tap."
 

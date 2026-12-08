@@ -217,12 +217,12 @@ function DataVizPreview() {
   return (
     <>
       <CaseStudyBody>
-        <Proposal>Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.</Proposal>
+        <Proposal>A percent hides how few people stand behind it: 64% of new shoppers is 9 people out of 14. So the chart leads with the count and the size of its group, and the percent comes second. The templates are adapted from IBM Carbon.</Proposal>
       </CaseStudyBody>
       <ChartsPreviewFigure pal={pal} />
       <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside the By group rows.</Proposal></p>
       <CaseStudyBody>
-        The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
+        Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
       </CaseStudyBody>
       <figure className="cs-figure dialogue-live-block">
         <DialogueRachelFrame tone="system">
@@ -433,7 +433,7 @@ export function DialogueCaseStudyContent({
               {chartsPreview ? <DataVizPreview /> : (
                 <>
                   <CaseStudyBody>
-                    <Proposal>Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.</Proposal>
+                    <Proposal>A percent hides how few people stand behind it: 64% of new shoppers is 9 people out of 14. So the chart leads with the count and the size of its group, and the percent comes second. The templates are adapted from IBM Carbon.</Proposal>
                   </CaseStudyBody>
                   {rules ? <RuleHead n="01">Counts show how big each group is</RuleHead> : null}
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
@@ -464,7 +464,7 @@ export function DialogueCaseStudyContent({
                   <Caption><Proposal>Every template states its count and the group it is out of. Illustrative data.</Proposal></Caption>
                   {rules ? <RuleHead n="03">Long labels get a row each</RuleHead> : null}
                   <CaseStudyBody>
-                    The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
+                    Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
                   </CaseStudyBody>
                   <figure className="cs-figure dialogue-live-block">
                     <DialogueRachelFrame tone="system">
