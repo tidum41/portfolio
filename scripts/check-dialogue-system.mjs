@@ -25,6 +25,7 @@
 //   rule-head      <RuleHead n="NN"> numbers run 01, 02, ... on the page; RuleHead carries data-copy-status="proposal"
 //   hero-lede      the "what I did" line is CaseStudyOpen's subtitle (above the hero), and no cs-hero-body remains
 //   carbon-credit  a line credits IBM Carbon with counting people out of their own group (OQ 57: that rule is Mudit's)
+//   owner-claim    no "is my rule" on /dialogue until a Mudit source shows it (OQ 75)
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 //   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
 //                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
@@ -207,10 +208,12 @@ if (existsSync(join(ROOT, PAGE))) {
     report(PAGE, 0, "hero-lede", "the what-I-did line must be CaseStudyOpen's subtitle, above the hero");
   page.split("\n").forEach((l, i) => {
     if (/Carbon[^.<]{0,80}counts people out of their own group/.test(l)) report(PAGE, i + 1, "carbon-credit", "Carbon is credited with the own-group rule (OQ 57)");
+    // Sprint 7 fix (program-1207/sprints/S7-FIX-SPEC.md F1, OQ 75): no source Mudit wrote has the own-group rule, so the page must not call it his.
+    if (/is my rule/.test(l)) report(PAGE, i + 1, "owner-claim", "the page credits Mudit with a rule no Mudit source shows (OQ 75)");
   });
   const MUST_PROPOSE = [
     "Every decision below keeps the count in view and makes it the way in to the people behind it.",
-    "Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.",
+    "Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.",
     "The answer: 225 of 300 shoppers.",
     "Every level at once buried the&nbsp;count, so depth became optional",
     "The flag comes with follow-ups the same interviews can count.",

@@ -2,26 +2,23 @@ import { useSyncExternalStore } from "react";
 import MOTION_VERSIONS from "./motionVersions.json";
 
 /** Sprint option switches (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,...] and ?s2pal=1|2|3 (sprint 2),
- *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a (sprint 4), ?s5=hero-b (sprint 5), ?s6=side-b (sprint 6), ?s7=load-a (sprint 7). With no params the page renders its default.
+ *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a (sprint 4), ?s5=hero-b (sprint 5), ?s6=side-b (sprint 6). With no params the page renders its default.
  *  Same pattern as rebuild2's ?r2 (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
 export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
 export const S3_OPTIONS = { rule: ["a"], h2: ["a", "b"] } as const;
 export const S4_OPTIONS = { ann: ["a"] } as const;
 export const S5_OPTIONS = { hero: ["b"] } as const;
 export const S6_OPTIONS = { side: ["b"] } as const;
-export const S7_OPTIONS = { load: ["a"] } as const;
 export type S2Id = keyof typeof S2_OPTIONS;
 export type S3Id = keyof typeof S3_OPTIONS;
 export type S4Id = keyof typeof S4_OPTIONS;
 export type S5Id = keyof typeof S5_OPTIONS;
 export type S6Id = keyof typeof S6_OPTIONS;
-export type S7Id = keyof typeof S7_OPTIONS;
 export type S2Picks = Partial<Record<S2Id, string>>;
 export type S3Picks = Partial<Record<S3Id, string>>;
 export type S4Picks = Partial<Record<S4Id, string>>;
 export type S5Picks = Partial<Record<S5Id, string>>;
 export type S6Picks = Partial<Record<S6Id, string>>;
-export type S7Picks = Partial<Record<S7Id, string>>;
 export type S2State = {
   picks: S2Picks;
   tokens: string;
@@ -34,8 +31,6 @@ export type S2State = {
   s5Tokens: string;
   s6: S6Picks;
   s6Tokens: string;
-  s7: S7Picks;
-  s7Tokens: string;
 };
 
 /** Sprint 5: the held hero take exists only once its recording job (S5-BUILD-SPEC Part B) has run and versioned it, so
@@ -69,7 +64,6 @@ export function parseS2(search: string): S2State {
   const s4 = parseList(q.get("s4"), S4_OPTIONS);
   const s5 = parseList(q.get("s5"), S5_OPTIONS);
   const s6 = parseList(q.get("s6"), S6_OPTIONS);
-  const s7 = parseList(q.get("s7"), S7_OPTIONS);
   const raw = q.get("s2pal");
   const pal = PALS.find((p) => p === raw);
   return {
@@ -84,8 +78,6 @@ export function parseS2(search: string): S2State {
     s5Tokens: s5.tokens,
     s6: s6.picks as S6Picks,
     s6Tokens: s6.tokens,
-    s7: s7.picks as S7Picks,
-    s7Tokens: s7.tokens,
   };
 }
 

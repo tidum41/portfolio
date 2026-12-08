@@ -5,7 +5,6 @@ import PlayPauseButton from "@/components/PlayPauseButton";
 import { MOBILE_PANEL_W, recordingAspect, STAGE_GUTTER, STAGE_PANEL_W, type MotionDemo } from "@/components/dialogue/motion/stages";
 import DialogueMotionStage, { type StageStill } from "@/components/dialogue/live/DialogueMotionStage";
 import MOTION_VERSIONS from "@/lib/dialogue/motionVersions.json";
-import { useS2 } from "@/lib/dialogue/s2";
 
 /**
  * Round P10: a recorded product demo of the live recreation (scripts/record-dialogue-live.mjs).
@@ -48,8 +47,7 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   const phone = usePhone();
   const vsrc = sized(src, phone), vposter = sized(poster, phone);
   // Sprint 7: a take gets its source only once it is within 600px of the viewport, so the page fetches the hero's take
-  // and not every take at load. The poster still paints at once. ?s7=load-a keeps the old load, for comparison only.
-  const eager = useS2().s7.load === "a";
+  // and not every take at load. The poster still paints at once.
   const [near, setNear] = useState(false);
   const inView = useRef(false);
   useEffect(() => {
@@ -61,8 +59,8 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   }, []);
   useEffect(() => {
     const v = ref.current;
-    if (v && !reduce && !userPaused.current && (eager || (near && inView.current))) v.play().catch(() => {});
-  }, [dark, reduce, themeKnown, phone, near, eager]);
+    if (v && !reduce && !userPaused.current && near && inView.current) v.play().catch(() => {});
+  }, [dark, reduce, themeKnown, phone, near]);
   useEffect(() => {
     const r = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduce(r);
@@ -88,7 +86,7 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   };
   return (
     <div className="dlg-demo">
-      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce || !(near || eager) ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} data-copy-status={copyStatus} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
+      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce || !near ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} data-copy-status={copyStatus} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
       {reduce ? null : <PlayPauseButton isPlaying={isPlaying} onToggle={toggle} />}
     </div>
   );

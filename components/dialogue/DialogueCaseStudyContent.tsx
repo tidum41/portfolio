@@ -217,7 +217,7 @@ function DataVizPreview() {
   return (
     <>
       <CaseStudyBody>
-        <Proposal>Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.</Proposal>
+        <Proposal>Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.</Proposal>
       </CaseStudyBody>
       <ChartsPreviewFigure pal={pal} />
       <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside the By group rows.</Proposal></p>
@@ -263,12 +263,12 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  /* Sprints 2 to 7 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5, ?s6 and ?s7 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
+  /* Sprints 2 to 7 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5 and ?s6 options for Mudit's pick (?s7=load-a was removed in the S7 fix pass). No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s7={s2.s7Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -433,7 +433,7 @@ export function DialogueCaseStudyContent({
               {chartsPreview ? <DataVizPreview /> : (
                 <>
                   <CaseStudyBody>
-                    <Proposal>Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.</Proposal>
+                    <Proposal>Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.</Proposal>
                   </CaseStudyBody>
                   {rules ? <RuleHead n="01">Counts show how big each group is</RuleHead> : null}
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
