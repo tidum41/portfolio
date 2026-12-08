@@ -17,6 +17,10 @@
 //   dialogue-depth scripts/check-dialogue-depth.mjs (depth explorations: tokens, reduced motion, sideways, dev gate) failed
 //   copy-scaffold  a visible [PLACEHOLDER, [Proposal or <Placeholder in the page, or [Proposal in the preview's why.tsx
 //   trial-palette  the page defaults ?charts=1 to a trial palette (?? "1|2|3" or => "1|2|3" on a palette line); trial palettes need ?pal
+//   s2-default     the page or lib/dialogue/s2.ts defaults ?s2pal to a palette (ramp B stays the default, Dec 7 brief)
+//   annot-ink      an --dlg-annot-ink-* token is under 4.5:1 on its well (light: #eceae4 and white, dark: #1b1e21), equals a
+//                  reserved or series colour (JOOLA #8e0f60, teal #005d5d/#9ef0f0, cherry #b43f7f, any --dp-series-*), or sits
+//                  within 30 degrees of JOOLA's or teal's hue; each token needs exactly one light and one dark value
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -201,6 +205,52 @@ if (existsSync(DEPTH_GATE)) {
   if (r.status !== 0) {
     const lines = `${r.stdout}${r.stderr}`.split("\n").filter((l) => /\s(raw-color|shadow|blur|motion-guard|sideways|duration|lucide|teal|readme|escape-hatch|dev-gate)\s|FAILED|did not fire|good snippet/.test(l));
     for (const l of lines.length ? lines : ["check:dialogue-depth failed"]) report("scripts/check-dialogue-depth.mjs", 0, "dialogue-depth", l);
+  }
+}
+
+// 6. Sprint 2: the option switch never picks a palette by default, and the annotation inks stay legible and reserved.
+{
+  const S2 = "lib/dialogue/s2.ts";
+  for (const f of [PAGE, S2]) if (existsSync(join(ROOT, f)))
+    read(f).split("\n").forEach((l, i) => {
+      if (/s2pal|data-pal|\bpal\b/.test(l) && /(\?\?|\|\||=>)\s*["'][123]["']/.test(l)) report(f, i + 1, "s2-default", l.trim());
+    });
+  if (existsSync(join(ROOT, "app/globals.css"))) {
+    const g = read("app/globals.css").split("\n");
+    const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+    const lum = (h) => { const [r, gg, b] = rgb(h).map(lin); return 0.2126 * r + 0.7152 * gg + 0.0722 * b; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const hsl = (h) => {
+      const [r, gg, b] = rgb(h).map((v) => v / 255);
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+      if (!d) return { h: 0, s: 0 };
+      const l = (mx + mn) / 2, s = d / (1 - Math.abs(2 * l - 1));
+      const hh = mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4;
+      return { h: (hh * 60 + 360) % 360, s };
+    };
+    const RESERVED = ["#8e0f60", "#005d5d", "#9ef0f0", "#b43f7f"];
+    const PAL_CSS = "styles/dialogue-chart-palettes.css";
+    const series = existsSync(join(ROOT, PAL_CSS)) ? [...read(PAL_CSS).matchAll(/--dp-series-\d:\s*(#[0-9a-fA-F]{6})/g)].map((m) => m[1].toLowerCase()) : [];
+    const darkAt = g.findIndex((l) => /--figure-well-dialogue:\s*#1b1e21/i.test(l));
+    for (const name of ["violet", "copper", "muted"]) {
+      const hits = g.map((l, i) => ({ i, m: l.match(new RegExp(`--dlg-annot-ink-${name}:\\s*(#[0-9a-fA-F]{6})`)) })).filter((x) => x.m);
+      if (hits.length !== 2) { report("app/globals.css", 0, "annot-ink", `--dlg-annot-ink-${name} needs one light and one dark value, found ${hits.length}`); continue; }
+      for (const { i, m } of hits) {
+        const hex = m[1].toLowerCase();
+        const dark = darkAt >= 0 && Math.abs(i - darkAt) <= 6;
+        for (const w of dark ? ["#1b1e21"] : ["#eceae4", "#ffffff"]) {
+          const r = ratio(hex, w);
+          if (r < 4.5) report("app/globals.css", i + 1, "annot-ink", `${hex} is ${r.toFixed(2)}:1 on ${w}, needs 4.5`);
+        }
+        if (RESERVED.includes(hex) || series.includes(hex)) report("app/globals.css", i + 1, "annot-ink", `${hex} is a reserved or series colour`);
+        const a = hsl(hex);
+        if (a.s >= 0.15) for (const ref of ["#8e0f60", "#005d5d"]) {
+          const dh = Math.abs(a.h - hsl(ref).h), d = Math.min(dh, 360 - dh);
+          if (d < 30) report("app/globals.css", i + 1, "annot-ink", `${hex} hue is ${d.toFixed(0)} degrees from ${ref}`);
+        }
+      }
+    }
   }
 }
 

@@ -18,7 +18,9 @@ import { parseChartPalette, type ChartPalette } from "@/components/dialogue/prod
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useSyncExternalStore } from "react";
 import { RECORDING_SCALE } from "@/components/dialogue/motion/stages";
+import { useS2 } from "@/lib/dialogue/s2";
 import "@/components/dialogue/product/dialogue-product.css";
+import "@/components/dialogue/s2-options.css";
 /* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
 import "@/app/dev/dialogue-charts/readability.css";
 import "@/app/dev/dialogue-charts/why.css";
@@ -116,7 +118,7 @@ function LevelReasoning({ letter, label, reasoning }: { letter: string; label: s
 
 /* Preview gate (Nov 28 2026): ?charts=1 swaps the templates figure for the dev sheet's why=b figure (four readability
    picks plus the ruled-out band). Read on the client like ?pal, so the server render and first paint are the default
-   page. Off in production until Mudit OKs it. With no ?pal the figure draws ramp B, like the rest of the page (rebuild1 iteration 2). A trial palette shows only with an explicit ?pal=1|2|3, because each one changes the cherry hard rule and needs Mudit's OK before it leaves ?pal (decisions.md 2026-11-27). */
+   page. Off in production until Mudit OKs it. With no ?pal the figure draws ramp B, like the rest of the page (rebuild1 iteration 2). A trial palette shows only with an explicit ?pal=1|2|3, because each one changes the cherry hard rule and needs Mudit's OK before it leaves ?pal (decisions.md 2026-11-27). Sprint 2's ?s2pal (lib/dialogue/s2.ts) is the page-wide twin of ?pal: it sets data-pal on the page root, so every static figure takes the trial palette. Takes stay ramp B until S6. */
 const subscribeToUrl = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
@@ -192,8 +194,10 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
+  /* Sprint 2 (2026-12-08): ?s2pal and ?s2 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
+  const s2 = useS2();
   return (
-    <div className="dialogue-case-study" style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />

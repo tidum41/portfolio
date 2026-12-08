@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 export const K = () => (typeof window === "undefined" ? 1 : ((window as unknown as { __K?: number }).__K ?? 1));
 
 /* Height grows via grid rows (0fr→1fr open, fade then fold on close). Panel size stays fixed; its body scrolls. */
-export function Grow({ open, children, className, closeMs = 450 }: { open: boolean; children: ReactNode; className?: string; closeMs?: number }) {
+export function Grow({ open, children, className, closeMs = 450, id }: { open: boolean; children: ReactNode; className?: string; closeMs?: number; id?: string }) {
   const [mounted, setMounted] = useState(open);
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
@@ -21,6 +21,7 @@ export function Grow({ open, children, className, closeMs = 450 }: { open: boole
   if (!mounted) return null;
   return (
     <div
+      id={id}
       className={["dlg-grow", leaving ? "dlg-grow--out" : "dlg-grow--in", className].filter(Boolean).join(" ")}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) { setMounted(false); setLeaving(false); } }}
     >

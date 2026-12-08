@@ -3,10 +3,11 @@
    Shared by /dev/dialogue-continued (.dlg-cont-page), the chart templates on /dialogue (.dlg-templates)
    and /dev/dialogue-charts (.dlg-chart-sheet). Every rule needs data-pal on the host, so without ?pal nothing here applies.
    Use: put data-pal="1|2|3" on one of those three hosts around a .dialogue-product-root. Segments and swatches take
-   their series from data-index. A one-measure bar chart in the templates also sets data-chart-series="single". */
+   their series from data-index. A one-measure bar chart in the templates also sets data-chart-series="single".
+   Sprint 2: /dialogue puts data-pal on .dialogue-case-study from ?s2pal (lib/dialogue/s2.ts), so every static figure on the page takes the trial palette; ramp B stays the default. */
 
 /* Option 1. Even mid. oklch L 0.62, C 0.10. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="1"] {
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal="1"] {
   --dp-series-1: #5c88c1;
   --dp-series-2: #b6734d;
   --dp-series-3: #8a7abc;
@@ -20,7 +21,7 @@
 }
 
 /* Option 2. Cherry set. oklch L 0.551, C 0.135 to 0.165. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="2"] {
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal="2"] {
   --dp-series-1: #b43f7f;
   --dp-series-2: #3a8627;
   --dp-series-3: #2a72c7;
@@ -34,7 +35,7 @@
 }
 
 /* Option 3. Soft. oklch L 0.70, C 0.075. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal="3"] {
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal="3"] {
   --dp-series-1: #7fa1cd;
   --dp-series-2: #c59174;
   --dp-series-3: #a195c9;
@@ -48,7 +49,7 @@
 }
 
 /* Point every chart variable the components already read at the series, so no ramp B pink is left anywhere. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dialogue-product-root {
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dialogue-product-root {
   --dp-chart-focal: var(--dp-series-1);
   --dp-chart-mid: var(--dp-series-2);
   --dp-chart-soft: var(--dp-series-3);
@@ -63,26 +64,26 @@
 }
 
 /* Fills by position. A segment and its legend swatch take the series of their index, in every state. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="0"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="0"] { background: var(--dp-series-1) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="1"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="1"] { background: var(--dp-series-2) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="2"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="2"] { background: var(--dp-series-3) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="3"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="3"] { background: var(--dp-series-4) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="4"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="4"] { background: var(--dp-series-5) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__seg[data-index="5"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__swatch[data-index="5"] { background: var(--dp-series-6) !important; }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-bars__track { background: var(--dp-series-track); }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="0"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="0"] { background: var(--dp-series-1) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="1"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="1"] { background: var(--dp-series-2) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="2"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="2"] { background: var(--dp-series-3) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="3"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="3"] { background: var(--dp-series-4) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="4"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="4"] { background: var(--dp-series-5) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__seg[data-index="5"], :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__swatch[data-index="5"] { background: var(--dp-series-6) !important; }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-bars__track { background: var(--dp-series-track); }
 
 /* No count is colored or weighted as the answer. */
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-bars__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
-:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-ink); }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-bars__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
+:is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-ink); }
 
 /* Chart templates only (/dialogue and /dev/dialogue-charts). */
 
 /* Ranked bars are one measure: every row takes series 1. The bars read these variables inline, so no !important. */
-:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dialogue-product-root[data-chart-series="single"] {
+:is(.dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dialogue-product-root[data-chart-series="single"] {
   --dp-chart-mid: var(--dp-series-1);
   --dp-chart-soft: var(--dp-series-1);
 }
-:is(.dlg-templates, .dlg-chart-sheet)[data-pal] .dp-chart-dots__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
+:is(.dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal] .dp-chart-dots__value--focal { color: var(--dp-chart-value-color); font-weight: var(--dp-chart-value-weight); }
 
 /* By group with its people open. The other row recedes to Dialogue stone at full opacity, in place of the 0.35 fade,
    and the ink underline marks the selected row. Geometry does not change. */
@@ -95,3 +96,13 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
+
+/* Sprint 2 (?s2pal on /dialogue). A two-group remainder drawn by ChartBarList (Counts First and Next, the rows frame) takes
+   series 2, like the stacked bar's second segment, so the ladder compares shape, not colour. Its fill is inline, so !important. */
+.dialogue-case-study[data-pal] :is(.dp-chart-bars__bar, .dp-chart-cols__bar)[data-tone="neutral"] { background-color: var(--dp-series-2) !important; }
+/* By group's ruled-out percent card is neutral by default (TASTE Round 9); under a trial palette both By group cards take series 1 and 2. */
+/* DenominatorReveal's root is itself a .dialogue-product-root, which redeclares the token, so the override sits on that root. */
+.dialogue-case-study[data-pal] .dlg-dx-denom--neutral .dialogue-product-root { --dp-chart-neutral-focal: var(--dp-series-1); }
+.dialogue-case-study[data-pal] .dlg-dx-denom--neutral .dlg-dx-denom__bar[data-tone="mid"],
+.dialogue-case-study[data-pal] .dlg-dx-denom--neutral .dlg-dx-denom__row:hover .dlg-dx-denom__bar[data-tone="mid"],
+.dialogue-case-study[data-pal] .dlg-dx-denom--neutral .dlg-dx-denom__row:focus-visible .dlg-dx-denom__bar[data-tone="mid"] { background: var(--dp-series-2); }

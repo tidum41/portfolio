@@ -1,0 +1,32 @@
+/* Sprint 2 options (?s2, ?s2pal), dev and preview only. Delete the losing rules once Mudit picks (decisions.md 2026-12-08). */
+
+/* 2. Ranked under a trial palette: one hue stepped darker by rank (a, the default under ?s2pal). ranked-b keeps the
+      equal-weight rule in styles/dialogue-chart-palettes.css. Steps: 70%, 85%, 100% of series 1 against ink, all 3:1+ on the track. */
+.dialogue-case-study[data-pal]:not([data-s2~="ranked-b"]) .dialogue-product-root[data-chart-series="single"] {
+  --dp-chart-focal: color-mix(in srgb, var(--dp-series-1) 70%, var(--dp-ink));
+  --dp-chart-mid: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink));
+  --dp-chart-soft: var(--dp-series-1);
+}
+
+/* 3. Annotation ink specimen. S5 builds the real notes; here the in-well frame tags stand in at note size. */
+.dialogue-case-study[data-s2~="ink-a"] { --dlg-annot-ink: var(--dlg-annot-ink-violet); }
+.dialogue-case-study[data-s2~="ink-b"] { --dlg-annot-ink: var(--dlg-annot-ink-copper); }
+.dialogue-case-study[data-s2~="ink-c"] { --dlg-annot-ink: var(--dlg-annot-ink-muted); }
+.dialogue-case-study[data-s2*="ink-"] .dlg-match__tag { color: var(--dlg-annot-ink); }
+
+/* 4. Claim affordance. a is today (dialogue-product.css, .dlg-trial__point). */
+.dialogue-case-study[data-s2~="claim-b"] .dlg-trial__point {
+  text-decoration-style: solid;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--dp-ink);
+}
+.dialogue-case-study[data-s2~="claim-b"] .dlg-trial__point[aria-expanded="true"] { text-decoration-thickness: 2px; }
+/* c: the count as a quiet pill (NEEDS MUDIT OK, new component). Same fill before and after a tap, so nothing reflows on open. */
+.dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point {
+  text-decoration: none;
+  padding: 0 4px;
+  background: var(--dp-warm);
+  border-radius: var(--dp-radius-chip);
+}
+.dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point:hover,
+.dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point[aria-expanded="true"] { background: var(--dp-nav-active-bg); }

@@ -109,7 +109,7 @@ function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; sti
       <div ref={wrap} className="dlg-live-still" role="img" aria-label={label} data-measured={box ? "" : undefined} style={box ? { height: box.h } : undefined}>
         <div ref={inner} className="dlg-live-still__inner" style={{ width: w, padding: gutter, boxSizing: "border-box", transform: `translateX(${box?.x ?? 0}px) scale(${box?.scale ?? 1})` }} aria-hidden inert>
           {/* Rebuild2 round 3 (CRITIQUE-3): the key remounts the stage when the phone layout flips, so MoreList pins its rows box at the
-              width it shows. Without it, the 320px still clipped "221 more shoppers in this group" (TASTE P16 round 3). */}
+              width it shows. Without it, the 320px still clipped the "+N more" line (TASTE P16 round 3). */}
           <div key={phone ? "phone" : "wide"} className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: panelW }}>
             <DialogueMotionStage demo={demo} still={still} />
           </div>

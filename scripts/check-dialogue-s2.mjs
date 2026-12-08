@@ -1,0 +1,155 @@
+#!/usr/bin/env node
+// Sprint 2 option gate. Run on a local build: npm run check:dialogue-s2 -- http://localhost:3207
+// (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
+// (c) annotation inks 4.5:1 on their well  (d) claim and +N options render  (e) keyboard path on the kept trial
+import { chromium } from "playwright";
+
+const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
+const fails = [];
+const warns = [];
+const log = (ok, msg, warnOnly = false) => {
+  console.log(`${ok ? "PASS" : warnOnly ? "WARN" : "FAIL"} ${msg}`);
+  if (!ok) (warnOnly ? warns : fails).push(msg);
+};
+
+const CHERRY = [180, 63, 127];
+const SERIES2 = { 1: [182, 115, 77], 2: [58, 134, 39], 3: [197, 145, 116] };
+const SERIES3 = { 1: [138, 122, 188], 2: [42, 114, 199], 3: [161, 149, 201] };
+const WELL = { light: [236, 234, 228], dark: [27, 30, 33] };
+const WHITE = [255, 255, 255];
+const INK = { a: { light: [91, 74, 153], dark: [180, 168, 227] }, b: { light: [138, 74, 38], dark: [224, 166, 132] }, c: { light: [87, 83, 77], dark: [168, 164, 158] } };
+const SCOPE = '#levels [data-annotate="dialogue-trial/root"], #counts .cs-figure, #data-viz .cs-figure';
+const MARKS = ".dp-chart-stack__seg, .dp-chart-bars__bar, .dp-chart-cols__bar, .dlg-dx-denom__bar";
+
+function parseColor(s) {
+  let m = s.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?/);
+  if (m) return { rgb: [+m[1], +m[2], +m[3]], a: m[4] === undefined ? 1 : +m[4] };
+  m = s.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?/);
+  if (m) return { rgb: [m[1], m[2], m[3]].map((v) => Math.round(v * 255)), a: m[4] === undefined ? 1 : +m[4] };
+  return null;
+}
+const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
+
+async function open(browser, path, theme = "light") {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await ctx.newPage();
+  await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
+  await page.goto(base + path, { waitUntil: "networkidle", timeout: 90000 });
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+  await page.waitForTimeout(800);
+  return { ctx, page };
+}
+const marks = (page) =>
+  page.evaluate(([scope, sel]) => {
+    const els = new Set([...document.querySelectorAll(scope)].flatMap((r) => [...r.querySelectorAll(sel)]));
+    return [...els].filter((el) => el.getBoundingClientRect().width > 0).map((el) => {
+      const track = el.closest(".dp-chart-bars__track, .dp-chart-cols__track, .dlg-dx-denom__track");
+      return { cls: String(el.className), bg: getComputedStyle(el).backgroundColor, track: track ? getComputedStyle(track).backgroundColor : null, tagged: !!el.closest("figure")?.querySelector(".dlg-match__tag") };
+    });
+  }, [SCOPE, MARKS]);
+const cherryUses = (page) =>
+  page.evaluate((scope) => {
+    const out = new Set();
+    for (const root of document.querySelectorAll(scope)) for (const el of root.querySelectorAll("*")) {
+      const cs = getComputedStyle(el);
+      for (const p of ["color", "backgroundColor", "borderTopColor", "textDecorationColor"]) if (/^rgba?\(180,\s*63,\s*127/.test(cs[p])) out.add(`${String(el.className).slice(0, 60)} ${p}`);
+    }
+    return [...out];
+  }, SCOPE);
+
+const browser = await chromium.launch();
+try {
+  // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
+  {
+    const { ctx, page } = await open(browser, "/dialogue");
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2")]);
+    log(attrs[0] === null && attrs[1] === null, `default: no data-pal or data-s2 on the page root (${attrs})`);
+    const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
+    log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
+    const deco = await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationStyle);
+    log(deco === "dotted", `default: claim underline is dotted (${deco})`);
+    const more = await page.$eval("#levels .dlg-trial__more", (el) => el.textContent.trim());
+    log(/^\+\d+ more who read it as this Friday$/.test(more), `default: kept C +N line "${more}"`);
+    const rest = await page.$eval("#counts .dlg-more-list__rest", (el) => el.textContent.trim());
+    log(/^\+\d+ more who read it as this Friday$/.test(rest), `default: Counts more-list line "${rest}"`);
+    await ctx.close();
+  }
+  // (b) Trial palettes with ink a, then ink b.
+  for (const pal of ["1", "2", "3"]) for (const ink of ["a", "b"]) {
+    const { ctx, page } = await open(browser, `/dialogue?s2pal=${pal}&s2=ink-${ink}`);
+    const ms = await marks(page);
+    log(ms.length > 0, `pal ${pal} ink-${ink}: found ${ms.length} marks`);
+    if (ink === "a") {
+      for (const m of ms) {
+        const c = parseColor(m.bg);
+        if (!c || c.a === 0) continue;
+        const t = m.track ? parseColor(m.track) : null;
+        const ground = t && t.a > 0 ? t.rgb : WHITE;
+        const r = ratio(c.rgb, ground);
+        log(r >= 3, `pal ${pal}: ${m.cls.split(" ")[0]} ${c.rgb} is ${r.toFixed(2)}:1 on its track`, pal !== "1");
+        if (pal !== "2") log(!same(c.rgb, CHERRY), `pal ${pal}: ${m.cls.split(" ")[0]} is not cherry`);
+      }
+      if (pal !== "2") { const ch = await cherryUses(page); log(ch.length === 0, `pal ${pal}: no cherry colour in static figures ${ch.join("; ")}`); }
+    }
+    const slot = ink === "a" ? SERIES3[pal] : SERIES2[pal];
+    const hit = ms.filter((m) => m.tagged && parseColor(m.bg) && same(parseColor(m.bg).rgb, slot));
+    log(hit.length === 0, `pal ${pal} ink-${ink}: no annotated figure uses the ink's series slot (${hit.length} hits)`, ink !== "a");
+    await ctx.close();
+  }
+  // (c) Ink contrast and wiring, light and dark.
+  for (const ink of ["a", "b", "c"]) for (const theme of ["light", "dark"]) {
+    const { ctx, page } = await open(browser, `/dialogue?s2pal=1&s2=ink-${ink}`, theme);
+    const c = parseColor(await page.$eval("#data-viz .dlg-match__tag", (el) => getComputedStyle(el).color)).rgb;
+    log(same(c, INK[ink][theme]), `ink-${ink} ${theme}: tag colour ${c} matches the token`);
+    const r = ratio(c, WELL[theme]);
+    log(r >= 4.5, `ink-${ink} ${theme}: ${r.toFixed(2)}:1 on the well`);
+    if (theme === "light") { const w = ratio(c, WHITE); log(w >= 4.5, `ink-${ink} light: ${w.toFixed(2)}:1 on panel white`); }
+    log(!same(c, [142, 15, 96]) && !same(c, [0, 93, 93]) && !same(c, CHERRY), `ink-${ink} ${theme}: not JOOLA, teal or cherry`);
+    await ctx.close();
+  }
+  // (d) Claim and +N options.
+  {
+    let { ctx, page } = await open(browser, "/dialogue?s2=claim-b");
+    log((await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationStyle)) === "solid", "claim-b: solid underline");
+    await ctx.close();
+    ({ ctx, page } = await open(browser, "/dialogue?s2=claim-c"));
+    log((await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationLine)) === "none", "claim-c: no underline");
+    await ctx.close();
+    ({ ctx, page } = await open(browser, "/dialogue?s2=more-b"));
+    const a = await page.$eval("#levels .dlg-trial__more", (el) => el.textContent.trim());
+    const b = await page.$eval("#counts .dlg-more-list__rest", (el) => el.textContent.trim());
+    log(/^\+\d+ more in this group$/.test(a) && /^\+\d+ more in this group$/.test(b), `more-b: "${a}" and "${b}"`);
+    await ctx.close();
+  }
+  // (e) Keyboard: claim to people to clip, Escape closes the innermost level and focus returns to what opened it.
+  {
+    const { ctx, page } = await open(browser, "/dialogue");
+    const count = '#levels .dlg-trial__point[data-target="trial-count"]';
+    const asks = '#levels .dlg-trial__point[data-target="trial-asks"]';
+    const ana = '#levels [data-annotate="dialogue-trial/root"] .dp-clip-quote[role="button"]';
+    const exp = (sel) => page.$eval(sel, (el) => el.getAttribute("aria-expanded"));
+    const active = () => page.evaluate(() => document.activeElement?.getAttribute("data-target") || document.activeElement?.className || "");
+    await page.focus(count);
+    const ctrl = await page.$eval(count, (el) => el.getAttribute("aria-controls"));
+    log((await exp(count)) === "true" && !!ctrl && (await page.evaluate((id) => !!document.getElementById(id), ctrl)), "count claim: aria-expanded true and aria-controls resolves");
+    await page.focus(ana); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
+    log((await page.$eval(ana, (el) => el.getAttribute("aria-pressed"))) === "true", "Enter on Ana opens her clip");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+    log((await page.$eval(ana, (el) => el.getAttribute("aria-pressed"))) === "false" && (await exp(count)) === "true" && (await active()).includes("quote-ana"), "Escape in the clip closes the clip, focus stays on Ana, count stays open");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+    log((await exp(count)) === "false" && (await active()) === "trial-count", "Escape again closes the count and focus returns to the claim");
+    await page.keyboard.press("Enter"); await page.waitForTimeout(700);
+    log((await exp(count)) === "true", "Enter on the claim reopens the count");
+    await page.focus(asks); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
+    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
+    log((await exp(asks)) === "false" && (await active()) === "trial-asks", "Escape on the asks claim closes it and keeps focus on the claim");
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+}
+console.log(`\ncheck:dialogue-s2 ${fails.length ? "FAILED" : "OK"}: ${fails.length} fail, ${warns.length} warn`);
+process.exit(fails.length ? 1 : 0);
