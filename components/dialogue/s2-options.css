@@ -22,16 +22,3 @@
 }
 .dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point:hover,
 .dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point[aria-expanded="true"] { background: var(--dp-nav-active-bg); }
-
-/* Sprint 3, rule-head option b (?s3=rule-b): a kicker-size number over a Georgia h3. a is the base rule in globals.css. */
-.dialogue-case-study[data-s3~="rule-b"] .cs-rule-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  font-family: Georgia, serif;
-}
-.dialogue-case-study[data-s3~="rule-b"] .cs-rule-head__num {
-  font-family: var(--font-sans);
-  font-size: var(--dlg-fs-13);
-  line-height: var(--lh-lg);
-}

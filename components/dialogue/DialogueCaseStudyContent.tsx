@@ -81,7 +81,7 @@ function Proposal({ children }: { children: React.ReactNode }) {
   return <span data-copy-status="proposal">{children}</span>;
 }
 
-/* Sprint 3 (NEEDS MUDIT OK, behind ?s3=rule-a|b): a numbered rule inside a section, the JOOLA beat step. The claim is a
+/* Sprint 3 (NEEDS MUDIT OK, behind ?s3=rule-a): a numbered rule inside a section, the JOOLA beat step. The claim is a
    draft, so it carries data-copy-status. check:dialogue-system (rule-head) keeps the numbers running 01, 02, ... */
 function RuleHead({ n, children }: { n: string; children: React.ReactNode }) {
   return (
@@ -263,9 +263,8 @@ export function DialogueCaseStudyContent({
               </figure>
               <Caption><Proposal>How Dialogue&rsquo;s chat answers today, recreated in code. &ldquo;Many found&rdquo; stands in for a count, and the quotes at the end don&rsquo;t say which claim they back. Illustrative data.</Proposal></Caption>
               <p className="dlg-constraint">Two constraints: Dialogue&rsquo;s fixed 448px chat panel, and teams I knew only through Dialogue&rsquo;s customer stories, where Kalshi sets the bar at a share-out by tomorrow morning.</p>
-              {s2.s3.bridge !== "b" ? (
-                <CaseStudyBody><Proposal>Every decision below keeps the count in view and makes it the way in to the people behind it.</Proposal></CaseStudyBody>
-              ) : null}
+              {/* Sprint 3 fixes: the bridge closes Problem (bridge a). bridge-b lost; its stills stay in shots-sprints/s3-options. */}
+              <CaseStudyBody><Proposal>Every decision below keeps the count in view and makes it the way in to the people behind it.</Proposal></CaseStudyBody>
             </Section>
 
             <Section id="levels">
@@ -273,9 +272,6 @@ export function DialogueCaseStudyContent({
               {/* Sprint 3: ?s3=h2-b shows the proposed h2 (OQ 56, 63). TASTE Oct 28 approved "too slow", so it stays the default. One ClaimH2, so one-h2 holds. */}
               <ClaimH2>{s2.s3.h2 === "b" ? <Proposal>Every level at once buried the&nbsp;count, so depth became optional</Proposal> : <>Every level at once was too&nbsp;slow, so depth became optional</>}</ClaimH2>
               <StatusLine>Concept</StatusLine>
-              {s2.s3.bridge === "b" ? (
-                <CaseStudyBody><Proposal>Every decision below keeps the count in view and makes it the way in to the people behind it.</Proposal></CaseStudyBody>
-              ) : null}
               <CaseStudyBody>
                 I first assumed every answer should carry every level of detail, from the insight at the top down to the people and their source clips. The deepest detail seemed like the most useful.
               </CaseStudyBody>

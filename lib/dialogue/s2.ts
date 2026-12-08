@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  *  ?s3=<id>-<a|b>[,...] (sprint 3). With no params the page renders its default. Same pattern as rebuild2's ?r2
  *  (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
 export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
-export const S3_OPTIONS = { rule: ["a", "b"], h2: ["a", "b"], bridge: ["a", "b"] } as const;
+export const S3_OPTIONS = { rule: ["a"], h2: ["a", "b"] } as const;
 export type S2Id = keyof typeof S2_OPTIONS;
 export type S3Id = keyof typeof S3_OPTIONS;
 export type S2Picks = Partial<Record<S2Id, string>>;

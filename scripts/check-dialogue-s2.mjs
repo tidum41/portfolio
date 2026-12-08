@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-// Sprint 2 option gate. Run on a local build: npm run check:dialogue-s2 -- http://localhost:3207
+// Sprint option gate (sprints 2 to 4), one runtime script. Run on a local build:
+//   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
-// (c) annotation inks 4.5:1 on their well  (d) claim and +N options render  (e) keyboard path on the kept trial
+// (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
+// (f) sprint 3 defaults and the ?s3 options
 import { chromium } from "playwright";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
@@ -168,7 +170,7 @@ try {
     log(!d.carbon, "s3: the Data viz lead does not credit Carbon with the own-group rule");
     log(!d.final, 's3: the hero caption no longer says "The final answer"');
     await ctx.close();
-    for (const v of ["a", "b"]) {
+    for (const v of ["a"]) {
       ({ ctx, page } = await open(browser, `/dialogue?s3=rule-${v}`));
       const r = await page.evaluate(() => ({ nums: [...document.querySelectorAll("#data-viz .cs-rule-head__num")].map((e) => e.textContent.trim()), flow: !!document.querySelector("#data-viz .dlg-templates .dlg-flow") }));
       log(r.nums.join(",") === "01,02,03,04" && !r.flow, `rule-${v}: rule heads ${r.nums.join(",")}, templates header off`);
@@ -177,10 +179,6 @@ try {
     ({ ctx, page } = await open(browser, "/dialogue?s3=h2-b"));
     const h2b = await page.$eval("#levels .cs-claim-h2", (el) => el.textContent.replace(/\s+/g, " ").trim());
     log(h2b === "Every level at once buried the count, so depth became optional", `h2-b: "${h2b}"`);
-    await ctx.close();
-    ({ ctx, page } = await open(browser, "/dialogue?s3=bridge-b"));
-    const bb = await page.evaluate((bridge) => [document.querySelector("#problem").textContent.includes(bridge), document.querySelector("#levels").textContent.includes(bridge)], BRIDGE);
-    log(!bb[0] && bb[1], "bridge-b: the bridge opens Levels instead");
     await ctx.close();
   }
 } finally {
