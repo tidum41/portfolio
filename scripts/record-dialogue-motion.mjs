@@ -174,7 +174,7 @@ async function record(demo) {
       await api("type(40)"); await hold(150); await api("send()"); await api("analyze(true)"); await hold(400); await api("answer()"); await hold(800);
       await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 500 }); const g = await grab(SEG.friday); await press(); await api("ana()"); await g.ride(150);
       await cursorTo(".dlg-fill .dp-chart-title", { afterText: true, ms: 350, track: false }); await cursorOut();
-      await api('top(".dlg-fill", 12, 500)'); await hold(1700);
+      await api('top(".dlg-fill", 12, 500)'); await hold(1200);
     },
     // Counts (Mudit, P15 round 2): 225 open with the cursor resting on it; tap 75, linger; tap 225, linger. Last frame is the first.
     async side() {
