@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import ProgressiveChunk from "@/components/ProgressiveChunk";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
@@ -49,6 +50,7 @@ function Section({ id, children, noReveal = false }: { id: string; children: Rea
   return (
     <section
       id={id}
+      className={noReveal ? undefined : "cs-below-fold"}
       style={{
         scrollMarginTop: 120,
         paddingBottom: "var(--section-pb)",
@@ -306,6 +308,7 @@ async function SvizContent() {
             </Section>
 
             {/* ── Solution ─────────────────────────────────────────────────── */}
+            <ProgressiveChunk step={1}>
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2>{cs.solutionHeading}</H2>
@@ -348,6 +351,7 @@ async function SvizContent() {
               <H2>{cs.impactHeading}</H2>
               <Paragraphs text={cs.impactBody} />
             </Section>
+            </ProgressiveChunk>
 
           </article>
     </>

@@ -9,7 +9,6 @@ import { Fragment, memo, useEffect, useLayoutEffect as _useLayoutEffect, useRef,
 import { useGridFirstLoadActive } from "@/components/GridFirstLoad";
 import { IntroOrchestrator } from "@/components/IntroOrchestrator";
 import HeroTextWithRabbit from "@/components/HeroTextWithRabbit";
-import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
 import InteractiveBadge from "@/components/InteractiveBadge";
 import { EntranceItem, useEntranceDials } from "@/components/ScrollReveal";
 import ProjectCardLift from "@/components/ProjectCardLift";
@@ -508,7 +507,11 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           '.portfolio-grid-card a, .portfolio-grid-card[role="button"], .portfolio-grid-card [role="button"], .project-card a',
         )
       ) {
-        completeIntro();
+        // Navigating links leave "/": IntroOrchestrator completes the intro when
+        // pathname !== "/" commits so we don't wake home-grid animations +
+        // PS3ControlPanel reanchor synchronously inside the card click task.
+        const navLink = el.closest('.portfolio-grid-card a[href^="/"], .project-card a[href^="/"]');
+        if (!navLink) completeIntro();
       }
     };
     window.addEventListener("click", onClickCapture, { capture: true });
@@ -844,7 +847,6 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           paddingBottom: "var(--hero-pb)",
         }}
       >
-        <HeroLegibilityScrim />
         <EntranceItem active={visible} instant={heroInstant} replayToken={epoch} delay={0} style={{
           position: "relative",
           maxWidth: "var(--site-max-w)",

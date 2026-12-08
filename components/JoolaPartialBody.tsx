@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import ProgressiveChunk from "@/components/ProgressiveChunk";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import { Frame, type Shot } from "@/components/joola/v35/Frame";
 import { ProblemFlow, StallPoints } from "@/components/joola/v57/ProblemFlow";
@@ -37,10 +38,11 @@ const SHOT = {
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
+  const cls = [iter ? "jv-iter" : "", noReveal ? "" : "cs-below-fold"].filter(Boolean).join(" ") || undefined;
   return (
     <section
       id={id}
-      className={iter ? "jv-iter" : undefined}
+      className={cls}
       aria-labelledby={`${id}-heading`}
       style={{ scrollMarginTop: 120, minWidth: 0, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}
     >
@@ -144,90 +146,102 @@ export default function JoolaPartialBody() {
         </div>
       </Section>
 
-      <Section id="solution">
-        <SectionLabel>Solution</SectionLabel>
-        <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
-        {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
-        <div className="jf-set jv-body-frame">
-          <Frame shot={SHOT.portal} head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
-          <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
-          <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
-        </div>
-      </Section>
+      <ProgressiveChunk step={1}>
+        <Section id="solution">
+          <SectionLabel>Solution</SectionLabel>
+          <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
+          {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
+          <div className="jf-set jv-body-frame">
+            <Frame shot={SHOT.portal} head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
+            <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
+            <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
+          </div>
+        </Section>
+      </ProgressiveChunk>
 
-      <Section id="research">
-        <SectionLabel>Research</SectionLabel>
-        <H2 id="research">{`I spoke to sales to understand their process, and found the hiccups behind the 2 to 3 days.`}</H2>
-        <div className="jv-beats" style={{ marginTop: 32 }}>
-          <Beat skim="Shopify B2B was unreliable, so buyers emailed their own order form.">
-            <StallPoints
-              label="Where emailed orders got stuck, from the sales team: payment processing and credit issues, out of stock quantities or missing product updates, and no way for admin to approve backorders, so orders were split in two for a future date, all handled through email back-and-forth."
-              channel="Email back‑and‑forth"
-              items={[{ title: "Payment processing and credit issues" }, { title: "Out of stock quantities or missing product updates" }, { title: "No way for admin to approve backorders, had to split into two orders for a future date" }]}
-            />
-          </Beat>
-        </div>
-      </Section>
+      <ProgressiveChunk step={2}>
+        <Section id="research">
+          <SectionLabel>Research</SectionLabel>
+          <H2 id="research">{`I spoke to sales to understand their process, and found the hiccups behind the 2 to 3 days.`}</H2>
+          <div className="jv-beats" style={{ marginTop: 32 }}>
+            <Beat skim="Shopify B2B was unreliable, so buyers emailed their own order form.">
+              <StallPoints
+                label="Where emailed orders got stuck, from the sales team: payment processing and credit issues, out of stock quantities or missing product updates, and no way for admin to approve backorders, so orders were split in two for a future date, all handled through email back-and-forth."
+                channel="Email back‑and‑forth"
+                items={[{ title: "Payment processing and credit issues" }, { title: "Out of stock quantities or missing product updates" }, { title: "No way for admin to approve backorders, had to split into two orders for a future date" }]}
+              />
+            </Beat>
+          </div>
+        </Section>
+      </ProgressiveChunk>
 
-      <Section id="import" iter>
-        <SectionLabel>Decision 1: Upload</SectionLabel>
-        <H2 id="import">{`Catch order form issues at upload before a rep retypes the sheet.`}</H2>
-        <UploadDecisions />
-      </Section>
+      <ProgressiveChunk step={3}>
+        <Section id="import" iter>
+          <SectionLabel>Decision 1: Upload</SectionLabel>
+          <H2 id="import">{`Catch order form issues at upload before a rep retypes the sheet.`}</H2>
+          <UploadDecisions />
+        </Section>
+      </ProgressiveChunk>
 
-      <Section id="autofill" iter>
-        <SectionLabel>Decision 2: Autofill</SectionLabel>
-        <H2 id="autofill">{`Make clear which details came from the sheet and which are defaults.`}</H2>
-        <div className="jv-body-frame">
-          <AutofillFigure />
-        </div>
-      </Section>
+      <ProgressiveChunk step={4}>
+        <Section id="autofill" iter>
+          <SectionLabel>Decision 2: Autofill</SectionLabel>
+          <H2 id="autofill">{`Make clear which details came from the sheet and which are defaults.`}</H2>
+          <div className="jv-body-frame">
+            <AutofillFigure />
+          </div>
+        </Section>
+      </ProgressiveChunk>
 
-      <Section id="rep" iter>
-        <SectionLabel>Decision 3: Approval</SectionLabel>
-        <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-        <div className="jv-body-frame">
-          <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
-        </div>
-      </Section>
+      <ProgressiveChunk step={5}>
+        <Section id="rep" iter>
+          <SectionLabel>Decision 3: Approval</SectionLabel>
+          <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
+          <div className="jv-body-frame">
+            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
+          </div>
+        </Section>
+      </ProgressiveChunk>
 
-      <Section id="learnings">
-        <SectionLabel>Learnings</SectionLabel>
-        <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
-        {/* t466 S4: each learning stacked with the real artifact it is about, no rules. */}
-        <div className="jv-learn">
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
-            <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
-            <div className="jf-set jv-learn__figs">
-              <Frame shot={SHOT.learnStates} head={{ line: "Paper states and components" }} d={{ crop: [0, 0, 1628, 1358] }} />
+      <ProgressiveChunk step={6}>
+        <Section id="learnings">
+          <SectionLabel>Learnings</SectionLabel>
+          <H2 id="learnings">{`Prototyping in code let me consider and feel more.`}</H2>
+          {/* t466 S4: each learning stacked with the real artifact it is about, no rules. */}
+          <div className="jv-learn">
+            <div className="jv-learn__item">
+              <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
+              <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
+              <div className="jf-set jv-learn__figs">
+                <Frame shot={SHOT.learnStates} head={{ line: "Paper states and components" }} d={{ crop: [0, 0, 1628, 1358] }} />
+              </div>
+            </div>
+            <div className="jv-learn__item">
+              <p className="jv-learn__lead">{`Building in code has become a fun part of my non-linear process.`}</p>
+              <p className="jv-learn__body">{`Using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
+              <div className="jf-set jv-learn__figs">
+                <DialKitDemo />
+              </div>
+            </div>
+            <div className="jv-learn__item">
+              <p className="jv-learn__lead">{`I enjoyed considering various users.`}</p>
+              <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
             </div>
           </div>
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`Building in code has become a fun part of my non-linear process.`}</p>
-            <p className="jv-learn__body">{`Using Cursor and prototyping playgrounds, I could pay close attention to details and iterate on solutions with simple toggles.`}</p>
-            <div className="jf-set jv-learn__figs">
-              <DialKitDemo />
-            </div>
+          {/* t468u #7: hierarchy and chunking, his words only. Lead in 500, the three measures as numbered tiles (CSS counters), the wish as the closing note. */}
+          <div className="jv-beat jv-success">
+            <SubLabel>Measuring success</SubLabel>
+            <p className="jv-success__lead">{`A tight timeline led to a well-thought-out prototype, but no testing and performance data.`}</p>
+            <p className="jv-success__kicker">{`I wanted to measure:`}</p>
+            <ul className="jv-measure">
+              <li>{`Order turnaround`}</li>
+              <li>{`How often importing was used vs quick order and catalog features`}</li>
+              <li>{`Types of errors caught`}</li>
+            </ul>
+            <p className="jv-success__note">{`I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</p>
           </div>
-          <div className="jv-learn__item">
-            <p className="jv-learn__lead">{`I enjoyed considering various users.`}</p>
-            <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
-          </div>
-        </div>
-        {/* t468u #7: hierarchy and chunking, his words only. Lead in 500, the three measures as numbered tiles (CSS counters), the wish as the closing note. */}
-        <div className="jv-beat jv-success">
-          <SubLabel>Measuring success</SubLabel>
-          <p className="jv-success__lead">{`A tight timeline led to a well-thought-out prototype, but no testing and performance data.`}</p>
-          <p className="jv-success__kicker">{`I wanted to measure:`}</p>
-          <ul className="jv-measure">
-            <li>{`Order turnaround`}</li>
-            <li>{`How often importing was used vs quick order and catalog features`}</li>
-            <li>{`Types of errors caught`}</li>
-          </ul>
-          <p className="jv-success__note">{`I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</p>
-        </div>
-      </Section>
+        </Section>
+      </ProgressiveChunk>
     </article>
   );
 }

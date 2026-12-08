@@ -20,16 +20,27 @@ export const whenIntroComplete = onIntroDone;
 /** Finish the first-load intro the same way IntroOrchestrator's timer does:
  *  flip to "done", broadcast `intro-done`, then drop the attribute after the
  *  fade window. Idempotent — safe to call from an early project-card click
- *  while the orchestrator timeout is still armed. */
-export function completeIntro(): void {
+ *  while the orchestrator timeout is still armed.
+ *  When `deferEvent` is true (e.g. clicking a case-study link that leaves "/"),
+ *  the DOM attribute flips immediately so nav/footer un-gate on the next route
+ *  while `intro-done` listeners run off the click task. */
+export function completeIntro(options?: { deferEvent?: boolean }): void {
   if (typeof document === "undefined") return;
   const html = document.documentElement;
   if (html.getAttribute("data-intro") !== "playing") return;
-  html.setAttribute("data-intro", "done");
-  window.dispatchEvent(new CustomEvent("intro-done"));
-  window.setTimeout(() => {
-    if (html.getAttribute("data-intro") === "done") html.removeAttribute("data-intro");
-  }, 900);
+  const finish = () => {
+    if (html.getAttribute("data-intro") !== "playing") return;
+    html.setAttribute("data-intro", "done");
+    window.dispatchEvent(new CustomEvent("intro-done"));
+    window.setTimeout(() => {
+      if (html.getAttribute("data-intro") === "done") html.removeAttribute("data-intro");
+    }, 900);
+  };
+  if (options?.deferEvent) {
+    window.setTimeout(finish, 0);
+  } else {
+    finish();
+  }
 }
 
 /** Run `cb` now, or once on `intro-done` if the gate is still closed. */

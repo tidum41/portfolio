@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { preload } from "react-dom";
 import { SmileySad, UsersThree, ChatCircleText } from "@phosphor-icons/react/dist/ssr";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import ProgressiveChunk from "@/components/ProgressiveChunk";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import ProblemPosts from "@/components/ProblemPosts";
@@ -69,7 +70,7 @@ const COLOR_NEUTRAL = "var(--color-text-3, #757575)";
 function Section({ id, children, noReveal = false }: { id: string; children: React.ReactNode; noReveal?: boolean }) {
   const inner = noReveal ? <>{children}</> : <ScrollReveal>{children}</ScrollReveal>;
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
+    <section id={id} aria-labelledby={`${id}-heading`} className={noReveal ? undefined : "cs-below-fold"} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
       {inner}
     </section>
   );
@@ -507,6 +508,7 @@ async function BruinLeaseContent() {
             </Section>
 
             {/* ── Research ─────────────────────────────────────────────── */}
+            <ProgressiveChunk step={1}>
             <Section id="research">
               <SectionLabel>{cs.researchLabel}</SectionLabel>
               <H2 id="research">{cs.researchHeading}</H2>
@@ -528,8 +530,10 @@ async function BruinLeaseContent() {
               <ProcessFlowDiagram />
               <DecisionBasis {...cs.processBasis} />
             </Section>
+            </ProgressiveChunk>
 
             {/* ── Solution ─────────────────────────────────────────────── */}
+            <ProgressiveChunk step={5}>
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2 id="solution">{cs.solutionHeading}</H2>
@@ -733,6 +737,7 @@ async function BruinLeaseContent() {
                 ))}
               </div>
             </Section>
+            </ProgressiveChunk>
 
           </article>
     </>

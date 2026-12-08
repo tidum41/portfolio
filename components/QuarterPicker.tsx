@@ -538,12 +538,16 @@ export default function QuarterPicker({
     // remeasure after every scale change or the overflow shell clips
     // the bottom corners (missing border-radius).
     // Calendar is position:absolute, so open/close must not change height.
-    useLayoutEffect(() => {
+    useEffect(() => {
         const el = innerRef.current
         if (!el) return
-        const measure = () => setNaturalHeight(el.offsetHeight)
-        measure()
-        const ro = new ResizeObserver(measure)
+        // Read via ResizeObserver (after layout, off the route-commit task)
+        // instead of forcing a synchronous full-document offsetHeight reflow
+        // inside useLayoutEffect for a below-the-fold interactive widget.
+        const ro = new ResizeObserver(([entry]) => {
+            const h = Math.round(entry?.borderBoxSize?.[0]?.blockSize ?? el.offsetHeight)
+            if (h > 0) setNaturalHeight(h)
+        })
         ro.observe(el)
         return () => ro.disconnect()
     }, [scale])

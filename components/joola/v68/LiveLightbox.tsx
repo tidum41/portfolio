@@ -143,6 +143,7 @@ export default function LiveLightbox({ label, aspectRatio, onClose, returnFocusR
 
   return createPortal(
     <div ref={dialogRef} className="cs-lightbox" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onKeyDown={onDialogKeyDown}>
+      <div className="cs-lightbox-backdrop" aria-hidden="true" />
       <div ref={stageRef} className="cs-lightbox-stage">
         <div ref={panRef} className="cs-lightbox-pan jf-live">
           <div ref={mediaRef} className="jf-live__media" style={{ "--jf-live-ar": aspectRatio } as CSSProperties}>

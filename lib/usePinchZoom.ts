@@ -74,12 +74,12 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
     };
 
     const clamp = () => {
+      if (s <= 1) { tx = 0; ty = 0; return; }
       const g = geometry();
       const maxX = Math.max(0, (g.cw * s - g.w) / 2);
       const maxY = Math.max(0, (g.ch * s - g.h) / 2);
       tx = Math.min(maxX, Math.max(-maxX, tx));
       ty = Math.min(maxY, Math.max(-maxY, ty));
-      if (s === 1) { tx = 0; ty = 0; }
     };
 
     const apply = (animate: boolean) => {
@@ -261,7 +261,6 @@ export function usePinchZoom({ stageRef, panRef, imgRef, onTapOutside }: Options
     stage.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("keydown", key);
     window.addEventListener("resize", reflow);
-    apply(false);
     return () => {
       if (suppressTimer) clearTimeout(suppressTimer);
       stage.removeEventListener("pointerdown", down);
