@@ -41,7 +41,7 @@ export function stageBox(d: MotionDemo, mobile = false) {
 }
 
 const FILES: Record<string, MotionDemo> = {
-  "live-hero-ask": "hero", "live-hero-held": "hero", "live-side": "side", "live-clip": "clip", "variant-before-full": "before",
+  "live-hero-ask": "hero", "live-hero-held": "hero", "live-side": "side", "live-side-held": "side", "live-clip": "clip", "variant-before-full": "before",
   "variant-every-full": "every", "variant-picker-full": "picker", "variant-toggles-full": "toggles", "live-thin": "thin",
 };
 /** CSS aspect-ratio of a recording, from its file name, so the video box always matches the take (no crop, no letterbox). */

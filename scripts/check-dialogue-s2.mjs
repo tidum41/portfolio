@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Sprint option gate (sprints 2 to 5), one runtime script. Run on a local build:
+// Sprint option gate (sprints 2 to 6), one runtime script. Run on a local build:
 //   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
 // (f) sprint 3 defaults and the ?s3 options
 // (g) sprint 4 figure notes and the same-element outline behind ?s4=ann-a (ann-b removed)
 // (h) sprint 5 held hero behind ?s5=hero-b (WARN until its recording job has run)
+// (i) sprint 6 held Counts take behind ?s6=side-b (WARN until its recording job has run)
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 
@@ -70,8 +71,8 @@ try {
   // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
   {
     const { ctx, page } = await open(browser, "/dialogue");
-    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5")]);
-    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4 or data-s5 on the page root (${attrs})`);
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5"), el.getAttribute("data-s6")]);
+    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4, data-s5 or data-s6 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
     // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
@@ -290,6 +291,40 @@ try {
       await p.waitForTimeout(800);
       const [s, poster] = await hero(p);
       log(!s && poster.includes(w === 390 ? "live-hero-held-m" : "live-hero-held"), `hero-b ${w} reduced motion: no video source, the held poster (${poster})`);
+      await c.close();
+    }
+  }
+  // (i) Sprint 6: the held Counts take behind ?s6=side-b. Until Part B records it, the switch falls back to today's take (WARN).
+  {
+    const SIDE = ["live-side-held", "live-side-held-dark", "live-side-held-m", "live-side-held-m-dark"];
+    const times = JSON.parse(readFileSync(new URL("../public/dialogue/motion/poster-times.json", import.meta.url), "utf8"));
+    const recorded = SIDE.every((k) => k in times);
+    const take = async (page) => {
+      await page.$eval("#counts", (el) => el.scrollIntoView());
+      await page.waitForTimeout(800);
+      return page.$$eval("#counts video", (vs) => vs.map((v) => [v.getAttribute("src") || "", v.getAttribute("poster") || ""]).find(([s, p]) => (s + p).includes("live-side")) || ["", ""]);
+    };
+    let { ctx, page } = await open(browser, "/dialogue");
+    let [src] = await take(page);
+    const s6 = await page.$eval(".dialogue-case-study", (el) => el.getAttribute("data-s6"));
+    log(s6 === null && src.includes("live-side.mp4"), `s6 default: no data-s6, the Counts take is today's (${s6}, ${src})`);
+    await ctx.close();
+    ({ ctx, page } = await open(browser, "/dialogue?s6=side-b"));
+    [src] = await take(page);
+    if (!recorded) {
+      log(false, "side-b: the held Counts take is not recorded yet (S6-BUILD-SPEC Part B)", true);
+      log(src.includes("live-side.mp4"), `side-b: falls back to today's take until then (${src})`);
+    } else {
+      log(src.includes("live-side-held"), `side-b: the Counts frame plays the held take (${src})`);
+      log(SIDE.every((k) => times[k] === 0), `side-b: every held poster is its first frame (${SIDE.map((k) => times[k])})`);
+    }
+    await ctx.close();
+    if (recorded) for (const w of [1440, 390]) {
+      const c = await browser.newContext({ viewport: { width: w, height: 1000 }, reducedMotion: "reduce" });
+      const p = await c.newPage();
+      await p.goto(base + "/dialogue?s6=side-b", { waitUntil: "networkidle", timeout: 90000 });
+      const [s, poster] = await take(p);
+      log(!s && poster.includes(w === 390 ? "live-side-held-m" : "live-side-held"), `side-b ${w} reduced motion: no video source, the held poster (${poster})`);
       await c.close();
     }
   }

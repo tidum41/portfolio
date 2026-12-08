@@ -18,7 +18,7 @@ import { parseChartPalette, type ChartPalette } from "@/components/dialogue/prod
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RECORDING_SCALE } from "@/components/dialogue/motion/stages";
-import { HERO_HELD_READY, useS2 } from "@/lib/dialogue/s2";
+import { HERO_HELD_READY, SIDE_HELD_READY, useS2 } from "@/lib/dialogue/s2";
 import "@/components/dialogue/product/dialogue-product.css";
 import "@/components/dialogue/s2-options.css";
 /* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
@@ -263,12 +263,12 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  /* Sprints 2 to 5 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4 and ?s5 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
+  /* Sprints 2 to 6 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5 and ?s6 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -403,7 +403,13 @@ export function DialogueCaseStudyContent({
                     <p className="dlg-demo-pair__label dialogue-caption__label">Shipped: one bar with two sides</p>
                     <DialogueRachelFrame tone="solution">
                       <StaticFigure figure="counts-open">
-                        <DialogueDemoVideo src="/dialogue/motion/live-side.mp4" poster="/dialogue/motion/live-side.jpg" label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
+                        {/* Sprint 6 (NEEDS MUDIT OK, ?s6=side-b only): the Counts take held on counts, poster = first frame = last frame, the
+                            pointer beside text between taps. Falls back to today's take until Part B has recorded it (SIDE_HELD_READY). Label is a proposal (S6-BUILD-SPEC §10). */}
+                        {s2.s6.side === "b" && SIDE_HELD_READY ? (
+                          <DialogueDemoVideo key="side-held" src="/dialogue/motion/live-side-held.mp4" poster="/dialogue/motion/live-side-held.jpg" label="The answer rests on 225 and 75 with two quotes from the 225 open. Tapping 75 swaps in two of the unsure shoppers, and tapping 225 swaps them back." copyStatus="proposal" />
+                        ) : (
+                          <DialogueDemoVideo src="/dialogue/motion/live-side.mp4" poster="/dialogue/motion/live-side.jpg" label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
+                        )}
                       </StaticFigure>
                     </DialogueRachelFrame>
                   </div>

@@ -4487,6 +4487,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dp-side-sample__head:hover {
   background: var(--dp-warm);
 }
+/* Sprint 6 (OQ 89): the collapse row's press, the same token as the other live controls' press. */
+.dlg-live .dp-side-sample__head:active {
+  background: var(--dp-nav-active-bg);
+}
 .dlg-live .dp-side-sample__head:focus-visible {
   outline: 2px solid var(--dp-brand);
   outline-offset: 2px;

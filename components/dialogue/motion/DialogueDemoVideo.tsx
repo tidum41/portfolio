@@ -35,7 +35,7 @@ function useMedia(query: string) {
   return hit;
 }
 const usePhone = () => useMedia(PHONE);
-export default function DialogueDemoVideo({ src, poster, label, ratio }: { src: string; poster: string; label: string; ratio?: string }) {
+export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatus }: { src: string; poster: string; label: string; ratio?: string; /** Marks a label Mudit has not signed off (data-copy-status, nothing visible). */ copyStatus?: "proposal" }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [reduce, setReduce] = useState(false);
@@ -76,7 +76,7 @@ export default function DialogueDemoVideo({ src, poster, label, ratio }: { src: 
   };
   return (
     <div className="dlg-demo">
-      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
+      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} data-copy-status={copyStatus} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
       {reduce ? null : <PlayPauseButton isPlaying={isPlaying} onToggle={toggle} />}
     </div>
   );
