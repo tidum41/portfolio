@@ -194,7 +194,7 @@ async function record(demo) {
       await cursorTo(SEG.unsure, { fx: 0.5, fy: 0.1, ms: 350 }); await press(120); await api('side("unsure")');
       await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await hold(1500);
       await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 350 }); await press(120); await api('side("friday")');
-      await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await cursorOut(); await hold(1300);
+      await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await cursorOut(); await hold(700);
     },
     // P16: opens from the counts end state (225 open, Ana first). Tap Ana, her clip plays; tap again, it folds.
     async clip() {
