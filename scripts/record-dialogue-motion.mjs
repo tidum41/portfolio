@@ -150,6 +150,9 @@ async function record(demo) {
   // Sprint 5 (?s5=hero-b): the held hero opens on the state it ends on (225 open, Ana's row, counts at rest, no pointer),
   // built before the screencast starts, so poster = first frame = last frame.
   if (demo === "herohold") { await page.waitForFunction(() => window.__dlg); await api("send()"); await api("answer()"); await api("ana()"); await hold(700); await api('top(".dlg-fill", 12, 0)'); await hold(400); }
+  // Sprint 6 fix (Round 14): the held Counts take opens on the 75 open, the side the hero does not show, built before the
+  // screencast starts, so poster = first frame = last frame.
+  if (demo === "sidehold") { await page.waitForFunction(() => window.__dlg); await api('side("unsure")'); await hold(1200); }
   // P16 round 4: the first try starts closed (the answered count), like counts.
   const t0 =Date.now() / 1000;
   // PNG screencast: JPEG chroma loss shifted the flat well ~3 units greener/darker (P14 colour audit).
@@ -184,16 +187,17 @@ async function record(demo) {
       await cursorTo(SEG.unsure, { fx: 0.5, fy: 0.1, ms: 350 }); await press(160); await api('side("unsure")'); await hold(1900);
       await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1 }); await press(); await api('side("friday")'); await hold(1800);
     },
-    // Sprint 6 (?s6=side-b, NEEDS MUDIT OK): Counts held on counts. It opens and closes on 225 open with no pointer (the poster).
-    // The pointer fades in beside the answer's last word, taps 75 near 1 s, rests beside text while the unsure quotes land,
-    // taps 225, rests beside text again and fades out, so the percent shows only around each press (OQ 70, OQ 92).
+    // Sprint 6 (?s6=side-b, NEEDS MUDIT OK): Counts held on counts. Fix (Round 14): it opens and closes on the 75 open, the
+    // side the hero does not show, with no pointer (the poster). The pointer fades in beside the answer's last word, taps 225
+    // near 1 s, rests beside text while the 225's quotes land, taps 75, rests beside text again and fades out, so the
+    // percent shows only around each press (OQ 70, OQ 92, OQ 97). press(120): the visible rest is about 0.3 s (OQ 98).
     async sidehold() {
       const TITLE = ".dp-chart-viz-card .dp-chart-title";
       await hold(200);
       await cursorTo(TITLE, { afterText: true, ms: 300, track: false });
-      await cursorTo(SEG.unsure, { fx: 0.5, fy: 0.1, ms: 350 }); await press(120); await api('side("unsure")');
-      await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await hold(1500);
       await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 350 }); await press(120); await api('side("friday")');
+      await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await hold(1500);
+      await cursorTo(SEG.unsure, { fx: 0.5, fy: 0.1, ms: 350 }); await press(120); await api('side("unsure")');
       await cursorTo(TITLE, { afterText: true, ms: 350, track: false }); await cursorOut(); await hold(700);
     },
     // P16: opens from the counts end state (225 open, Ana first). Tap Ana, her clip plays; tap again, it folds.

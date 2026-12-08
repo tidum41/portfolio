@@ -403,10 +403,10 @@ export function DialogueCaseStudyContent({
                     <p className="dlg-demo-pair__label dialogue-caption__label">Shipped: one bar with two sides</p>
                     <DialogueRachelFrame tone="solution">
                       <StaticFigure figure="counts-open">
-                        {/* Sprint 6 (NEEDS MUDIT OK, ?s6=side-b only): the Counts take held on counts, poster = first frame = last frame, the
+                        {/* Sprint 6 (NEEDS MUDIT OK, ?s6=side-b only): the Counts take held on counts, poster = first frame = last frame on the 75 open (Round 14), the
                             pointer beside text between taps. Falls back to today's take until Part B has recorded it (SIDE_HELD_READY). Label is a proposal (S6-BUILD-SPEC §10). */}
                         {s2.s6.side === "b" && SIDE_HELD_READY ? (
-                          <DialogueDemoVideo key="side-held" src="/dialogue/motion/live-side-held.mp4" poster="/dialogue/motion/live-side-held.jpg" label="The answer rests on 225 and 75 with two quotes from the 225 open. Tapping 75 swaps in two of the unsure shoppers, and tapping 225 swaps them back." copyStatus="proposal" />
+                          <DialogueDemoVideo key="side-held" src="/dialogue/motion/live-side-held.mp4" poster="/dialogue/motion/live-side-held.jpg" label="The answer rests on 225 and 75 with two quotes from the unsure 75 open. Tapping 225 swaps in two who read it as this Friday, and tapping 75 swaps the unsure back." copyStatus="proposal" />
                         ) : (
                           <DialogueDemoVideo src="/dialogue/motion/live-side.mp4" poster="/dialogue/motion/live-side.jpg" label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
                         )}

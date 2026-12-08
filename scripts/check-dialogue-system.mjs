@@ -30,6 +30,7 @@
 //                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
 //   hero-held      the held hero take renders only behind ?s5=hero-b and HERO_HELD_READY, and today's take stays the default
 //   side-held      the held Counts take renders only behind ?s6=side-b and SIDE_HELD_READY, and today's take stays the default
+//                  and the held Counts take's recorder opens on the 75 open (Round 14)
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -235,6 +236,9 @@ if (existsSync(join(ROOT, PAGE))) {
   const sideGated = /s2\.s6\.side === "b" && SIDE_HELD_READY \? \(\s*<DialogueDemoVideo key="side-held" src="\/dialogue\/motion\/live-side-held\.mp4"/.test(mainSrc);
   if (sideUses !== 1 || !sideGated) report(PAGE, 0, "side-held", `the held Counts take must render once, only behind ?s6=side-b and SIDE_HELD_READY (${sideUses} uses)`);
   if (!/\) : \(\s*<DialogueDemoVideo src="\/dialogue\/motion\/live-side\.mp4"/.test(mainSrc)) report(PAGE, 0, "side-held", "today's Counts take must stay the default branch");
+  // Sprint 6 fix (S6-FIX-SPEC F1, Round 14): the held Counts take opens on the 75, the side the hero does not show.
+  const recSrc = readFileSync(new URL("./record-dialogue-motion.mjs", import.meta.url), "utf8");
+  if (!/if \(demo === "sidehold"\) \{[^\n]*api\('side\("unsure"\)'\)/.test(recSrc)) report("scripts/record-dialogue-motion.mjs", 0, "side-held", "the held Counts take must open on the 75 open (Round 14)");
 }
 
 // Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.
