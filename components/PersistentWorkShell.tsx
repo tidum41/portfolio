@@ -508,7 +508,11 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           '.portfolio-grid-card a, .portfolio-grid-card[role="button"], .portfolio-grid-card [role="button"], .project-card a',
         )
       ) {
-        completeIntro();
+        // Navigating links leave "/": IntroOrchestrator completes the intro when
+        // pathname !== "/" commits so we don't wake home-grid animations +
+        // PS3ControlPanel reanchor synchronously inside the card click task.
+        const navLink = el.closest('.portfolio-grid-card a[href^="/"], .project-card a[href^="/"]');
+        if (!navLink) completeIntro();
       }
     };
     window.addEventListener("click", onClickCapture, { capture: true });

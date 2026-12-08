@@ -2091,17 +2091,25 @@ html[data-theme="dark"] .project-image {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  contain: layout style;
-  /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
-  background: var(--color-lightbox-scrim-fallback);
+  contain: strict;
   overscroll-behavior: contain;
   /* none (not the global button `manipulation`): native page pinch would
      scale the Close control with the visual viewport. In-lightbox zoom is JS. */
   touch-action: none;
+}
+/* Separate empty backdrop layer so backdrop-filter is never forced to composite
+   the stage image/live DOM subtree into the same opacity render pass. */
+.cs-lightbox-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  contain: strict;
+  /* Solid --color-bg tint first: page text must not read through if blur is unsupported. */
+  background: var(--color-lightbox-scrim-fallback);
   animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .cs-lightbox {
+  .cs-lightbox-backdrop {
     background: var(--color-lightbox-scrim);
     /* Lightning CSS rewrites `backdrop-filter: blur()` to only
        -webkit-backdrop-filter, which Chrome ignores. A custom-property value
@@ -2119,6 +2127,7 @@ html[data-theme="dark"] .project-image {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
+  animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
   /* touch-action none: the lightbox owns pinch / pan; the page must not zoom or scroll. */
   touch-action: none;
   user-select: none;
@@ -2172,6 +2181,7 @@ html[data-theme="dark"] .project-image {
   top: calc(env(safe-area-inset-top, 0px) + var(--lightbox-edge));
   right: calc(env(safe-area-inset-right, 0px) + var(--lightbox-edge));
   z-index: 1;
+  animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2206,7 +2216,9 @@ html[data-theme="dark"] .project-image {
   outline: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cs-lightbox { animation: none; }
+  .cs-lightbox-backdrop,
+  .cs-lightbox-stage,
+  .cs-lightbox-close { animation: none; }
   .cs-lightbox-pan[data-animate="true"] { transition: none; }
 }
 

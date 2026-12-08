@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { startTransition, useRef, useState } from "react";
 import Image, { getImageProps } from "next/image";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import { CASE_STUDY_BLUR_DATA_URL } from "@/lib/caseStudyBlur";
@@ -102,8 +102,19 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       onClick={(e) => {
         // On phones a detail figure shows a different crop, so it cannot stand in for `src`.
         const cropped = detail && window.matchMedia(PHONE_QUERY).matches;
-        setPreviewSrc(cropped ? undefined : e.currentTarget.querySelector("img")?.currentSrc || undefined);
-        setOpen(true);
+        const nextPreview = cropped ? undefined : e.currentTarget.querySelector("img")?.currentSrc || undefined;
+        const commit = () => {
+          setPreviewSrc(nextPreview);
+          setOpen(true);
+        };
+        // Coarse pointers (4x-throttled mobile): schedule mount as a transition so
+        // React's portal commit + passive effects do not stack onto the click task.
+        // Desktop fine-pointer stays synchronous for minimum open latency.
+        if (window.matchMedia("(pointer: coarse)").matches) {
+          startTransition(commit);
+        } else {
+          commit();
+        }
       }}
       aria-label={`Enlarge: ${alt}`}
     >
