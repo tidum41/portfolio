@@ -6,15 +6,14 @@ import { preload } from "react-dom";
 import { SmileySad, SealCheck, Chats } from "@phosphor-icons/react/dist/ssr";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
-import CaseStudyFigure from "@/components/CaseStudyFigure";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
+import ProblemPosts from "@/components/ProblemPosts";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import { getCaseStudy } from "@/lib/sanity/queries";
 import type { CompRow as CompRowData, TocItem, PhonePos } from "@/lib/sanity/queries";
 import { CASE_STUDY_LCP } from "@/lib/caseStudyNav";
 import { SITE_URL } from "@/lib/site";
-import { CASE_STUDY_MEDIA_SIZES } from "@/lib/caseStudyLayout";
 
 /** Day-long ISR fallback; Sanity webhook busts tagged caches on edit. */
 export const revalidate = 86400;
@@ -188,6 +187,32 @@ function PainPoint({ lead, text }: { lead: string; text: string }) {
   );
 }
 
+// Solution: four stills taken with ffmpeg from public/solution.mp4 at 2.2s,
+// 4.5s, 22s and 29.6s (public/images/ucla-sublease/solution-*.jpg).
+const SOLUTION_MOMENTS = [
+  { key: "browse",  label: "Browse listings in structured format" },
+  { key: "filter",  label: "Filter by quarter" },
+  { key: "reviews", label: "Read community reviews" },
+  { key: "message", label: "Message lister in app" },
+];
+
+function SolutionMoments({ caption }: { caption: string }) {
+  return (
+    <figure className="cs-figure">
+      <ol className="cs-moments">
+        {SOLUTION_MOMENTS.map((m, i) => (
+          <li key={m.key} className="cs-moment">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/images/ucla-sublease/solution-${m.key}.jpg`} alt={`BruinLease screen: ${m.label.toLowerCase()}`} width={496} height={1080} loading="lazy" decoding="async" />
+            <p className="cs-moment-label"><span className="cs-moment-n">{i + 1}</span>{m.label}</p>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="cs-figcaption">{caption}</figcaption>
+    </figure>
+  );
+}
+
 /** Sanity CDN asset URLs embed intrinsic pixel dimensions (`-<w>x<h>.<ext>`). */
 function sanityImgDims(url?: string): { width: number; height: number } | null {
   if (!url) return null;
@@ -313,7 +338,7 @@ const STORY = {
   problemLabel: "Problem",
   problemHeading: "UCLA students need subleases, but the listings are scattered across apps not built for them",
   problemBody: "Entering my third year, I needed summer housing for my first time outside a dorm. After 2 weeks of Reddit threads and texts to friends of friends, I found something, and I knew I got lucky. When I asked friends how their search went, I kept hearing the same story with different details.",
-  problemImageCaption: "Sublease posts on Facebook, ULoop and Reddit, left to right",
+  problemImageCaption: "Price and dates in three real sublease posts, cropped from the originals",
   painPoints: [
     { lead: "No standardized apartment info.", text: "Posts are inconsistent in pricing, dates and room details, forcing constant back-and-forth just to get the basics." },
     { lead: "Platform switching is common.", text: "Students juggle Facebook groups, Reddit threads, Instagram stories and word of mouth, with little reliability." },
@@ -333,6 +358,7 @@ const STORY = {
   solutionLabel: "Solution",
   solutionHeading: "The same flow in the app, from search to first message",
   solutionBody: "BruinLease is a subleasing app built only for UCLA students. In this walkthrough, a seeker filters by quarter, opens a listing, reads what students say about the building, then messages the lister.",
+  solutionCaption: "Four moments from the walkthrough, numbered to match the After steps above",
   d1Label: "Design decision",
   d1Heading: "One card format ends the back-and-forth over basics",
   d1Body: "The card is the first look at hundreds of listings, so it has to carry the essentials and nothing else. The condensed card scanned fast, but its thumbnail was too small to preview a room. The final card keeps the larger photo and gives the price its own spot.",
@@ -448,29 +474,7 @@ async function BruinLeaseContent() {
               <H2>{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
-              {cs.problemImage
-                ? (
-                  <CaseStudyFigure
-                    src={cs.problemImage}
-                    alt="Sublease posts on Facebook, ULoop and Reddit"
-                    caption={cs.problemImageCaption}
-                    width={1920}
-                    height={922}
-                    sizes={CASE_STUDY_MEDIA_SIZES}
-                  />
-                )
-                : (
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "1920 / 922",
-                      background: "var(--color-placeholder)",
-                      borderRadius: "var(--radius-control)",
-                      margin: "24px 0 8px",
-                      boxShadow: "inset 0 0 0 1px var(--color-border-subtle)",
-                    }}
-                  />
-                )}
+              <ProblemPosts caption={cs.problemImageCaption} fullSrc={cs.problemImage} />
 
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 {cs.painPoints.map(({ lead, text }) => <PainPoint key={lead} lead={lead} text={text} />)}
@@ -503,16 +507,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2>{cs.solutionHeading}</H2>
               <Body>{cs.solutionBody}</Body>
-              <div style={{ display: "flex", justifyContent: "center", margin: "32px 0 0" }}>
-                <div className="pm-solution-wrap">
-                  <PhoneMockup
-                    videoSrc="/solution.mp4"
-                    showFrame
-                    instanceKey="solution"
-                    {...pp(cs.solutionPhonePos)}
-                  />
-                </div>
-              </div>
+              <SolutionMoments caption={cs.solutionCaption} />
             </Section>
 
             {/* ── Decision 1 ───────────────────────────────────────────── */}
