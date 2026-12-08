@@ -4,6 +4,7 @@
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
 // (f) sprint 3 defaults and the ?s3 options
+// (g) sprint 4 figure notes and the same-element outline behind ?s4
 import { chromium } from "playwright";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
@@ -35,8 +36,8 @@ const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
 
-async function open(browser, path, theme = "light") {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+async function open(browser, path, theme = "light", width = 1440) {
+  const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
   const page = await ctx.newPage();
   await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
   await page.goto(base + path, { waitUntil: "networkidle", timeout: 90000 });
@@ -67,8 +68,8 @@ try {
   // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
   {
     const { ctx, page } = await open(browser, "/dialogue");
-    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3")]);
-    log(attrs.every((a) => a === null), `default: no data-pal, data-s2 or data-s3 on the page root (${attrs})`);
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4")]);
+    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3 or data-s4 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
     // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
@@ -180,6 +181,74 @@ try {
     const h2b = await page.$eval("#levels .cs-claim-h2", (el) => el.textContent.replace(/\s+/g, " ").trim());
     log(h2b === "Every level at once buried the count, so depth became optional", `h2-b: "${h2b}"`);
     await ctx.close();
+  }
+  // (g) Sprint 4: figure notes on the Problem still and the By group same-element outline, behind ?s4=ann-a|b.
+  {
+    const VALUE = "#data-viz .dlg-counts-x .dlg-dx-denom__row:first-child .dp-chart-bars__value";
+    const settle = async (page) => {
+      await page.locator("#problem .dialogue-rachel-frame").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(600);
+    };
+    const probe = (page) =>
+      page.evaluate((value) => {
+        const frame = document.querySelector("#problem .dialogue-rachel-frame");
+        const panel = frame.querySelector(".dlg-live-still__panel").getBoundingClientRect();
+        const notes = [...frame.querySelectorAll(".dlg-fig-note")].map((n) => {
+          const t = n.querySelector(".dlg-fig-note__text");
+          const l = n.querySelector(".dlg-fig-note__leader");
+          return {
+            left: n.getBoundingClientRect().left,
+            words: t.textContent.trim().split(/\s+/).length,
+            color: getComputedStyle(t).color,
+            leader: getComputedStyle(l).display === "none" ? null : l.getBoundingClientRect().left,
+          };
+        });
+        return {
+          s4: document.querySelector(".dialogue-case-study").getAttribute("data-s4"),
+          panelRight: panel.right,
+          notes,
+          well: getComputedStyle(frame).backgroundColor,
+          outlines: [...document.querySelectorAll(value)].map((el) => getComputedStyle(el).outlineStyle),
+        };
+      }, VALUE);
+    let { ctx, page } = await open(browser, "/dialogue");
+    await settle(page);
+    let r = await probe(page);
+    log(r.s4 === null && r.notes.length === 0 && r.outlines.every((o) => o === "none"), `s4 default: no data-s4, no notes, no outline (${r.s4}, ${r.notes.length}, ${r.outlines})`);
+    await ctx.close();
+    for (const theme of ["light", "dark"]) for (const v of ["a", "b"]) {
+      ({ ctx, page } = await open(browser, `/dialogue?s4=ann-${v}`, theme));
+      await settle(page);
+      r = await probe(page);
+      const tag = `ann-${v} ${theme}`;
+      const well = parseColor(r.well).rgb;
+      log(r.notes.length === 2, `${tag}: 2 notes on the Problem still (${r.notes.length})`);
+      log(r.notes.every((n) => n.left >= r.panelRight + 8), `${tag}: every note sits on the well, off the panel`);
+      log(r.notes.every((n) => n.words <= 6), `${tag}: every note is 6 words or fewer`);
+      log(r.notes.every((n) => same(parseColor(n.color).rgb, INK.a[theme])), `${tag}: notes draw the violet ink`);
+      log(r.notes.every((n) => ratio(parseColor(n.color).rgb, well) >= 4.5), `${tag}: notes 4.5:1 on the well (${r.notes.map((n) => ratio(parseColor(n.color).rgb, well).toFixed(2))})`);
+      if (v === "a") {
+        log(r.notes.every((n) => n.leader !== null && n.leader >= r.panelRight + 4 && n.leader <= r.panelRight + 12), `${tag}: each leader starts at the panel edge`);
+        log(r.outlines.length === 2 && r.outlines.every((o) => o === "dashed"), `${tag}: the By group pair marks the same value, dashed (${r.outlines})`);
+      } else {
+        log(r.notes.every((n) => n.leader === null), `${tag}: no leaders`);
+        log(r.outlines.every((o) => o === "none"), `${tag}: no outline`);
+      }
+      await ctx.close();
+    }
+    ({ ctx, page } = await open(browser, "/dialogue?s4=ann-a&s2=ink-c"));
+    await settle(page);
+    r = await probe(page);
+    log(r.notes.length === 2 && r.notes.every((n) => same(parseColor(n.color).rgb, INK.c.light)), "ann-a with ink-c: the notes take today's muted P15 ink");
+    await ctx.close();
+    for (const w of [390, 768]) {
+      ({ ctx, page } = await open(browser, "/dialogue?s4=ann-a", "light", w));
+      await settle(page);
+      r = await probe(page);
+      if (w === 390) log(r.notes.length === 0, `ann-a 390: no notes on phones, the caption carries them (${r.notes.length})`);
+      else log(r.notes.every((n) => n.left >= r.panelRight + 8), `ann-a 768: any note sits off the panel (${r.notes.length} shown)`);
+      await ctx.close();
+    }
   }
 } finally {
   await browser.close();

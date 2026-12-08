@@ -1,15 +1,26 @@
 import { useSyncExternalStore } from "react";
 
 /** Sprint option switches (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,...] and ?s2pal=1|2|3 (sprint 2),
- *  ?s3=<id>-<a|b>[,...] (sprint 3). With no params the page renders its default. Same pattern as rebuild2's ?r2
- *  (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
+ *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a|b (sprint 4). With no params the page renders its default. Same pattern as
+ *  rebuild2's ?r2 (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
 export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
 export const S3_OPTIONS = { rule: ["a"], h2: ["a", "b"] } as const;
+export const S4_OPTIONS = { ann: ["a", "b"] } as const;
 export type S2Id = keyof typeof S2_OPTIONS;
 export type S3Id = keyof typeof S3_OPTIONS;
+export type S4Id = keyof typeof S4_OPTIONS;
 export type S2Picks = Partial<Record<S2Id, string>>;
 export type S3Picks = Partial<Record<S3Id, string>>;
-export type S2State = { picks: S2Picks; tokens: string; pal?: "1" | "2" | "3"; s3: S3Picks; s3Tokens: string };
+export type S4Picks = Partial<Record<S4Id, string>>;
+export type S2State = {
+  picks: S2Picks;
+  tokens: string;
+  pal?: "1" | "2" | "3";
+  s3: S3Picks;
+  s3Tokens: string;
+  s4: S4Picks;
+  s4Tokens: string;
+};
 
 const PALS = ["1", "2", "3"] as const;
 const subscribe = (onChange: () => void) => {
@@ -33,9 +44,18 @@ export function parseS2(search: string): S2State {
   const q = new URLSearchParams(search);
   const s2 = parseList(q.get("s2"), S2_OPTIONS);
   const s3 = parseList(q.get("s3"), S3_OPTIONS);
+  const s4 = parseList(q.get("s4"), S4_OPTIONS);
   const raw = q.get("s2pal");
   const pal = PALS.find((p) => p === raw);
-  return { picks: s2.picks as S2Picks, tokens: s2.tokens, pal, s3: s3.picks as S3Picks, s3Tokens: s3.tokens };
+  return {
+    picks: s2.picks as S2Picks,
+    tokens: s2.tokens,
+    pal,
+    s3: s3.picks as S3Picks,
+    s3Tokens: s3.tokens,
+    s4: s4.picks as S4Picks,
+    s4Tokens: s4.tokens,
+  };
 }
 
 export function useS2(): S2State {

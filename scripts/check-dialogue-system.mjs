@@ -26,6 +26,8 @@
 //   hero-lede      the "what I did" line is CaseStudyOpen's subtitle (above the hero), and no cs-hero-body remains
 //   carbon-credit  a line credits IBM Carbon with counting people out of their own group (OQ 57: that rule is Mudit's)
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
+//   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
+//                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -211,6 +213,16 @@ if (existsSync(join(ROOT, PAGE))) {
     "A follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.",
   ];
   for (const s of MUST_PROPOSE) if (!page.includes(`<Proposal>${s}`)) report(PAGE, 0, "proposal-wrap", s);
+  // Sprint 4 (program-1207/sprints/S4-BUILD-SPEC.md).
+  const noteUses = (mainSrc.match(/<FigureNotes\b/g) || []).length;
+  const noteGated = (mainSrc.match(/s2\.s4\.ann \? <FigureNotes\b/g) || []).length;
+  if (noteUses !== noteGated) report(PAGE, 0, "figure-notes", `FigureNotes must render only behind ?s4 (${noteGated} of ${noteUses} gated)`);
+  for (const [, t] of page.matchAll(/\{ anchor: "[^"]+", text: "([^"]+)" \}/g))
+    if (t.trim().split(/\s+/).length > 6) report(PAGE, 0, "figure-notes", `note over 6 words: ${t}`);
+  if (/function FigureNotes/.test(page) && !/function FigureNotes[\s\S]{0,3000}data-copy-status="proposal"/.test(page))
+    report(PAGE, 0, "figure-notes", 'figure notes must carry data-copy-status="proposal"');
+  if (/\.dlg-fig-(pin|dot|badge|ring|box|tag)\b/.test(read("components/dialogue/s2-options.css")))
+    report("components/dialogue/s2-options.css", 0, "figure-notes", "no pins, dots, badges, rings, boxes or tags on figure notes");
 }
 
 // Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.
