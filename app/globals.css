@@ -2222,16 +2222,6 @@ html[data-theme="dark"] .project-image {
   .cs-lightbox-pan[data-animate="true"] { transition: none; }
 }
 
-/* Below-the-fold case-study sections skip off-screen style/layout/paint work
-   on mobile/tablet (<1200px, where desktop TOC is hidden). Desktop keeps full
-   eager layout so CaseStudyTOC measures exact section offsets immediately. */
-@media (max-width: 1199px) {
-  .cs-below-fold {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 600px;
-  }
-}
-
 /* No section nav: same lane (cols 3-10) with the TOC columns left empty;
    below 1200px the base layout rules already apply. */
 
