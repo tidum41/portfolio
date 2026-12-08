@@ -23,7 +23,7 @@
 .dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point:hover,
 .dialogue-case-study[data-s2~="claim-c"] .dlg-trial__point[aria-expanded="true"] { background: var(--dp-nav-active-bg); }
 
-/* Sprint 4 (NEEDS MUDIT OK, ?s4=ann-a|b only): figure notes. The ink is deep violet unless ?s2=ink-* picks another, so
+/* Sprint 4 (NEEDS MUDIT OK, ?s4=ann-a only; ann-b lost in the S4 cold read): figure notes. The ink is deep violet unless ?s2=ink-* picks another, so
    ?s4=ann-a&s2=ink-c shows today's muted P15 ink in place. Notes sit on the well beside the panel, never over it. */
 .dialogue-case-study[data-s4]:not([data-s2*="ink-"]) { --dlg-annot-ink: var(--dlg-annot-ink-violet); }
 .dialogue-case-study[data-s4] .dlg-fig-notes { position: absolute; inset: 0; pointer-events: none; }
@@ -38,14 +38,22 @@
 .dialogue-case-study[data-s4] .dlg-fig-note__leader {
   position: absolute;
   top: calc(var(--lh-sm) * 0.5em);
-  left: calc(-1 * (12px + var(--space-1)));
-  width: 12px;
+  left: calc(-1 * (12px + 2 * var(--space-1)));
+  width: calc(12px + var(--space-1));
   border-top: 1px solid var(--dlg-annot-ink);
 }
-.dialogue-case-study[data-s4~="ann-b"] .dlg-fig-note__leader { display: none; }
 /* ann-a only: the ruled-out and kept By group cards mark the same value (JOOLA Autofill Direction A, CANON t419u and t420u). */
 .dialogue-case-study[data-s4~="ann-a"] .dlg-counts-x .dlg-dx-denom__row:first-child .dp-chart-bars__value {
   outline: 1.5px dashed var(--dlg-annot-ink);
   outline-offset: 4px;
   border-radius: var(--dp-radius-chip);
+  /* S4 fix F3: the value shrinks to its text and stays at the cell's end, so the outline marks the number, not the column. */
+  width: fit-content;
+  justify-self: end;
+  margin-inline-start: auto;
+}
+
+/* S4 fix F1: phones show no notes. The caption carries their words (TASTE P16 round 3). */
+@media (max-width: 600px) {
+  .dialogue-case-study[data-s4] .dlg-fig-notes { display: none; }
 }

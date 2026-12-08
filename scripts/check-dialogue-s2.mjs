@@ -4,7 +4,7 @@
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
 // (f) sprint 3 defaults and the ?s3 options
-// (g) sprint 4 figure notes and the same-element outline behind ?s4
+// (g) sprint 4 figure notes and the same-element outline behind ?s4=ann-a (ann-b removed)
 import { chromium } from "playwright";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
@@ -182,7 +182,7 @@ try {
     log(h2b === "Every level at once buried the count, so depth became optional", `h2-b: "${h2b}"`);
     await ctx.close();
   }
-  // (g) Sprint 4: figure notes on the Problem still and the By group same-element outline, behind ?s4=ann-a|b.
+  // (g) Sprint 4: figure notes on the Problem still and the By group same-element outline, behind ?s4=ann-a (S4 fixes F1 to F5).
   {
     const VALUE = "#data-viz .dlg-counts-x .dlg-dx-denom__row:first-child .dp-chart-bars__value";
     const settle = async (page) => {
@@ -198,17 +198,24 @@ try {
           const l = n.querySelector(".dlg-fig-note__leader");
           return {
             left: n.getBoundingClientRect().left,
+            lines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)),
             words: t.textContent.trim().split(/\s+/).length,
             color: getComputedStyle(t).color,
             leader: getComputedStyle(l).display === "none" ? null : l.getBoundingClientRect().left,
           };
+        });
+        const values = [...document.querySelectorAll(value)].map((el) => {
+          const rg = document.createRange();
+          rg.selectNodeContents(el);
+          return { outline: getComputedStyle(el).outlineStyle, slack: Math.round(el.getBoundingClientRect().width - rg.getBoundingClientRect().width) };
         });
         return {
           s4: document.querySelector(".dialogue-case-study").getAttribute("data-s4"),
           panelRight: panel.right,
           notes,
           well: getComputedStyle(frame).backgroundColor,
-          outlines: [...document.querySelectorAll(value)].map((el) => getComputedStyle(el).outlineStyle),
+          outlines: values.map((v) => v.outline),
+          slack: values.map((v) => v.slack),
         };
       }, VALUE);
     let { ctx, page } = await open(browser, "/dialogue");
@@ -216,37 +223,39 @@ try {
     let r = await probe(page);
     log(r.s4 === null && r.notes.length === 0 && r.outlines.every((o) => o === "none"), `s4 default: no data-s4, no notes, no outline (${r.s4}, ${r.notes.length}, ${r.outlines})`);
     await ctx.close();
-    for (const theme of ["light", "dark"]) for (const v of ["a", "b"]) {
-      ({ ctx, page } = await open(browser, `/dialogue?s4=ann-${v}`, theme));
+    for (const theme of ["light", "dark"]) {
+      ({ ctx, page } = await open(browser, "/dialogue?s4=ann-a", theme));
       await settle(page);
       r = await probe(page);
-      const tag = `ann-${v} ${theme}`;
+      const tag = `ann-a ${theme}`;
       const well = parseColor(r.well).rgb;
       log(r.notes.length === 2, `${tag}: 2 notes on the Problem still (${r.notes.length})`);
       log(r.notes.every((n) => n.left >= r.panelRight + 8), `${tag}: every note sits on the well, off the panel`);
       log(r.notes.every((n) => n.words <= 6), `${tag}: every note is 6 words or fewer`);
+      log(r.notes.every((n) => n.lines <= 2), `${tag}: every note is 2 lines or fewer (${r.notes.map((n) => n.lines)})`);
       log(r.notes.every((n) => same(parseColor(n.color).rgb, INK.a[theme])), `${tag}: notes draw the violet ink`);
       log(r.notes.every((n) => ratio(parseColor(n.color).rgb, well) >= 4.5), `${tag}: notes 4.5:1 on the well (${r.notes.map((n) => ratio(parseColor(n.color).rgb, well).toFixed(2))})`);
-      if (v === "a") {
-        log(r.notes.every((n) => n.leader !== null && n.leader >= r.panelRight + 4 && n.leader <= r.panelRight + 12), `${tag}: each leader starts at the panel edge`);
-        log(r.outlines.length === 2 && r.outlines.every((o) => o === "dashed"), `${tag}: the By group pair marks the same value, dashed (${r.outlines})`);
-      } else {
-        log(r.notes.every((n) => n.leader === null), `${tag}: no leaders`);
-        log(r.outlines.every((o) => o === "none"), `${tag}: no outline`);
-      }
+      log(r.notes.every((n) => n.leader !== null && Math.abs(n.leader - r.panelRight) <= 1), `${tag}: each leader starts at the panel edge (${r.notes.map((n) => n.leader === null ? "none" : (n.leader - r.panelRight).toFixed(1))})`);
+      log(r.outlines.length === 2 && r.outlines.every((o) => o === "dashed"), `${tag}: the By group pair marks the same value, dashed (${r.outlines})`);
+      log(r.slack.length === 2 && r.slack.every((s) => s <= 2), `${tag}: each outline hugs its value (${r.slack} px wider than the text)`);
       await ctx.close();
     }
+    ({ ctx, page } = await open(browser, "/dialogue?s4=ann-b"));
+    await settle(page);
+    r = await probe(page);
+    log(r.s4 === null && r.notes.length === 0 && r.outlines.every((o) => o === "none"), `ann-b removed: ?s4=ann-b renders the default (${r.s4}, ${r.notes.length})`);
+    await ctx.close();
     ({ ctx, page } = await open(browser, "/dialogue?s4=ann-a&s2=ink-c"));
     await settle(page);
     r = await probe(page);
     log(r.notes.length === 2 && r.notes.every((n) => same(parseColor(n.color).rgb, INK.c.light)), "ann-a with ink-c: the notes take today's muted P15 ink");
     await ctx.close();
-    for (const w of [390, 768]) {
+    for (const w of [360, 390, 768, 1024]) {
       ({ ctx, page } = await open(browser, "/dialogue?s4=ann-a", "light", w));
       await settle(page);
       r = await probe(page);
-      if (w === 390) log(r.notes.length === 0, `ann-a 390: no notes on phones, the caption carries them (${r.notes.length})`);
-      else log(r.notes.every((n) => n.left >= r.panelRight + 8), `ann-a 768: any note sits off the panel (${r.notes.length} shown)`);
+      if (w <= 600) log(r.notes.length === 0, `ann-a ${w}: no notes on phones, the caption carries them (${r.notes.length})`);
+      else log(r.notes.length === 2 && r.notes.every((n) => n.left >= r.panelRight + 8 && n.lines <= 2), `ann-a ${w}: 2 notes off the panel, 2 lines or fewer (${r.notes.length}, ${r.notes.map((n) => n.lines)})`);
       await ctx.close();
     }
   }

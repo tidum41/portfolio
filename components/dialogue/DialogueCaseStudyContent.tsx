@@ -109,18 +109,18 @@ const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people read
 const THIN_FLAG: ReasonRow = { kind: "pro", text: "Says why there is no chart, and offers follow-ups to count." };
 const REASON_ICON = { pro: Check, con: X } as const;
 
-/* Sprint 4 (NEEDS MUDIT OK, behind ?s4=ann-a|b only): static notes on a figure's well, beside the product panel and never over
+/* Sprint 4 (NEEDS MUDIT OK, behind ?s4=ann-a only): static notes on a figure's well, beside the product panel and never over
    it (TASTE P15; P16 round 4, "the before figure is a static annotated still"). Each note names one element inside the panel
-   and sits level with it in the right gutter. ann-a draws a 12px hairline leader from the panel edge; ann-b is the note alone.
-   Under a 96px gutter (phones, narrow wells) no note renders, and the caption already carries the same words (P16 round 3).
+   and sits level with it in the right gutter, with a 20px hairline leader from the panel edge (ann-b, the note alone, lost).
+   Under a 96px gutter, and on phones (600px and under), no note renders, and the caption already carries the same words (P16 round 3).
    Words are proposals (sprints/S4-BUILD-SPEC.md §7). check:dialogue-system (figure-notes) keeps them gated and 6 words or fewer. */
 type FigureNote = { anchor: string; text: string };
 const PROBLEM_NOTES: FigureNote[] = [
-  { anchor: ".dlg-before .dlg-mark", text: "“Many” in place of a count" },
+  { anchor: ".dlg-before .dlg-mark", text: "“Many”, no count" },
   { anchor: ".dlg-before__quote", text: "Quotes tied to no claim" },
 ];
 const NOTE_MIN_GUTTER = 96;
-const NOTE_INSET = 28; // panel edge to note: 8px gap, the 12px leader, 8px gap (.dlg-fig-note__leader in s2-options.css)
+const NOTE_INSET = 28; // panel edge to note: the 20px leader from the panel edge, then an 8px gap (.dlg-fig-note__leader in s2-options.css)
 const NOTE_END = 8; // note to the well's right edge
 
 function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote[] }) {
@@ -129,12 +129,15 @@ function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote[] }) {
   useEffect(() => {
     const root = ref.current;
     const frame = root?.closest(".dialogue-rachel-frame");
-    const p = frame?.querySelector(panel);
-    if (!root || !frame || !p) return;
+    const still = frame?.querySelector(".dlg-live-still");
+    if (!root || !frame || !still) return;
     const measure = () => {
+      // S4 fix F1: look the panel up on every measure. LiveStill remounts it when the phone layout flips (its key), and the
+      // old, detached node measures 0 by 0, which read as a wide gutter and put both notes over the product text at 390.
+      const p = frame.querySelector(panel);
       const box = root.getBoundingClientRect();
-      const pr = p.getBoundingClientRect();
-      if (box.width === 0 || box.right - pr.right < NOTE_MIN_GUTTER) return setPlaced([]);
+      const pr = p?.getBoundingClientRect();
+      if (!pr || pr.width === 0 || box.width === 0 || box.right - pr.right < NOTE_MIN_GUTTER) return setPlaced([]);
       const left = pr.right - box.left + NOTE_INSET;
       const width = box.width - left - NOTE_END;
       setPlaced(notes.flatMap((n) => {
@@ -143,12 +146,12 @@ function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote[] }) {
       }));
     };
     // No synchronous measure (react-hooks/set-state-in-effect, the baseline's 6 errors): ResizeObserver fires once on observe.
-    // The stage's parent carries its translate and scale (LiveStill), which resize nothing, so its style is watched too.
+    // The still's subtree is watched for the remount (childList) and for LiveStill's translate and scale (style), which resize nothing.
     const ro = new ResizeObserver(measure);
     ro.observe(frame);
-    ro.observe(p);
+    ro.observe(still);
     const mo = new MutationObserver(measure);
-    if (p.parentElement) mo.observe(p.parentElement, { attributes: true, attributeFilter: ["style"] });
+    mo.observe(still, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
     document.fonts?.ready.then(measure);
     return () => { ro.disconnect(); mo.disconnect(); };
   }, [panel, notes]);
@@ -262,7 +265,7 @@ export function DialogueCaseStudyContent({
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
   /* Sprints 2 to 4 (2026-12-08): ?s2pal, ?s2, ?s3 and ?s4 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
-  /* Sprint 3: ?s3=rule-a|b shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
+  /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
     <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>

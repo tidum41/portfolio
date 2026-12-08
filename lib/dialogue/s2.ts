@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 /** Sprint option switches (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,...] and ?s2pal=1|2|3 (sprint 2),
- *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a|b (sprint 4). With no params the page renders its default. Same pattern as
+ *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a (sprint 4). With no params the page renders its default. Same pattern as
  *  rebuild2's ?r2 (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
 export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
 export const S3_OPTIONS = { rule: ["a"], h2: ["a", "b"] } as const;
-export const S4_OPTIONS = { ann: ["a", "b"] } as const;
+export const S4_OPTIONS = { ann: ["a"] } as const;
 export type S2Id = keyof typeof S2_OPTIONS;
 export type S3Id = keyof typeof S3_OPTIONS;
 export type S4Id = keyof typeof S4_OPTIONS;
