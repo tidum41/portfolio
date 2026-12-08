@@ -3661,3 +3661,77 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
 /* Prevent a 1-frame dark scrim flash when BootScripts flips to light before hydration. */
 html[data-theme="light"] .hero-scrim-img[data-scrim-theme="dark"] { visibility: hidden; }
+
+/* ─── Preview-only nav active halftone states (?navactive=1|2|3) ─────
+   Round 2: active states grow directly out of OutlineMorphWord's live hover
+   halftone droplets. Active ONLY when data-navactive is set on .site-nav
+   after mount. Default (no param) has zero DOM or style changes.
+   a.nav-link::before remains untouched (44px hit-target expansion). */
+.site-nav[data-navactive] {
+  /* Small horizontal breathing room inside --page-px (24px) so Take 1's
+     +1.125px echo on rightmost "About" is never clipped by overflow-x: clip,
+     with 0.0px shift on every nav word. */
+  padding-inline: 4px;
+  margin-inline: -4px;
+}
+
+.nav-ht-layer {
+  opacity: 0;
+  transform: translate(0, 0);
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  pointer-events: none;
+}
+
+/* Take 1: Settled Halftone Echo — exact end-droplets linger offset behind
+   crisp solid letterforms, reunifying smoothly on hover. */
+.nav-ht-echo[data-settled="true"] {
+  opacity: 0.36;
+  transform: translate(1.5px, 2px);
+}
+
+html[data-theme="dark"] .nav-ht-echo[data-settled="true"] {
+  opacity: 0.42;
+}
+
+/* Take 2: Precipitated Baseline Droplets — the word's own baseline
+   end-droplets settle 3.5px below its stems, rising back in on hover. */
+.nav-ht-precip[data-settled="true"] {
+  opacity: 0.86;
+  transform: translateY(3.5px);
+}
+
+html[data-theme="dark"] .nav-ht-precip[data-settled="true"] {
+  opacity: 0.92;
+}
+
+/* Take 3: Two-Tier Halftone Wake — word-born baseline droplets settle into
+   two staggered rows at the exact 2.25px halftone pitch beneath the stems. */
+.nav-ht-wake-a[data-settled="true"] {
+  opacity: 0.8;
+  transform: translateY(2.75px);
+}
+
+html[data-theme="dark"] .nav-ht-wake-a[data-settled="true"] {
+  opacity: 0.86;
+}
+
+.nav-ht-wake-b {
+  transition-delay: 0ms;
+}
+
+.nav-ht-wake-b[data-settled="true"] {
+  opacity: 0.34;
+  transform: translate(1.125px, 5px);
+  transition-delay: 35ms;
+}
+
+html[data-theme="dark"] .nav-ht-wake-b[data-settled="true"] {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-ht-layer {
+    transition: none;
+    transition-delay: 0ms !important;
+  }
+}

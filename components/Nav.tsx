@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import ThemeToggle from "./ThemeToggle";
 import VolumeControl from "./VolumeControl";
-import HalftoneNavLink from "./HalftoneNavLink";
+import HalftoneNavLink, { type NavActiveVariant } from "./HalftoneNavLink";
 import CaseStudyBack from "./CaseStudyBack";
 import { useDialKit } from "dialkit";
 import { hrefToPrimaryTab } from "@/lib/instantNav";
@@ -32,6 +32,19 @@ export default function Nav({
   // one started. A sibling enter replaces this; leaving the bar clears it
   // and that last word eases out.
   const [hoveredHref, setHoveredHref] = useState<string | null>(null);
+  // Preview-only nav active halftone state (?navactive=1|2|3). Read client-side
+  // after mount so default SSR/hydration is byte- and pixel-identical to production.
+  const [navActive, setNavActive] = useState<NavActiveVariant | null>(null);
+
+  useEffect(() => {
+    const readParam = () => {
+      const v = new URLSearchParams(window.location.search).get("navactive");
+      setNavActive(v === "1" || v === "2" || v === "3" ? v : null);
+    };
+    readParam();
+    window.addEventListener("popstate", readParam);
+    return () => window.removeEventListener("popstate", readParam);
+  }, [pathname]);
 
   // Warm primary routes after the first-load intro so RSC prefetches don't
   // compete with the PS3 silk fade; hover/pointerdown still prefetch on demand.
@@ -194,6 +207,7 @@ export default function Nav({
         <nav
           className="site-nav flex items-center"
           aria-label="Main navigation"
+          data-navactive={navActive ?? undefined}
         >
           {/* The word gap lives on this group, not the <nav>, so case-study Back (left)
               is spaced by free space only and the row fits at 360px. */}
@@ -209,6 +223,7 @@ export default function Nav({
                   href={href}
                   label={label}
                   isActive={isActive}
+                  activeVariant={navActive}
                   dk={dk}
                   resting={words[label]}
                   navHovered={hoveredHref === href}

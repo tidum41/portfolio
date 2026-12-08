@@ -6,6 +6,9 @@ import CopyEmail from "@/components/CopyEmail";
 import BentoHero from "@/components/BentoHero";
 
 const CDPlayer = dynamic(() => import("@/components/CDPlayer"), { ssr: false });
+// Preview-only About directions (?about=d, ?about=e). Never fetched on default /about.
+const AboutDirectionD = dynamic(() => import("@/components/AboutDirectionD"), { ssr: false });
+const AboutDirectionE = dynamic(() => import("@/components/AboutDirectionE"), { ssr: false });
 
 /** Below-the-fold CDPlayer: reserves exact slot height (zero CLS) and mounts
  *  when approaching the viewport so ~900 KB of album art + dnd-kit never
@@ -132,6 +135,27 @@ export default function AboutPageContent({
   playEnter?: boolean;
   enterEpoch?: number;
 }) {
+  // Read ?about=d|e client-side after mount (no useSearchParams, zero hydration
+  // mismatch, zero effect on default /about).
+  const [aboutVariant, setAboutVariant] = useState<"default" | "d" | "e">("default");
+
+  useEffect(() => {
+    const readParam = () => {
+      const v = new URLSearchParams(window.location.search).get("about")?.toLowerCase();
+      setAboutVariant(v === "d" ? "d" : v === "e" ? "e" : "default");
+    };
+    readParam();
+    window.addEventListener("popstate", readParam);
+    return () => window.removeEventListener("popstate", readParam);
+  }, [visible]);
+
+  if (aboutVariant === "d") {
+    return <AboutDirectionD visible={visible} />;
+  }
+  if (aboutVariant === "e") {
+    return <AboutDirectionE visible={visible} />;
+  }
+
   return (
     <div style={{ paddingInline: "var(--page-px)", paddingTop: "var(--space-5)", paddingBottom: "var(--space-9)" }}>
       <div style={{ fontFamily: "var(--font-sans)", maxWidth: "var(--content-max-w)", marginInline: "auto" }}>
