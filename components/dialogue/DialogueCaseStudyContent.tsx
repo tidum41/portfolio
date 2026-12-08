@@ -18,7 +18,7 @@ import { parseChartPalette, type ChartPalette } from "@/components/dialogue/prod
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { RECORDING_SCALE } from "@/components/dialogue/motion/stages";
-import { useS2 } from "@/lib/dialogue/s2";
+import { HERO_HELD_READY, useS2 } from "@/lib/dialogue/s2";
 import "@/components/dialogue/product/dialogue-product.css";
 import "@/components/dialogue/s2-options.css";
 /* Only match .dlg-chart-sheet, .dlg-ro* and .dlg-why*, which the default page never renders. */
@@ -263,12 +263,12 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  /* Sprints 2 to 4 (2026-12-08): ?s2pal, ?s2, ?s3 and ?s4 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
+  /* Sprints 2 to 5 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4 and ?s5 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -293,7 +293,13 @@ export function DialogueCaseStudyContent({
               <figure className="cs-figure dialogue-live-block">
                 <DialogueRachelFrame tone="solution">
                   <StaticFigure figure="hero">
-                    <DialogueDemoVideo src="/dialogue/motion/live-hero-ask.mp4" poster="/dialogue/motion/live-hero-ask.jpg" label="The question is typed and sent, the count arrives, and tapping 225 names that group in a header, with a chip for each person and Ana's quote under them" />
+                    {/* Sprint 5 (NEEDS MUDIT OK, ?s5=hero-b only): the hero held on counts, poster = first frame = last frame.
+                        Falls back to today's take until Part B has recorded it (HERO_HELD_READY). Label is a proposal (S5-BUILD-SPEC §7). */}
+                    {s2.s5.hero === "b" && HERO_HELD_READY ? (
+                      <DialogueDemoVideo key="hero-held" src="/dialogue/motion/live-hero-held.mp4" poster="/dialogue/motion/live-hero-held.jpg" label="The answer holds on 225 of 300 shoppers with Ana's quote under it. Then the question is asked again, and tapping 225 brings her quote back." />
+                    ) : (
+                      <DialogueDemoVideo src="/dialogue/motion/live-hero-ask.mp4" poster="/dialogue/motion/live-hero-ask.jpg" label="The question is typed and sent, the count arrives, and tapping 225 names that group in a header, with a chip for each person and Ana's quote under them" />
+                    )}
                   </StaticFigure>
                 </DialogueRachelFrame>
               </figure>

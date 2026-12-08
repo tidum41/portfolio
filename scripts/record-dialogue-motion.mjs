@@ -10,7 +10,9 @@ const req = createRequire(import.meta.url);
 let pw; try { pw = req("playwright"); } catch { pw = req("@playwright/test"); }
 const [, , base = "http://localhost:3207", out = "/workspace/dialogue-agent/shots/p11/motion", ...only] = process.argv;
 mkdirSync(out, { recursive: true });
-const NAMES = { hero: "live-hero-ask", side: "live-side", clip: "live-clip", every: "variant-every-full", toggles: "variant-toggles-full", thin: "live-thin", picker: "variant-picker-full" };
+const NAMES = { hero: "live-hero-ask", side: "live-side", clip: "live-clip", every: "variant-every-full", toggles: "variant-toggles-full", thin: "live-thin", picker: "variant-picker-full", herohold: "live-hero-held" };
+// Sprint 5: herohold records the hero stage (?demo=hero) with the held storyboard. Never in the default run (see the loop at the end).
+const STAGE_DEMO = { herohold: "hero" };
 // The problem frame is a still: `still` renders it to variant-before-full.jpg.
 const STILLS = { before: "variant-before-full", clipstill: "live-clip" };
 /* The problem frame is a still: the full prose answer with "Many found" underlined and its note in the gutter (none on phones). */
@@ -39,7 +41,7 @@ const WELL = THEME === "dark" ? { r: 27, g: 30, b: 33, hex: "#1b1e21" } : { r: 2
    well. Only the recording page changes; the site token stays #1b1e21. */
 const REC_WELL = THEME === "dark" ? 'html[data-theme="dark"] { --figure-well-dialogue: #1b1e23; }' : "";
 
-const DEMO_PREROLL = { hero: 300, before: 300, thin: 300, toggles: 0, every: 0, side: 0, picker: 300 }; // add-only takes: the empty chat already closes the loop
+const DEMO_PREROLL = { hero: 300, before: 300, thin: 300, toggles: 0, every: 0, side: 0, picker: 300, herohold: 0 }; // add-only takes: the empty chat already closes the loop
 async function still(key) {
   const demo = key === "clipstill" ? "clip" : key;
   const b = await pw.chromium.launch({ executablePath: "/usr/bin/google-chrome" });
@@ -70,7 +72,7 @@ async function record(demo) {
   // DLG_THEME=dark records the dark well (files end in -dark) so videos match the figure background in either theme.
   await ctx.addInitScript((t) => localStorage.setItem("theme", t), THEME);
   const page = await ctx.newPage();
-  await page.goto(`${base}/dialogue/motion?demo=${demo}${Q}`, { waitUntil: "networkidle" });
+  await page.goto(`${base}/dialogue/motion?demo=${STAGE_DEMO[demo] ?? demo}${Q}`, { waitUntil: "networkidle" });
   await page.waitForSelector("#frame", { timeout: 60000 });
   await page.evaluate(() => {
     const c = document.createElement("div"); c.id = "dlg-cursor"; c.style.opacity = "0";
@@ -145,8 +147,11 @@ async function record(demo) {
   if (demo === "toggles") { const bb = await (await page.$('[data-target="level-0"]')).boundingBox(); pos = { x: bb.x + bb.width * TAB_FX, y: bb.y + bb.height * 0.5 }; await page.mouse.move(pos.x, pos.y); await cursor(1); }
   if (demo === "every") { await page.waitForFunction(() => window.__dlg); await api('side("unsure")'); await hold(1200); }
   if (demo === "side") { const bb = await (await page.$(SEG.friday)).boundingBox(); pos = { x: bb.x + bb.width * 0.5, y: bb.y + bb.height * 0.1 }; await page.mouse.move(pos.x, pos.y); await cursor(1); }
+  // Sprint 5 (?s5=hero-b): the held hero opens on the state it ends on (225 open, Ana's row, counts at rest, no pointer),
+  // built before the screencast starts, so poster = first frame = last frame.
+  if (demo === "herohold") { await page.waitForFunction(() => window.__dlg); await api("send()"); await api("answer()"); await api("ana()"); await hold(700); await api('top(".dlg-fill", 12, 0)'); await hold(400); }
   // P16 round 4: the first try starts closed (the answered count), like counts.
-  const t0 = Date.now() / 1000;
+  const t0 =Date.now() / 1000;
   // PNG screencast: JPEG chroma loss shifted the flat well ~3 units greener/darker (P14 colour audit).
   await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 1, maxWidth: 1400, maxHeight: 1900 });
   await hold(DEMO_PREROLL[demo] ?? 600); // pre-roll
@@ -159,6 +164,17 @@ async function record(demo) {
       await api("type(40)"); await hold(150); await api("send()"); await api("analyze(true)"); await hold(400); await api("answer()"); await hold(800);
       await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 500 }); const g1 = await grab(SEG.friday); await press(); await api("ana()"); await g1.ride(450); await cursorOut(); await api('top(".dlg-fill", 12, 500)'); await hold(550);
       await hold(1200); await api("clear(700)"); await hold(Math.round(650 * SLOW));
+    },
+    // Sprint 5 (?s5=hero-b, NEEDS MUDIT OK): the hero held on counts. It opens on the answer with Ana's row (the poster), the
+    // chat clears, the question is asked again, and one tap on the 225 brings Ana back. Right after the press the pointer
+    // leaves the bar for the blank after the answer's last word (Round 11b), so the hover percent shows only during the press (OQ 70).
+    async herohold() {
+      await hold(1000);
+      await api("clear(700)"); await hold(Math.round(650 * SLOW)); await api("restart()"); await hold(250);
+      await api("type(40)"); await hold(150); await api("send()"); await api("analyze(true)"); await hold(400); await api("answer()"); await hold(800);
+      await cursorTo(SEG.friday, { fx: 0.5, fy: 0.1, ms: 500 }); const g = await grab(SEG.friday); await press(); await api("ana()"); await g.ride(150);
+      await cursorTo(".dlg-fill .dp-chart-title", { afterText: true, ms: 350, track: false }); await cursorOut();
+      await api('top(".dlg-fill", 12, 500)'); await hold(1700);
     },
     // Counts (Mudit, P15 round 2): 225 open with the cursor resting on it; tap 75, linger; tap 225, linger. Last frame is the first.
     async side() {
@@ -290,7 +306,7 @@ async function record(demo) {
 // The screencast occasionally drops frames under load (a skipped stretch reads as a jump), so each take is checked
 // against the motion checklist and re-recorded, up to 4 takes; the last take's checklist line is printed either way.
 const CHECK = new URL("./check-dialogue-motion.py", import.meta.url).pathname;
-for (const d of only.length ? only : [...Object.keys(NAMES).filter((n) => n !== "clip"), ...Object.keys(STILLS)]) {
+for (const d of only.length ? only : [...Object.keys(NAMES).filter((n) => n !== "clip" && n !== "herohold"), ...Object.keys(STILLS)]) {
   if (STILLS[d]) { await still(d); continue; }
   for (let take = 1; take <= 4; take++) {
     await record(d);

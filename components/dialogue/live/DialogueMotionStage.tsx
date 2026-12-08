@@ -463,6 +463,14 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
         setThinAnswer(false);
         setTyped("");
       },
+      // Sprint 5 (recorder only, ?s5=hero-b): after clear(), empty the chat for a fresh ask. reset() keeps Ana's row and the
+      // clear spacer; the held hero drops both, so its second answer lands where the first one sat. The body is empty after
+      // this, so its scroll clamps to 0 on its own and nothing flashes.
+      restart: () => {
+        api.reset();
+        setAna(false);
+        setClearH(0);
+      },
     };
     (window as unknown as { __dlg: typeof api }).__dlg = api;
     return () => { if (tick.current) clearInterval(tick.current); };

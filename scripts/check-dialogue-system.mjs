@@ -28,6 +28,7 @@
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 //   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
 //                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
+//   hero-held      the held hero take renders only behind ?s5=hero-b and HERO_HELD_READY, and today's take stays the default
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -223,6 +224,11 @@ if (existsSync(join(ROOT, PAGE))) {
     report(PAGE, 0, "figure-notes", 'figure notes must carry data-copy-status="proposal"');
   if (/\.dlg-fig-(pin|dot|badge|ring|box|tag)\b/.test(read("components/dialogue/s2-options.css")))
     report("components/dialogue/s2-options.css", 0, "figure-notes", "no pins, dots, badges, rings, boxes or tags on figure notes");
+  // Sprint 5 (program-1207/sprints/S5-BUILD-SPEC.md).
+  const heldUses = (mainSrc.match(/live-hero-held\.mp4/g) || []).length;
+  const heldGated = /s2\.s5\.hero === "b" && HERO_HELD_READY \? \(\s*<DialogueDemoVideo key="hero-held" src="\/dialogue\/motion\/live-hero-held\.mp4"/.test(mainSrc);
+  if (heldUses !== 1 || !heldGated) report(PAGE, 0, "hero-held", `the held hero must render once, only behind ?s5=hero-b and HERO_HELD_READY (${heldUses} uses)`);
+  if (!/\) : \(\s*<DialogueDemoVideo src="\/dialogue\/motion\/live-hero-ask\.mp4"/.test(mainSrc)) report(PAGE, 0, "hero-held", "today's hero take must stay the default branch");
 }
 
 // Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.
