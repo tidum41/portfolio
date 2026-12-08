@@ -9,7 +9,6 @@ import { Fragment, memo, useEffect, useLayoutEffect as _useLayoutEffect, useRef,
 import { useGridFirstLoadActive } from "@/components/GridFirstLoad";
 import { IntroOrchestrator } from "@/components/IntroOrchestrator";
 import HeroTextWithRabbit from "@/components/HeroTextWithRabbit";
-import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
 import InteractiveBadge from "@/components/InteractiveBadge";
 import { EntranceItem, useEntranceDials } from "@/components/ScrollReveal";
 import ProjectCardLift from "@/components/ProjectCardLift";
@@ -848,7 +847,6 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
           paddingBottom: "var(--hero-pb)",
         }}
       >
-        <HeroLegibilityScrim />
         <EntranceItem active={visible} instant={heroInstant} replayToken={epoch} delay={0} style={{
           position: "relative",
           maxWidth: "var(--site-max-w)",

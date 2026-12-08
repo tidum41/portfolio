@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./hero-scrim.css";
 
 /* Helvetica Neue — Regular (400) and Medium (500) only. Site UI weights
    cap at 500. Georgia remains the serif / page-title face. */
@@ -315,6 +316,28 @@ main#main-content {
 
 h1, h2, h3 { text-wrap: balance; }
 p, li       { text-wrap: pretty; }
+/* Tight text box for the hero headline + sub line; the legibility scrim
+   anchors to this container so it tracks text wrapping across every width
+   with zero JS layout reads. */
+.hero-text-stack {
+  position: relative;
+  align-self: flex-start;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.hero-scrim {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  --scrim-pad-x: clamp(56px, 7vw, 104px);
+  --scrim-pad-y: clamp(44px, 5vw, 64px);
+  inset: calc(-1 * var(--scrim-pad-y)) calc(-1 * var(--scrim-pad-x));
+  background-color: var(--color-bg);
+}
 /* Subtitle stays on `stable`. `balance` / `pretty` reflow it after first
    layout, and the menu pill docks to [data-hero-sub]. */
 .hero-sub {
@@ -336,7 +359,7 @@ p, li       { text-wrap: pretty; }
    the break holds while the type scales. On a phone the 100% cap
    wins; two lines there would sit under the 18px subtitle. */
 .hero-heading {
-  max-width: min(34ch, 100%);
+  max-width: 34ch;
   text-wrap: wrap; /* fallback where balance is unsupported */
   text-wrap: balance;
 }
@@ -716,7 +739,43 @@ html[data-theme="light"] {
   .nav-link:hover { color: var(--color-text-primary) !important; }
 }
 
-/* ─── "ucla" hover accent — a real link ──────────────────────────── */
+/* ─── Cursor & UCLA hero sub links ──────────────────────────────── */
+.hero-cursor {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.25s ease;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26em;
+}
+.hero-cursor::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--size-hit-min));
+  height: var(--size-hit-min);
+  transform: translate(-50%, -50%);
+}
+.hero-cursor-mark {
+  width: 0.82em;
+  width: 1.15cap;
+  height: 0.82em;
+  height: 1.15cap;
+  flex: none;
+  display: block;
+  transform: translateY(0.043em);
+  transform: translateY(var(--icon-optical-cap));
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Matches cursor.com's link/nav hover (75% ink mix) in this site's tokens. */
+  .hero-cursor:hover {
+    color: color-mix(in oklab, var(--color-text-secondary) 75%, transparent);
+  }
+}
+
 .hero-ucla {
   color: inherit;
   font-weight: 500;
@@ -735,6 +794,12 @@ html[data-theme="light"] {
 }
 @media (hover: hover) and (pointer: fine) {
   .hero-ucla:hover { color: rgb(53, 121, 204); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cursor,
+  .hero-ucla {
+    transition: none;
+  }
 }
 
 /* ─── ProjectPopup close button — same 24px/radius-6/invisible-hit-area-
@@ -3659,5 +3724,3 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
-/* Prevent a 1-frame dark scrim flash when BootScripts flips to light before hydration. */
-html[data-theme="light"] .hero-scrim-img[data-scrim-theme="dark"] { visibility: hidden; }
