@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { preload } from "react-dom";
-import { SmileySad, SealCheck, Chats } from "@phosphor-icons/react/dist/ssr";
+import { SmileySad, UsersThree, ChatCircleText } from "@phosphor-icons/react/dist/ssr";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
@@ -11,7 +11,9 @@ import ProblemPosts from "@/components/ProblemPosts";
 import ReviewSources from "@/components/ReviewSources";
 import TrustLedger from "@/components/TrustLedger";
 import CompetitorGap from "@/components/CompetitorGap";
-import DecisionBacking from "@/components/DecisionBacking";
+import DecisionBasis from "@/components/DecisionBasis";
+import ReviewIteration from "@/components/ReviewIteration";
+import ListingSteps from "@/components/ListingSteps";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import { getCaseStudy } from "@/lib/sanity/queries";
@@ -112,12 +114,12 @@ function Body({ children, style }: { children: React.ReactNode; style?: React.CS
   );
 }
 
-// Colors that sit next to the lilac accent (#9590C2) without competing with it —
-// rose for stress, teal for trust, soft amber for outreach across platforms.
+// Fallback colors only (the icons render in --color-text-3): slate for the
+// research method counts, dusty rose for stress.
 const STAT_ICON_META: Record<string, { Icon: React.ComponentType<{ size?: number; weight?: "thin" | "light" | "regular" | "bold" | "fill" | "duotone"; style?: React.CSSProperties; "aria-hidden"?: boolean }>; color: string }> = {
-  "75%": { Icon: SmileySad, color: "#C4899A" }, // dusty rose — stress / frustration
-  "83%": { Icon: SealCheck, color: "#6FA8A0" }, // soft teal  — trust / safety
-  "70%": { Icon: Chats,     color: "#C4A878" }, // soft amber — multi-platform outreach
+  "60":  { Icon: UsersThree,     color: "#8A94A6" }, // students surveyed
+  "12":  { Icon: ChatCircleText, color: "#8A94A6" }, // interviews
+  "75%": { Icon: SmileySad,      color: "#C4899A" }, // dusty rose — stress / frustration
 };
 
 function Stat({ value, label }: { value: string; label: string }) {
@@ -348,57 +350,80 @@ const STORY = {
     { lead: "No way to verify trust.", text: "Messaging strangers on informal channels makes a high-stakes move feel risky." },
   ],
   researchLabel: "Research",
-  researchHeading: "Seekers didn't trust listings, and listers couldn't tell why nobody replied",
-  researchBody: "We surveyed 60 UCLA students and interviewed 12 seekers and renters. My story turned out to be less unique than I thought.",
+  researchHeading: "In our survey of 60 UCLA students, seekers didn't trust listings, and listers couldn't tell why nobody replied",
+  researchBody: "My story turned out to be less unique than I thought.",
   stats: [
-    { _key: "s1", value: "75%", label: "rated subleasing as highly stressful, even before trying it" },
-    { _key: "s2", value: "83%", label: "said trust and clear listing info mattered most" },
-    { _key: "s3", value: "70%", label: "messaged listings on at least 3 platforms before finding a sublease" },
+    { _key: "s1", value: "60",  label: "UCLA students surveyed" },
+    { _key: "s2", value: "12",  label: "interviews with seekers and renters" },
+    { _key: "s3", value: "75%", label: "rated subleasing as highly stressful, even before trying it" },
   ],
   processLabel: "Before and after",
   processHeading: "BruinLease moves the whole search into one app",
-  processBody: "Instead of hopping across social apps and checking every post by hand, students sign up with a UCLA email and handle the whole search in one app.",
+  processBasis: {
+    stat: "70%",
+    statLabel: "messaged listings on at least 3 platforms before finding a sublease",
+    reason: "Every extra platform was another inbox and another post format to decode, so search, vetting and messaging belong in one app.",
+    source: "Survey of 60 UCLA students",
+  },
   solutionLabel: "Solution",
   solutionHeading: "The same flow in the app, from search to first message",
-  solutionBody: "A subleasing app built only for UCLA students, from quarter search to in-app messaging.",
   quartersLabel: "Decision 1",
   quartersHeading: "Filtering by academic quarter instead of date ranges, since students plan by the quarter",
-  quartersLead: "Students sublet around study abroad, internships and breaks, not arbitrary calendar windows.",
-  quartersBody: "Tapping a quarter fills the exact move-in and move-out dates, and listers pick quarters too so listings match.",
+  quartersLead: "Students sublet around study abroad, internships and breaks, so they think in quarters, not calendar dates.",
+  quartersBody: "Tapping a quarter fills UCLA's exact move-in and move-out dates, and listers tag quarters too, so both sides match on the same unit.",
+  quartersBasis: {
+    reason: "Manual date entry sent seekers to the academic calendar before they could search. Students plan by the quarter, so a quarter should be one tap.",
+    source: "Surfaced in our survey of 60 UCLA students",
+  },
   cardLabel: "Decision 2",
   cardHeading: "One card format ends the back-and-forth over basics",
   cardLead: "The card is the first look at every listing, so fixing its structure cuts comparison effort.",
-  cardBody: "Condensed scanned fast but shrank the room photo, and Expanded buried rent under the tags, so the final card keeps a full preview and separates the price.",
+  cardBasis: {
+    stat: "12",
+    statLabel: "interviews with seekers and renters",
+    reason: "Students knew the area, not the street, so distance from campus sits beside every address. Seekers compare listings side by side, so every card answers the same questions in the same spot.",
+  },
   cardVersionLabels: ["Condensed", "Expanded", "Final"],
   cardCompCol1: [
-    { _key: "c1a", type: "right",   text: "Compact format for fast-scanning" },
-    { _key: "c1b", type: "wrong",   text: "Thumbnail too small for preview" },
-    { _key: "c1c", type: "wrong",   text: "More listings, less intentional scan" },
+    { _key: "c1a", type: "right",   text: "Fast to scan" },
+    { _key: "c1b", type: "wrong",   text: "Photo too small to judge the room" },
+    { _key: "c1c", type: "wrong",   text: "More cards, less reading per card" },
   ] as CompRowData[],
   cardCompCol2: [
-    { _key: "c2a", type: "neutral", text: "Larger card provides hierarchy" },
-    { _key: "c2b", type: "neutral", text: "Fewer listings, more detail per card" },
-    { _key: "c2c", type: "right",   text: "Preview image visible + carousel" },
+    { _key: "c2a", type: "neutral", text: "Clear hierarchy, but rent sits under the tags" },
+    { _key: "c2b", type: "neutral", text: "Fewer listings per screen" },
+    { _key: "c2c", type: "right",   text: "Full room photo" },
   ] as CompRowData[],
   cardCompCol3: [
-    { _key: "c3a", type: "right",   text: "Refined hierarchy with price separate" },
-    { _key: "c3b", type: "right",   text: "Location on one line" },
-    { _key: "c3c", type: "right",   text: "Verified student indicator" },
+    { _key: "c3a", type: "right",   text: "Price on the photo, read first" },
+    { _key: "c3b", type: "right",   text: "Address and distance on one line" },
+    { _key: "c3c", type: "right",   text: "Verified UCLA student badge" },
   ] as CompRowData[],
-  cardInsightsLabel: "What the research changed on the final card",
-  cardInsights: [
-    "Price sits in a pill on the photo, ahead of the title",
-    "In our interviews, students didn't know where certain addresses were, only the general area and its distance from campus, so the card shows distance beside the address",
-  ],
   trustLabel: "Decision 3",
   trustHeading: "Seekers can vet the lister and the building before they message anyone",
-  trustLead: "83% of surveyed students said trust and clear listing info mattered most.",
-  trustBody: "Every account uses a ucla.edu email to confirm the lister is a UCLA student. For the building, I designed an agent-sifted lookup matching Yelp, Bruinwalk (a student-run UCLA site) and Reddit reviews to each address, which no competitor in our audit offered.",
+  trustLead: "Every account uses a ucla.edu email, so the lister is a UCLA student.",
+  trustBody: "For the building, I prototyped an agent-sifted lookup that matches Yelp, Bruinwalk (a student-run UCLA site) and Reddit reviews to each address, which no competitor in our audit offered.",
+  trustBasis: {
+    stat: "83%",
+    statLabel: "said trust and clear listing info mattered most",
+    reason: "Trust came first, so the listing answers who is subletting and what the building is like before anyone has to message.",
+    source: "Survey of 60 UCLA students",
+  },
+  trustAltLabel: "Write reviews in BruinLease",
+  trustChosenLabel: "Bring in existing reviews",
+  trustOutcomeLead: "Imported reviews won because they work on day one.",
+  trustOutcomeBody: "Native reviews can layer on later, on the same address key, once BruinLease has its own tenants.",
   flowLabel: "Decision 4",
   flowHeading: "Listers get a stepped form instead of one long page",
   flowLead: "Every listing needs the same upfront details so seekers don't have to ask.",
-  flowBody: "I built both a one-page form and a five-step wizard to A/B test later, and chose the stepped version to separate required basics from optional amenities and end on a live card preview.",
+  flowBody: "I built a one-page form and a five-step version to A/B test later. Steps won because they split required basics from optional amenities and end on a live card preview; one page is faster to jump around in, and steps are harder to leave and resume.",
+  flowBasis: {
+    reason: "Listers couldn't tell why nobody replied. Making the basics required answers a seeker's first questions before they decide to message.",
+    source: "Surfaced in our survey of 60 UCLA students",
+  },
   flowLabels: ["One page", "Stepped"],
+  flowNextLabel: "Listing check-up",
+  flowNextBody: "Appears only when a listing has no messages. Each row is a basic the listing left empty, so the lister sees what a seeker would otherwise have to ask.",
   reflectionLabel: "Reflection",
   reflectionItems: [
     { _key: "r1", heading: "Verification works if scaled", body: "Right now every account requires a ucla.edu email, so every listing is verified by default. The badge still reassures new seekers, and becomes essential if we ever open BruinLease to landlords or non-UCLA listers." },
@@ -458,11 +483,7 @@ async function BruinLeaseContent() {
     decision1CardCondensed: undefined as string | undefined,
     decision1CardFinal:     undefined as string | undefined,
     ueTestingVideo:         undefined as string | undefined,
-    oldFlowVideo:           undefined as string | undefined,
-    decision1Video:         undefined as string | undefined,
     d2PhonePos:             undefined as PhonePos | undefined,
-    d3BeforePhonePos:       undefined as PhonePos | undefined,
-    d3AfterPhonePos:        undefined as PhonePos | undefined,
     solutionPhonePos:       undefined as PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && v !== "")),
   };
@@ -504,15 +525,14 @@ async function BruinLeaseContent() {
             <Section id="process">
               <SectionLabel>{cs.processLabel}</SectionLabel>
               <H2 id="process">{cs.processHeading}</H2>
-              <Body>{cs.processBody}</Body>
               <ProcessFlowDiagram />
+              <DecisionBasis {...cs.processBasis} />
             </Section>
 
             {/* ── Solution ─────────────────────────────────────────────── */}
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2 id="solution">{cs.solutionHeading}</H2>
-              <Body>{cs.solutionBody}</Body>
               <SolutionMoments />
             </Section>
 
@@ -525,27 +545,14 @@ async function BruinLeaseContent() {
                 {cs.quartersBody}
               </Body>
 
-              <DecisionBacking
-                steps={[
-                  { title: "Mixed post dates", sub: "Buried in prose or missing", tone: "pain" },
-                  { title: "Academic landmarks", sub: "Students plan and recall by term" },
-                  { title: "Quarter chips + dates", sub: "One tap fills exact UCLA dates", tone: "gain" },
-                ]}
-                note="Alternate (date pickers only): left out as the default because manual date entry forced seekers to check the UCLA academic calendar before searching."
-                basisLead="Basis:"
-                sources={[
-                  { label: "Dai, Milkman & Riis 2014", href: "https://doi.org/10.1287/mnsc.2014.1901" },
-                  { label: "Kurbat, Shevell & Rips 1998", href: "https://doi.org/10.3758/BF03201161" },
-                  { label: "NN/g", href: "https://www.nngroup.com/articles/ten-usability-heuristics/" },
-                ]}
-              />
+              <DecisionBasis {...cs.quartersBasis} />
 
               <figure className="cs-figure">
                 <div className="cs-quarter-picker"><QuarterPicker /></div>
               </figure>
 
               <div className="cs-alt-block">
-                <p className="cs-sublabel">Prototype edge case and an overlap exploration</p>
+                <p className="cs-sublabel">Prototype edge case and the next iteration</p>
                 <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
                   <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
                     <PhoneMockup
@@ -555,20 +562,20 @@ async function BruinLeaseContent() {
                       instanceKey="d1-contained"
                     />
                     <p className="cs-version-label cs-version-label--muted">Prototype: contained dates</p>
-                    <p className="cs-phone-note">Requires sublets to sit inside Jun 22 to Sep 11, dropping 4 of 5 summer listings such as Jun 10 to Aug 10.</p>
+                    <p className="cs-phone-note">Prototype data: sublets must sit inside Jun 22 to Sep 11, so 4 of 5 summer listings drop out, such as Jun 10 to Aug 10.</p>
                   </div>
                   <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
                     <PhoneMockup
-                      imageSrc="/bruinlease/quarters-overlap-exploration.png"
-                      imageAlt="Exploration of BruinLease quarter filter with overlap matching toggled on, returning all 5 summer listings"
+                      imageSrc="/bruinlease/quarters-overlap-coverage.png"
+                      imageAlt="Next iteration of the BruinLease quarter filter: 5 listings overlap Summer 2026, each card showing which days of the quarter it covers or misses"
                       showFrame
                       instanceKey="d1-overlap"
                     />
                     <p className="cs-version-label cs-version-label--tagged">
-                      <span>Overlap match</span>
-                      <span className="cs-tag-explore">Exploration</span>
+                      <span>Overlap with coverage</span>
+                      <span className="cs-tag-explore">Next iteration</span>
                     </p>
-                    <p className="cs-phone-note">Includes sublets overlapping the quarter window so all 5 summer listings stay visible.</p>
+                    <p className="cs-phone-note">All 5 overlapping listings stay, sorted by how much of the quarter they cover, and each card names the days it misses.</p>
                   </div>
                 </div>
               </div>
@@ -579,21 +586,10 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.cardLabel}</SectionLabel>
               <H2 id="decision-2">{cs.cardHeading}</H2>
               <Body>
-                <span className="cs-lead-inline">{cs.cardLead}</span>{" "}
-                {cs.cardBody}
+                <span className="cs-lead-inline">{cs.cardLead}</span>
               </Body>
 
-              <DecisionBacking
-                steps={[
-                  { title: "Unstructured posts", sub: "Fields shift or vanish per listing", tone: "pain" },
-                  { title: "Option complexity", sub: "Inconsistent attributes slow scanning" },
-                  { title: "Fixed scan order", sub: "Photo + price, distance, trust, dates", tone: "gain" },
-                ]}
-                basisLead="Basis: 83% prioritized clear listing info and trust; choice overload grows with option complexity:"
-                sources={[
-                  { label: "Chernev, Böckenholt & Goodman 2015", href: "https://doi.org/10.1016/j.jcps.2014.08.002" },
-                ]}
-              />
+              <DecisionBasis {...cs.cardBasis} />
 
               {/* Each column owns its image + comparison points so mobile stacking
                   keeps comparisons under the matching caption instead of dumping
@@ -615,17 +611,6 @@ async function BruinLeaseContent() {
                 </div>
               </figure>
 
-              <p className="cs-sublabel">
-                {cs.cardInsightsLabel}
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {cs.cardInsights.map((point, i) => (
-                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
-                    <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
-                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
-                  </div>
-                ))}
-              </div>
             </Section>
 
             {/* ── Decision 3: trust ───────────────────────────────────────────── */}
@@ -637,33 +622,26 @@ async function BruinLeaseContent() {
                 {cs.trustBody}
               </Body>
 
-              <DecisionBacking
-                steps={[
-                  { title: "Two unknowns", sub: "Unknown lister + unknown building", tone: "pain" },
-                  { title: "Upfront signals", sub: "ucla.edu gate + outside reviews" },
-                  { title: "Message with context", sub: "Both checks clear before first chat", tone: "gain" },
-                ]}
-                note="Why not in-app star ratings alone: peer ratings skew positive and reciprocal, and a new student marketplace starts with zero history."
-                basisLead="Basis:"
-                sources={[
-                  { label: "Akerlof 1970", href: "https://doi.org/10.2307/1879431" },
-                  { label: "Pavlou & Gefen 2004", href: "https://doi.org/10.1287/isre.1040.0015" },
-                  { label: "Resnick & Zeckhauser 2002", href: "https://doi.org/10.1016/S0278-0984(02)11030-3" },
-                ]}
-              />
+              <DecisionBasis {...cs.trustBasis} />
 
               <figure className="cs-figure">
                 <ReviewSources />
-                <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start", marginTop: "var(--space-3)" }}>
+              </figure>
+
+              <div className="cs-alt-block">
+                <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
                   <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
                     <PhoneMockup
-                      imageSrc="/bruinlease/trust-ucla-gate.png"
-                      imageAlt="BruinLease sign-in rejecting student@gmail.com and requiring a ucla.edu email address"
+                      imageSrc="/bruinlease/trust-native-reviews-alt.png"
+                      imageAlt="Alternative built in the prototype: a Reviews section on a listing for 10982 Roebling Ave with 0 reviews and a form to rate the building, pick the quarter lived there and tag what stood out"
                       showFrame
-                      instanceKey="d3-gate"
+                      reserveButtonSpace={!!cs.ueTestingVideo}
+                      instanceKey="d3-native"
                     />
-                    <p className="cs-version-label">Lister check: ucla.edu gate</p>
-                    <p className="cs-phone-note">Non-UCLA emails are blocked at sign-in with an inline error.</p>
+                    <p className="cs-version-label cs-version-label--muted cs-version-label--tagged">
+                      <span>{cs.trustAltLabel}</span>
+                      <span className="cs-tag-explore">Alternative I considered</span>
+                    </p>
                   </div>
                   {cs.ueTestingVideo && (
                     <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
@@ -673,12 +651,16 @@ async function BruinLeaseContent() {
                         instanceKey="d2"
                         {...pp(cs.d2PhonePos)}
                       />
-                      <p className="cs-version-label">Building check: Community Insights</p>
-                      <p className="cs-phone-note">Unfiltered Reddit, Bruinwalk and Yelp posts linked to originals.</p>
+                      <p className="cs-version-label">{cs.trustChosenLabel}</p>
                     </div>
                   )}
                 </div>
-              </figure>
+                <ReviewIteration />
+                <Body style={{ marginTop: "var(--space-3)" }}>
+                  <span className="cs-lead-inline">{cs.trustOutcomeLead}</span>{" "}
+                  {cs.trustOutcomeBody}
+                </Body>
+              </div>
 
               <TrustLedger />
             </Section>
@@ -692,52 +674,47 @@ async function BruinLeaseContent() {
                 {cs.flowBody}
               </Body>
 
-              <DecisionBacking
-                compact
-                steps={[
-                  { index: "1", title: "Photos & title" },
-                  { index: "2", title: "Location & quarters" },
-                  { index: "3", title: "Room & rent" },
-                  { index: "4", title: "Amenities", sub: "Optional" },
-                  { index: "5", title: "Preview & post", tone: "gain" },
-                ]}
-                note="Alternate (One page): faster to jump between fields, but stacks 14+ inputs on one mobile screen. Trade-off of stepped: wizards are harder to leave and resume, so I would A/B test both."
-                basisLead="Basis:"
-                sources={[
-                  { label: "Sweller 1988", href: "https://doi.org/10.1207/s15516709cog1202_4" },
-                  { label: "Nielsen 2006", href: "https://www.nngroup.com/articles/progressive-disclosure/" },
-                  { label: "Budiu 2017", href: "https://www.nngroup.com/articles/wizards/" },
-                ]}
-              />
+              <DecisionBasis {...cs.flowBasis} />
+              <ListingSteps />
 
-              {(cs.oldFlowVideo || cs.decision1Video) && (
-                <figure className="cs-figure">
-                  <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
-                    {cs.oldFlowVideo && (
-                      <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
-                        <PhoneMockup
-                          videoSrc={cs.oldFlowVideo}
-                          showFrame
-                          instanceKey="d4-before"
-                          {...pp(cs.d3BeforePhonePos)}
-                        />
-                        <p className="cs-version-label cs-version-label--muted">{cs.flowLabels[0]}</p>
-                      </div>
-                    )}
-                    {cs.decision1Video && (
-                      <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
-                        <PhoneMockup
-                          videoSrc={cs.decision1Video}
-                          showFrame
-                          instanceKey="d4-after"
-                          {...pp(cs.d3AfterPhonePos)}
-                        />
-                        <p className="cs-version-label">{cs.flowLabels[1]}</p>
-                      </div>
-                    )}
+              <figure className="cs-figure">
+                <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
+                  <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
+                    <PhoneMockup
+                      videoSrc="/bruinlease/listing-one-page-2026.mp4"
+                      showFrame
+                      instanceKey="d4-before"
+                    />
+                    <p className="cs-version-label cs-version-label--muted">{cs.flowLabels[0]}</p>
                   </div>
-                </figure>
-              )}
+                  <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
+                    <PhoneMockup
+                      videoSrc="/bruinlease/listing-stepped-2026.mp4"
+                      showFrame
+                      instanceKey="d4-after"
+                    />
+                    <p className="cs-version-label">{cs.flowLabels[1]}</p>
+                  </div>
+                </div>
+              </figure>
+
+              <div className="cs-alt-block cs-next-row">
+                <div className="pm-d4-wrap cs-before-after">
+                  <PhoneMockup
+                    imageSrc="/bruinlease/listing-checkup-next.png"
+                    imageAlt="Next iteration: My Listings with a check-up on a listing that has no messages, listing three gaps: only 1 photo, parking not answered, no verified badge"
+                    showFrame
+                    instanceKey="d4-next"
+                  />
+                </div>
+                <div className="cs-next-copy">
+                  <p className="cs-version-label cs-version-label--tagged">
+                    <span>{cs.flowNextLabel}</span>
+                    <span className="cs-tag-explore">Next iteration</span>
+                  </p>
+                  <p className="cs-phone-note">{cs.flowNextBody}</p>
+                </div>
+              </div>
             </Section>
 
             {/* ── Reflection ───────────────────────────────────────────── */}

@@ -9,6 +9,56 @@ const REF_H = 614;
 const PHONE_W = 280;
 const PHONE_H = 580;
 
+// Framed variant: the play button sits in the well, 8px from its top-right
+// corner, and must never cover the bezel. FRAME_CORNER is the right-edge inset
+// of /images/phone-frame.webp (1200px wide) measured per row from its top, so
+// the check follows the real rounded corner instead of a guessed radius.
+const WELL_PAD_X = 16;
+const WELL_PAD_Y = 12;
+const BTN = 44;
+const BTN_EDGE = 8;
+const BTN_GAP = 4;
+const FRAME_PX_W = 1200;
+const FRAME_CORNER: [number, number][] = [
+  [0, 249], [2, 208], [5, 181], [10, 155], [20, 127], [40, 94], [60, 70],
+  [80, 52], [100, 38], [150, 17], [200, 10], [250, 8], [300, 7],
+];
+
+function frameInset(fy: number) {
+  if (fy <= 0) return FRAME_CORNER[0][1];
+  for (let i = 1; i < FRAME_CORNER.length; i++) {
+    const [y1, v1] = FRAME_CORNER[i];
+    if (fy <= y1) {
+      const [y0, v0] = FRAME_CORNER[i - 1];
+      return v0 + ((v1 - v0) * (fy - y0)) / (y1 - y0);
+    }
+  }
+  return FRAME_CORNER[FRAME_CORNER.length - 1][1];
+}
+
+/** Extra top padding (px) the well needs so the button clears the bezel. */
+function buttonClearance(wellW: number) {
+  const cw = Math.min(Math.max(wellW - WELL_PAD_X * 2, 0), REF_W);
+  if (cw <= 0) return 0;
+  const s = cw / REF_W;
+  const k = (PHONE_W / FRAME_PX_W) * s;                // frame px -> CSS px
+  const phoneRight = wellW / 2 + (PHONE_W / 2) * s;
+  const cx = wellW - BTN_EDGE - BTN / 2;
+  const cy = BTN_EDGE + BTN / 2;
+  const r = BTN / 2 + BTN_GAP;
+  for (let extra = 0; extra <= 200; extra++) {
+    const phoneTop = WELL_PAD_Y + extra + ((REF_H - PHONE_H) / 2) * s;
+    let clear = true;
+    for (let y = Math.max(phoneTop, cy - r); y <= cy + r; y += 1) {
+      const bezelX = phoneRight - frameInset((y - phoneTop) / k) * k;
+      const half = Math.sqrt(Math.max(r * r - (y - cy) * (y - cy), 0));
+      if (bezelX > cx - half) { clear = false; break; }
+    }
+    if (clear) return extra;
+  }
+  return 200;
+}
+
 export type PhoneMockupValues = {
   insetTop: number;
   insetBottom: number;
@@ -36,6 +86,9 @@ interface Props {
   autoPlay?: boolean;
   loop?: boolean;
   showFrame?: boolean;
+  /** Reserve the play button's corner even without a video, so an image phone
+   *  paired with a video phone keeps the same well height. */
+  reserveButtonSpace?: boolean;
   /** Unique key used for dialkit controls — allows per-instance tuning */
   instanceKey?: string;
   className?: string;
@@ -59,11 +112,14 @@ export default function PhoneMockup({
   autoPlay = true,
   loop = true,
   showFrame = false,
+  reserveButtonSpace = false,
   instanceKey = "default",
   className,
   style,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const wellRef = useRef<HTMLDivElement>(null);
+  const [wellWidth, setWellWidth] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [containerWidth, setContainerWidth] = useState(REF_W);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
@@ -98,6 +154,16 @@ export default function PhoneMockup({
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       setContainerWidth(Math.min(entry.contentRect.width, REF_W));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = wellRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      setWellWidth(entry.borderBoxSize?.[0]?.inlineSize ?? el.offsetWidth);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -310,12 +376,13 @@ export default function PhoneMockup({
   );
 
   if (showFrame) {
+    const clearance = (playPauseButton || reserveButtonSpace) && wellWidth > 0 ? buttonClearance(wellWidth) : 0;
     return (
-      <div style={{
+      <div ref={wellRef} style={{
         position: "relative",
         background: "var(--color-placeholder)",
         borderRadius: 8,
-        padding: "12px 16px",
+        padding: `${WELL_PAD_Y + clearance}px ${WELL_PAD_X}px ${WELL_PAD_Y}px`,
         display: "flex",
         justifyContent: "center",
         alignItems: "center",

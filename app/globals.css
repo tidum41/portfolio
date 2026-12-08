@@ -3571,138 +3571,197 @@ html[data-ds="1"] .cs-figcaption {
   .cs-gap-pill--partial { padding-inline: 0; }
 }
 
-/* BruinLease decision backing strip: flat illustrative reasoning flow + quiet sources. */
-.cs-backing {
+/* BruinLease decision basis: one flat surface. A loud number sits in its own
+   lane only where the number is the finding; the reason reads in plain words
+   with its source under it. Under 600px the number stacks above the reason. */
+.cs-basis {
   margin: var(--space-3) 0 0;
   padding: var(--space-25, 20px) var(--space-3);
   background: var(--color-surface-1);
   border-radius: var(--radius-control);
   min-width: 0;
 }
-.cs-backing--compact {
-  padding: var(--space-2) var(--space-25, 20px);
+.cs-basis--stat {
+  display: grid;
+  grid-template-columns: minmax(0, 176px) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
 }
-.cs-backing-label {
-  margin: 0 0 var(--space-15);
+.cs-basis-num {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--fs-stat);
+  font-weight: 500;
+  line-height: var(--type-title-lh, 1);
+  letter-spacing: var(--type-tracking-title, -0.5px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-1);
+}
+.cs-basis-num-label {
+  margin: 6px 0 0;
   font-size: var(--type-sm, 14px);
   line-height: var(--type-sm-lh, 20px);
   color: var(--color-text-3);
 }
-.cs-back-flow {
-  list-style: none;
+.cs-basis-copy { min-width: 0; }
+.cs-basis-reason {
   margin: 0;
-  padding: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  color: var(--color-text-1);
+  max-width: var(--measure);
+}
+.cs-basis-source {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+@media (max-width: 599px) {
+  .cs-basis { padding: var(--space-2); }
+  .cs-basis--stat {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-15, 12px);
+  }
+  .cs-basis-stat {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-15, 12px);
+  }
+  .cs-basis-num-label { margin: 0; }
+}
+
+/* BruinLease review iteration: rows read across, columns line up under the
+   paired phones (same 24px gutter as .pm-d4-row). Header row only shows once
+   the phones stack. */
+.cs-rev {
+  margin: var(--space-3) 0 0;
+}
+.cs-rev-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-15);
-  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  padding: var(--space-15, 12px) 0;
+  border-top: 1px solid var(--color-border);
 }
-.cs-back-flow--5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1);
+.cs-rev-row--head { display: none; }
+.cs-rev-row--head p {
+  margin: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
 }
-.cs-back-slot {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.cs-back-node {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  box-sizing: border-box;
+.cs-rev-cell {
   display: flex;
   align-items: flex-start;
   gap: var(--space-1);
-  padding: 10px 12px;
-  border-radius: var(--radius-card);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
+  min-width: 0;
 }
-.cs-back-flow--5 .cs-back-node {
-  padding: 8px 10px;
-  gap: 6px;
+.cs-rev-cell p {
+  margin: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-2);
 }
-.cs-back-node--pain {
-  background: var(--color-warm-bg);
-  border-color: transparent;
+.cs-rev-mark {
+  flex-shrink: 0;
+  width: 10px;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-variant-numeric: tabular-nums;
 }
-.cs-back-node--gain {
-  background: var(--color-hero-tint);
-  border-color: transparent;
+.cs-rev-mark--plus { color: var(--color-positive); }
+.cs-rev-mark--minus { color: var(--color-negative); }
+.cs-rev-shared {
+  margin: 0;
+  padding-top: var(--space-15, 12px);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-1);
 }
-.cs-back-n {
+@media (max-width: 767px) {
+  .cs-rev-row { column-gap: var(--space-2); }
+  .cs-rev-row--head { display: grid; border-top: 0; padding-top: 0; }
+}
+
+/* BruinLease listing steps: one surface, five hairline lanes; rows under 600px. */
+.cs-steps {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr 1fr 1fr;
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+}
+.cs-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+.cs-step + .cs-step { border-left: 1px solid var(--color-border); }
+.cs-step-n,
+.cs-step-sub {
   font-size: var(--type-xs, 12px);
-  line-height: 18px;
+  line-height: 16px;
   color: var(--color-text-3);
   font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
 }
-.cs-back-copy { min-width: 0; }
-.cs-back-title {
-  margin: 0;
+.cs-step-title {
   font-family: var(--font-sans-medium);
   font-size: var(--type-sm, 14px);
   line-height: 18px;
   font-weight: 500;
   color: var(--color-text-1);
 }
-.cs-back-flow--5 .cs-back-title {
-  font-size: 13px;
-  line-height: 17px;
+@media (max-width: 767px) {
+  .cs-step { padding: 0 var(--space-15, 12px); }
 }
-.cs-back-sub {
-  margin: 2px 0 0;
-  font-size: var(--type-xs, 12px);
-  line-height: 16px;
-  color: var(--color-text-3);
+@media (max-width: 599px) {
+  .cs-steps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-05, 4px) var(--space-2);
+  }
+  .cs-step {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--space-1);
+    padding: 10px 0;
+  }
+  .cs-step + .cs-step { border-left: 0; border-top: 1px solid var(--color-border); }
 }
-.cs-back-arrow {
-  flex-shrink: 0;
-  color: color-mix(in srgb, var(--color-text-3) 65%, transparent);
-  display: flex;
+
+/* BruinLease next-iteration row: one phone beside its explanation. */
+.cs-next-row {
+  display: grid;
+  grid-template-columns: calc(50% - 12px) minmax(0, 1fr);
+  column-gap: var(--space-3);
   align-items: center;
 }
-.cs-back-note {
-  margin: var(--space-2) 0 0;
-  font-size: var(--type-sm, 14px);
-  line-height: var(--type-sm-lh, 20px);
-  color: var(--color-text-2);
-  max-width: var(--measure);
+.cs-next-row > .pm-d4-wrap {
+  width: 100%;
+  max-width: none;
+  flex: none;
 }
-.cs-back-sources {
-  margin: var(--space-15) 0 0;
-  padding-top: var(--space-15);
-  border-top: 1px solid var(--color-border);
-  font-size: var(--type-xs, 12px);
-  line-height: 18px;
-  color: var(--color-text-3);
+.cs-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
-.cs-source-link {
-  color: var(--color-text-3);
-  text-decoration: underline;
-  text-decoration-color: var(--color-border-strong);
-  text-underline-offset: 2px;
-}
-@media (max-width: 760px) {
-  .cs-back-flow--5 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-1);
-  }
-  .cs-back-flow--5 .cs-back-arrow { display: none; }
-}
-@media (max-width: 600px) {
-  .cs-backing,
-  .cs-backing--compact { padding: var(--space-2); }
-  .cs-back-flow {
+@media (max-width: 767px) {
+  .cs-next-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    row-gap: var(--space-15, 12px);
+    justify-items: center;
   }
-  .cs-back-flow--5 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cs-back-arrow { display: none; }
+  .cs-next-row > .pm-d4-wrap { width: 66.666%; max-width: none; }
+  .cs-next-copy { justify-self: stretch; }
 }
 
 /* BruinLease review sources: equal thirds, padded viewBoxes + optical baseline
