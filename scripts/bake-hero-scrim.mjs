@@ -1,9 +1,18 @@
 #!/usr/bin/env node
 /**
- * Pre-bakes the default HeroLegibilityScrim dithered falloff bitmaps for dark
- * (#101214) and light (#FBFBFB) themes so visitors never pay for a 1M-pixel
- * main-thread canvas loop + synchronous canvas.toDataURL() PNG encode during
- * hydration. Re-run if the default Hero Scrim DialKit values or theme bg change.
+ * Pre-bakes the HeroLegibilityScrim dithered alpha mask as a single
+ * theme-independent lossless WebP data URI in `app/hero-scrim.css`.
+ *
+ * Why a CSS mask-image + `background-color: var(--color-bg)` instead of
+ * themed AVIF/WebP <img> assets:
+ *  - Theme-instant: `var(--color-bg)` resolves synchronously from CSS on the
+ *    first paint (#FBFBFB in light, #101214 in dark), eliminating the
+ *    hydration dark-scrim flash in light mode.
+ *  - Zero banding: lossless WebP preserves 2-octave TPDF dithering and a
+ *    quintic smootherstep squircle falloff (no lossy AVIF/WebP quantization
+ *    rings and no 8-bit CSS gradient steps).
+ *  - Zero load race: embedded in render-blocking CSS so it is decoded before
+ *    first paint, even with cache disabled or prefers-reduced-motion.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,65 +20,71 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(__dirname, "..", "public", "images");
-fs.mkdirSync(OUT_DIR, { recursive: true });
+const OUT_CSS = path.join(__dirname, "..", "app", "hero-scrim.css");
 
-const DEFAULTS = {
-  feather: 87,
-  opacity: 0.69,
-  grain: 0.19,
+export const SCRIM_MASK_DEFAULTS = {
+  width: 480,
+  height: 168,
+  opacity: 0.48,
+  squirclePower: 3.2,
+  ditherSpread: 4.2,
 };
 
-const THEMES = [
-  { name: "dark", rgb: [0x10, 0x12, 0x14] },
-  { name: "light", rgb: [0xfb, 0xfb, 0xfb] },
-];
+const smootherstep = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
-const smoothstep = (t) => t * t * (3 - 2 * t);
 function hash(x, y) {
   const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
   return s - Math.floor(s);
 }
 
-function buildRawRgba(size, rgb) {
-  const featherFrac = DEFAULTS.feather / 100;
-  const ditherAmount = DEFAULTS.grain * 6;
-  const half = size / 2;
-  const buf = Buffer.alloc(size * size * 4);
-  for (let py = 0; py < size; py++) {
-    const ny = (py - half) / half;
-    for (let px = 0; px < size; px++) {
-      const nx = (px - half) / half;
-      const dist = Math.sqrt(nx * nx + ny * ny);
-      const u = featherFrac > 0 ? Math.min(dist / featherFrac, 1) : 1;
-      const alpha = (1 - smoothstep(u)) * DEFAULTS.opacity * 255;
-      const dithered = alpha + (hash(px, py) - 0.5) * ditherAmount;
-      const i = (py * size + px) * 4;
-      buf[i] = rgb[0];
-      buf[i + 1] = rgb[1];
-      buf[i + 2] = rgb[2];
+function buildMaskRgba({ width, height, opacity, squirclePower, ditherSpread }) {
+  const halfW = width / 2;
+  const halfH = height / 2;
+  const buf = Buffer.alloc(width * height * 4);
+  for (let py = 0; py < height; py++) {
+    const ny = Math.abs((py + 0.5) / halfH - 1);
+    for (let px = 0; px < width; px++) {
+      const nx = Math.abs((px + 0.5) / halfW - 1);
+      const d = Math.min(
+        1,
+        Math.pow(Math.pow(nx, squirclePower) + Math.pow(ny, squirclePower), 1 / squirclePower),
+      );
+      const alpha = (1 - smootherstep(d)) * opacity * 255;
+      // 2-octave TPDF dither survives 2x DPR bilinear upscaling without forming
+      // monotonic plateaus or visible texture grain.
+      const n1 = hash(px, py) - hash(px + 137, py + 293);
+      const n2 = hash(px >> 1, py >> 1) - hash((px >> 1) + 71, (py >> 1) + 199);
+      const dithered = alpha + (0.55 * n1 + 0.45 * n2) * ditherSpread;
+      const i = (py * width + px) * 4;
+      buf[i] = 255;
+      buf[i + 1] = 255;
+      buf[i + 2] = 255;
       buf[i + 3] = Math.max(0, Math.min(255, Math.round(dithered)));
     }
   }
   return buf;
 }
 
-for (const { name, rgb } of THEMES) {
-  const raw1024 = buildRawRgba(1024, rgb);
-  const raw512 = buildRawRgba(512, rgb);
+const raw = buildMaskRgba(SCRIM_MASK_DEFAULTS);
+const webp = await sharp(raw, {
+  raw: { width: SCRIM_MASK_DEFAULTS.width, height: SCRIM_MASK_DEFAULTS.height, channels: 4 },
+})
+  .webp({ lossless: true, effort: 6 })
+  .toBuffer();
 
-  const avifPath = path.join(OUT_DIR, `hero-scrim-${name}.avif`);
-  const webpPath = path.join(OUT_DIR, `hero-scrim-${name}.webp`);
-
-  await sharp(raw1024, { raw: { width: 1024, height: 1024, channels: 4 } })
-    .avif({ quality: 75, effort: 6 })
-    .toFile(avifPath);
-
-  await sharp(raw512, { raw: { width: 512, height: 512, channels: 4 } })
-    .webp({ quality: 80, alphaQuality: 70, effort: 6 })
-    .toFile(webpPath);
-
-  console.log(
-    `${name}: avif=${(fs.statSync(avifPath).size / 1024).toFixed(1)}KB, webp=${(fs.statSync(webpPath).size / 1024).toFixed(1)}KB`,
-  );
+const dataUri = `data:image/webp;base64,${webp.toString("base64")}`;
+const css = `/* Generated by scripts/bake-hero-scrim.mjs — do not hand-edit. */
+.hero-scrim--masked {
+  -webkit-mask-image: url("${dataUri}");
+  mask-image: url("${dataUri}");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
+`;
+
+fs.writeFileSync(OUT_CSS, css, "utf8");
+console.log(
+  `hero-scrim.css written: ${SCRIM_MASK_DEFAULTS.width}x${SCRIM_MASK_DEFAULTS.height} lossless WebP (${(webp.length / 1024).toFixed(1)} KB)`,
+);
