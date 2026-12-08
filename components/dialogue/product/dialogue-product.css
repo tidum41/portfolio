@@ -4421,6 +4421,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-templates--pairs .dlg-match__why { gap: var(--space-1); }
 .dlg-templates--pairs .dlg-match__chart { gap: var(--space-2); }
 .dlg-templates--pairs .dlg-templates__panel { gap: var(--space-2); }
+/* Sprint 3: with no header, the first row needs no rule or top padding above it. */
+.dlg-templates--pairs[data-header="off"] .dlg-match:first-child { border-top: 0; padding-top: 0; }
 @media (max-width: 600px) {
   .dlg-templates--pairs { padding: var(--space-3) var(--space-2); }
   .dlg-templates--pairs .dlg-match { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); padding: var(--space-3) 0; }

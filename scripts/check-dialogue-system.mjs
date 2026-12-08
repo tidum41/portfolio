@@ -21,6 +21,11 @@
 //   annot-ink      an --dlg-annot-ink-* token is under 4.5:1 on its well (light: #eceae4 and white, dark: #1b1e21), equals a
 //                  reserved or series colour (JOOLA #8e0f60, teal #005d5d/#9ef0f0, cherry #b43f7f, any --dp-series-*), or sits
 //                  within 30 degrees of JOOLA's or teal's hue; each token needs exactly one light and one dark value
+//   one-h2         each <Section id> and the takeaway <section id> has exactly one h2 (ClaimH2 or h2)
+//   rule-head      <RuleHead n="NN"> numbers run 01, 02, ... on the page; RuleHead carries data-copy-status="proposal"
+//   hero-lede      the "what I did" line is CaseStudyOpen's subtitle (above the hero), and no cs-hero-body remains
+//   carbon-credit  a line credits IBM Carbon with counting people out of their own group (OQ 57: that rule is Mudit's)
+//   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -179,6 +184,33 @@ if (existsSync(join(ROOT, PAGE))) {
     if (/\[PLACEHOLDER|\[Proposal|<Placeholder\b/.test(l)) report(PAGE, i + 1, "copy-scaffold", l.trim());
     if (/alette/.test(l) && /(\?\?|=>)\s*"[123]"/.test(l)) report(PAGE, i + 1, "trial-palette", l.trim());
   });
+  // Sprint 3 (program-1207/sprints/S3-BUILD-SPEC.md).
+  const lineOf = (idx) => page.slice(0, idx).split("\n").length;
+  const starts = [...page.matchAll(/<Section id="([\w-]+)"|<section\s+id="([\w-]+)"/g)];
+  starts.forEach((m, k) => {
+    const end = k + 1 < starts.length ? starts[k + 1].index : page.indexOf("</article>");
+    const n = (page.slice(m.index, end).match(/<ClaimH2\b|<h2\b/g) || []).length;
+    if (n !== 1) report(PAGE, lineOf(m.index), "one-h2", `section ${m[1] || m[2]} has ${n} h2`);
+  });
+  const mainSrc = page.slice(page.indexOf("export function DialogueCaseStudyContent"));
+  const ruleNums = [...mainSrc.matchAll(/<RuleHead n="(\d{2})"/g)].map((x) => Number(x[1]));
+  if (ruleNums.some((v, k) => v !== k + 1)) report(PAGE, 0, "rule-head", `rule heads must run 01, 02, ... (got ${ruleNums.join(", ")})`);
+  if (/function RuleHead/.test(page) && !/function RuleHead[\s\S]{0,400}data-copy-status="proposal"/.test(page))
+    report(PAGE, 0, "rule-head", 'RuleHead must carry data-copy-status="proposal" until Mudit signs off');
+  if (!/<CaseStudyOpen[\s\S]*?subtitle=/.test(page) || /cs-hero-body/.test(page))
+    report(PAGE, 0, "hero-lede", "the what-I-did line must be CaseStudyOpen's subtitle, above the hero");
+  page.split("\n").forEach((l, i) => {
+    if (/Carbon[^.<]{0,80}counts people out of their own group/.test(l)) report(PAGE, i + 1, "carbon-credit", "Carbon is credited with the own-group rule (OQ 57)");
+  });
+  const MUST_PROPOSE = [
+    "Every decision below keeps the count in view and makes it the way in to the people behind it.",
+    "Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.",
+    "The answer: 225 of 300 shoppers.",
+    "Every level at once buried the&nbsp;count, so depth became optional",
+    "The flag comes with follow-ups the same interviews can count.",
+    "A follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.",
+  ];
+  for (const s of MUST_PROPOSE) if (!page.includes(`<Proposal>${s}`)) report(PAGE, 0, "proposal-wrap", s);
 }
 
 // Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.

@@ -81,6 +81,17 @@ function Proposal({ children }: { children: React.ReactNode }) {
   return <span data-copy-status="proposal">{children}</span>;
 }
 
+/* Sprint 3 (NEEDS MUDIT OK, behind ?s3=rule-a|b): a numbered rule inside a section, the JOOLA beat step. The claim is a
+   draft, so it carries data-copy-status. check:dialogue-system (rule-head) keeps the numbers running 01, 02, ... */
+function RuleHead({ n, children }: { n: string; children: React.ReactNode }) {
+  return (
+    <h3 className="cs-rule-head" data-copy-status="proposal">
+      <span className="cs-rule-head__num">{n}</span>
+      <span>{children}</span>
+    </h3>
+  );
+}
+
 function Caption({ children }: { children: React.ReactNode }) {
   return (
     <p className="dialogue-caption cs-caption">
@@ -148,7 +159,7 @@ function DataVizPreview() {
   return (
     <>
       <CaseStudyBody>
-        Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
+        <Proposal>Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.</Proposal>
       </CaseStudyBody>
       <ChartsPreviewFigure pal={pal} />
       <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside the By group rows.</Proposal></p>
@@ -196,8 +207,10 @@ export function DialogueCaseStudyContent({
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
   /* Sprint 2 (2026-12-08): ?s2pal and ?s2 options for Mudit's pick. No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
+  /* Sprint 3: ?s3=rule-a|b shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
+  const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -211,6 +224,7 @@ export function DialogueCaseStudyContent({
           <CaseStudyOpen
             tagline="Dialogue AI, Case Study, Contract 2026"
             title={DIALOGUE_TITLE}
+            subtitle="Dialogue runs AI-moderated interviews, and each study gets a chat. I redesigned its answer so a research team can move fast on an insight and still check the people behind it."
             metadata={[
               { _key: "role", label: "Role", values: ["Product designer (contract)"] },
               { _key: "timeline", label: "Timeline", values: ["Dec 2025 to Mar 2026"] },
@@ -226,14 +240,10 @@ export function DialogueCaseStudyContent({
                 </DialogueRachelFrame>
               </figure>
             </div>
-            <Caption>The final answer: 225 of 300 shoppers. Tapping the 225 names that group in a header, with a chip for each person and Ana&rsquo;s quote under them. Recorded from my live code recreation. Illustrative data.</Caption>
+            <Caption><Proposal>The answer: 225 of 300 shoppers.</Proposal> Tapping the 225 names that group in a header, with a chip for each person and Ana&rsquo;s quote under them. Recorded from my live code recreation. Illustrative data.</Caption>
           </CaseStudyOpen>
 
           <article style={{ minWidth: 0 }}>
-            <p className="cs-hero-body">
-              Dialogue runs AI-moderated interviews, and each study gets a chat. I redesigned its
-              answer so a research team can move fast on an insight and still check the people behind it.
-            </p>
             <Section id="problem">
               <Kicker id="problem" />
               <ClaimH2>Teams needed answers fast, and the detail got lost</ClaimH2>
@@ -253,12 +263,19 @@ export function DialogueCaseStudyContent({
               </figure>
               <Caption><Proposal>How Dialogue&rsquo;s chat answers today, recreated in code. &ldquo;Many found&rdquo; stands in for a count, and the quotes at the end don&rsquo;t say which claim they back. Illustrative data.</Proposal></Caption>
               <p className="dlg-constraint">Two constraints: Dialogue&rsquo;s fixed 448px chat panel, and teams I knew only through Dialogue&rsquo;s customer stories, where Kalshi sets the bar at a share-out by tomorrow morning.</p>
+              {s2.s3.bridge !== "b" ? (
+                <CaseStudyBody><Proposal>Every decision below keeps the count in view and makes it the way in to the people behind it.</Proposal></CaseStudyBody>
+              ) : null}
             </Section>
 
             <Section id="levels">
               <Kicker id="levels" />
-              <ClaimH2>Every level at once was too&nbsp;slow, so depth became optional</ClaimH2>
+              {/* Sprint 3: ?s3=h2-b shows the proposed h2 (OQ 56, 63). TASTE Oct 28 approved "too slow", so it stays the default. One ClaimH2, so one-h2 holds. */}
+              <ClaimH2>{s2.s3.h2 === "b" ? <Proposal>Every level at once buried the&nbsp;count, so depth became optional</Proposal> : <>Every level at once was too&nbsp;slow, so depth became optional</>}</ClaimH2>
               <StatusLine>Concept</StatusLine>
+              {s2.s3.bridge === "b" ? (
+                <CaseStudyBody><Proposal>Every decision below keeps the count in view and makes it the way in to the people behind it.</Proposal></CaseStudyBody>
+              ) : null}
               <CaseStudyBody>
                 I first assumed every answer should carry every level of detail, from the insight at the top down to the people and their source clips. The deepest detail seemed like the most useful.
               </CaseStudyBody>
@@ -349,8 +366,9 @@ export function DialogueCaseStudyContent({
               {chartsPreview ? <DataVizPreview /> : (
                 <>
                   <CaseStudyBody>
-                    Each template is adapted from IBM Carbon and counts people out of their own group, since two groups of different size look alike as percents.
+                    <Proposal>Each template is adapted from IBM Carbon. Counting each group out of its own size is my rule, since 64% hides that the group is 14 people.</Proposal>
                   </CaseStudyBody>
+                  {rules ? <RuleHead n="01">Counts show how big each group is</RuleHead> : null}
                   {/* Rebuild1: the h2's proof leads (Grok first move). Depth r3, exploration 2 hover option a, counts at rest and the
                       percent on hover (TASTE Round 18 item 5, Nov 22). Caption is Mudit's existing verdict line. */}
                   {/* Rebuild2 S1-b (CRITIQUE-2): the ruled-out percent card sits above the kept counts in one well, so the caption's
@@ -372,10 +390,12 @@ export function DialogueCaseStudyContent({
                   </figure>
                   <Caption>Percents make 64% and 70% look alike, so each row counts people out of its own group: 9 of 14 new shoppers, 88 of 125 repeat. Illustrative data.</Caption>
                   <p className="dlg-constraint"><Proposal>The 161 shoppers tagged neither new nor repeat sit outside both rows.</Proposal></p>
+                  {rules ? <RuleHead n="02">Each kind of question gets its own template</RuleHead> : null}
                   <figure className="cs-figure dialogue-live-block">
-                    <DialogueChartLibrary templates />
+                    <DialogueChartLibrary templates templatesHeader={!rules} />
                   </figure>
                   <Caption><Proposal>Every template states its count and the group it is out of. Illustrative data.</Proposal></Caption>
+                  {rules ? <RuleHead n="03">Long labels get a row each</RuleHead> : null}
                   <CaseStudyBody>
                     The chart follows a rule I wrote. Two short groups fit one bar, and three or more groups, or any label over 26 characters, get one row each, scaled to the 300.
                   </CaseStudyBody>
@@ -385,9 +405,18 @@ export function DialogueCaseStudyContent({
                     </DialogueRachelFrame>
                   </figure>
                   <Caption>A long question with long group labels. Both labels would wrap on the bar, so each group gets its own row. Illustrative data.</Caption>
-                  <CaseStudyBody>
-                    The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count.
-                  </CaseStudyBody>
+                  {rules ? (
+                    <>
+                      <RuleHead n="04">Under 3 people, a flag replaces the chart</RuleHead>
+                      <CaseStudyBody>
+                        <Proposal>The flag comes with follow-ups the same interviews can count.</Proposal>
+                      </CaseStudyBody>
+                    </>
+                  ) : (
+                    <CaseStudyBody>
+                      The last rule is for thin data. Under three people the answer swaps its chart for an early-signal flag, with follow-ups the same interviews can count.
+                    </CaseStudyBody>
+                  )}
                   <figure className="cs-figure dialogue-live-block">
                     <div className="dlg-demo-pair">
                       <div>
@@ -406,7 +435,7 @@ export function DialogueCaseStudyContent({
                       </div>
                     </div>
                   </figure>
-                  <Caption>Two people get a flag, and no chart. A&rsquo;s bar fills its track for two people, so B puts a flag in its place, and a follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</Caption>
+                  <Caption>{rules ? <Proposal>A follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</Proposal> : <>Two people get a flag, and no chart. A&rsquo;s bar fills its track for two people, so B puts a flag in its place, and a follow-up answers with a count out of 125. Recorded from my live code recreation. Illustrative data.</>}</Caption>
                 </>
               )}
             </Section>

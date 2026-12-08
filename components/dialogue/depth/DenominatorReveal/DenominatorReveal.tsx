@@ -71,8 +71,9 @@ export default function DenominatorReveal({ option, title, groups, phase: contro
         <div className="dp-chart-root dp-chart-bars dlg-dx-denom__rows">
           {groups.map((g) => {
             const track = option === "rescale" && phase === "people" ? (g.of / maxOf) * 100 : 100;
+            // Sprint 3: a row takes focus only when focus changes something (the hover options, or the people phase's swap).
             return (
-              <div key={g.label} className="dp-chart-bars__row dlg-dx-denom__row" tabIndex={0} aria-label={`${g.label}: ${ofText(g)}, ${pct(g)}`}>
+              <div key={g.label} className="dp-chart-bars__row dlg-dx-denom__row" tabIndex={hover || phase === "people" ? 0 : undefined} aria-label={`${g.label}: ${ofText(g)}, ${pct(g)}`}>
                 <span className="dp-chart-bars__label">{g.label}</span>
                 <div className="dlg-dx-denom__lane">
                   <div className="dlg-dx-denom__layer dlg-dx-denom__layer--bar">

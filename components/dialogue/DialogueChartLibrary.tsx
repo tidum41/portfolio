@@ -409,10 +409,11 @@ function MatchRow({ ask, name, line, children }: { ask: string; name: string; li
   );
 }
 
-function ChartTemplatesPairs({ layout, pal }: { layout: "grid" | "stack"; pal?: ChartPalette }) {
+function ChartTemplatesPairs({ layout, pal, header = true }: { layout: "grid" | "stack"; pal?: ChartPalette; header?: boolean }) {
   return (
-    <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`} data-pal={pal}>
-      <p className="dlg-flow">Each kind of question has its own template. Answers from fewer than 3 people get a flag instead.</p>
+    <div className={`dialogue-rachel-frame dialogue-rachel-frame--solution dlg-templates dlg-templates--pairs dlg-templates--${layout}`} data-pal={pal} data-header={header ? undefined : "off"}>
+      {/* Sprint 3: /dialogue?s3=rule-* turns this header off, because rule heads 02 and 04 say it right above the figure. */}
+      {header ? <p className="dlg-flow">Each kind of question has its own template. Answers from fewer than 3 people get a flag instead.</p> : null}
       <div className="dlg-matches" role="list">
         <MatchRow ask="How many read it which way?" name="Split" line={`Each side shows its count out of ${FRIDAY_TOTAL}.`}>
           <MatchPanel>
@@ -526,9 +527,9 @@ const readUrlPalette = () =>
 const noPalette = () => undefined;
 
 export type TemplatesLayout = "picker" | "grid" | "stack";
-export function ChartTemplates({ layout = "stack" }: { layout?: TemplatesLayout }) {
+export function ChartTemplates({ layout = "stack", header = true }: { layout?: TemplatesLayout; header?: boolean }) {
   const pal = useSyncExternalStore(subscribeToUrl, readUrlPalette, noPalette);
-  return layout === "picker" ? <ChartTemplatesPicker pal={pal} /> : <ChartTemplatesPairs layout={layout} pal={pal} />;
+  return layout === "picker" ? <ChartTemplatesPicker pal={pal} /> : <ChartTemplatesPairs layout={layout} pal={pal} header={header} />;
 }
 
 /** One picker template on its own, with its own open state, under its existing name. */
@@ -571,9 +572,12 @@ export default function DialogueChartLibrary({
   thinNearMiss = false,
   countsExplored = false,
   answerRows = false,
+  templatesHeader = true,
 }: {
   /** P15: the merged chart-templates figure (replaces the bars video and the specimen list on the page). */
   templates?: boolean;
+  /** Sprint 3: false drops the templates figure's header line (the page's rule heads carry it). */
+  templatesHeader?: boolean;
   /** Round 11: the two-person bar the thin flag replaces. */
   thinNearMiss?: boolean;
   /** Round 17: the real answer card in its rows layout (a long question and long group labels). */
@@ -586,7 +590,7 @@ export default function DialogueChartLibrary({
   /** P14 item 10: also render the extra Hearthside scenario cards. */
   scenarios?: boolean;
 }) {
-  if (templates) return <ChartTemplates />;
+  if (templates) return <ChartTemplates header={templatesHeader} />;
   if (thinNearMiss) return <ThinNearMiss />;
   if (countsExplored) return <CountsExplored />;
   if (answerRows) return <AnswerRows />;

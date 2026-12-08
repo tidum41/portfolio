@@ -65,8 +65,8 @@ try {
   // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
   {
     const { ctx, page } = await open(browser, "/dialogue");
-    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2")]);
-    log(attrs[0] === null && attrs[1] === null, `default: no data-pal or data-s2 on the page root (${attrs})`);
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3")]);
+    log(attrs.every((a) => a === null), `default: no data-pal, data-s2 or data-s3 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
     // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
@@ -144,6 +144,43 @@ try {
     await page.focus(asks); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
     await page.keyboard.press("Escape"); await page.waitForTimeout(700);
     log((await exp(asks)) === "false" && (await active()) === "trial-asks", "Escape on the asks claim closes it and keeps focus on the claim");
+    await ctx.close();
+  }
+  // (f) Sprint 3: the default page and each ?s3 option.
+  {
+    const BRIDGE = "Every decision below keeps the count in view";
+    let { ctx, page } = await open(browser, "/dialogue");
+    const d = await page.evaluate((bridge) => ({
+      s3: document.querySelector(".dialogue-case-study")?.getAttribute("data-s3"),
+      rules: document.querySelectorAll(".cs-rule-head").length,
+      flow: !!document.querySelector("#data-viz .dlg-templates .dlg-flow"),
+      h2: document.querySelector("#levels .cs-claim-h2")?.textContent.replace(/\s+/g, " ").trim(),
+      inProblem: document.querySelector("#problem")?.textContent.includes(bridge),
+      inLevels: document.querySelector("#levels")?.textContent.includes(bridge),
+      lede: !!document.querySelector(".cs-hero-header")?.textContent.includes("Dialogue runs AI-moderated interviews"),
+      carbon: /Carbon[^.]{0,80}counts people out of their own group/.test(document.querySelector("#data-viz")?.textContent || ""),
+      final: document.body.textContent.includes("The final answer"),
+    }), BRIDGE);
+    log(d.s3 === null && d.rules === 0 && d.flow, `s3 default: no data-s3, no rule heads, templates header on (${d.s3}, ${d.rules}, ${d.flow})`);
+    log(d.h2 === "Every level at once was too slow, so depth became optional", `s3 default: Levels h2 is the approved one ("${d.h2}")`);
+    log(d.inProblem && !d.inLevels, "s3 default: the bridge closes Problem");
+    log(d.lede, "s3 default: the what-I-did line sits in the open, above the hero");
+    log(!d.carbon, "s3: the Data viz lead does not credit Carbon with the own-group rule");
+    log(!d.final, 's3: the hero caption no longer says "The final answer"');
+    await ctx.close();
+    for (const v of ["a", "b"]) {
+      ({ ctx, page } = await open(browser, `/dialogue?s3=rule-${v}`));
+      const r = await page.evaluate(() => ({ nums: [...document.querySelectorAll("#data-viz .cs-rule-head__num")].map((e) => e.textContent.trim()), flow: !!document.querySelector("#data-viz .dlg-templates .dlg-flow") }));
+      log(r.nums.join(",") === "01,02,03,04" && !r.flow, `rule-${v}: rule heads ${r.nums.join(",")}, templates header off`);
+      await ctx.close();
+    }
+    ({ ctx, page } = await open(browser, "/dialogue?s3=h2-b"));
+    const h2b = await page.$eval("#levels .cs-claim-h2", (el) => el.textContent.replace(/\s+/g, " ").trim());
+    log(h2b === "Every level at once buried the count, so depth became optional", `h2-b: "${h2b}"`);
+    await ctx.close();
+    ({ ctx, page } = await open(browser, "/dialogue?s3=bridge-b"));
+    const bb = await page.evaluate((bridge) => [document.querySelector("#problem").textContent.includes(bridge), document.querySelector("#levels").textContent.includes(bridge)], BRIDGE);
+    log(!bb[0] && bb[1], "bridge-b: the bridge opens Levels instead");
     await ctx.close();
   }
 } finally {
