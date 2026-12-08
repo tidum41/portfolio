@@ -31,6 +31,7 @@
 //   hero-held      the held hero take renders only behind ?s5=hero-b and HERO_HELD_READY, and today's take stays the default
 //   side-held      the held Counts take renders only behind ?s6=side-b and SIDE_HELD_READY, and today's take stays the default
 //                  and the held Counts take's recorder opens on the 75 open (Round 14)
+//   og-card        /dialogue sets its own share image (1200 x 630) and the file exists
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join, extname, basename } from "node:path";
@@ -239,6 +240,10 @@ if (existsSync(join(ROOT, PAGE))) {
   // Sprint 6 fix (S6-FIX-SPEC F1, Round 14): the held Counts take opens on the 75, the side the hero does not show.
   const recSrc = readFileSync(new URL("./record-dialogue-motion.mjs", import.meta.url), "utf8");
   if (!/if \(demo === "sidehold"\) \{[^\n]*api\('side\("unsure"\)'\)/.test(recSrc)) report("scripts/record-dialogue-motion.mjs", 0, "side-held", "the held Counts take must open on the 75 open (Round 14)");
+  // Sprint 7 (program-1207/sprints/S7-BUILD-SPEC.md §2): /dialogue's openGraph replaces the root's, so it must carry its own image.
+  const ogPage = readFileSync(new URL("../app/dialogue/page.tsx", import.meta.url), "utf8");
+  if (!/openGraph:\s*\{[\s\S]*images:\s*\[OG\]/.test(ogPage) || !/og-dialogue\.png/.test(ogPage)) report("app/dialogue/page.tsx", 0, "og-card", "the page's openGraph must carry its own share image");
+  if (!existsSync(new URL("../public/dialogue/og-dialogue.png", import.meta.url))) report("public/dialogue/og-dialogue.png", 0, "og-card", "the share card file is missing (node scripts/make-dialogue-og.mjs)");
 }
 
 // Rebuild1: the preview's template figure renders on /dialogue?charts=1, so its drafts carry no visible prefix either.

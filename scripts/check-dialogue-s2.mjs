@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sprint option gate (sprints 2 to 6), one runtime script. Run on a local build:
+// Sprint option gate (sprints 2 to 7), one runtime script. Run on a local build:
 //   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
@@ -7,8 +7,9 @@
 // (g) sprint 4 figure notes and the same-element outline behind ?s4=ann-a (ann-b removed)
 // (h) sprint 5 held hero behind ?s5=hero-b (WARN until its recording job has run)
 // (i) sprint 6 held Counts take behind ?s6=side-b (WARN until its recording job has run)
+// (j) sprint 7: takes load near view; ?s7=load-a (the old eager load) is logged, not gated
 import { chromium } from "playwright";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
 const fails = [];
@@ -71,8 +72,8 @@ try {
   // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
   {
     const { ctx, page } = await open(browser, "/dialogue");
-    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5"), el.getAttribute("data-s6")]);
-    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4, data-s5 or data-s6 on the page root (${attrs})`);
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5"), el.getAttribute("data-s6"), el.getAttribute("data-s7")]);
+    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4, data-s5, data-s6 or data-s7 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
     // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
@@ -327,6 +328,31 @@ try {
       log(!s && poster.includes(w === 390 ? "live-side-held-m" : "live-side-held"), `side-b ${w} reduced motion: no video source, the held poster (${poster})`);
       await c.close();
     }
+  }
+  // (j) Sprint 7: takes load near view. At load only the hero's take is fetched, the Counts take is fetched once scrolled
+  // to, and reduced motion fetches none. ?s7=load-a (the old eager load) is logged for the byte comparison, not gated.
+  {
+    const takes = async (path, reducedMotion, scrollTo) => {
+      const c = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(reducedMotion ? { reducedMotion: "reduce" } : {}) });
+      const p = await c.newPage();
+      const seen = new Set();
+      p.on("request", (r) => { const m = r.url().match(/\/dialogue\/motion\/([^/?]+\.mp4)/); if (m) seen.add(m[1]); });
+      await p.goto(base + path, { waitUntil: "networkidle", timeout: 90000 });
+      await p.waitForTimeout(2500);
+      const atLoad = [...seen];
+      if (scrollTo) { await p.$eval(scrollTo, (el) => el.scrollIntoView()); await p.waitForTimeout(1500); }
+      const after = [...seen];
+      await c.close();
+      return { atLoad, after };
+    };
+    const bytes = (names) => names.reduce((n, f) => n + statSync(new URL(`../public/dialogue/motion/${f}`, import.meta.url)).size, 0);
+    const d = await takes("/dialogue", false, "#counts");
+    log(d.atLoad.length > 0 && d.atLoad.every((f) => f.startsWith("live-hero-")), `load: only the hero's take at load (${d.atLoad.join(", ")}; ${bytes(d.atLoad)} bytes)`);
+    log(d.after.some((f) => f.startsWith("live-side")), `load: the Counts take is fetched once scrolled to (${d.after.length} takes)`);
+    const r = await takes("/dialogue", true, "#counts");
+    log(r.after.length === 0, `load: reduced motion fetches no take (${r.after.length})`);
+    const e = await takes("/dialogue?s7=load-a", false, null);
+    log(true, `load-a, for comparison: ${e.atLoad.length} takes at load, ${bytes(e.atLoad)} bytes`);
   }
 } finally {
   await browser.close();

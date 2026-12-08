@@ -5,6 +5,7 @@ import PlayPauseButton from "@/components/PlayPauseButton";
 import { MOBILE_PANEL_W, recordingAspect, STAGE_GUTTER, STAGE_PANEL_W, type MotionDemo } from "@/components/dialogue/motion/stages";
 import DialogueMotionStage, { type StageStill } from "@/components/dialogue/live/DialogueMotionStage";
 import MOTION_VERSIONS from "@/lib/dialogue/motionVersions.json";
+import { useS2 } from "@/lib/dialogue/s2";
 
 /**
  * Round P10: a recorded product demo of the live recreation (scripts/record-dialogue-live.mjs).
@@ -13,6 +14,7 @@ import MOTION_VERSIONS from "@/lib/dialogue/motionVersions.json";
  * It plays only in view and keeps a pause the reader set. Under prefers-reduced-motion it shows
  * the poster (the held, open state) with no button. Each demo has a light and a dark recording whose well
  * matches the figure background in that theme; the html data-theme attribute picks one.
+ * Sprint 7: the video source is set only once the take is within 600px of the viewport (S7-BUILD-SPEC §1).
  */
 /** P16 round 4: each take's URL carries its content hash, so a re-recorded take is never served from a stale cache. */
 const VERSIONS = MOTION_VERSIONS as Record<string, string>;
@@ -45,6 +47,11 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   const [themeKnown, setThemeKnown] = useState(false);
   const phone = usePhone();
   const vsrc = sized(src, phone), vposter = sized(poster, phone);
+  // Sprint 7: a take gets its source only once it is within 600px of the viewport, so the page fetches the hero's take
+  // and not every take at load. The poster still paints at once. ?s7=load-a keeps the old load, for comparison only.
+  const eager = useS2().s7.load === "a";
+  const [near, setNear] = useState(false);
+  const inView = useRef(false);
   useEffect(() => {
     setDark(isDarkNow());
     setThemeKnown(true);
@@ -54,19 +61,24 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   }, []);
   useEffect(() => {
     const v = ref.current;
-    if (v && !reduce && !userPaused.current) v.play().catch(() => {});
-  }, [dark, reduce, themeKnown, phone]);
+    if (v && !reduce && !userPaused.current && (eager || (near && inView.current))) v.play().catch(() => {});
+  }, [dark, reduce, themeKnown, phone, near, eager]);
   useEffect(() => {
     const r = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setReduce(r);
     const v = ref.current;
     if (!v || r) return;
     const io = new IntersectionObserver(([e]) => {
+      inView.current = e.isIntersecting;
       if (e.isIntersecting && !userPaused.current) v.play().then(() => setIsPlaying(true)).catch(() => {});
       else v.pause();
     }, { threshold: 0.3 });
+    const nearIo = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { setNear(true); nearIo.disconnect(); }
+    }, { rootMargin: "600px 0px" });
     io.observe(v);
-    return () => io.disconnect();
+    nearIo.observe(v);
+    return () => { io.disconnect(); nearIo.disconnect(); };
   }, [themeKnown]);
   const toggle = () => {
     const v = ref.current;
@@ -76,7 +88,7 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
   };
   return (
     <div className="dlg-demo">
-      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} data-copy-status={copyStatus} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
+      {themeKnown ? <video ref={ref} className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(vsrc) ?? "1 / 1" }} src={reduce || !(near || eager) ? undefined : themed(vsrc, dark)} poster={themed(vposter, dark)} muted loop playsInline preload="metadata" aria-label={label} data-copy-status={copyStatus} /> : <div className="dlg-demo__video" style={{ aspectRatio: ratio ?? recordingAspect(src) ?? "1 / 1" }} aria-hidden />}
       {reduce ? null : <PlayPauseButton isPlaying={isPlaying} onToggle={toggle} />}
     </div>
   );
