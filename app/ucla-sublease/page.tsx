@@ -199,7 +199,7 @@ const SOLUTION_MOMENTS = [
   { key: "message", label: "Message lister in app" },
 ];
 
-function SolutionMoments({ caption }: { caption: string }) {
+function SolutionMoments() {
   return (
     <figure className="cs-figure">
       <ol className="cs-moments">
@@ -211,7 +211,6 @@ function SolutionMoments({ caption }: { caption: string }) {
           </li>
         ))}
       </ol>
-      <figcaption className="cs-figcaption">{caption}</figcaption>
     </figure>
   );
 }
@@ -226,7 +225,7 @@ function sanityImgDims(url?: string): { width: number; height: number } | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-function CardBox({ src, alt, label, position, keyed }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right"; keyed?: boolean }) {
+function CardBox({ src, alt, label, position, muted }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right"; muted?: boolean }) {
   const radius = position === "left"
     ? "var(--radius-card) 0 0 var(--radius-card)"
     : position === "right"
@@ -258,7 +257,7 @@ function CardBox({ src, alt, label, position, keyed }: { src?: string; alt: stri
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p className="cs-version-label"><span className={keyed ? "cs-key-mark" : undefined}>{label}</span></p>
+      <p className={muted ? "cs-version-label cs-version-label--muted" : "cs-version-label"}>{label}</p>
     </div>
   );
 }
@@ -340,35 +339,32 @@ const FB = {
 const STORY = {
   problemLabel: "Problem",
   problemHeading: "UCLA students need subleases, but the listings are scattered across apps not built for them",
-  problemBody: "Entering my third year, I needed summer housing for my first time outside a dorm. After 2 weeks of Reddit threads and texts to friends of friends, I found something, and I knew I got lucky. When I asked friends how their search went, I kept hearing the same story with different details.",
-  problemImageCaption: "Move-in dates in three real sublease posts, with a dashed box where there are none.",
+  problemBody: "Entering my third year, I spent two weeks combing Reddit threads and texts from friends just to find summer housing. Asking around, everyone had the same story.",
   painPoints: [
-    { lead: "No standardized apartment info.", text: "Posts are inconsistent in pricing, dates and room details, forcing constant back-and-forth just to get the basics." },
-    { lead: "Platform switching is common.", text: "Students juggle Facebook groups, Reddit threads, Instagram stories and word of mouth, with little reliability." },
-    { lead: "Trust is always a concern.", text: "Communicating across informal channels with no verification adds anxiety to a high-stakes process." },
+    { lead: "No standard format.", text: "Pricing, dates and room details are buried or missing, forcing constant back-and-forth." },
+    { lead: "Scattered across apps.", text: "Students jump between Facebook groups, Reddit, Instagram and word of mouth." },
+    { lead: "No way to verify trust.", text: "Messaging strangers on informal channels makes a high-stakes move feel risky." },
   ],
   researchLabel: "Research",
   researchHeading: "Seekers didn't trust listings, and listers couldn't tell why nobody replied",
-  researchBody: "We surveyed 60 UCLA students across all years and living situations, then interviewed 12 seekers and renters. My story turned out to be less unique than I thought.",
+  researchBody: "We surveyed 60 UCLA students and interviewed 12 seekers and renters.",
   stats: [
-    { _key: "s1", value: "75%", label: "rated the subleasing process as highly stressful, even students who hadn't done it yet" },
-    { _key: "s2", value: "83%", label: "said trust and clear listing information mattered most to them" },
-    { _key: "s3", value: "70%", label: "reached out to listings on at least 3 different platforms before securing a sublease" },
+    { _key: "s1", value: "75%", label: "rated subleasing as highly stressful, even before trying it" },
+    { _key: "s2", value: "83%", label: "said trust and clear listing info mattered most" },
+    { _key: "s3", value: "70%", label: "messaged listings on at least 3 platforms before finding a sublease" },
   ],
   processLabel: "Before and after",
   processHeading: "BruinLease moves the whole search into one app",
-  processBody: "Before, a sublease meant hopping between social apps and friends of friends, then checking every post by hand. In BruinLease everyone signs up with a UCLA email, so there is less to check, and the conversation stays in the app.",
+  processBody: "Instead of hopping across social apps and checking every post by hand, students sign up with a UCLA email and handle the whole search in one app.",
   solutionLabel: "Solution",
   solutionHeading: "The same flow in the app, from search to first message",
-  solutionBody: "BruinLease is a subleasing app built only for UCLA students. In this walkthrough, a seeker filters by quarter, opens a listing, reads what students say about the building, then messages the lister.",
-  solutionCaption: "Four moments from the walkthrough, numbered to match the After steps above.",
+  solutionBody: "A subleasing app built only for UCLA students, from quarter search to in-app messaging.",
   quartersLabel: "Decision 1",
-  quartersHeading: "Filtering by quarter instead of dates, since students plan by the quarter",
-  quartersBody: "Many students sublet around academic periods, while they're studying abroad, interning or away on break. The search filter offers quarters, and one tap fills the exact move-in and move-out dates, so seekers don't have to look up the academic calendar. Listers pick quarters when they create a listing, so the filter has something to match.",
-  quartersCaption: "Tapping a quarter fills the exact move-in and move-out dates.",
+  quartersHeading: "Filtering by academic quarter instead of date ranges, since students plan by the quarter",
+  quartersBody: "Students sublet around study abroad, internships and breaks. Tapping a quarter fills the exact move-in and move-out dates, and listers pick quarters too so listings match.",
   cardLabel: "Decision 2",
   cardHeading: "One card format ends the back-and-forth over basics",
-  cardBody: "The card is the first look at hundreds of listings, so it has to carry the essentials and nothing else. The condensed card scanned fast, but its thumbnail was too small to preview a room. The final card keeps the larger photo and gives the price its own spot.",
+  cardBody: "The card is the first look at every listing. Condensed scanned fast but shrank the photo, so the final card keeps a full preview and separates the price.",
   cardVersionLabels: ["Condensed", "Expanded", "Final"],
   cardCompCol1: [
     { _key: "c1a", type: "right",   text: "Compact format for fast-scanning" },
@@ -387,27 +383,22 @@ const STORY = {
   ] as CompRowData[],
   cardInsightsLabel: "What the research changed on the final card",
   cardInsights: [
-    "83% said trust and clear listing information mattered most, so a verified student badge, tied to a ucla.edu email, sits on listings and messages",
-    "Price moved to a pill at the top left, the first thing eyes land on while scrolling",
-    "In our interviews, students didn't know where certain addresses were, only the general area and its distance from campus, so the card shows distance beside the address",
+    "Price sits in a pill on the photo, ahead of the title",
+    "Distance from campus sits beside the address, since interviewed students navigated by general area rather than street names",
   ],
-  cardCaption: <>Three versions of the listing card, from condensed to <span className="cs-key">final</span>.</>,
   trustLabel: "Decision 3",
   trustHeading: "Seekers can vet the lister and the building before they message anyone",
-  trustBody: "Every account signs up with a ucla.edu email, so a seeker knows the lister is a UCLA student. For the building, I designed a lookup where agents sift Yelp, Bruinwalk (a student-run UCLA website) and Reddit, then match reviews to each listing's address. No competitor in our audit offered this, and seekers read those reviews without digging through long forums.",
-  trustCaption: <>A seeker reads reviews from all three, then opens the originals on Reddit and <span className="cs-key">Bruinwalk</span>.</>,
-  ledgerCaption: <>What a listing settles before the first message, and what it <span className="cs-key cs-key-missing">leaves to the conversation</span>.</>,
+  trustBody: "Every account uses a ucla.edu email to confirm the lister is a UCLA student. For the building, I designed an agent-sifted lookup matching Yelp, Bruinwalk (a student-run UCLA site) and Reddit reviews to each address, which no competitor in our audit offered.",
   flowLabel: "Decision 4",
   flowHeading: "Listers get a stepped form instead of one long page",
-  flowBody: "Creating a listing takes a lot of manual selection, and every listing needs the same upfront info so seekers don't have to ask for it. I built two listing flows that I would love to A/B test. Both have drawbacks, and I chose the stepped flow because dividing it into sections reduces cognitive load.",
+  flowBody: "Every listing needs the same upfront details so seekers don't have to ask. I built both flows to A/B test later, and chose the stepped version to break the form into lighter sections.",
   flowLabels: ["One page", "Stepped"],
-  flowCaption: <>The one-page and stepped listing flows I built. I chose <span className="cs-key">stepped</span>.</>,
   reflectionLabel: "Reflection",
   reflectionItems: [
-    { _key: "r1", heading: "Verification works if scaled", body: "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails. Without opening it to all, the badge adds visual and cognitive noise." },
-    { _key: "r2", heading: "Minimalist doesn't mean boring", body: "I put information clarity first. But the UI ended up flatter than I wanted, resulting in loose hierarchy. More visual texture would make the experience feel less like a prototype and more like a product, integrated seamlessly in the college student stack." },
-    { _key: "r3", heading: "Prototyping real time closed the feedback loop", body: "Using Claude Code, I found interaction problems quickly that would have taken longer to work around in Figma. I could refine micro-interactions and visual details through real time code manipulation, despite a smaller background in code compared to design engineers or PMs." },
-    { _key: "r4", heading: "What I'd measure next", body: "With more time, I would measure how long it takes listers to match with seekers and where the flow reduces or adds friction, then gather feedback from a larger group of students to push iteration." },
+    { _key: "r1", heading: "Verification works if scaled", body: "Right now every account requires a ucla.edu email, so every listing is verified by default. The badge still reassures new seekers, and becomes essential if we ever open BruinLease to landlords or non-UCLA listers." },
+    { _key: "r2", heading: "Minimalist doesn't mean boring", body: "Putting clarity first left the UI flatter than I wanted, with looser hierarchy. Adding subtle depth and texture would make it feel more like a finished product than a prototype." },
+    { _key: "r3", heading: "Prototyping real time closed the feedback loop", body: "Prototyping in code with Claude Code surfaced interaction issues faster than static mocks, letting me tune micro-interactions and visual details directly in the browser." },
+    { _key: "r4", heading: "What I'd measure next", body: "Next, I would measure time-to-match between listers and seekers and pinpoint where the listing flow adds friction with a larger group of students." },
   ],
 };
 
@@ -481,7 +472,7 @@ async function BruinLeaseContent() {
               <H2 id="problem">{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
-              <ProblemPosts caption={cs.problemImageCaption} fullSrc={cs.problemImage} />
+              <ProblemPosts fullSrc={cs.problemImage} />
 
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 {cs.painPoints.map(({ lead, text }) => <PainPoint key={lead} lead={lead} text={text} />)}
@@ -514,7 +505,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
               <H2 id="solution">{cs.solutionHeading}</H2>
               <Body>{cs.solutionBody}</Body>
-              <SolutionMoments caption={cs.solutionCaption} />
+              <SolutionMoments />
             </Section>
 
             {/* ── Decision 1: quarters ─────────────────────────────────── */}
@@ -525,7 +516,6 @@ async function BruinLeaseContent() {
 
               <figure className="cs-figure">
                 <div className="cs-quarter-picker"><QuarterPicker /></div>
-                <figcaption className="cs-figcaption">{cs.quartersCaption}</figcaption>
               </figure>
             </Section>
 
@@ -546,14 +536,13 @@ async function BruinLeaseContent() {
                     { src: cs.decision1CardFinal,     alt: "Final listing card",     label: cs.cardVersionLabels[2], position: "right" as const,  col: cs.cardCompCol3 },
                   ].map(({ src, alt, label, position, col }) => (
                     <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-                      <CardBox src={src} alt={alt} label={label} position={position} keyed={position === "right"} />
+                      <CardBox src={src} alt={alt} label={label} position={position} muted={position !== "right"} />
                       <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
                         {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
                       </div>
                     </div>
                   ))}
                 </div>
-                <figcaption className="cs-figcaption">{cs.cardCaption}</figcaption>
               </figure>
 
               <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 400, color: "var(--color-text-tertiary)", margin: "0 0 6px", fontFamily: "var(--font-sans)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
@@ -577,23 +566,20 @@ async function BruinLeaseContent() {
               <figure className="cs-figure">
                 <ReviewSources />
                 {cs.ueTestingVideo && (
-                  <>
-                    <div style={{ display: "flex", justifyContent: "center", marginTop: "var(--space-3)" }}>
-                      <div className="pm-d2-wrap">
-                        <PhoneMockup
-                          videoSrc={cs.ueTestingVideo}
-                          showFrame
-                          instanceKey="d2"
-                          {...pp(cs.d2PhonePos)}
-                        />
-                      </div>
+                  <div style={{ display: "flex", justifyContent: "center", marginTop: "var(--space-3)" }}>
+                    <div className="pm-d2-wrap">
+                      <PhoneMockup
+                        videoSrc={cs.ueTestingVideo}
+                        showFrame
+                        instanceKey="d2"
+                        {...pp(cs.d2PhonePos)}
+                      />
                     </div>
-                    <figcaption className="cs-figcaption">{cs.trustCaption}</figcaption>
-                  </>
+                  </div>
                 )}
               </figure>
 
-              <TrustLedger caption={cs.ledgerCaption} />
+              <TrustLedger />
             </Section>
 
             {/* ── Decision 4 ───────────────────────────────────────────── */}
@@ -612,7 +598,7 @@ async function BruinLeaseContent() {
                           instanceKey="d4-before"
                           {...pp(cs.d3BeforePhonePos)}
                         />
-                        <p className="cs-version-label">{cs.flowLabels[0]}</p>
+                        <p className="cs-version-label cs-version-label--muted">{cs.flowLabels[0]}</p>
                       </div>
                     )}
                     {cs.decision1Video && (
@@ -623,11 +609,10 @@ async function BruinLeaseContent() {
                           instanceKey="d4-after"
                           {...pp(cs.d3AfterPhonePos)}
                         />
-                        <p className="cs-version-label"><span className="cs-key-mark">{cs.flowLabels[1]}</span></p>
+                        <p className="cs-version-label">{cs.flowLabels[1]}</p>
                       </div>
                     )}
                   </div>
-                  <figcaption className="cs-figcaption">{cs.flowCaption}</figcaption>
                 </figure>
               )}
             </Section>

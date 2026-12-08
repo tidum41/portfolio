@@ -99,12 +99,9 @@ export default function ProcessFlowDiagram() {
             </li>
           ))}
         </ol>
-        <div className="cs-flow-row cs-flow-row--outcome">
-          <p className="cs-flow-outcome">Both end the same way: agree on the sublease.</p>
-        </div>
       </div>
       <figcaption className="cs-figcaption">
-        The same four steps, before and after BruinLease. Warm marks the pain points from research.
+        Warm tint marks research pain points.
       </figcaption>
     </figure>
   );

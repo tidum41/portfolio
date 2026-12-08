@@ -37,7 +37,7 @@ function markStyle([x, y, w, h]: Box, wide: [number, number], narrow: [number, n
 
 const FULL_ALT = "Sublease posts on Facebook, ULoop and Reddit";
 
-export default function ProblemPosts({ caption, fullSrc }: { caption: string; fullSrc?: string }) {
+export default function ProblemPosts({ caption, fullSrc }: { caption?: string; fullSrc?: string }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const warm = () => { if (fullSrc) preloadLightboxImage(fullSrc); };
@@ -81,7 +81,7 @@ export default function ProblemPosts({ caption, fullSrc }: { caption: string; fu
           );
         })}
       </div>
-      <figcaption className="cs-figcaption">{caption}</figcaption>
+      {caption ? <figcaption className="cs-figcaption">{caption}</figcaption> : null}
       {fullSrc && (
         <CaseStudyLightbox src={fullSrc} alt={FULL_ALT} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} />
       )}

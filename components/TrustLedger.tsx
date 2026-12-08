@@ -1,44 +1,66 @@
-// What a listing proves. Static: no hover, no motion. Stacks below 600px.
-// The dashed keyed underline marks what is not checked and matches the caption.
+// What a listing settles vs what stays in the conversation.
+// Static two-column scope split on hairlines: no table chrome, no hover, no motion.
 
-const ROWS = [
+const VERIFIED = [
   {
-    need: "The lister is a UCLA student",
-    how: "Sign-up only accepts a ucla.edu email",
-    where: "Verified UCLA Student on the card and listing, a seal in the chat",
+    title: "The lister is a UCLA student",
+    detail: "ucla.edu sign-up, badged on listings and chat",
   },
   {
-    need: "What the building is like to live in",
-    how: "Yelp, Bruinwalk and Reddit reviews, matched to the address",
-    where: "Community Insights on the listing, each review linked to its source",
+    title: "What the building is like",
+    detail: "Yelp, Bruinwalk and Reddit reviews, linked to originals",
   },
-  { need: "The lister can sublet this room", how: "Not checked", where: "Left to the conversation", open: true },
-  { need: "The room matches the photos", how: "Not checked", where: "Left to the conversation", open: true },
 ];
 
-export default function TrustLedger({ caption }: { caption: React.ReactNode }) {
+const UNCHECKED = [
+  "The lister can sublet this room",
+  "The room matches the photos",
+];
+
+function CheckMark() {
   return (
-    <figure className="cs-figure">
-      {/* Roles are explicit because the stacked layout changes the display type. */}
-      <table className="cs-ledger" role="table">
-        <thead role="rowgroup">
-          <tr role="row">
-            <th role="columnheader" scope="col">What a seeker needs to know</th>
-            <th role="columnheader" scope="col">How BruinLease covers it</th>
-            <th role="columnheader" scope="col">Where it shows</th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {ROWS.map((r) => (
-            <tr key={r.need} role="row" data-open={r.open ? "" : undefined}>
-              <th role="rowheader" scope="row">{r.need}</th>
-              <td role="cell">{r.open ? <span className="cs-key-missing">{r.how}</span> : r.how}</td>
-              <td role="cell">{r.where}</td>
-            </tr>
+    <svg className="cs-trust-mark cs-trust-mark--yes" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M2.25 7.25L5.5 10.5L11.75 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function DashMark() {
+  return (
+    <svg className="cs-trust-mark cs-trust-mark--open" width="13" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M3 7H11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function TrustLedger() {
+  return (
+    <div className="cs-trust-scope" aria-label="What a listing proves">
+      <div className="cs-trust-col">
+        <p className="cs-trust-head">Verified in app</p>
+        <ul className="cs-trust-list">
+          {VERIFIED.map((item) => (
+            <li key={item.title} className="cs-trust-item">
+              <CheckMark />
+              <div>
+                <p className="cs-trust-title">{item.title}</p>
+                <p className="cs-trust-detail">{item.detail}</p>
+              </div>
+            </li>
           ))}
-        </tbody>
-      </table>
-      <figcaption className="cs-figcaption">{caption}</figcaption>
-    </figure>
+        </ul>
+      </div>
+      <div className="cs-trust-col cs-trust-col--open">
+        <p className="cs-trust-head">Not checked, left to chat</p>
+        <ul className="cs-trust-list">
+          {UNCHECKED.map((title) => (
+            <li key={title} className="cs-trust-item">
+              <DashMark />
+              <p className="cs-trust-title">{title}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
