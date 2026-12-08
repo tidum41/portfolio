@@ -13,7 +13,6 @@ import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, PlusIcon, WaveformIcon } fro
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
-import { useS2 } from "@/lib/dialogue/s2";
 import { ANA_TRANSCRIPT, PARAGRAPH_ANSWER_WALL, PROBLEM_ANSWER, QUOTE_GROUPS, QUOTE_LIST, QUOTE_LIST_FRIDAY, remainingCount } from "@/lib/dialogue/product/sampleData";
 import SyncedTranscript, { type TranscriptRow } from "@/components/dialogue/product/SyncedTranscript";
 import type { MotionDemo } from "@/components/dialogue/motion/stages";
@@ -210,7 +209,6 @@ export function HeroSelection() {
 export function MoreList({ showEnd = false }: { showEnd?: boolean }) {
   const g = QUOTE_GROUPS[0];
   const left = remainingCount(g.count, g.rows.length);
-  const { picks } = useS2();
   const rowsRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!showEnd) return;
@@ -248,8 +246,8 @@ export function MoreList({ showEnd = false }: { showEnd?: boolean }) {
         <div className="dp-clip-quotes">
           {g.rows.map((q) => <QuoteRow key={q.participant} q={q} open={false} />)}
         </div>
-        {/* Sprint 2 S3.3 (proposal, sprints/S2-COPY.md): one "+N more" pattern that names the group, as in the kept trial. ?s2=more-b shows the short form. */}
-        <p className="dlg-more-list__rest dp-text-body" data-copy-status="proposal">{picks.more === "b" ? `+${left} more in this group` : `+${left} more who read it as this Friday`}</p>
+        {/* Sprint 2 S3.3 (proposal, sprints/S2-COPY.md): one "+N more" pattern that names the group, as in the kept trial. The short form "+N more in this group" lost; its stills stay in shots-sprints/s2-options. */}
+        <p className="dlg-more-list__rest dp-text-body" data-copy-status="proposal">+{left} more who read it as this Friday</p>
       </div>
     </div>
   );

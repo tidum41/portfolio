@@ -14,7 +14,6 @@ import { Grow } from "@/components/dialogue/live/Grow";
 import { QuoteRow } from "@/components/dialogue/live/DialogueMotionStage";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { ANA_TRANSCRIPT, QUOTE_LIST_FRIDAY, TOP_ASKS, remainingCount } from "@/lib/dialogue/product/sampleData";
-import { useS2 } from "@/lib/dialogue/s2";
 
 export const QUESTION = "How do shoppers read \u2018Arrives by Friday\u2019?";
 export const TOTAL = 300;
@@ -67,7 +66,6 @@ export function Answer({ state, set, points = true, footer, after }: { state: Tr
   const still = !set;
   const people = state.people !== false;
   const countLabel = `${FRIDAY} of ${TOTAL} shoppers`;
-  const { picks } = useS2();
   const uid = useId();
   const countId = `${uid}count`, asksId = `${uid}asks`;
   const countRef = useRef<HTMLButtonElement>(null), asksRef = useRef<HTMLButtonElement>(null);
@@ -105,9 +103,7 @@ export function Answer({ state, set, points = true, footer, after }: { state: Tr
               <div className="dp-clip-quotes">
                 <QuoteRow q={ANA} open={state.clip} onTap={toggle("clip") || undefined} playSec={4} transcript={ANA_TRANSCRIPT} />
               </div>
-              {picks.more === "b"
-                ? <p className="dlg-trial__more" data-copy-status="proposal">+{remainingCount(FRIDAY, 1)} more in this group</p>
-                : <p className="dlg-trial__more">+{remainingCount(FRIDAY, 1)} more who read it as this Friday</p>}
+              <p className="dlg-trial__more">+{remainingCount(FRIDAY, 1)} more who read it as this Friday</p>
             </>
           ) : null}
         </Wrap>

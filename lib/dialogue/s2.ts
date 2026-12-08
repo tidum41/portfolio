@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 /** Sprint 2 option switch (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,<id>-<a|b|c>] and ?s2pal=1|2|3.
  *  With no params the page renders its default. Same pattern as rebuild2's ?r2 (decisions.md 2026-11-30).
  *  Delete this file and every [data-s2~=...] rule once Mudit picks. */
-export const S2_OPTIONS = { ranked: ["a", "b"], ink: ["a", "b", "c"], claim: ["a", "b", "c"], more: ["a", "b"] } as const;
+export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
 export type S2Id = keyof typeof S2_OPTIONS;
 export type S2Picks = Partial<Record<S2Id, string>>;
 export type S2State = { picks: S2Picks; tokens: string; pal?: "1" | "2" | "3" };

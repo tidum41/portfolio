@@ -1,13 +1,5 @@
 /* Sprint 2 options (?s2, ?s2pal), dev and preview only. Delete the losing rules once Mudit picks (decisions.md 2026-12-08). */
 
-/* 2. Ranked under a trial palette: one hue stepped darker by rank (a, the default under ?s2pal). ranked-b keeps the
-      equal-weight rule in styles/dialogue-chart-palettes.css. Steps: 70%, 85%, 100% of series 1 against ink, all 3:1+ on the track. */
-.dialogue-case-study[data-pal]:not([data-s2~="ranked-b"]) .dialogue-product-root[data-chart-series="single"] {
-  --dp-chart-focal: color-mix(in srgb, var(--dp-series-1) 70%, var(--dp-ink));
-  --dp-chart-mid: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink));
-  --dp-chart-soft: var(--dp-series-1);
-}
-
 /* 3. Annotation ink specimen. S5 builds the real notes; here the in-well frame tags stand in at note size. */
 .dialogue-case-study[data-s2~="ink-a"] { --dlg-annot-ink: var(--dlg-annot-ink-violet); }
 .dialogue-case-study[data-s2~="ink-b"] { --dlg-annot-ink: var(--dlg-annot-ink-copper); }

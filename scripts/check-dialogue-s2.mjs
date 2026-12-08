@@ -69,8 +69,11 @@ try {
     log(attrs[0] === null && attrs[1] === null, `default: no data-pal or data-s2 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
-    const deco = await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationStyle);
-    log(deco === "dotted", `default: claim underline is dotted (${deco})`);
+    // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
+    const closed = await page.$eval('#levels .dlg-trial__point[data-target="trial-asks"]', (el) => [el.getAttribute("aria-expanded"), getComputedStyle(el).textDecorationStyle]);
+    log(closed[0] === "false" && closed[1] === "dotted", `default: closed claim underline is dotted (${closed})`);
+    const opened = await page.$eval('#levels .dlg-trial__point[data-target="trial-count"]', (el) => [el.getAttribute("aria-expanded"), getComputedStyle(el).textDecorationStyle]);
+    log(opened[0] === "true" && opened[1] === "solid", `default: open claim underline is solid (${opened})`);
     const more = await page.$eval("#levels .dlg-trial__more", (el) => el.textContent.trim());
     log(/^\+\d+ more who read it as this Friday$/.test(more), `default: kept C +N line "${more}"`);
     const rest = await page.$eval("#counts .dlg-more-list__rest", (el) => el.textContent.trim());
@@ -110,18 +113,13 @@ try {
     log(!same(c, [142, 15, 96]) && !same(c, [0, 93, 93]) && !same(c, CHERRY), `ink-${ink} ${theme}: not JOOLA, teal or cherry`);
     await ctx.close();
   }
-  // (d) Claim and +N options.
+  // (d) Claim options.
   {
     let { ctx, page } = await open(browser, "/dialogue?s2=claim-b");
-    log((await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationStyle)) === "solid", "claim-b: solid underline");
+    log((await page.$eval('#levels .dlg-trial__point[data-target="trial-asks"]', (el) => getComputedStyle(el).textDecorationStyle)) === "solid", "claim-b: solid underline");
     await ctx.close();
     ({ ctx, page } = await open(browser, "/dialogue?s2=claim-c"));
     log((await page.$eval("#levels .dlg-trial__point", (el) => getComputedStyle(el).textDecorationLine)) === "none", "claim-c: no underline");
-    await ctx.close();
-    ({ ctx, page } = await open(browser, "/dialogue?s2=more-b"));
-    const a = await page.$eval("#levels .dlg-trial__more", (el) => el.textContent.trim());
-    const b = await page.$eval("#counts .dlg-more-list__rest", (el) => el.textContent.trim());
-    log(/^\+\d+ more in this group$/.test(a) && /^\+\d+ more in this group$/.test(b), `more-b: "${a}" and "${b}"`);
     await ctx.close();
   }
   // (e) Keyboard: claim to people to clip, Escape closes the innermost level and focus returns to what opened it.
