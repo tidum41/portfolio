@@ -567,8 +567,9 @@ export default function QuarterPicker({
             const pad = 20
             const maxWidth = inner.clientWidth - pad * 2
             // Compact panel: at least the field width, up to content width.
+            // 346 = 7 × 44px day cells + 6 × 2px gaps + 24px padding + 2px border.
             const fieldWidth = triggerRect.width / s
-            const width = Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
+            const width = Math.min(maxWidth, Math.max(fieldWidth, Math.min(346, maxWidth)))
             const triggerLeft = (triggerRect.left - innerRect.left) / s
             const triggerRight = (triggerRect.right - innerRect.left) / s
             // Prefer aligning to the active field; right-align for Move Out so
