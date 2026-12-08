@@ -8,6 +8,8 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import ProblemPosts from "@/components/ProblemPosts";
+import ReviewSources from "@/components/ReviewSources";
+import TrustLedger from "@/components/TrustLedger";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import { getCaseStudy } from "@/lib/sanity/queries";
@@ -283,9 +285,9 @@ const FB = {
     { _key: "t2", id: "research",   label: "Research"     },
     { _key: "t3", id: "process",    label: "Flow"         },
     { _key: "t4", id: "solution",   label: "Solution"     },
-    { _key: "t5", id: "decision-1", label: "One card format" },
-    { _key: "t6", id: "decision-2", label: "Vetting before messaging" },
-    { _key: "t7", id: "decision-3", label: "Quarters, not dates" },
+    { _key: "t5", id: "decision-1", label: "Quarters, not dates" },
+    { _key: "t6", id: "decision-2", label: "One card format" },
+    { _key: "t7", id: "decision-3", label: "Vetting before messaging" },
     { _key: "t8", id: "decision-4", label: "Listing in steps" },
     { _key: "t9", id: "reflection", label: "Reflection"   },
   ] as TocItem[],
@@ -360,45 +362,46 @@ const STORY = {
   solutionHeading: "The same flow in the app, from search to first message",
   solutionBody: "BruinLease is a subleasing app built only for UCLA students. In this walkthrough, a seeker filters by quarter, opens a listing, reads what students say about the building, then messages the lister.",
   solutionCaption: "Four moments from the walkthrough, numbered to match the After steps above.",
-  d1Label: "Design decision",
-  d1Heading: "One card format ends the back-and-forth over basics",
-  d1Body: "The card is the first look at hundreds of listings, so it has to carry the essentials and nothing else. The condensed card scanned fast, but its thumbnail was too small to preview a room. The final card keeps the larger photo and gives the price its own spot.",
-  d1CardLabels: ["Condensed", "Expanded", "Final"],
-  d1CompCol1: [
+  quartersLabel: "Decision 1",
+  quartersHeading: "Filtering by quarter instead of dates, since students plan by the quarter",
+  quartersBody: "Many students sublet around academic periods, while they're studying abroad, interning or away on break. The search filter offers quarters, and one tap fills the exact move-in and move-out dates, so seekers don't have to look up the academic calendar. Listers pick quarters when they create a listing, so the filter has something to match.",
+  quartersCaption: "Tapping a quarter fills the exact move-in and move-out dates.",
+  cardLabel: "Decision 2",
+  cardHeading: "One card format ends the back-and-forth over basics",
+  cardBody: "The card is the first look at hundreds of listings, so it has to carry the essentials and nothing else. The condensed card scanned fast, but its thumbnail was too small to preview a room. The final card keeps the larger photo and gives the price its own spot.",
+  cardVersionLabels: ["Condensed", "Expanded", "Final"],
+  cardCompCol1: [
     { _key: "c1a", type: "right",   text: "Compact format for fast-scanning" },
     { _key: "c1b", type: "wrong",   text: "Thumbnail too small for preview" },
     { _key: "c1c", type: "wrong",   text: "More listings, less intentional scan" },
   ] as CompRowData[],
-  d1CompCol2: [
+  cardCompCol2: [
     { _key: "c2a", type: "neutral", text: "Larger card provides hierarchy" },
     { _key: "c2b", type: "neutral", text: "Fewer listings, more detail per card" },
     { _key: "c2c", type: "right",   text: "Preview image visible + carousel" },
   ] as CompRowData[],
-  d1CompCol3: [
+  cardCompCol3: [
     { _key: "c3a", type: "right",   text: "Refined hierarchy with price separate" },
     { _key: "c3b", type: "right",   text: "Location on one line" },
     { _key: "c3c", type: "right",   text: "Verified student indicator" },
   ] as CompRowData[],
-  d1InsightsLabel: "What the research changed on the final card",
-  d1Insights: [
+  cardInsightsLabel: "What the research changed on the final card",
+  cardInsights: [
     "83% said trust and clear listing information mattered most, so a verified student badge, tied to a ucla.edu email, sits on listings and messages",
     "Price moved to a pill at the top left, the first thing eyes land on while scrolling",
-    "Students think in distance, not addresses, so the card shows both on one line",
+    "In our interviews, students didn't know where certain addresses were, only the general area and its distance from campus, so the card shows distance beside the address",
   ],
-  d1Caption: <>Three versions of the listing card, from condensed to <span className="cs-key">final</span>.</>,
-  d2Label: "Design decision",
-  d2Heading: "Seekers can vet a building before they message anyone",
-  d2Body: "I matched apartment reviews from Bruinwalk and Reddit, sources UCLA students already relied on, to each listing's address. No competitor in our audit offered this. Seekers see those reviews without digging through long forums.",
-  d2Caption: "A seeker reads a building's reviews, then opens the originals on Reddit and Bruinwalk.",
-  d3Label: "Design decision",
-  d3Heading: "Showing academic quarters instead of date ranges on listing cards, since students plan by the quarter",
-  d3Body: "Subleasing at UCLA follows the academic calendar. Listing cards first showed raw sublet dates, so I replaced them with quarter chips, so nobody has to check the calendar by hand. In search, the same quarters work as a one-tap filter.",
-  d3Caption: "Tapping a quarter fills the exact move-in and move-out dates.",
-  d4Label: "Design decision",
-  d4Heading: "Listers get a stepped form instead of one long page",
-  d4Body: "Creating a listing takes a lot of manual selection, and every listing needs the same upfront info so seekers don't have to ask for it. I built two listing flows that I would love to A/B test. Both have drawbacks, and I chose the stepped flow because dividing it into sections reduces cognitive load.",
-  d4Labels: ["One page", "Stepped"],
-  d4Caption: <>The one-page and stepped listing flows I built. I chose <span className="cs-key">stepped</span>.</>,
+  cardCaption: <>Three versions of the listing card, from condensed to <span className="cs-key">final</span>.</>,
+  trustLabel: "Decision 3",
+  trustHeading: "Seekers can vet the lister and the building before they message anyone",
+  trustBody: "Every account signs up with a ucla.edu email, so a seeker knows the lister is a UCLA student. For the building, I designed a lookup where agents sift Yelp, Bruinwalk (a student-run UCLA website) and Reddit, then match reviews to each listing's address. No competitor in our audit offered this, and seekers read those reviews without digging through long forums.",
+  trustCaption: <>A seeker reads reviews from all three, then opens the originals on Reddit and <span className="cs-key">Bruinwalk</span>.</>,
+  ledgerCaption: <>What a listing settles before the first message, and what it <span className="cs-key cs-key-missing">leaves to the conversation</span>.</>,
+  flowLabel: "Decision 4",
+  flowHeading: "Listers get a stepped form instead of one long page",
+  flowBody: "Creating a listing takes a lot of manual selection, and every listing needs the same upfront info so seekers don't have to ask for it. I built two listing flows that I would love to A/B test. Both have drawbacks, and I chose the stepped flow because dividing it into sections reduces cognitive load.",
+  flowLabels: ["One page", "Stepped"],
+  flowCaption: <>The one-page and stepped listing flows I built. I chose <span className="cs-key">stepped</span>.</>,
   reflectionLabel: "Reflection",
   reflectionItems: [
     { _key: "r1", heading: "Verification works if scaled", body: "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails. Without opening it to all, the badge adds visual and cognitive noise." },
@@ -514,11 +517,23 @@ async function BruinLeaseContent() {
               <SolutionMoments caption={cs.solutionCaption} />
             </Section>
 
-            {/* ── Decision 1 ───────────────────────────────────────────── */}
+            {/* ── Decision 1: quarters ─────────────────────────────────── */}
             <Section id="decision-1">
-              <SectionLabel>{cs.d1Label}</SectionLabel>
-              <H2 id="decision-1">{cs.d1Heading}</H2>
-              <Body>{cs.d1Body}</Body>
+              <SectionLabel>{cs.quartersLabel}</SectionLabel>
+              <H2 id="decision-1">{cs.quartersHeading}</H2>
+              <Body>{cs.quartersBody}</Body>
+
+              <figure className="cs-figure">
+                <div className="cs-quarter-picker"><QuarterPicker /></div>
+                <figcaption className="cs-figcaption">{cs.quartersCaption}</figcaption>
+              </figure>
+            </Section>
+
+            {/* ── Decision 2: card ─────────────────────────────────────── */}
+            <Section id="decision-2">
+              <SectionLabel>{cs.cardLabel}</SectionLabel>
+              <H2 id="decision-2">{cs.cardHeading}</H2>
+              <Body>{cs.cardBody}</Body>
 
               {/* Each column owns its image + comparison points so mobile stacking
                   keeps comparisons under the matching caption instead of dumping
@@ -526,9 +541,9 @@ async function BruinLeaseContent() {
               <figure className="cs-figure">
                 <div className="cs-d1-columns" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0 }}>
                   {[
-                    { src: cs.decision1CardInitial,   alt: "Condensed listing card", label: cs.d1CardLabels[0], position: "left" as const,   col: cs.d1CompCol1 },
-                    { src: cs.decision1CardCondensed, alt: "Expanded listing card",  label: cs.d1CardLabels[1], position: "middle" as const, col: cs.d1CompCol2 },
-                    { src: cs.decision1CardFinal,     alt: "Final listing card",     label: cs.d1CardLabels[2], position: "right" as const,  col: cs.d1CompCol3 },
+                    { src: cs.decision1CardInitial,   alt: "Condensed listing card", label: cs.cardVersionLabels[0], position: "left" as const,   col: cs.cardCompCol1 },
+                    { src: cs.decision1CardCondensed, alt: "Expanded listing card",  label: cs.cardVersionLabels[1], position: "middle" as const, col: cs.cardCompCol2 },
+                    { src: cs.decision1CardFinal,     alt: "Final listing card",     label: cs.cardVersionLabels[2], position: "right" as const,  col: cs.cardCompCol3 },
                   ].map(({ src, alt, label, position, col }) => (
                     <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
                       <CardBox src={src} alt={alt} label={label} position={position} keyed={position === "right"} />
@@ -538,14 +553,14 @@ async function BruinLeaseContent() {
                     </div>
                   ))}
                 </div>
-                <figcaption className="cs-figcaption">{cs.d1Caption}</figcaption>
+                <figcaption className="cs-figcaption">{cs.cardCaption}</figcaption>
               </figure>
 
               <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 400, color: "var(--color-text-tertiary)", margin: "0 0 6px", fontFamily: "var(--font-sans)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
-                {cs.d1InsightsLabel}
+                {cs.cardInsightsLabel}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {cs.d1Insights.map((point, i) => (
+                {cs.cardInsights.map((point, i) => (
                   <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
                     <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
                     <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
@@ -554,45 +569,38 @@ async function BruinLeaseContent() {
               </div>
             </Section>
 
-            {/* ── Decision 2 ───────────────────────────────────────────── */}
-            <Section id="decision-2">
-              <SectionLabel>{cs.d2Label}</SectionLabel>
-              <H2 id="decision-2">{cs.d2Heading}</H2>
-              <Body>{cs.d2Body}</Body>
-              {cs.ueTestingVideo && (
-                <figure className="cs-figure">
-                  <div style={{ display: "flex", justifyContent: "center" }}>
-                    <div className="pm-d2-wrap">
-                      <PhoneMockup
-                        videoSrc={cs.ueTestingVideo}
-                        showFrame
-                        instanceKey="d2"
-                        {...pp(cs.d2PhonePos)}
-                      />
-                    </div>
-                  </div>
-                  <figcaption className="cs-figcaption">{cs.d2Caption}</figcaption>
-                </figure>
-              )}
-            </Section>
-
-            {/* ── Decision 3: the turn ─────────────────────────────────── */}
+            {/* ── Decision 3: trust ───────────────────────────────────────────── */}
             <Section id="decision-3">
-              <SectionLabel>{cs.d3Label}</SectionLabel>
-              <H2 id="decision-3">{cs.d3Heading}</H2>
-              <Body>{cs.d3Body}</Body>
-
+              <SectionLabel>{cs.trustLabel}</SectionLabel>
+              <H2 id="decision-3">{cs.trustHeading}</H2>
+              <Body>{cs.trustBody}</Body>
               <figure className="cs-figure">
-                <div className="cs-quarter-picker"><QuarterPicker /></div>
-                <figcaption className="cs-figcaption">{cs.d3Caption}</figcaption>
+                <ReviewSources />
+                {cs.ueTestingVideo && (
+                  <>
+                    <div style={{ display: "flex", justifyContent: "center", marginTop: "var(--space-3)" }}>
+                      <div className="pm-d2-wrap">
+                        <PhoneMockup
+                          videoSrc={cs.ueTestingVideo}
+                          showFrame
+                          instanceKey="d2"
+                          {...pp(cs.d2PhonePos)}
+                        />
+                      </div>
+                    </div>
+                    <figcaption className="cs-figcaption">{cs.trustCaption}</figcaption>
+                  </>
+                )}
               </figure>
+
+              <TrustLedger caption={cs.ledgerCaption} />
             </Section>
 
             {/* ── Decision 4 ───────────────────────────────────────────── */}
             <Section id="decision-4">
-              <SectionLabel>{cs.d4Label}</SectionLabel>
-              <H2 id="decision-4">{cs.d4Heading}</H2>
-              <Body>{cs.d4Body}</Body>
+              <SectionLabel>{cs.flowLabel}</SectionLabel>
+              <H2 id="decision-4">{cs.flowHeading}</H2>
+              <Body>{cs.flowBody}</Body>
               {(cs.oldFlowVideo || cs.decision1Video) && (
                 <figure className="cs-figure">
                   <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
@@ -604,7 +612,7 @@ async function BruinLeaseContent() {
                           instanceKey="d4-before"
                           {...pp(cs.d3BeforePhonePos)}
                         />
-                        <p className="cs-version-label">{cs.d4Labels[0]}</p>
+                        <p className="cs-version-label">{cs.flowLabels[0]}</p>
                       </div>
                     )}
                     {cs.decision1Video && (
@@ -615,11 +623,11 @@ async function BruinLeaseContent() {
                           instanceKey="d4-after"
                           {...pp(cs.d3AfterPhonePos)}
                         />
-                        <p className="cs-version-label"><span className="cs-key-mark">{cs.d4Labels[1]}</span></p>
+                        <p className="cs-version-label"><span className="cs-key-mark">{cs.flowLabels[1]}</span></p>
                       </div>
                     )}
                   </div>
-                  <figcaption className="cs-figcaption">{cs.d4Caption}</figcaption>
+                  <figcaption className="cs-figcaption">{cs.flowCaption}</figcaption>
                 </figure>
               )}
             </Section>
