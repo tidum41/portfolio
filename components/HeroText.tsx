@@ -138,7 +138,7 @@ export default function HeroText() {
           >
             <svg
               aria-hidden="true"
-              viewBox="-8.68 15 515.75 515.75"
+              viewBox="23 15 452.41 515.75"
               fill="currentColor"
               className="hero-cursor-mark"
             >
