@@ -63,15 +63,15 @@ const COLOR_NEUTRAL = "var(--color-text-3, #757575)";
 function Section({ id, children, noReveal = false }: { id: string; children: React.ReactNode; noReveal?: boolean }) {
   const inner = noReveal ? <>{children}</> : <ScrollReveal>{children}</ScrollReveal>;
   return (
-    <section id={id} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
+    <section id={id} aria-labelledby={`${id}-heading`} style={{ scrollMarginTop: 120, paddingBottom: "var(--section-pb)", marginBottom: "var(--section-gap)" }}>
       {inner}
     </section>
   );
 }
 
-function SectionLabel({ children, as: Tag = "p", className }: { children: React.ReactNode; as?: "p" | "h2"; className?: string }) {
+function SectionLabel({ children, as: Tag = "p", className, id }: { children: React.ReactNode; as?: "p" | "h2"; className?: string; id?: string }) {
   return (
-    <Tag className={className} style={{
+    <Tag id={id} className={className} style={{
       fontFamily: "var(--font-sans)",
       fontSize: "var(--fs-section-label)",
       fontWeight: 400,
@@ -85,9 +85,10 @@ function SectionLabel({ children, as: Tag = "p", className }: { children: React.
   );
 }
 
-function H2({ children }: { children: React.ReactNode }) {
+function H2({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 style={{
+    <h2 id={`${id}-heading`} style={{
+      overflowWrap: "break-word",
       fontFamily: "var(--font-sans-medium)",
       fontSize: "var(--fs-h2)",
       fontWeight: "var(--fw-h2)" as React.CSSProperties["fontWeight"],
@@ -223,7 +224,7 @@ function sanityImgDims(url?: string): { width: number; height: number } | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-function CardBox({ src, alt, label, position }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right" }) {
+function CardBox({ src, alt, label, position, keyed }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right"; keyed?: boolean }) {
   const radius = position === "left"
     ? "var(--radius-card) 0 0 var(--radius-card)"
     : position === "right"
@@ -231,7 +232,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
     : "0";
   const dims = sanityImgDims(src);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {src
           ? (
@@ -255,7 +256,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p style={{ fontSize: "var(--fs-caption)", fontWeight: "var(--ds-d1-label-fw, 400)" as React.CSSProperties["fontWeight"], lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "var(--ds-d1-label-ta, center)" as React.CSSProperties["textAlign"], margin: 0 }}>{label}</p>
+      <p className="cs-version-label"><span className={keyed ? "cs-key-mark" : undefined}>{label}</span></p>
     </div>
   );
 }
@@ -282,10 +283,10 @@ const FB = {
     { _key: "t2", id: "research",   label: "Research"     },
     { _key: "t3", id: "process",    label: "Flow"         },
     { _key: "t4", id: "solution",   label: "Solution"     },
-    { _key: "t5", id: "decision-1", label: "Listing card" },
-    { _key: "t6", id: "decision-2", label: "Reviews"      },
-    { _key: "t7", id: "decision-3", label: "Quarters"     },
-    { _key: "t8", id: "decision-4", label: "Listing flow" },
+    { _key: "t5", id: "decision-1", label: "One card format" },
+    { _key: "t6", id: "decision-2", label: "Vetting before messaging" },
+    { _key: "t7", id: "decision-3", label: "Quarters, not dates" },
+    { _key: "t8", id: "decision-4", label: "Listing in steps" },
     { _key: "t9", id: "reflection", label: "Reflection"   },
   ] as TocItem[],
   heroTagline:   "BruinLease, Case Study, 2026",
@@ -338,7 +339,7 @@ const STORY = {
   problemLabel: "Problem",
   problemHeading: "UCLA students need subleases, but the listings are scattered across apps not built for them",
   problemBody: "Entering my third year, I needed summer housing for my first time outside a dorm. After 2 weeks of Reddit threads and texts to friends of friends, I found something, and I knew I got lucky. When I asked friends how their search went, I kept hearing the same story with different details.",
-  problemImageCaption: "Move-in dates in three real sublease posts, with a dashed box where there are none",
+  problemImageCaption: "Move-in dates in three real sublease posts, with a dashed box where there are none.",
   painPoints: [
     { lead: "No standardized apartment info.", text: "Posts are inconsistent in pricing, dates and room details, forcing constant back-and-forth just to get the basics." },
     { lead: "Platform switching is common.", text: "Students juggle Facebook groups, Reddit threads, Instagram stories and word of mouth, with little reliability." },
@@ -358,7 +359,7 @@ const STORY = {
   solutionLabel: "Solution",
   solutionHeading: "The same flow in the app, from search to first message",
   solutionBody: "BruinLease is a subleasing app built only for UCLA students. In this walkthrough, a seeker filters by quarter, opens a listing, reads what students say about the building, then messages the lister.",
-  solutionCaption: "Four moments from the walkthrough, numbered to match the After steps above",
+  solutionCaption: "Four moments from the walkthrough, numbered to match the After steps above.",
   d1Label: "Design decision",
   d1Heading: "One card format ends the back-and-forth over basics",
   d1Body: "The card is the first look at hundreds of listings, so it has to carry the essentials and nothing else. The condensed card scanned fast, but its thumbnail was too small to preview a room. The final card keeps the larger photo and gives the price its own spot.",
@@ -384,17 +385,20 @@ const STORY = {
     "Price moved to a pill at the top left, the first thing eyes land on while scrolling",
     "Students think in distance, not addresses, so the card shows both on one line",
   ],
+  d1Caption: <>Three versions of the listing card, from condensed to <span className="cs-key">final</span>.</>,
   d2Label: "Design decision",
   d2Heading: "Seekers can vet a building before they message anyone",
-  d2Body: "I matched apartment reviews from Bruinwalk and Reddit, sources UCLA students already relied on, to each listing's address. No competitor in our audit offered this, and it was the feature testers trusted most. Seekers see those reviews without digging through long forums.",
+  d2Body: "I matched apartment reviews from Bruinwalk and Reddit, sources UCLA students already relied on, to each listing's address. No competitor in our audit offered this. Seekers see those reviews without digging through long forums.",
+  d2Caption: "A seeker reads a building's reviews, then opens the originals on Reddit and Bruinwalk.",
   d3Label: "Design decision",
-  d3Heading: "Listings show quarters instead of raw dates",
+  d3Heading: "Showing academic quarters instead of date ranges on listing cards, since students plan by the quarter",
   d3Body: "Subleasing at UCLA follows the academic calendar. Listing cards first showed raw sublet dates, so I replaced them with quarter chips, so nobody has to check the calendar by hand. In search, the same quarters work as a one-tap filter.",
-  d3Caption: "Selecting a quarter autofills exact move-in and move-out dates.",
+  d3Caption: "Tapping a quarter fills the exact move-in and move-out dates.",
   d4Label: "Design decision",
   d4Heading: "Listers get a stepped form instead of one long page",
   d4Body: "Creating a listing takes a lot of manual selection, and every listing needs the same upfront info so seekers don't have to ask for it. I built two listing flows that I would love to A/B test. Both have drawbacks, and I chose the stepped flow because dividing it into sections reduces cognitive load.",
   d4Labels: ["One page", "Stepped"],
+  d4Caption: <>The one-page and stepped listing flows I built. I chose <span className="cs-key">stepped</span>.</>,
   reflectionLabel: "Reflection",
   reflectionItems: [
     { _key: "r1", heading: "Verification works if scaled", body: "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails. Without opening it to all, the badge adds visual and cognitive noise." },
@@ -471,7 +475,7 @@ async function BruinLeaseContent() {
             {/* ── Problem ──────────────────────────────────────────────── */}
             <Section id="problem" noReveal>
               <SectionLabel>{cs.problemLabel}</SectionLabel>
-              <H2>{cs.problemHeading}</H2>
+              <H2 id="problem">{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
               <ProblemPosts caption={cs.problemImageCaption} fullSrc={cs.problemImage} />
@@ -484,7 +488,7 @@ async function BruinLeaseContent() {
             {/* ── Research ─────────────────────────────────────────────── */}
             <Section id="research">
               <SectionLabel>{cs.researchLabel}</SectionLabel>
-              <H2>{cs.researchHeading}</H2>
+              <H2 id="research">{cs.researchHeading}</H2>
               <Body>{cs.researchBody}</Body>
 
               <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "24px 0 0" }}>
@@ -497,7 +501,7 @@ async function BruinLeaseContent() {
             {/* ── Before and after (TOC "Flow"; id kept as #process) ──── */}
             <Section id="process">
               <SectionLabel>{cs.processLabel}</SectionLabel>
-              <H2>{cs.processHeading}</H2>
+              <H2 id="process">{cs.processHeading}</H2>
               <Body>{cs.processBody}</Body>
               <ProcessFlowDiagram />
             </Section>
@@ -505,7 +509,7 @@ async function BruinLeaseContent() {
             {/* ── Solution ─────────────────────────────────────────────── */}
             <Section id="solution">
               <SectionLabel>{cs.solutionLabel}</SectionLabel>
-              <H2>{cs.solutionHeading}</H2>
+              <H2 id="solution">{cs.solutionHeading}</H2>
               <Body>{cs.solutionBody}</Body>
               <SolutionMoments caption={cs.solutionCaption} />
             </Section>
@@ -513,28 +517,31 @@ async function BruinLeaseContent() {
             {/* ── Decision 1 ───────────────────────────────────────────── */}
             <Section id="decision-1">
               <SectionLabel>{cs.d1Label}</SectionLabel>
-              <H2>{cs.d1Heading}</H2>
+              <H2 id="decision-1">{cs.d1Heading}</H2>
               <Body>{cs.d1Body}</Body>
 
               {/* Each column owns its image + comparison points so mobile stacking
                   keeps comparisons under the matching caption instead of dumping
                   all text after all images. */}
-              <div className="cs-d1-columns" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0, margin: "28px 0 28px" }}>
-                {[
-                  { src: cs.decision1CardInitial,   alt: "Condensed listing card", label: cs.d1CardLabels[0], position: "left" as const,   col: cs.d1CompCol1 },
-                  { src: cs.decision1CardCondensed, alt: "Expanded listing card",  label: cs.d1CardLabels[1], position: "middle" as const, col: cs.d1CompCol2 },
-                  { src: cs.decision1CardFinal,     alt: "Final listing card",     label: cs.d1CardLabels[2], position: "right" as const,  col: cs.d1CompCol3 },
-                ].map(({ src, alt, label, position, col }) => (
-                  <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
-                    <CardBox src={src} alt={alt} label={label} position={position} />
-                    <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
-                      {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
+              <figure className="cs-figure">
+                <div className="cs-d1-columns" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0 }}>
+                  {[
+                    { src: cs.decision1CardInitial,   alt: "Condensed listing card", label: cs.d1CardLabels[0], position: "left" as const,   col: cs.d1CompCol1 },
+                    { src: cs.decision1CardCondensed, alt: "Expanded listing card",  label: cs.d1CardLabels[1], position: "middle" as const, col: cs.d1CompCol2 },
+                    { src: cs.decision1CardFinal,     alt: "Final listing card",     label: cs.d1CardLabels[2], position: "right" as const,  col: cs.d1CompCol3 },
+                  ].map(({ src, alt, label, position, col }) => (
+                    <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+                      <CardBox src={src} alt={alt} label={label} position={position} keyed={position === "right"} />
+                      <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
+                        {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+                <figcaption className="cs-figcaption">{cs.d1Caption}</figcaption>
+              </figure>
 
-              <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
+              <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 400, color: "var(--color-text-tertiary)", margin: "0 0 6px", fontFamily: "var(--font-sans)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
                 {cs.d1InsightsLabel}
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -550,66 +557,70 @@ async function BruinLeaseContent() {
             {/* ── Decision 2 ───────────────────────────────────────────── */}
             <Section id="decision-2">
               <SectionLabel>{cs.d2Label}</SectionLabel>
-              <H2>{cs.d2Heading}</H2>
+              <H2 id="decision-2">{cs.d2Heading}</H2>
               <Body>{cs.d2Body}</Body>
               {cs.ueTestingVideo && (
-                <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
-                  <div className="pm-d2-wrap">
-                    <PhoneMockup
-                      videoSrc={cs.ueTestingVideo}
-                      showFrame
-                      instanceKey="d2"
-                      {...pp(cs.d2PhonePos)}
-                    />
+                <figure className="cs-figure">
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <div className="pm-d2-wrap">
+                      <PhoneMockup
+                        videoSrc={cs.ueTestingVideo}
+                        showFrame
+                        instanceKey="d2"
+                        {...pp(cs.d2PhonePos)}
+                      />
+                    </div>
                   </div>
-                </div>
+                  <figcaption className="cs-figcaption">{cs.d2Caption}</figcaption>
+                </figure>
               )}
             </Section>
 
             {/* ── Decision 3: the turn ─────────────────────────────────── */}
             <Section id="decision-3">
               <SectionLabel>{cs.d3Label}</SectionLabel>
-              <H2>{cs.d3Heading}</H2>
+              <H2 id="decision-3">{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
 
-              <div className="cs-quarter-picker" style={{ marginTop: 24 }}><QuarterPicker /></div>
-              <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: "8px 0 0" }}>
-                {cs.d3Caption}
-              </p>
+              <figure className="cs-figure">
+                <div className="cs-quarter-picker"><QuarterPicker /></div>
+                <figcaption className="cs-figcaption">{cs.d3Caption}</figcaption>
+              </figure>
             </Section>
 
             {/* ── Decision 4 ───────────────────────────────────────────── */}
             <Section id="decision-4">
               <SectionLabel>{cs.d4Label}</SectionLabel>
-              <H2>{cs.d4Heading}</H2>
+              <H2 id="decision-4">{cs.d4Heading}</H2>
               <Body>{cs.d4Body}</Body>
               {(cs.oldFlowVideo || cs.decision1Video) && (
-                <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", margin: "var(--space-4) 0", alignItems: "flex-start" }}>
-                  {cs.oldFlowVideo && (
-                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                      <PhoneMockup
-                        videoSrc={cs.oldFlowVideo}
-                        showFrame
-                        instanceKey="d4-before"
-                        {...pp(cs.d3BeforePhonePos)}
-                        style={{ border: "2px solid transparent" }}
-                      />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>{cs.d4Labels[0]}</p>
-                    </div>
-                  )}
-                  {cs.decision1Video && (
-                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                      <PhoneMockup
-                        videoSrc={cs.decision1Video}
-                        showFrame
-                        instanceKey="d4-after"
-                        {...pp(cs.d3AfterPhonePos)}
-                        style={{ background: `var(--ds-after-tint, ${COLOR_RIGHT_HEX}18)`, border: `2px solid ${COLOR_RIGHT}` }}
-                      />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>{cs.d4Labels[1]}</p>
-                    </div>
-                  )}
-                </div>
+                <figure className="cs-figure">
+                  <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", alignItems: "flex-start" }}>
+                    {cs.oldFlowVideo && (
+                      <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
+                        <PhoneMockup
+                          videoSrc={cs.oldFlowVideo}
+                          showFrame
+                          instanceKey="d4-before"
+                          {...pp(cs.d3BeforePhonePos)}
+                        />
+                        <p className="cs-version-label">{cs.d4Labels[0]}</p>
+                      </div>
+                    )}
+                    {cs.decision1Video && (
+                      <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: "var(--space-15)" }}>
+                        <PhoneMockup
+                          videoSrc={cs.decision1Video}
+                          showFrame
+                          instanceKey="d4-after"
+                          {...pp(cs.d3AfterPhonePos)}
+                        />
+                        <p className="cs-version-label"><span className="cs-key-mark">{cs.d4Labels[1]}</span></p>
+                      </div>
+                    )}
+                  </div>
+                  <figcaption className="cs-figcaption">{cs.d4Caption}</figcaption>
+                </figure>
               )}
             </Section>
 
@@ -619,24 +630,12 @@ async function BruinLeaseContent() {
                   H2 heading — this label is the section's only heading-level
                   text, so it renders as a real <h2> to own the <h3>s below
                   (they'd otherwise read as children of the prior section's H2). */}
-              <SectionLabel as="h2" className="cs-reflection-heading">{cs.reflectionLabel}</SectionLabel>
+              <SectionLabel as="h2" id="reflection-heading" className="cs-reflection-heading">{cs.reflectionLabel}</SectionLabel>
               <div className="reflection-grid" style={{ marginTop: 8 }}>
                 {cs.reflectionItems.map(({ _key, heading, body }) => (
-                  <div key={_key}>
-                    <h3 style={{
-                      fontFamily: "var(--font-sans-medium)",
-                      fontSize: "var(--fs-lg)",
-                      fontWeight: 500,
-                      color: "var(--color-text-primary)",
-                      margin: "0 0 8px",
-                      lineHeight: "var(--type-lg-lh, 1.35)",
-                      letterSpacing: "var(--type-tracking-none, -0.2px)",
-                    }}>
-                      {heading}
-                    </h3>
-                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>
-                      {body}
-                    </p>
+                  <div key={_key} className="jv-learn__item">
+                    <h3 className="jv-learn__lead">{heading}</h3>
+                    <p className="jv-learn__body">{body}</p>
                   </div>
                 ))}
               </div>

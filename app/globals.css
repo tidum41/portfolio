@@ -1571,7 +1571,8 @@ html[data-theme="dark"] .project-image {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: 100%;
+  /* Rows also use .cs-aside's right padding, so long labels keep a trailing hit area. */
+  width: calc(100% + var(--space-3));
   margin: 0;
   /* Full-width row hit target owns the 5px square column + 12px gap + label + trailing space. */
   padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
@@ -3380,7 +3381,21 @@ html[data-ds="1"] .cs-figcaption {
   font-size: var(--type-sm);
   line-height: var(--type-sm-lh);
   color: var(--color-text-3);
+  margin: var(--space-15) 0 0;
+  max-width: var(--measure);
 }
+/* BruinLease version labels + keyed underline (label and its caption word). */
+.cs-version-label {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-align: left;
+}
+.cs-key-mark { box-shadow: inset 0 -2px 0 var(--color-accent); padding-bottom: 3px; }
+.cs-key { color: var(--color-text-primary); text-decoration: underline 2px var(--color-accent); text-underline-offset: 4px; }
 html[data-ds="1"] .cs-meta-label { line-height: var(--type-sm-lh); }
 html[data-ds="1"] .cs-meta-role,
 html[data-ds="1"] .cs-person-link + span { white-space: nowrap; }
@@ -3415,12 +3430,12 @@ html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !import
 
 /* ── Spacing orphans snapped to the ladder ── */
 html[data-ds="1"] .cs-figure { margin: var(--space-3) 0 var(--space-4); }
-html[data-ds="1"] .cs-d1-columns { margin: var(--space-4) 0 !important; }
+html[data-ds="1"] .cs-d1-columns { margin: 0 !important; }
 html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
-html[data-ds="1"] .cs-before-after { gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-before-after { gap: var(--space-15) !important; }
 html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
 html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
 html[data-ds="1"] .card-title { gap: var(--space-1) !important; }

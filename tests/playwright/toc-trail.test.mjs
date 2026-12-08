@@ -336,7 +336,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
       `Square Y (${sq3.centerY.toFixed(2)}) should match Solution cap centre (${label3.capCenterY.toFixed(2)})`
     );
 
-    // 2. Click FAR RIGHT (trailing space near aside right edge) on Listing flow (idx 7)
+    // 2. Click FAR RIGHT (trailing space near aside right edge) on Listing in steps (idx 7)
     const r7Now = await page.evaluate(() =>
       document.querySelectorAll(".cs-toc-row")[7].getBoundingClientRect()
     );
@@ -368,7 +368,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     const sq7 = await getSquareRect(page);
     assert.ok(
       Math.abs(sq7.centerY - label7.capCenterY) <= 1.0,
-      `Square Y (${sq7.centerY.toFixed(2)}) should match Listing flow cap centre (${label7.capCenterY.toFixed(2)})`
+      `Square Y (${sq7.centerY.toFixed(2)}) should match Listing in steps cap centre (${label7.capCenterY.toFixed(2)})`
     );
 
     assert.equal(errors.length, 0, `Unexpected console errors: ${errors.join("; ")}`);
@@ -480,7 +480,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     });
     const { page } = await openCaseStudy(context, "/ucla-sublease", "light");
 
-    const indices = [0, 3, 7, 8]; // Problem (P), Solution (S), Listing flow (L), Reflection (R)
+    const indices = [0, 3, 7, 8]; // Problem (P), Solution (S), Listing in steps (L), Reflection (R)
     const gaps = [];
     for (const idx of indices) {
       const preM = await getLabelMetrics(page, idx);
