@@ -158,11 +158,11 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
       "problem",
       "research",
       "process",
+      "solution",
       "decision-1",
       "decision-2",
       "decision-3",
       "decision-4",
-      "solution",
       "reflection",
     ];
 
@@ -303,12 +303,12 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
       assert.ok(rr.right <= geom.contentRect.left - 8, `Row ${i} must not overlap content column`);
     }
 
-    // 1. Click FAR LEFT (inside the 5px square column) on Design Decision 1 (idx 3)
+    // 1. Click FAR LEFT (inside the 5px square column) on Solution (idx 3)
     const r3 = geom.rowRects[3];
     await page.mouse.click(r3.left + 2, r3.top + r3.height / 2);
     await page.waitForFunction(
       () => {
-        const sec = document.getElementById("decision-1");
+        const sec = document.getElementById("solution");
         const sq = document.querySelector(".cs-toc-square");
         const row3 = document.querySelectorAll(".cs-toc-row")[3];
         const lbl3 = document.querySelectorAll(".cs-toc-label")[3];
@@ -333,17 +333,17 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     const sq3 = await getSquareRect(page);
     assert.ok(
       Math.abs(sq3.centerY - label3.capCenterY) <= 1.0,
-      `Square Y (${sq3.centerY.toFixed(2)}) should match Design Decision 1 cap centre (${label3.capCenterY.toFixed(2)})`
+      `Square Y (${sq3.centerY.toFixed(2)}) should match Solution cap centre (${label3.capCenterY.toFixed(2)})`
     );
 
-    // 2. Click FAR RIGHT (trailing space near aside right edge) on Solution (idx 7)
+    // 2. Click FAR RIGHT (trailing space near aside right edge) on Listing in steps (idx 7)
     const r7Now = await page.evaluate(() =>
       document.querySelectorAll(".cs-toc-row")[7].getBoundingClientRect()
     );
     await page.mouse.click(r7Now.right - 4, r7Now.top + r7Now.height / 2);
     await page.waitForFunction(
       () => {
-        const sec = document.getElementById("solution");
+        const sec = document.getElementById("decision-4");
         const sq = document.querySelector(".cs-toc-square");
         const row7 = document.querySelectorAll(".cs-toc-row")[7];
         const lbl7 = document.querySelectorAll(".cs-toc-label")[7];
@@ -368,7 +368,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     const sq7 = await getSquareRect(page);
     assert.ok(
       Math.abs(sq7.centerY - label7.capCenterY) <= 1.0,
-      `Square Y (${sq7.centerY.toFixed(2)}) should match Solution cap centre (${label7.capCenterY.toFixed(2)})`
+      `Square Y (${sq7.centerY.toFixed(2)}) should match Listing in steps cap centre (${label7.capCenterY.toFixed(2)})`
     );
 
     assert.equal(errors.length, 0, `Unexpected console errors: ${errors.join("; ")}`);
@@ -480,7 +480,7 @@ describe("CaseStudyTOC square, full-row click, retarget glide, and Back hover", 
     });
     const { page } = await openCaseStudy(context, "/ucla-sublease", "light");
 
-    const indices = [0, 3, 7, 8]; // Problem (P), Design Decision 1 (D), Solution (S), Reflection (R)
+    const indices = [0, 3, 7, 8]; // Problem (P), Solution (S), Listing in steps (L), Reflection (R)
     const gaps = [];
     for (const idx of indices) {
       const preM = await getLabelMetrics(page, idx);

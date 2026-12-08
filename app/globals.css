@@ -1657,7 +1657,8 @@ html[data-theme="dark"] .project-image {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: 100%;
+  /* Rows also use .cs-aside's right padding, so long labels keep a trailing hit area. */
+  width: calc(100% + var(--space-3));
   margin: 0;
   /* Full-width row hit target owns the 5px square column + 12px gap + label + trailing space. */
   padding: 0 0 0 calc(var(--toc-mark) + var(--toc-gap));
@@ -2365,9 +2366,6 @@ html[data-theme="dark"] .project-image {
   .cs-d1-comp-col {
     padding-right: 0 !important;
   }
-  .cs-process-tools {
-    grid-template-columns: 1fr !important;
-  }
   .cs-stats-divider {
     width: 100% !important;
     height: 1px !important;
@@ -2375,11 +2373,191 @@ html[data-theme="dark"] .project-image {
   }
 }
 
+/* ─── BruinLease Before / After flow (components/ProcessFlowDiagram) ──
+   A step ledger: four numbered rows, each read left to right as
+   step | before | arrow | after. Fills mark only pain (warm) and BruinLease
+   steps (tint). Below 600px the step label takes its own line above two
+   equal columns and the arrow drops. Static: no hover, no motion. */
+.cs-flow {
+  --flow-cols: 160px minmax(0, 1fr) var(--space-3) minmax(0, 1fr);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+  min-width: 0;
+}
+.cs-flow-steps { list-style: none; margin: 0; padding: 0; }
+.cs-flow-row {
+  display: grid;
+  grid-template-columns: var(--flow-cols);
+  column-gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border-strong);
+  min-width: 0;
+}
+.cs-flow-row--head { border-top: 0; padding-top: 0; }
+.cs-flow-row--head .cs-flow-before { grid-column: 2; }
+.cs-flow-row--head .cs-flow-after { grid-column: 4; }
+.cs-flow-steps > .cs-flow-row:last-child { padding-bottom: 0; }
+.cs-flow-before,
+.cs-flow-after {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cs-flow-before { grid-column: 2; }
+.cs-flow-after { grid-column: 4; }
+.cs-flow-col-head,
+.cs-flow-step,
+.cs-flow-item,
+.cs-flow-note,
+.cs-flow-outcome {
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+}
+.cs-flow-col-head { gap: 0; padding-inline: var(--space-15); }
+.cs-flow-col-title { display: block; font-family: var(--font-sans-medium); font-weight: 500; color: var(--color-text-1); }
+.cs-flow-col-sub { display: block; color: var(--color-text-3); }
+.cs-flow-step {
+  grid-column: 1;
+  display: flex;
+  gap: var(--space-15);
+  padding-block: var(--space-05);
+  color: var(--color-text-1);
+}
+.cs-flow-step-n { color: var(--color-text-3); font-variant-numeric: tabular-nums; }
+.cs-flow-item {
+  max-width: 100%;
+  padding: var(--space-05) var(--space-15);
+  border-radius: var(--radius-card);
+  color: var(--color-text-2);
+}
+.cs-flow-item--pain { background: var(--color-warm-bg); color: var(--color-text-1); }
+.cs-flow-item--gain { background: var(--color-hero-tint); color: var(--color-text-1); }
+.cs-flow-note,
+.cs-flow-outcome {
+  padding-inline: var(--space-15);
+  color: var(--color-text-3);
+}
+.cs-flow-outcome { grid-column: 2 / -1; }
+.cs-flow-arrow {
+  grid-column: 3;
+  display: flex;
+  justify-content: center;
+  padding-top: 9px;
+  color: color-mix(in srgb, var(--color-text-3) 55%, transparent);
+}
+.cs-flow-arrow svg { display: block; }
+/* Beat the DS "p { text-wrap: wrap }" rule so short items break evenly. */
+html[data-ds="1"] .cs-flow p.cs-flow-item,
+html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
+@media (max-width: 600px) {
+  .cs-flow {
+    --flow-cols: minmax(0, 1fr) minmax(0, 1fr);
+    padding: var(--space-2) var(--space-15);
+  }
+  .cs-flow-row { column-gap: var(--space-15); row-gap: var(--space-1); padding: var(--space-15) 0; }
+  .cs-flow-row--head { padding-top: 0; }
+  .cs-flow-row--head .cs-flow-before,
+  .cs-flow-before { grid-column: 1; }
+  .cs-flow-row--head .cs-flow-after,
+  .cs-flow-after { grid-column: 2; }
+  .cs-flow-step { grid-column: 1 / -1; padding-block: 0; }
+  .cs-flow-arrow { display: none; }
+  .cs-flow-col-head,
+  .cs-flow-item,
+  .cs-flow-note { padding-inline: var(--space-1); }
+  .cs-flow-outcome { grid-column: 1 / -1; padding-inline: 0; }
+}
+
+/* ─── BruinLease problem posts + solution moments (app/ucla-sublease) ─
+   Problem: three real posts cut from the original collage as a matched
+   3-up, with the same mark on each post's move-in dates.
+   Solution: four stills from public/solution.mp4, numbered to the flow's
+   After steps. Both sit on surface-1 like the flow. Static. */
+.cs-posts,
+.cs-moments {
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.cs-posts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.cs-post { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; margin: 0; }
+.cs-post-shot { position: relative; display: block; }
+.cs-post picture,
+.cs-post img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-card);
+}
+.cs-post-zoom { border-radius: var(--radius-card); }
+.cs-post-mark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  pointer-events: none;
+}
+.cs-post-mark-missing { border-style: dashed; }
+.cs-post-note { display: flex; flex-direction: column; }
+.cs-post-source,
+.cs-post-what { margin: 0; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+.cs-post-source { color: var(--color-text-1); }
+.cs-post-what { color: var(--color-text-3); }
+@media (max-width: 600px) {
+  .cs-posts { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1); }
+  .cs-post-note { order: -1; }
+  .cs-post-mark { left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); }
+}
+.cs-moments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-15);
+  padding: var(--space-3);
+  margin: 0;
+  list-style: none;
+}
+.cs-moment { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.cs-moment img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 496 / 1080;
+  /* Same screen corner as PhoneMockup (screenRadius 7.5%). */
+  border-radius: 7.5% / 3.45%;
+  box-shadow: 0 0 0 1px var(--color-border);
+  background: var(--color-surface-2);
+}
+.cs-moment-label {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-1);
+}
+.cs-moment-n { color: var(--color-text-3); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .cs-moments { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-3); padding: var(--space-2); }
+}
+
 /* ─── Case study phone mockups — fractions of the 750 content module ─
    Desktop: single phones = 1/2 column; paired phones share the row.
    Mobile: single/paired = 2/3 column, centered. */
-.pm-d2-wrap,
-.pm-solution-wrap {
+.pm-d2-wrap {
   width: 50%;
   max-width: none;
 }
@@ -2390,8 +2568,7 @@ html[data-theme="dark"] .project-image {
   max-width: calc(50% - 12px);
 }
 @media (max-width: 767px) {
-  .pm-d2-wrap,
-  .pm-solution-wrap {
+  .pm-d2-wrap {
     width: 66.666% !important;
     max-width: none !important;
     margin-inline: auto !important;
@@ -3262,7 +3439,6 @@ html[data-ds="1"] .cs-figcaption,
 html[data-ds="1"] .cs-request-message,
 html[data-ds="1"] .cs-stat p,
 html[data-ds="1"] .cs-d1-column p,
-html[data-ds="1"] .cs-process-tools p,
 html[data-ds="1"] .reflection-grid p,
 html[data-ds="1"] .card-title,
 html[data-ds="1"] .card-label-tag,
@@ -3303,6 +3479,487 @@ html[data-ds="1"] .cs-figcaption {
   font-size: var(--type-sm);
   line-height: var(--type-sm-lh);
   color: var(--color-text-3);
+  margin: var(--space-15) 0 0;
+  max-width: var(--measure);
+}
+/* BruinLease typography hierarchy (borrowed from JOOLA readability/measure/lead roles, no annotations). */
+.cs-bl-article h2[id$="-heading"] {
+  max-width: 24em;
+  text-wrap: balance;
+}
+@media (min-width: 1200px) {
+  .cs-bl-article { --section-gap: var(--space-8); }
+}
+.cs-lead-inline {
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.cs-sublabel {
+  margin: 0 0 6px;
+  font-family: var(--font-sans);
+  font-size: var(--fs-section-label, var(--type-sm, 14px));
+  font-weight: 400;
+  line-height: var(--type-sm-lh, 20px);
+  letter-spacing: var(--type-tracking-none, 0px);
+  color: var(--color-text-tertiary);
+}
+
+/* BruinLease version labels (ink hierarchy: primary for chosen/final, muted for earlier). */
+.cs-version-label {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-align: left;
+}
+.cs-version-label--muted {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--color-text-3);
+}
+.cs-version-label--tagged {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.cs-tag-explore {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: var(--corner-full, 9999px);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-2);
+  font-family: var(--font-sans);
+  font-size: var(--type-xs, 12px);
+  line-height: var(--type-xs-lh, 16px);
+  font-weight: 400;
+  color: var(--color-text-2);
+}
+.cs-phone-note {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+.cs-alt-block {
+  margin-top: var(--space-4);
+}
+.cs-alt-block .cs-sublabel {
+  margin-bottom: var(--space-2);
+}
+
+/* BruinLease platform gap visual (grounded strictly in the three observed sublease posts). */
+.cs-gap-wrap {
+  margin-top: var(--space-4);
+}
+.cs-gap-wrap .cs-sublabel {
+  margin-bottom: var(--space-15);
+}
+.cs-gap {
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  min-width: 0;
+}
+.cs-gap-row {
+  display: grid;
+  grid-template-columns: minmax(116px, 0.95fr) minmax(0, 4.1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-15) 0;
+  border-top: 1px solid var(--color-border-strong);
+  min-width: 0;
+}
+.cs-gap-row--head {
+  border-top: 0;
+  padding-top: 0;
+  padding-bottom: var(--space-15);
+}
+.cs-gap-row:last-child {
+  padding-bottom: 0;
+}
+.cs-gap-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.1fr);
+  column-gap: var(--space-15);
+  align-items: center;
+  min-width: 0;
+}
+.cs-gap-head-need,
+.cs-gap-head {
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 400;
+  color: var(--color-text-3);
+  padding-inline: var(--space-1);
+}
+.cs-gap-head-need { padding-inline: 0; }
+.cs-gap-head--bl {
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-1);
+}
+.cs-gap-need {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 500;
+  color: var(--color-text-1);
+}
+.cs-gap-cell { min-width: 0; }
+.cs-gap-mobile-plat { display: none; }
+.cs-gap-pill {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px var(--space-1);
+  border-radius: var(--radius-card);
+  font-size: var(--type-sm, 14px);
+  line-height: 18px;
+  color: var(--color-text-2);
+}
+.cs-gap-pill--gap {
+  background: var(--color-warm-bg);
+  color: var(--color-text-2);
+}
+.cs-gap-pill--partial {
+  background: transparent;
+  color: var(--color-text-2);
+}
+.cs-gap-pill--gain {
+  background: var(--color-hero-tint);
+  color: var(--color-text-1);
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+}
+@media (max-width: 680px) {
+  .cs-gap { padding: var(--space-2); }
+  .cs-gap-row--head { display: none; }
+  .cs-gap-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-1);
+    padding: var(--space-2) 0;
+  }
+  .cs-gap-row:nth-child(2) { border-top: 0; padding-top: 0; }
+  .cs-gap-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-15);
+  }
+  .cs-gap-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .cs-gap-mobile-plat {
+    display: block;
+    font-size: var(--type-xs, 12px);
+    line-height: var(--type-xs-lh, 16px);
+    color: var(--color-text-3);
+  }
+  .cs-gap-pill {
+    font-size: var(--type-xs, 12px);
+    line-height: 16px;
+    padding: 3px 6px;
+  }
+  .cs-gap-pill--partial { padding-inline: 0; }
+}
+
+/* BruinLease decision basis: one flat surface. A loud number sits in its own
+   lane only where the number is the finding; the reason reads in plain words
+   with its source under it. Under 600px the number stacks above the reason. */
+.cs-basis {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-25, 20px) var(--space-3);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.cs-basis--stat {
+  display: grid;
+  grid-template-columns: minmax(0, 176px) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: start;
+}
+.cs-basis-num {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--fs-stat);
+  font-weight: 500;
+  line-height: var(--type-title-lh, 1);
+  letter-spacing: var(--type-tracking-title, -0.5px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-1);
+}
+.cs-basis-num-label {
+  margin: 6px 0 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+.cs-basis-copy { min-width: 0; }
+.cs-basis-reason {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  color: var(--color-text-1);
+  max-width: var(--measure);
+}
+.cs-basis-source {
+  margin: var(--space-1) 0 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+@media (max-width: 599px) {
+  .cs-basis { padding: var(--space-2); }
+  .cs-basis--stat {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-15, 12px);
+  }
+  .cs-basis-stat {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-15, 12px);
+  }
+  .cs-basis-num-label { margin: 0; }
+}
+
+/* BruinLease review iteration: rows read across, columns line up under the
+   paired phones (same 24px gutter as .pm-d4-row). Header row only shows once
+   the phones stack. */
+.cs-rev {
+  margin: var(--space-3) 0 0;
+}
+.cs-rev-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  padding: var(--space-15, 12px) 0;
+  border-top: 1px solid var(--color-border);
+}
+.cs-rev-row--head { display: none; }
+.cs-rev-row--head p {
+  margin: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+.cs-rev-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cs-rev-cell p {
+  margin: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-2);
+}
+.cs-rev-mark {
+  flex-shrink: 0;
+  width: 10px;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-variant-numeric: tabular-nums;
+}
+.cs-rev-mark--plus { color: var(--color-positive); }
+.cs-rev-mark--minus { color: var(--color-negative); }
+.cs-rev-shared {
+  margin: 0;
+  padding-top: var(--space-15, 12px);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-1);
+}
+@media (max-width: 767px) {
+  .cs-rev-row { column-gap: var(--space-2); }
+  .cs-rev-row--head { display: grid; border-top: 0; padding-top: 0; }
+}
+
+/* BruinLease listing steps: one surface, five hairline lanes; rows under 600px. */
+.cs-steps {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr 1fr 1fr;
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+}
+.cs-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+.cs-step + .cs-step { border-left: 1px solid var(--color-border); }
+.cs-step-n,
+.cs-step-sub {
+  font-size: var(--type-xs, 12px);
+  line-height: 16px;
+  color: var(--color-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.cs-step-title {
+  font-family: var(--font-sans-medium);
+  font-size: var(--type-sm, 14px);
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--color-text-1);
+}
+@media (max-width: 767px) {
+  .cs-step { padding: 0 var(--space-15, 12px); }
+}
+@media (max-width: 599px) {
+  .cs-steps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-05, 4px) var(--space-2);
+  }
+  .cs-step {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: var(--space-1);
+    padding: 10px 0;
+  }
+  .cs-step + .cs-step { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+
+/* BruinLease next-iteration row: one phone beside its explanation. */
+.cs-next-row {
+  display: grid;
+  grid-template-columns: calc(50% - 12px) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  align-items: center;
+}
+.cs-next-row > .pm-d4-wrap {
+  width: 100%;
+  max-width: none;
+  flex: none;
+}
+.cs-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+@media (max-width: 767px) {
+  .cs-next-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-15, 12px);
+    justify-items: center;
+  }
+  .cs-next-row > .pm-d4-wrap { width: 66.666%; max-width: none; }
+  .cs-next-copy { justify-self: stretch; }
+}
+
+/* BruinLease review sources: equal thirds, padded viewBoxes + optical baseline
+   alignment so no logo clips at 1440, 768, 392 or 360. */
+.cs-sources {
+  --src-scale: 1;
+  --yelp-ink: #000000;
+  --reddit-ink: #222222;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--space-2);
+  align-items: start;
+  border-block: 1px solid var(--color-border);
+}
+html[data-theme="dark"] .cs-sources { --yelp-ink: var(--color-text-primary); --reddit-ink: var(--color-text-primary); }
+.cs-sources li {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: calc(34px * var(--src-scale));
+  min-width: 0;
+  padding-inline: 2px;
+}
+.cs-sources svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  overflow: visible;
+}
+.cs-source-yelp { height: calc(32.7px * var(--src-scale)); }
+.cs-source-bruinwalk { height: calc(21.5px * var(--src-scale)); margin-top: calc(6.9px * var(--src-scale)); }
+.cs-source-reddit { height: calc(23.8px * var(--src-scale)); margin-top: calc(4.7px * var(--src-scale)); }
+.cs-source-yelp .cs-source-ink { fill: var(--yelp-ink); }
+.cs-source-reddit .cs-source-ink { fill: var(--reddit-ink); }
+
+/* BruinLease trust scope: quiet two-column hairline split, no table chrome. */
+.cs-trust-scope {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-5);
+  row-gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-block: 1px solid var(--color-border);
+  font-family: var(--font-sans);
+}
+.cs-trust-head {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  font-weight: 400;
+  color: var(--color-text-3);
+}
+.cs-trust-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cs-trust-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-15);
+}
+.cs-trust-mark {
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.cs-trust-mark--yes { color: var(--color-text-1); }
+.cs-trust-mark--open { color: var(--color-text-3); }
+.cs-trust-title {
+  margin: 0;
+  font-size: var(--type-base, 16px);
+  line-height: var(--type-base-lh, 24px);
+  font-weight: 400;
+  color: var(--color-text-1);
+}
+.cs-trust-detail {
+  margin: 2px 0 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3);
+}
+.cs-trust-col--open .cs-trust-title { color: var(--color-text-2); }
+@media (max-width: 599px) {
+  .cs-sources { --src-scale: 0.78; column-gap: var(--space-1); padding-inline: 0; }
+  .cs-trust-scope {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0;
+  }
+  .cs-trust-col { padding: var(--space-25, 20px) 0; }
+  .cs-trust-col + .cs-trust-col { border-top: 1px solid var(--color-border); }
+}
+@media (max-width: 420px) {
+  .cs-sources { --src-scale: 0.70; }
 }
 html[data-ds="1"] .cs-meta-label { line-height: var(--type-sm-lh); }
 html[data-ds="1"] .cs-meta-role,
@@ -3338,13 +3995,12 @@ html[data-ds="1"] .cs-pill-btn { padding: var(--space-15) var(--space-3) !import
 
 /* ── Spacing orphans snapped to the ladder ── */
 html[data-ds="1"] .cs-figure { margin: var(--space-3) 0 var(--space-4); }
-html[data-ds="1"] .cs-d1-columns { margin: var(--space-4) 0 !important; }
+html[data-ds="1"] .cs-d1-columns { margin: 0 !important; }
 html[data-ds="1"] .cs-stats-row--lead { margin-bottom: var(--space-4) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat { padding: var(--space-2) !important; gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-head { gap: var(--space-1) !important; }
 html[data-ds="1"] .cs-stat-icon { transform: translateY(0.75px); }
-html[data-ds="1"] .cs-tool-head { gap: var(--space-1) !important; }
-html[data-ds="1"] .cs-before-after { gap: var(--space-1) !important; }
+html[data-ds="1"] .cs-before-after { gap: var(--space-15) !important; }
 html[data-ds="1"] .card-text { padding-top: var(--space-0) !important; }
 html[data-ds="1"] .card-label-tag { margin-bottom: var(--space-0) !important; }
 html[data-ds="1"] .card-title { gap: var(--space-1) !important; }
