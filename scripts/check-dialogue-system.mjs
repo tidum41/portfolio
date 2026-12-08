@@ -26,6 +26,7 @@
 //   hero-lede      the "what I did" line is CaseStudyOpen's subtitle (above the hero), and no cs-hero-body remains
 //   carbon-credit  a line credits IBM Carbon with counting people out of their own group (OQ 57: that rule is Mudit's)
 //   owner-claim    no "is my rule" on /dialogue until a Mudit source shows it (OQ 75)
+//   toc-sections   every DIALOGUE_TOC_ITEMS id has its section and its kicker on /dialogue
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 //   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
 //                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
@@ -211,6 +212,13 @@ if (existsSync(join(ROOT, PAGE))) {
     // Sprint 7 fix (program-1207/sprints/S7-FIX-SPEC.md F1, OQ 75): no source Mudit wrote has the own-group rule, so the page must not call it his.
     if (/is my rule/.test(l)) report(PAGE, i + 1, "owner-claim", "the page credits Mudit with a rule no Mudit source shows (OQ 75)");
   });
+  // Sprint 8 (program-1207/sprints/S8-BUILD-SPEC.md §2): the TOC must track the sections, so a renamed or cut section can't leave a dead link.
+  const tocIds = [...(page.match(/DIALOGUE_TOC_ITEMS = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/id: "([a-z-]+)"/g)].map((x) => x[1]);
+  if (tocIds.length < 6) report(PAGE, 0, "toc-sections", `expected 6 TOC items, found ${tocIds.length}`);
+  for (const id of tocIds) {
+    if (!new RegExp(`(<Section id="${id}"|\\bid="${id}"\\s)`).test(page)) report(PAGE, 0, "toc-sections", `TOC item ${id} has no section`);
+    if (!page.includes(`<Kicker id="${id}" />`)) report(PAGE, 0, "toc-sections", `TOC item ${id} has no kicker`);
+  }
   const MUST_PROPOSE = [
     "Every decision below keeps the count in view and makes it the way in to the people behind it.",
     "Each template is adapted from IBM Carbon. The templates count each group out of its own size, since 64% hides that the group is 14 people.",

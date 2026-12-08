@@ -263,12 +263,12 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  /* Sprints 2 to 7 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5 and ?s6 options for Mudit's pick (?s7=load-a was removed in the S7 fix pass). No params, no attributes, so the default page is unchanged. */
+  /* Sprints 2 to 7 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5, ?s6 and ?s8 options for Mudit's pick (?s7=load-a was removed in the S7 fix pass). No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -531,6 +531,20 @@ export function DialogueCaseStudyContent({
                     section. As a heading it drops its period. The words are Mudit's (OQ 59). */}
                 <Kicker id="takeaway" />
                 <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap</h2>
+                {/* Sprint 8 (NEEDS MUDIT OK, OQ 105, ?s8 only): the close returns to the answer Priya's question needed, per RULES.md
+                    "the page ends by returning to the hero card as the win". a: the held answer as a still. b: one body line. Copy is a proposal. */}
+                {s2.s8.close === "a" ? (
+                  <>
+                    <figure className="cs-figure dialogue-live-block">
+                      <DialogueRachelFrame tone="solution">
+                        <DialogueDemoStill src="/dialogue/motion/live-hero-held.jpg" label="The answer holds on 225 of 300 shoppers with Ana's quote open under the count." />
+                      </DialogueRachelFrame>
+                    </figure>
+                    <Caption><Proposal>The answer to Priya&rsquo;s question: 225 of 300 shoppers, with Ana&rsquo;s quote open under the count. A frame from my live code recreation. Illustrative data.</Proposal></Caption>
+                  </>
+                ) : s2.s8.close === "b" ? (
+                  <CaseStudyBody><Proposal>Back to Priya&rsquo;s question: the answer opens on 225 of 300 shoppers, and Ana&rsquo;s quote is one tap under the count.</Proposal></CaseStudyBody>
+                ) : null}
               </ScrollReveal>
             </section>
           </article>

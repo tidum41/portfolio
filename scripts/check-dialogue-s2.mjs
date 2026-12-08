@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sprint option gate (sprints 2 to 7), one runtime script. Run on a local build:
+// Sprint option gate (sprints 2 to 8), one runtime script. Run on a local build:
 //   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
 // (a) the default page is unchanged  (b) trial palettes: no cherry, marks 3:1 on their track, the ink's series slot stays free
 // (c) annotation inks 4.5:1 on their well  (d) claim options render  (e) keyboard path on the kept trial
@@ -8,6 +8,7 @@
 // (h) sprint 5 held hero behind ?s5=hero-b (WARN until its recording job has run)
 // (i) sprint 6 held Counts take behind ?s6=side-b (WARN until its recording job has run)
 // (j) sprint 7: takes load near view (?s7=load-a was removed in the S7 fix pass)
+// (k) sprint 8: the close behind ?s8=close-a|b; the default ends on the h2 alone
 import { chromium } from "playwright";
 import { readFileSync, statSync } from "node:fs";
 
@@ -72,8 +73,8 @@ try {
   // (a) Default page: no switch attributes, kept C's 225 still ramp B cherry, +N copy is option a.
   {
     const { ctx, page } = await open(browser, "/dialogue");
-    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5"), el.getAttribute("data-s6")]);
-    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4, data-s5 or data-s6 on the page root (${attrs})`);
+    const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s4"), el.getAttribute("data-s5"), el.getAttribute("data-s6"), el.getAttribute("data-s8")]);
+    log(attrs.every((a) => a === null), `default: no data-pal, data-s2, data-s3, data-s4, data-s5, data-s6 or data-s8 on the page root (${attrs})`);
     const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
     log(same(seg, CHERRY), `default: kept C 225 stays ramp B cherry (${seg})`);
     // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
@@ -353,6 +354,35 @@ try {
     log(r.after.length === 0, `load: reduced motion fetches no take (${r.after.length})`);
     const gone = await takes("/dialogue?s7=load-a", false, null);
     log(gone.atLoad.every((f) => f.startsWith("live-hero-")), `load-a removed: ?s7=load-a loads like the default (${gone.atLoad.join(", ")})`);
+  }
+  // (k) Sprint 8: the close. The default ends on the spine h2 with nothing under it; close-a adds the held answer still
+  // with a proposal caption; close-b adds one proposal line and no figure. Both themes, 1440 and 390.
+  {
+    const close = async (path, w, theme) => {
+      const c = await browser.newContext({ viewport: { width: w, height: 1000 }, colorScheme: theme });
+      const p = await c.newPage();
+      await p.goto(base + path, { waitUntil: "networkidle", timeout: 90000 });
+      await p.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+      await p.$eval("#takeaway", (el) => el.scrollIntoView());
+      await p.waitForTimeout(800);
+      const r = await p.$eval("#takeaway", (el) => ({
+        imgs: [...el.querySelectorAll("img")].map((i) => [i.getAttribute("src") || "", i.getAttribute("alt") || "", i.naturalWidth]),
+        proposals: el.querySelectorAll('[data-copy-status="proposal"]').length,
+        figures: el.querySelectorAll("figure").length,
+      }));
+      await c.close();
+      return r;
+    };
+    const d = await close("/dialogue", 1440, "light");
+    log(d.figures === 0 && d.proposals === 0, `s8 default: the close is the h2 alone (${d.figures} figures, ${d.proposals} proposals)`);
+    for (const w of [1440, 390]) for (const theme of ["light", "dark"]) {
+      const a = await close("/dialogue?s8=close-a", w, theme);
+      const want = `live-hero-held${w === 390 ? "-m" : ""}${theme === "dark" ? "-dark" : ""}.jpg`;
+      log(a.imgs.length === 1 && a.imgs[0][0].includes(want) && a.imgs[0][2] > 0, `close-a ${w} ${theme}: one loaded still, ${want} (${a.imgs.map((i) => i[0]).join(", ")})`);
+      log(a.imgs.length === 1 && a.imgs[0][1].length > 0 && a.proposals === 1, `close-a ${w} ${theme}: alt text and one proposal caption (${a.proposals})`);
+    }
+    const b = await close("/dialogue?s8=close-b", 1440, "light");
+    log(b.figures === 0 && b.imgs.length === 0 && b.proposals === 1, `close-b: one proposal line, no figure (${b.figures}, ${b.proposals})`);
   }
 } finally {
   await browser.close();
