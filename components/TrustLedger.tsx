@@ -37,7 +37,7 @@ export default function TrustLedger() {
   return (
     <div className="cs-trust-scope" aria-label="What a listing proves">
       <div className="cs-trust-col">
-        <p className="cs-trust-head">Verified in app</p>
+        <p className="cs-trust-head">Checked before you message</p>
         <ul className="cs-trust-list">
           {VERIFIED.map((item) => (
             <li key={item.title} className="cs-trust-item">

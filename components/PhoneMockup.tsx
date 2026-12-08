@@ -22,6 +22,8 @@ export type PhoneMockupValues = {
 interface Props {
   frameSrc?: string;
   videoSrc?: string;
+  imageSrc?: string;
+  imageAlt?: string;
   muxPlaybackId?: string;
   poster?: string;
   insetTop?: number;
@@ -43,6 +45,8 @@ interface Props {
 export default function PhoneMockup({
   frameSrc = "/images/phone-frame.webp",
   videoSrc,
+  imageSrc,
+  imageAlt = "",
   muxPlaybackId,
   poster,
   insetTop,
@@ -125,7 +129,7 @@ export default function PhoneMockup({
 
   const scale = containerWidth / REF_W;
   const intrinsicHeight = containerWidth * (REF_H / REF_W);
-  const hasVideo = !!(muxPlaybackId || videoSrc);
+  const hasMedia = !!(muxPlaybackId || videoSrc || imageSrc);
   const muxPoster = muxPlaybackId
     ? `https://image.mux.com/${muxPlaybackId}/thumbnail.webp?time=1&width=640`
     : poster;
@@ -209,7 +213,7 @@ export default function PhoneMockup({
             background: "#000",
           }}
         >
-          {hasVideo ? (
+          {hasMedia ? (
             <div
               style={{
                 position: "absolute",
@@ -218,6 +222,16 @@ export default function PhoneMockup({
                 transformOrigin: "center center",
               }}
             >
+              {imageSrc && !videoSrc && !muxPlaybackId && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageSrc}
+                  alt={imageAlt}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              )}
               {muxPoster && (
                 <img
                   src={muxPoster}
