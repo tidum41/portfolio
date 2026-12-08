@@ -2375,8 +2375,8 @@ html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
 }
 
 /* ─── BruinLease problem posts + solution moments (app/ucla-sublease) ─
-   Problem: three real posts cropped from the original collage at native
-   size, one per row, with what each format does to price and dates.
+   Problem: three real posts cut from the original collage as a matched
+   3-up, with the same mark on each post's move-in dates.
    Solution: four stills from public/solution.mp4, numbered to the flow's
    After steps. Both sit on surface-1 like the flow. Static. */
 .cs-posts,
@@ -2386,18 +2386,13 @@ html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
   min-width: 0;
 }
 .cs-posts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-}
-.cs-post {
   display: grid;
-  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
-  column-gap: var(--space-3);
-  align-items: start;
-  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3);
 }
+.cs-post { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; margin: 0; }
+.cs-post-shot { position: relative; display: block; }
 .cs-post picture,
 .cs-post img {
   display: block;
@@ -2406,17 +2401,27 @@ html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
   border-radius: var(--radius-card);
 }
 .cs-post-zoom { border-radius: var(--radius-card); }
-.cs-post-note { display: flex; flex-direction: column; padding-top: var(--space-05); }
+.cs-post-mark {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  pointer-events: none;
+}
+.cs-post-mark-missing { border-style: dashed; }
+.cs-post-note { display: flex; flex-direction: column; }
 .cs-post-source,
 .cs-post-what { margin: 0; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
 .cs-post-source { color: var(--color-text-1); }
 .cs-post-what { color: var(--color-text-3); }
-@media (max-width: 960px) {
-  .cs-post { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
-  .cs-post-note { order: -1; padding-top: 0; }
-}
 @media (max-width: 600px) {
-  .cs-posts { gap: var(--space-2); padding: var(--space-2); }
+  .cs-posts { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1); }
+  .cs-post-note { order: -1; }
+  .cs-post-mark { left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); }
 }
 .cs-moments {
   display: grid;

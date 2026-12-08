@@ -338,7 +338,7 @@ const STORY = {
   problemLabel: "Problem",
   problemHeading: "UCLA students need subleases, but the listings are scattered across apps not built for them",
   problemBody: "Entering my third year, I needed summer housing for my first time outside a dorm. After 2 weeks of Reddit threads and texts to friends of friends, I found something, and I knew I got lucky. When I asked friends how their search went, I kept hearing the same story with different details.",
-  problemImageCaption: "Price and dates in three real sublease posts, cropped from the originals",
+  problemImageCaption: "Move-in dates in three real sublease posts, with a dashed box where there are none",
   painPoints: [
     { lead: "No standardized apartment info.", text: "Posts are inconsistent in pricing, dates and room details, forcing constant back-and-forth just to get the basics." },
     { lead: "Platform switching is common.", text: "Students juggle Facebook groups, Reddit threads, Instagram stories and word of mouth, with little reliability." },
@@ -370,7 +370,7 @@ const STORY = {
   ] as CompRowData[],
   d1CompCol2: [
     { _key: "c2a", type: "neutral", text: "Larger card provides hierarchy" },
-    { _key: "c2b", type: "neutral", text: "More listings, less intentional scan" },
+    { _key: "c2b", type: "neutral", text: "Fewer listings, more detail per card" },
     { _key: "c2c", type: "right",   text: "Preview image visible + carousel" },
   ] as CompRowData[],
   d1CompCol3: [
@@ -388,8 +388,8 @@ const STORY = {
   d2Heading: "Seekers can vet a building before they message anyone",
   d2Body: "I matched apartment reviews from Bruinwalk and Reddit, sources UCLA students already relied on, to each listing's address. No competitor in our audit offered this, and it was the feature testers trusted most. Seekers see those reviews without digging through long forums.",
   d3Label: "Design decision",
-  d3Heading: "Usability tests moved listings from raw dates to quarters",
-  d3Body: "Subleasing at UCLA follows the academic calendar. Listing cards first showed raw sublet dates, and usability tests with 40 UCLA students led me to replace them with quarter chips, so nobody has to check the calendar by hand. In search, the same quarters work as a one-tap filter.",
+  d3Heading: "Listings show quarters instead of raw dates",
+  d3Body: "Subleasing at UCLA follows the academic calendar. Listing cards first showed raw sublet dates, so I replaced them with quarter chips, so nobody has to check the calendar by hand. In search, the same quarters work as a one-tap filter.",
   d3Caption: "Selecting a quarter autofills exact move-in and move-out dates.",
   d4Label: "Design decision",
   d4Heading: "Listers get a stepped form instead of one long page",
