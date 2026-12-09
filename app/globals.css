@@ -823,6 +823,91 @@ html[data-theme="light"] {
   }
 }
 
+/* ─── Hero sub-line official Cursor lockup variants (?sub=a|b|c) ── */
+.hero-sub-end[data-sub] {
+  /* Official Cursor 2D horizontal lockup aspect ratio (2238.7 / 532.09). */
+  --cursor-lockup-aspect: 4.20737;
+  /* Inside viewBox 0 0 2238.7 532.09, the CURSOR wordmark flat baseline sits at
+     y=407.69 (124.40 / 532.09 = 0.23380 from bottom). Lowering the inline box by
+     this ratio aligns the wordmark ink baseline onto the text baseline. */
+  --cursor-lockup-baseline-ratio: 0.23380;
+  /* Defaults (overridden per take below; em fallback uses Helvetica Neue 0.714 cap ratio). */
+  --cursor-lockup-h: 1.2em;
+  --cursor-lockup-lead: 0.1em;
+  --cursor-lockup-trail: 0.1em;
+  --hero-sub-tracking: 0.018em;
+  --hero-sub-word-space: 0.1em;
+  --hero-ucla-tracking: 0.04em;
+  --hero-ucla-lead: 0em;
+
+  letter-spacing: var(--hero-sub-tracking);
+  word-spacing: var(--hero-sub-word-space);
+}
+
+/* Take A: Compact x-height-adjacent lockup (wordmark cap ~10px) with crisp, restrained breathing room. */
+.hero-sub-end[data-sub="a"] {
+  --cursor-lockup-h: 1.085em;
+  --cursor-lockup-lead: 0.08em;
+  --cursor-lockup-trail: 0.06em;
+  --hero-sub-tracking: 0.012em;
+  --hero-sub-word-space: 0.04em;
+  --hero-ucla-tracking: 0.03em;
+  --hero-ucla-lead: -0.02em;
+}
+/* Take B: Optical mid-cap lockup (wordmark cap ~11px) with balanced editorial air. */
+.hero-sub-end[data-sub="b"] {
+  --cursor-lockup-h: 1.185em;
+  --cursor-lockup-lead: 0.10em;
+  --cursor-lockup-trail: 0.10em;
+  --hero-sub-tracking: 0.018em;
+  --hero-sub-word-space: 0.07em;
+  --hero-ucla-tracking: 0.04em;
+  --hero-ucla-lead: -0.02em;
+}
+/* Take C: Confident near-cap lockup (wordmark cap ~12px) with open gallery rhythm. */
+.hero-sub-end[data-sub="c"] {
+  --cursor-lockup-h: 1.285em;
+  --cursor-lockup-lead: 0.10em;
+  --cursor-lockup-trail: 0.12em;
+  --hero-sub-tracking: 0.025em;
+  --hero-sub-word-space: 0.11em;
+  --hero-ucla-tracking: 0.055em;
+  --hero-ucla-lead: -0.02em;
+}
+@supports (height: 1cap) {
+  .hero-sub-end[data-sub="a"] { --cursor-lockup-h: 1.52cap; }
+  .hero-sub-end[data-sub="b"] { --cursor-lockup-h: 1.66cap; }
+  .hero-sub-end[data-sub="c"] { --cursor-lockup-h: 1.80cap; }
+}
+
+.hero-sub-end[data-sub] .hero-cursor--lockup {
+  /* Keep the anchor layout box at 1cap on the baseline so even the tallest
+     lockup never inflates the 26px line box during fallback font paint. */
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0;
+  height: 0.714em;
+  vertical-align: baseline;
+  margin-inline-start: var(--cursor-lockup-lead);
+  margin-inline-end: var(--cursor-lockup-trail);
+}
+@supports (height: 1cap) {
+  .hero-sub-end[data-sub] .hero-cursor--lockup {
+    height: 1cap;
+  }
+}
+.hero-cursor-lockup {
+  height: var(--cursor-lockup-h);
+  width: calc(var(--cursor-lockup-h) * var(--cursor-lockup-aspect));
+  flex: none;
+  display: block;
+  transform: translateY(calc(var(--cursor-lockup-h) * var(--cursor-lockup-baseline-ratio)));
+}
+.hero-sub-end[data-sub] .hero-ucla {
+  --ucla-optical-lead: var(--hero-ucla-lead);
+  letter-spacing: var(--hero-ucla-tracking);
+}
+
 /* ─── ProjectPopup close button — same 24px/radius-6/invisible-hit-area-
    expansion language as PS3ControlPanel's .ps3cp-ibtn. Background stays flat
    (matches the panel, no resting "badge" box) — only the icon color shifts

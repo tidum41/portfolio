@@ -19,6 +19,8 @@ import assert from "node:assert/strict";
 import zlib from "node:zlib";
 import { BASE_URL, launchBrowser } from "./playwright.config.ts";
 
+const HERO_PATH = process.env.HERO_PATH || "/";
+
 function decodePngRgba(buf) {
   let pos = 8;
   let width = 0;
@@ -199,7 +201,7 @@ async function loadLightWithTrace(browser, width, height, { cpuThrottle = 4, red
     requestAnimationFrame(tick);
   });
 
-  await page.goto(BASE_URL + "/", { waitUntil: "load", timeout: 45000 });
+  await page.goto(BASE_URL + HERO_PATH, { waitUntil: "load", timeout: 45000 });
   await page.waitForTimeout(1500);
   const samples = await page.evaluate(() => window.__scrimSamples);
   await ctx.close();
@@ -246,7 +248,7 @@ describe("Hero scrim + Cursor @ UCLA link", () => {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
         const page = await ctx.newPage();
         await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
-        await page.goto(BASE_URL + "/", { waitUntil: "networkidle", timeout: 45000 });
+        await page.goto(BASE_URL + HERO_PATH, { waitUntil: "networkidle", timeout: 45000 });
         await page.waitForFunction(
           () => !document.documentElement.hasAttribute("data-intro") || document.documentElement.getAttribute("data-intro") === "done",
           null,
@@ -399,7 +401,7 @@ describe("Hero scrim + Cursor @ UCLA link", () => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await ctx.newPage();
       await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
-      await page.goto(BASE_URL + "/", { waitUntil: "networkidle", timeout: 45000 });
+      await page.goto(BASE_URL + HERO_PATH, { waitUntil: "networkidle", timeout: 45000 });
       await page.waitForFunction(
         () => !document.documentElement.hasAttribute("data-intro") || document.documentElement.getAttribute("data-intro") === "done",
         null,
@@ -473,7 +475,7 @@ describe("Hero scrim + Cursor @ UCLA link", () => {
       }).observe({ type: "layout-shift", buffered: true });
     });
 
-    await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.goto(BASE_URL + HERO_PATH, { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.waitForFunction(
       () => !document.documentElement.hasAttribute("data-intro") || document.documentElement.getAttribute("data-intro") === "done",
       null,
