@@ -1,0 +1,596 @@
+/* Dialogue home card: a light product screenshot with a scripted demo.
+   One flat rule per element, scoped under .dlg-card. Colours come only from
+   the --color-dialogue-* tokens in app/globals.css. */
+
+.dlg-card {
+  --dp-warm: var(--color-dialogue-well);
+  --dp-surface: var(--color-dialogue-surface);
+  --dp-bg: var(--color-dialogue-bg);
+  --dp-ink: var(--color-dialogue-ink);
+  --dp-muted: var(--color-dialogue-muted);
+  --dp-muted-light: var(--color-dialogue-muted-light);
+  --dp-border: var(--color-dialogue-border);
+  --dp-border-strong: var(--color-dialogue-border-strong);
+  --dp-chart-focal: var(--color-dialogue-chart-focal);
+  --dp-chart-mid: var(--color-dialogue-chart-mid);
+  --dp-brand: var(--dp-chart-focal);
+  --dp-cursor-fill: var(--color-dialogue-cursor-fill);
+  --dp-cursor-edge: var(--color-dialogue-cursor-edge);
+  --shadow-chat: var(--shadow-dialogue-panel);
+  --dp-radius: 24px;
+  --dp-radius-control: 14px;
+  --dp-radius-chip: 8px;
+  --dp-radius-bar: 2px;
+  --dp-radius-pill: 999px;
+  --dp-font-family: var(--font-dialogue-dm-sans), system-ui, sans-serif;
+  --text-body-size: 14px;
+  --text-body-leading: 24px;
+  --text-header-size: 14px;
+  --text-header-leading: 20px;
+  --text-small-size: 12px;
+  --text-small-leading: 16px;
+  /* The selected frame is a 2px gap of panel, then a 2px ink ring; hover
+     previews the same frame at 45% ink. */
+  --dlg-card-selected-frame: 0 0 0 2px var(--dp-surface), 0 0 0 4px var(--dp-ink);
+  --dlg-card-hover-frame: 0 0 0 2px var(--dp-surface), 0 0 0 4px color-mix(in srgb, var(--dp-ink) 45%, transparent);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--dp-warm);
+  color: var(--dp-ink);
+  text-align: left;
+  user-select: none;
+}
+
+.dlg-card__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  overflow: hidden;
+}
+
+/* The product UI is laid out at 448px and scaled as one piece, in CSS so the
+   server render is already the right size. No will-change here: it would
+   rasterise the text at 1x and blur it on a phone.
+   The width the panel may take is registered as a length so it resolves to px
+   before tan(atan2()) turns it into a ratio: Chromium misreads container units
+   written directly inside atan2(). */
+@property --dlg-card-fit {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 448px;
+}
+
+.dlg-card__scale {
+  --dlg-card-scale: 1;
+  position: relative;
+  width: 448px;
+  transform: scale(var(--dlg-card-scale));
+  transform-origin: center center;
+}
+
+@supports (width: calc(1px * tan(atan2(1px, 1px)))) {
+  .dlg-card__scale {
+    --dlg-card-fit: calc(100cqw - 48px);
+    --dlg-card-scale: clamp(0.4, tan(atan2(var(--dlg-card-fit), 448px)), 1);
+  }
+}
+
+.dlg-card__panel {
+  position: relative;
+  width: 448px;
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--dp-ink);
+}
+
+.dlg-card__panel * {
+  box-sizing: border-box;
+}
+
+.dlg-card__panel p {
+  margin: 0;
+}
+
+/* Fixed to scene A's height, so no state or scene can resize the panel. The
+   quote brings its own 12px bottom pad, so the card adds only 4px. */
+.dlg-card .dp-chart-viz-card {
+  position: relative;
+  height: 288px;
+  padding: 16px 16px 4px;
+  border-radius: var(--dp-radius);
+  background: var(--dp-surface);
+  box-shadow: var(--shadow-chat);
+}
+
+.dlg-card .dp-chart-viz-card__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dlg-card .dp-chart-title {
+  margin: 0 0 4px;
+  font-size: var(--text-header-size);
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--dp-ink);
+}
+
+/* ---- Stacked bar ---- */
+
+.dlg-card .dp-chart-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dlg-card .dp-chart-stack__bar {
+  display: flex;
+  height: 24px;
+  gap: 2px;
+  margin-bottom: 8px;
+  border-radius: var(--dp-radius-bar);
+}
+
+/* Bars never move and selection never recolours them. The fill ease fits
+   inside the hover window. */
+.dlg-card .dp-chart-stack__seg {
+  position: relative;
+  height: 100%;
+  transition:
+    background-color 100ms ease,
+    box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dlg-card .dp-chart-stack__seg:first-child {
+  border-radius: var(--dp-radius-bar) 0 0 var(--dp-radius-bar);
+}
+
+.dlg-card .dp-chart-stack__seg:last-child {
+  border-radius: 0 var(--dp-radius-bar) var(--dp-radius-bar) 0;
+}
+
+.dlg-card .dp-chart-stack__seg[data-tone="focal"],
+.dlg-card .dp-chart-stack__swatch[data-tone="focal"] {
+  background: var(--dp-chart-focal);
+}
+
+.dlg-card .dp-chart-stack__seg[data-tone="neutral"],
+.dlg-card .dp-chart-stack__swatch[data-tone="neutral"] {
+  background: var(--dp-border-strong);
+}
+
+/* Pointer states: the segment under the pointer deepens toward ink, press
+   one step deeper. */
+.dlg-card .dlg-live__bar[data-hover="friday"] .dp-chart-stack__seg[data-focal],
+.dlg-card .dlg-live__bar .dp-chart-stack__seg[data-focal]:hover {
+  background: color-mix(in srgb, var(--dp-chart-focal) 85%, var(--dp-ink));
+}
+
+.dlg-card .dlg-live__bar[data-hover="unsure"] .dp-chart-stack__seg:not([data-focal]),
+.dlg-card .dlg-live__bar .dp-chart-stack__seg:not([data-focal]):hover {
+  background: color-mix(in srgb, var(--dp-border-strong) 80%, var(--dp-ink));
+}
+
+.dlg-card .dlg-live__bar[data-press="friday"] .dp-chart-stack__seg[data-focal] {
+  background: color-mix(in srgb, var(--dp-chart-focal) 70%, var(--dp-ink));
+}
+
+.dlg-card .dlg-live__bar[data-press="unsure"] .dp-chart-stack__seg:not([data-focal]) {
+  background: color-mix(in srgb, var(--dp-border-strong) 65%, var(--dp-ink));
+}
+
+/* Hover previews the frame. */
+.dlg-card .dlg-live__bar[data-hover="friday"] .dp-chart-stack__seg[data-focal],
+.dlg-card .dlg-live__bar[data-hover="unsure"] .dp-chart-stack__seg:not([data-focal]) {
+  box-shadow: var(--dlg-card-hover-frame);
+  z-index: 1;
+}
+
+/* The open or pressed segment carries the detached frame. */
+.dlg-card .dlg-live__bar[data-side="friday"] .dp-chart-stack__seg[data-focal],
+.dlg-card .dlg-live__bar[data-side="unsure"] .dp-chart-stack__seg:not([data-focal]),
+.dlg-card .dlg-live__bar[data-press="friday"] .dp-chart-stack__seg[data-focal],
+.dlg-card .dlg-live__bar[data-press="unsure"] .dp-chart-stack__seg:not([data-focal]) {
+  box-shadow: var(--dlg-card-selected-frame);
+  z-index: 1;
+}
+
+/* One full frame at a time: a press on the other segment drops the open
+   one's frame in the same instant. */
+.dlg-card .dlg-live__bar[data-side="friday"][data-press="unsure"] .dp-chart-stack__seg[data-focal],
+.dlg-card .dlg-live__bar[data-side="unsure"][data-press="friday"] .dp-chart-stack__seg:not([data-focal]) {
+  box-shadow: none;
+}
+
+.dlg-card .dlg-live__bar[data-press] .dp-chart-stack__seg {
+  transition: none;
+}
+
+/* ---- Legend: two stacked rows; the rows carry the selection ---- */
+
+.dlg-card .dp-chart-stack__lanes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.dlg-card .dp-chart-stack__lane {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+}
+
+/* A swatch always shows its own segment's colour, in every state. */
+.dlg-card .dp-chart-stack__swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--dp-radius-bar);
+}
+
+.dlg-card .dp-chart-stack__lane-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dlg-card .dp-chart-stack__lane-value {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Open row (or both, with nothing open) in ink 500; the closed row mutes. */
+.dlg-card .dp-chart-stack__lane-label,
+.dlg-card .dp-chart-stack__lane-value {
+  color: var(--dp-ink);
+  font-weight: 500;
+}
+
+.dlg-card .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label,
+.dlg-card .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-value,
+.dlg-card .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
+.dlg-card .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value {
+  color: var(--dp-muted);
+  font-weight: 400;
+}
+
+/* ---- People: both sets share one cell, so nothing ever moves ---- */
+
+.dlg-card .dlg-thumb__swap {
+  display: grid;
+  min-height: 116px;
+}
+
+.dlg-card__people {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  visibility: hidden;
+}
+
+.dlg-card .dlg-thumb__swap[data-people="unsure"] .dlg-card__people[data-set="unsure"],
+.dlg-card .dlg-thumb__swap[data-people="friday"] .dlg-card__people[data-set="friday"] {
+  visibility: visible;
+}
+
+.dlg-card .dp-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dlg-card .dp-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  overflow: hidden;
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius-pill);
+  background: transparent;
+  color: var(--dp-ink);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlg-card .dp-source-pill--selected {
+  background: var(--dp-warm);
+}
+
+.dlg-card .dp-source-pill__name {
+  font-weight: 500;
+  color: var(--dp-ink);
+}
+
+.dlg-card .dp-source-pill__time {
+  font-weight: 400;
+  color: var(--dp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dlg-card .dp-clip-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+.dlg-card .dp-clip-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius-control);
+  background: var(--dp-surface);
+}
+
+.dlg-card .dp-clip-quote__who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  color: var(--dp-muted);
+}
+
+.dlg-card .dp-clip-quote__icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* The quote's voice icon takes the open side's colour. */
+.dlg-card[data-side="friday"] .dp-clip-quote__icon {
+  color: var(--dp-chart-focal);
+}
+
+.dlg-card[data-side="unsure"] .dp-clip-quote__icon {
+  color: var(--dp-muted);
+}
+
+.dlg-card .dp-clip-quote__name {
+  font-weight: 500;
+}
+
+.dlg-card .dp-clip-quote__time {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlg-card .dlg-thumb__dur {
+  margin-left: auto;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  color: var(--dp-muted-light);
+  font-variant-numeric: tabular-nums;
+}
+
+.dlg-card .dp-clip-quote__text {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+  color: var(--dp-ink);
+}
+
+/* ---- Scene B: dot plot, laid over scene A inside the same panel ---- */
+
+.dlg-card .dlg-card__body[data-body="b"] {
+  position: absolute;
+  inset: 16px;
+  pointer-events: none;
+}
+
+/* No one-word last line ("median / score" at 448px). Scene B only, so A keeps parity. */
+.dlg-card .dlg-card__body[data-body="b"] .dp-chart-title {
+  text-wrap: pretty;
+}
+
+.dlg-card .dp-chart-dots {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dlg-card .dp-chart-dots__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dlg-card .dp-chart-dots__label,
+.dlg-card .dp-chart-dots__value,
+.dlg-card .dp-chart-dots__detail {
+  flex-shrink: 0;
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  color: var(--dp-ink);
+  transition: color 150ms ease;
+}
+
+.dlg-card .dp-chart-dots__label {
+  width: 104px;
+}
+
+.dlg-card .dp-chart-dots__value {
+  width: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dlg-card .dp-chart-dots__value--focal {
+  font-weight: 500;
+  color: var(--dp-chart-focal);
+}
+
+.dlg-card .dp-chart-dots__detail {
+  width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dlg-card .dp-chart-dots__plot {
+  position: relative;
+  flex: 1;
+  min-width: 40px;
+  height: 16px;
+  margin: 0 5px;
+}
+
+.dlg-card .dp-chart-dots__plot::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  top: 50%;
+  height: 1px;
+  background: var(--dp-border);
+}
+
+.dlg-card .dp-chart-dots__grid {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: color-mix(in srgb, var(--dp-border) 60%, transparent);
+}
+
+/* The track is the plot's width, so translating it by a percentage slides
+   the dot along the axis. */
+.dlg-card__dot-track {
+  position: absolute;
+  inset: 0;
+}
+
+.dlg-card .dp-chart-dots__dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--dp-chart-mid);
+  transition: box-shadow 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dlg-card .dp-chart-dots__dot--focal {
+  background: var(--dp-chart-focal);
+}
+
+.dlg-card .dlg-card__body[data-hover="new"] .dp-chart-dots__dot--focal {
+  box-shadow: var(--dlg-card-hover-frame);
+}
+
+.dlg-card .dlg-card__body[data-hover="new"] .dp-chart-dots__row[data-row="repeat"] :is(.dp-chart-dots__label, .dp-chart-dots__value, .dp-chart-dots__detail) {
+  color: var(--dp-muted);
+}
+
+.dlg-card .dp-chart-dots__row--axis {
+  margin-top: -12px;
+}
+
+.dlg-card .dp-chart-dots__plot--axis::before {
+  content: none;
+}
+
+.dlg-card .dp-chart-dots__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  color: var(--dp-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dlg-card .dp-chart-bars__note {
+  font-size: var(--text-small-size);
+  line-height: var(--text-small-leading);
+  color: var(--dp-muted);
+}
+
+/* ---- Demo cursor ---- */
+
+/* 24px at desktop, the same box as the /dialogue/flows pointer (PR 207),
+   and never under 16 screen px once the panel is scaled. */
+.dlg-card__cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: max(24px, calc(16px / var(--dlg-card-scale)));
+  height: max(24px, calc(16px / var(--dlg-card-scale)));
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--dp-cursor-fill) 28%, transparent));
+}
+
+.dlg-card__cursor[hidden] {
+  display: none;
+}
+
+.dlg-card__cursor-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 120ms ease-out;
+}
+
+/* Origins are the hotspots in CURSOR_HOTSPOT, as a share of the 24 viewBox. */
+.dlg-card__cursor-svg--arrow {
+  transform-origin: calc(5 / 24 * 100%) calc(2.5 / 24 * 100%);
+}
+
+.dlg-card__cursor-svg--hand {
+  transform-origin: calc(9.5 / 24 * 100%) calc(2.2 / 24 * 100%);
+}
+
+.dlg-card__cursor[data-glyph="arrow"] .dlg-card__cursor-svg--hand,
+.dlg-card__cursor[data-glyph="hand"] .dlg-card__cursor-svg--arrow {
+  display: none;
+}
+
+.dlg-card__cursor[data-down] .dlg-card__cursor-svg {
+  transform: scale(0.92);
+  transition-duration: 80ms;
+}
+
+/* ---- Exact frames: snap on pause, dev scrub, reduced motion ---- */
+
+.dlg-card[data-instant] *,
+.dlg-card[data-scrub] *,
+.dlg-card[data-static] * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlg-card * {
+    transition: none !important;
+  }
+}

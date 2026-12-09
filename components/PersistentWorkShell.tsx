@@ -23,11 +23,11 @@ import { useIntroReleased } from "@/lib/useIntroReleased";
 import { completeIntro, onIntroDone } from "@/lib/introReady";
 import { ALLINONE_APP_URL, DIALOGUE_PROJECT_ID } from "@/lib/projectConstants";
 import type { SanityProject } from "@/lib/sanity/queries";
-import DialogueCardMedia from "@/components/DialogueCard";
-import DialogueCardTap, {
+import DialogueCardDemo, { DIALOGUE_CARD_SCENES } from "@/components/dialogue-card/DialogueCardDemo";
+import DialogueLockedCard, {
   DIALOGUE_HOVER_LABEL,
-  DIALOGUE_TAP_LABEL,
-} from "@/components/DialogueCardTap";
+  DIALOGUE_LOCK_DESC,
+} from "@/components/DialogueLockedCard";
 import GridHoverPill from "@/components/GridHoverPill";
 
 /** Home-grid hover pill copy, by project id. */
@@ -55,25 +55,6 @@ function gridAspect(id?: string | null) {
 function gridCardStyle(rank: number, extra?: CSSProperties): CSSProperties {
   return { minWidth: 0, order: rank, ...extra };
 }
-
-/** Cheap Dialogue tap cover: token fill matching DialogueCardMedia ground.
- *  Avoids mounting a second DialogueCardMedia (hover/TBT cost). Static
- *  filter:blur is applied by DialogueCardTap on this layer. */
-const DIALOGUE_BLUR_LAYER = (
-  <div className="project-media" aria-hidden>
-    <div
-      className="project-img-wrap"
-      style={{
-        borderRadius: "var(--radius-card)",
-        overflow: "hidden",
-        aspectRatio: gridAspect(DIALOGUE_PROJECT_ID).css,
-        position: "relative",
-        background: "var(--color-dialogue-ground, #F6F5F2)",
-      }}
-    />
-  </div>
-);
-
 
 import CardFocusGrid from "@/components/CardFocusGrid";
 
@@ -184,10 +165,13 @@ function CardLabel({
   label,
   showPopupIcon,
   external,
+  copyStatus,
 }: {
   title: string;
   /** Quiet meta line above the main title (PS3 XMB hierarchy). */
   label?: string;
+  /** Marks a label that is still a copy proposal. */
+  copyStatus?: "proposal";
   showPopupIcon?: boolean;
   /** External project link — blue northeast arrow. */
   external?: boolean;
@@ -195,7 +179,7 @@ function CardLabel({
   return (
     <div className="card-text" style={{ padding: "3px 0 0" }}>
       {label && (
-        <p className="card-label-tag" style={{
+        <p className="card-label-tag" data-copy-status={copyStatus} style={{
           fontFamily: "var(--font-sans)",
           fontWeight: 400,
           fontSize: "var(--fs-caption)",
@@ -414,6 +398,8 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
   // Resume Mux on the frame after Work paints so shell shows first without
   // adding an artificial timer delay.
   const [mediaPlaying, setMediaPlaying] = useState(visible);
+  /** The Dialogue demo holds on its poster while its locked note is open. */
+  const [dialogueLockOpen, setDialogueLockOpen] = useState(false);
   useEffect(() => {
     if (!visible) {
       setMediaPlaying(false);
@@ -743,18 +729,19 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
     const aspect = gridAspect(p._id).css;
     if (p._id === DIALOGUE_PROJECT_ID) {
       return (
-        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
+        <EntranceItem key={p._id} active={gridActive} instant={instant} replayToken={epoch} delay={rankDelay(rank)} className="project-card portfolio-grid-card" data-grid-card={p._id} data-hover-pill={hoverPillLabel(p._id)} data-copy-status="proposal" aria-describedby="grid-pill-desc-dialogue" style={gridCardStyle(rank, { gap: 6 })}>
           <ProjectCardLift style={{ gap: 6 }}>
-            <DialogueCardTap
+            <DialogueLockedCard
+              onOpenChange={setDialogueLockOpen}
+              ariaLabel={`${p.title}. ${p.label}. ${DIALOGUE_LOCK_DESC}`}
               media={
                 <div className="project-media">
                   <div className="project-img-wrap" style={{ borderRadius: "var(--radius-card)", overflow: "hidden", aspectRatio: aspect, position: "relative" }}>
-                    <DialogueCardMedia />
+                    <DialogueCardDemo playing={mediaPlaying && gridActive && !dialogueLockOpen} scenes={DIALOGUE_CARD_SCENES} />
                   </div>
                 </div>
               }
-              blurLayer={DIALOGUE_BLUR_LAYER}
-              label={<CardLabel title={p.title} label={p.label} />}
+              label={<CardLabel title={p.title} label={p.label} copyStatus="proposal" />}
             />
           </ProjectCardLift>
         </EntranceItem>
@@ -872,7 +859,7 @@ const WorkKeepAlive = memo(function WorkKeepAlive({
             {rightCol.map(({ p, rank }) => renderGridCard(p, rank))}
           </div>
         </CardFocusGrid>
-        <span id="grid-pill-desc-dialogue" hidden>{DIALOGUE_TAP_LABEL}</span>
+        <span id="grid-pill-desc-dialogue" data-copy-status="proposal" hidden>{DIALOGUE_LOCK_DESC}</span>
         <GridHoverPill />
 
         {/* Keep the panel mounted across soft-nav — it portals to document.body

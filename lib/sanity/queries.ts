@@ -179,12 +179,12 @@ const PROJECT_HREF_OVERRIDES: Record<string, string> = {
   "project-todolist": ALLINONE_APP_URL,
 };
 
-/** Local third card. No case study page yet, so no href: the card is static
- *  and the grid pill reads "Case Study Coming Soon!". */
+/** Local third card. No public case study page, so no href: the card shows
+ *  its demo and a click opens the locked note (DialogueLockedCard). */
 const DIALOGUE_PROJECT: SanityProject = {
   _id: DIALOGUE_PROJECT_ID,
   title: "Generative answers for UX research",
-  label: "Dialogue AI",
+  label: "Dialogue AI, Case study",
   mediaType: "image",
   aspectRatio: "4 / 3",
   order: 0,
@@ -238,7 +238,7 @@ async function loadProjects(): Promise<SanityProject[]> {
 }
 
 export const getProjects = cache(
-  unstable_cache(loadProjects, ["projects-v31-joola-mux-v81-1207"], {
+  unstable_cache(loadProjects, ["projects-v32-dialogue-case-study-1209"], {
     revalidate: 86400,
     tags: ["sanity", "projects"],
   }),
