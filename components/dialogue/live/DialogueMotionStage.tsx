@@ -158,7 +158,13 @@ export function QuoteRow({ q, open, onTap, playSec, transcript }: { q: { partici
       <p className="dp-clip-quote__text">{q.quote}</p>
       <Grow open={open} closeMs={560}>
         <div className="dlg-live__clip" data-who={q.participant.toLowerCase()}>
-          <DialogueInterviewPlayer start={start} current={playSec !== undefined ? fmt(Math.min(sec(end), sec(start) + playSec)) : start} total={end} />
+          <DialogueInterviewPlayer
+            start={start}
+            current={playSec !== undefined ? fmt(Math.min(sec(end), sec(start) + playSec)) : start}
+            total={end}
+            playing={open}
+            participant={q.participant}
+          />
           {/* Consult r1: the synced transcript sits under the player, inside the quote row, so the clip still never covers the count. */}
           {transcript ? <div className="dlg-live__transcript"><SyncedTranscript rows={transcript} /></div> : null}
         </div>
@@ -289,7 +295,9 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
   const [sent, setSent] = useState(frozen && demo === "before");
   const [analyzing, setAnalyzing] = useState(false);
   const [answered, setAnswered] = useState(startAnswered);
-  const [side, setSide] = useState<SideWhich>(demo === "side" || demo === "clip" ? "friday" : false);
+  const [side, setSide] = useState<SideWhich>(demo === "side" || (frozen && demo === "clip") ? "friday" : false);
+  const [activePerson, setActivePerson] = useState<string>("Ana");
+  const [bodyScrolled, setBodyScrolled] = useState(false);
   const [clip, setClip] = useState(frozen && demo === "clip");
   const [playSec, setPlaySec] = useState(frozen && demo === "clip" ? 4 : 0);
   const [lines, setLines] = useState(frozen ? 999 : 0);
@@ -308,6 +316,27 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
   useEffect(() => { const id = requestAnimationFrame(() => setFrameEl(document.getElementById("frame"))); return () => cancelAnimationFrame(id); }, []);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const setClipState = (on: boolean) => {
+    if (tick.current) {
+      clearInterval(tick.current);
+      tick.current = null;
+    }
+    if (on) {
+      setPlaySec(0);
+      tick.current = setInterval(() => setPlaySec((s) => s + 1), 1000 * K());
+    }
+    setClip(on);
+  };
+
+  const toggleClipSide = (w: "friday" | "unsure") => {
+    setSide((cur) => {
+      const next: SideWhich = cur === w ? false : w;
+      if (next) setActivePerson(SAMPLE_META[next].rows[0].participant);
+      return next;
+    });
+    setClipState(false);
+  };
+
   const sentences = PARAGRAPH_ANSWER_WALL.flatMap((p, pi) => p.split(/(?<=\.)\s+/).map((t, i) => ({ t, pi, first: i === 0 })));
 
   useEffect(() => {
@@ -324,15 +353,21 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
       side: (on: SideWhich | boolean) => {
         const next: SideWhich = on === true ? "unsure" : on === false ? false : on;
         setSide(next);
+        if (next) setActivePerson(SAMPLE_META[next].rows[0].participant);
+        if (demo === "clip") setClipState(false);
         // Only the first try pins the bar while its people grow, which pushes the count up and out of view (its point).
         // Counts and clip grow below a still bar.
         // P16: nothing pins; a later reveal() scrolls only when the next thing would be out of view.
       },
+      person: (name: string) => {
+        setActivePerson(name);
+        setClipState(false);
+      },
       clip: (on: boolean) => {
-        setClip(on);
-        if (tick.current) clearInterval(tick.current);
-        setPlaySec(0);
-        if (on) tick.current = setInterval(() => setPlaySec((s) => s + 1), 1000 * K());
+        if (demo === "clip" && on) {
+          setSide((cur) => (cur ? cur : "friday"));
+        }
+        setClipState(on);
       },
       line: () => setLines((l) => l + 1),
       mark: () => setMark(true),
@@ -502,10 +537,103 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
       </>
     );
   } else if (demo === "clip") {
+    const clipSide: SampleWhich = side || "friday";
+    const meta = SAMPLE_META[clipSide];
+    const rows = meta.rows;
+    const more = remainingCount(meta.count, rows.length);
+    const activeQuote = rows.find((r) => r.participant === activePerson) ?? rows[0];
+    const capLabel = meta.label.replace(/^./, (c) => c.toUpperCase());
+    const startOf = (t: string) => t.split(/[\u2013-]/)[0];
+    const stickyHead = side ? (
+      <p className="dlg-hero-head dlg-clip-sticky__head" data-side={side}>
+        <span className="dlg-sample-key" aria-hidden />
+        <span>{capLabel}</span>
+        <span className="dlg-hero-head__count">{meta.count}</span>
+      </p>
+    ) : null;
     body = (
       <>
-        <div className="dlg-stage__item"><AnswerCard sideOpen="friday" /></div>
-        <Sample open which="friday" playing={clip} playSec={playSec} withTranscript onPlay={() => (window as unknown as { __dlg: { clip: (b: boolean) => void } }).__dlg.clip(!clip)} />
+        <AnswerCard
+          sideOpen={side}
+          onSide={toggleClipSide}
+          countTrigger
+          hideLanes={!!side}
+          sticky
+          stickyHead={stickyHead}
+          pinned={clip || bodyScrolled}
+        />
+        <Grow open={!!side} className="dlg-stage__item">
+          <div className="dp-side-sample dlg-stage__sample dlg-clip-sample" data-side={clipSide}>
+            <div className="dp-sources">
+              {rows.map((r) => {
+                const isSel = r.participant === activeQuote.participant;
+                return (
+                  <SourcePill
+                    key={r.participant}
+                    name={r.participant}
+                    time={startOf(r.time)}
+                    selected={isSel}
+                    dataTarget={`pill-${r.participant.toLowerCase()}`}
+                    onClick={() => {
+                      if (r.participant !== activeQuote.participant) {
+                        setActivePerson(r.participant);
+                        setClipState(false);
+                      }
+                    }}
+                  />
+                );
+              })}
+              <SourcePill name={`+${more} more`} time="" dataTarget="pill-more" />
+            </div>
+            <div className="dp-clip-quotes">
+              <QuoteRow
+                q={activeQuote}
+                open={clip}
+                playSec={playSec}
+                transcript={activeQuote.participant === "Ana" ? ANA_TRANSCRIPT : undefined}
+                onTap={() => {
+                  const next = !clip;
+                  setClipState(next);
+                  if (next) {
+                    requestAnimationFrame(() => {
+                      const bodyEl = document.querySelector<HTMLElement>(".dlg-stage__body");
+                      if (!bodyEl) return;
+                      const isMobile = Boolean(bodyEl.closest("[data-mobile]"));
+                      const bottomPad = isMobile ? 12 : 28;
+                      const from = bodyEl.scrollTop;
+                      const ms = 560 * K();
+                      const t0 = performance.now();
+                      const step = () => {
+                        const now = performance.now();
+                        const p = Math.min(1, (now - t0) / ms);
+                        const z = zoomOf(bodyEl);
+                        const bodyR = bodyEl.getBoundingClientRect();
+                        const el = bodyEl.querySelector<HTMLElement>(".dp-clip-quote--selected");
+                        const stickyEl = bodyEl.querySelector<HTMLElement>(".dlg-clip-sticky");
+                        const sourcesEl = bodyEl.querySelector<HTMLElement>(".dlg-clip-sample .dp-sources");
+                        let showBottom = 0;
+                        if (el) {
+                          showBottom = bodyEl.scrollTop + (el.getBoundingClientRect().bottom - bodyR.bottom) / z + bottomPad;
+                        }
+                        let clearPills = 0;
+                        if (stickyEl && sourcesEl) {
+                          const stickyH = stickyEl.getBoundingClientRect().height / z;
+                          const targetClear = bodyEl.scrollTop + (sourcesEl.getBoundingClientRect().bottom - bodyR.top) / z - stickyH;
+                          clearPills = from + (targetClear - from) * ease(p);
+                        }
+                        const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
+                        const want = Math.min(maxScroll, Math.max(showBottom, clearPills));
+                        if (want > bodyEl.scrollTop) bodyEl.scrollTop = want;
+                        if (now - t0 < ms) requestAnimationFrame(step);
+                      };
+                      requestAnimationFrame(step);
+                    });
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </Grow>
       </>
     );
   } else if (demo === "before") {
@@ -659,7 +787,16 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
           </div>
         </div>
       ) : null}
-      <div className="dlg-stage__body">{body}{clearH ? <div aria-hidden style={{ flex: `0 0 ${clearH}px` }} /> : null}</div>
+      <div
+        className="dlg-stage__body"
+        onScroll={demo === "clip" && !frozen ? (e) => {
+          const s = e.currentTarget.scrollTop > 4;
+          setBodyScrolled((cur) => (cur === s ? cur : s));
+        } : undefined}
+      >
+        {body}
+        {clearH ? <div aria-hidden style={{ flex: `0 0 ${clearH}px` }} /> : null}
+      </div>
       {composer}
       {frameEl ? createPortal(<Annotation note={note} />, frameEl) : null}
     </div>

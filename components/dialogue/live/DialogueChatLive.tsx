@@ -1,12 +1,11 @@
 "use client";
 
-import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar";
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
-import { QUOTE_LIST, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
+import { QUOTE_LIST, QUOTE_LIST_FRIDAY, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
 import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
@@ -91,7 +90,7 @@ export default function DialogueChatLive({
 }) {
   const [stage, setStage] = useState<Stage>(startAnswered ? "answered" : "idle");
   const [len, setLen] = useState(startAnswered ? (variant === "before" ? BEFORE_TEXT : FINDING).length : 0);
-  const [sideOpen, setSideOpen] = useState(initialSide);
+  const [sideOpen, setSideOpen] = useState<"friday" | "unsure" | false>(initialSide ? "unsure" : false);
   const [moreOpen, setMoreOpen] = useState(initialMore);
   const [playing, setPlaying] = useState<string | null>(null);
   const clipOpen = playing !== null;
@@ -103,7 +102,7 @@ export default function DialogueChatLive({
   const showChart = chartOpen || QUESTION_IS_HOW_MUCH;
   const openTo = (lvl: number) => {
     if (lvl >= 1) setChartOpen(true);
-    if (lvl >= 2) setSideOpen(true);
+    if (lvl >= 2) setSideOpen("unsure");
     if (lvl >= 3) setClipOpen(true);
   };
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -158,14 +157,14 @@ export default function DialogueChatLive({
       setStage("answered");
       if (variant === "picker") openTo(pick);
       // First try (Levels): every level opens with the answer, the clip included.
-      if (variant === "every") { setChartOpen(true); setSideOpen(true); setPlaying(QUOTE_LIST[0].participant); }
+      if (variant === "every") { setChartOpen(true); setSideOpen("unsure"); setPlaying(QUOTE_LIST[0].participant); }
     });
   };
 
   const reset = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    setStage("idle"); setLen(0); setSideOpen(false); setPlaying(null); setChartOpen(variant === "base");
+    setStage("idle"); setLen(0); setSideOpen(false); setMoreOpen(false); setPlaying(null); setChartOpen(variant === "base");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   };
 
@@ -247,21 +246,30 @@ export default function DialogueChatLive({
             <ChartVizCard title={FINDING.slice(0, len)}>
               {stage === "answered" && showChart ? (
                 <>
-                <div className="dlg-live__bar">
+                <div className="dlg-live__bar" data-side={sideOpen || undefined}>
                   <ChartStackedBar
                     total={300}
                     segments={[
                       { label: "Read it as this Friday", value: 225, display: "225 of 300", focal: true },
-                      { label: "Unsure", value: 75, display: "75 of 300" },
+                      { label: "Unsure", value: 75, display: "75 of 300", remainder: true },
                     ]}
+                  />
+                  <button
+                    type="button"
+                    className="dlg-live__side dlg-live__side--friday"
+                    data-target="side-friday"
+                    data-copy-status="proposal"
+                    aria-label="Open Read it as this Friday, 225 of 300"
+                    aria-expanded={sideOpen === "friday"}
+                    onClick={() => { setSideOpen((cur) => (cur === "friday" ? false : "friday")); setPlaying(null); setMoreOpen(false); }}
                   />
                   <button
                     type="button"
                     className="dlg-live__side dlg-live__side--unsure"
                     data-target="side"
                     aria-label="Open the 75 unsure"
-                    aria-expanded={sideOpen}
-                    onClick={() => setSideOpen(true)}
+                    aria-expanded={sideOpen === "unsure"}
+                    onClick={() => { setSideOpen((cur) => (cur === "unsure" ? false : "unsure")); setPlaying(null); setMoreOpen(false); }}
                   />
                 </div>
                 </>
@@ -273,7 +281,7 @@ export default function DialogueChatLive({
           {variant === "toggles" && stage === "answered" ? (
             <div className="dlg-depth dlg-depth--inline" role="group" aria-label="Answer depth">
               {LEVELS.map((l, i) => {
-                const on = i === 0 || (i === 1 && showChart) || (i === 2 && sideOpen);
+                const on = i === 0 || (i === 1 && showChart) || (i === 2 && Boolean(sideOpen));
                 return (
                   <button
                     key={l}
@@ -281,7 +289,7 @@ export default function DialogueChatLive({
                     className="dlg-depth__opt"
                     aria-pressed={on}
                     data-target={i === 2 ? "people" : `level-${i}`}
-                    onClick={() => { if (i === 2) setSideOpen(!sideOpen); }}
+                    onClick={() => { if (i === 2) { setSideOpen((cur) => (cur ? false : "unsure")); setPlaying(null); setMoreOpen(false); } }}
                   >
                     {l}
                   </button>
@@ -294,7 +302,7 @@ export default function DialogueChatLive({
             <div
               className="dlg-live__sample"
             >
-              <LiveSideSample total={75} playing={playing} onPlay={setPlaying} more={moreOpen} onMore={() => setMoreOpen(true)} onCollapse={() => { setSideOpen(false); setPlaying(null); setMoreOpen(false); }} />
+              <LiveSideSample side={sideOpen} playing={playing} onPlay={setPlaying} more={moreOpen} onMore={() => setMoreOpen(true)} onCollapse={() => { setSideOpen(false); setPlaying(null); setMoreOpen(false); }} />
             </div>
           ) : null}
 
@@ -349,29 +357,32 @@ export default function DialogueChatLive({
 /**
  * One side of the count, sampled (SideSample's markup), with the clip player attached to the row
  * that is playing. Selection only: tap a quote to open its player (one at a time); tap again to
- * close. The outer sample keeps the one chevron. P14 item 2.
+ * close. Canonical Hearthside mock data only (MOCK-DATA.md §4c).
  */
-/** Illustrative rows behind +73 more, for the static "more" frame. */
-const MORE_QUOTES = [
-  { participant: "Ada", time: "11:04\u201311:15", quote: "Is that this week or next?" },
-  { participant: "Luis", time: "22:40\u201322:52", quote: "I looked for an actual date and didn't see one." },
-  { participant: "Tess", time: "05:18\u201305:29", quote: "Friday felt like a guess, so I waited." },
-];
-
-function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { total: number; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse: () => void }) {
-  const rows = more ? [...QUOTE_LIST, ...MORE_QUOTES] : QUOTE_LIST;
+function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse }: { side: "friday" | "unsure"; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse: () => void }) {
+  const rows = side === "friday" ? QUOTE_LIST_FRIDAY : QUOTE_LIST;
+  const total = side === "friday" ? 225 : 75;
+  const sideLabel = side === "friday" ? "read it as this Friday" : "unsure";
   const shown = rows.length;
   return (
     <div className="dp-side-sample" data-annotate-part="side-sample">
       <p className="dp-side-sample__head dp-text-body">
-        <span className="dp-summary__emph">{total}</span> unsure, {shown} shown
-        <button type="button" className="dlg-clip-collapse" data-target="side-collapse" aria-label="Collapse the 75 unsure" onClick={onCollapse}>
+        <span className="dp-summary__emph">{total}</span> {sideLabel}, {shown} shown
+        <button
+          type="button"
+          className="dlg-clip-collapse"
+          data-target="side-collapse"
+          data-copy-status={side === "friday" ? "proposal" : undefined}
+          aria-label={side === "friday" ? "Collapse the 225 who read it as this Friday" : "Collapse the 75 unsure"}
+          onClick={onCollapse}
+        >
           <ChevronUpIcon />
         </button>
       </p>
       <div className="dp-clip-quotes">
         {rows.map((q) => {
           const on = playing === q.participant;
+          const [start, end] = q.time.split(/[\u2013-]/);
           return (
             <div
               key={q.participant}
@@ -387,8 +398,8 @@ function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { 
               </p>
               <p className="dp-clip-quote__text">{q.quote}</p>
               {on ? (
-                <div className="dlg-live__clip" style={clipRange(q.time)}>
-                  <DialogueInterviewPlayer current={q.time.split(/[\u2013-]/)[0]} />
+                <div className="dlg-live__clip" data-who={q.participant.toLowerCase()}>
+                  <DialogueInterviewPlayer start={start} current={start} total={end} playing={on} participant={q.participant} />
                 </div>
               ) : null}
             </div>
@@ -406,12 +417,4 @@ function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { 
       </div>
     </div>
   );
-}
-
-/** Marks the quote's span on the player's scrubber (the 42:10 interview), e.g. 18:27 to 18:49. */
-function clipRange(time: string): React.CSSProperties {
-  const sec = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
-  const [a, z] = time.split(/[\u2013-]/).map(sec);
-  const total = sec("42:10");
-  return { ["--clip-a" as string]: `${(a / total) * 100}%`, ["--clip-w" as string]: `${((z - a) / total) * 100}%` } as React.CSSProperties;
 }
