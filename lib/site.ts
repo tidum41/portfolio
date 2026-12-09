@@ -5,7 +5,7 @@ export const SITE_NAME = "Mudit Mahajan";
 
 /** Visible homepage hero — single source of truth for on-page + SEO copy. */
 export const HERO_HEADLINE =
-  "I’m Mudit, an AI-native product designer with a love for prototyping, tinkering, and visuals.";
+  "I’m Mudit, a designer who builds in code and loves prototyping, tinkering, and visuals.";
 
 /**
  * Meta description / OG / JSON-LD — composed from the hero copy so Google

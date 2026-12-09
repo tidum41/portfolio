@@ -35,7 +35,7 @@ export const THROTTLE_PROFILES = {
 };
 
 export const CANONICAL_COPY = {
-  heroHeading: "I'm Mudit, an AI-native product designer with a love for prototyping, tinkering, and visuals.",
+  heroHeading: "I'm Mudit, a designer who builds in code and loves prototyping, tinkering, and visuals.",
   heroSubtitle: "Leading Cursor @ UCLA · Previously designing @ JOOLA",
   joolaHref: "/joola",
 };
