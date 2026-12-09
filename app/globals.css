@@ -741,18 +741,27 @@ html[data-theme="light"] {
 
 /* ─── Cursor & UCLA hero sub links ──────────────────────────────── */
 .hero-cursor {
-  /* Tight SVG viewBox (23 15 452.41 515.75) removes horizontal dead air;
-     gap matches the word-space rhythm before and after "Cursor". */
-  --cursor-mark-gap: 0.245em;
-  /* Size the cube to cap height with slight optical overshoot (+8% of cap)
-     so its pointed hexagon vertices balance flat capital stems.
-     em fallback uses Helvetica Neue's OS/2 cap ratio (714/1000 em). */
-  --cursor-mark-size: 0.771em;
+  /* Tight SVG viewBox (23 15 452.41 515.75) removes horizontal dead air.
+     Gaps are set ink-to-ink (nearest ink and area mean, measured at 4x):
+     the cube's flat sides read as a wall, so Leading|cube and cube|Cursor
+     sit just above the letter word spaces (Cursor|at, at|UCLA) by nearest
+     ink and equal to each other. hero-scrim.test.mjs locks the spread of
+     the four nearest-ink gaps to <= 1px, so don't loosen past that. */
+  --cursor-mark-lead: 0.02em;   /* extra space before the cube, on top of the word space */
+  --cursor-mark-gap: 0.295em;   /* cube to "Cursor" */
+  /* Cube box height = 1.07 cap (the test floor is a 12px-wide mark = 1.065
+     cap at 18px). The rounded top/bottom vertices rasterize ~0.03 cap
+     shorter than the box, so the rendered ink is ~1.03 cap: a round-letter
+     overshoot (~1.5% of cap per side), not the 1.08 cap box (ink 1.054)
+     that read oversized. em fallback: Helvetica Neue cap = 0.714 em. */
+  --cursor-mark-size: 0.764em;
   /* With align-items: baseline, the SVG's unshifted bottom sits on the
      alphabetic baseline (center at H/2 above baseline). Shifting down by
-     (H - 1cap) / 2 centers the mark on the exact cap-height midline
-     (0.5cap above baseline), independent of line-height or half-leading. */
-  --cursor-mark-optical-y: 0.029em;
+     (H - 1cap) / 2 centers the box on the cap-height midline (0.5cap above
+     baseline), independent of line-height or half-leading. The extra
+     -0.0055em (~0.1px) lift centers the rendered ink instead of the box:
+     the rounded bottom vertex rasterizes ~0.25px shorter than the top. */
+  --cursor-mark-optical-y: 0.0235em;
   /* Hexagon path ink aspect ratio (452.41 / 515.75). */
   --cursor-mark-aspect: 0.87719;
   color: inherit;
@@ -763,11 +772,12 @@ html[data-theme="light"] {
   display: inline-flex;
   align-items: baseline;
   gap: var(--cursor-mark-gap);
+  margin-inline-start: var(--cursor-mark-lead);
 }
 @supports (height: 1cap) {
   .hero-cursor {
-    --cursor-mark-size: 1.08cap;
-    --cursor-mark-optical-y: calc((var(--cursor-mark-size) - 1cap) / 2);
+    --cursor-mark-size: 1.07cap;
+    --cursor-mark-optical-y: calc((var(--cursor-mark-size) - 1cap) / 2 - 0.0055em);
   }
 }
 .hero-cursor::before {
