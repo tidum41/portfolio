@@ -3254,7 +3254,7 @@ html[data-ds="1"] .footer-link {
 }
 
 /* ── Typography wrapping (body wraps normally, headings balance) ── */
-html[data-ds="1"] p:not(.hero-sub):not(.archive-intro),
+html[data-ds="1"] p:not(.hero-sub):not(.hero-follow):not(.archive-intro),
 html[data-ds="1"] li,
 html[data-ds="1"] figcaption,
 html[data-ds="1"] .cs-prose,
@@ -3287,6 +3287,72 @@ html[data-ds="1"] .card-title svg {
   display: inline-block !important;
   vertical-align: 0; /* ink centre on the cap-height middle, same as the old flex centring */
   margin-inline-start: 6px;
+}
+
+/* ── Hero line proposal experiments (?hero=a|b|c; default untouched) ── */
+/* Variant A: single stepped Georgia paragraph, cols 1–7 measure, pretty wrap. */
+html[data-ds="1"] [data-hero-variant="a"] .hero-heading {
+  --hero-h1-fs: var(--type-2xl);
+  --hero-h1-lh: var(--type-2xl-lh);
+  --hero-h1-ls: var(--type-tracking-tight);
+  max-width: 46ch;
+  text-wrap: wrap;
+  text-wrap: pretty;
+}
+@media (max-width: 767px) {
+  html[data-ds="1"] [data-hero-variant="a"] .hero-heading {
+    --hero-h1-fs: var(--type-xl);
+    --hero-h1-lh: var(--type-xl-lh);
+  }
+}
+
+/* Variant B & C shared first sentence: Georgia display, cols 1–7 measure, balance wrap. */
+html[data-ds="1"] [data-hero-variant="b"] .hero-heading,
+html[data-ds="1"] [data-hero-variant="c"] .hero-heading {
+  max-width: 36ch;
+  text-wrap: wrap;
+  text-wrap: balance;
+}
+
+/* Variant B: quieter Helvetica Neue lead second sentence (18/26, text-2). */
+html[data-ds="1"] [data-hero-variant="b"] p.hero-follow {
+  font-family: var(--font-sans);
+  font-size: var(--type-lg);
+  line-height: var(--type-lg-lh);
+  letter-spacing: var(--type-tracking-none);
+  font-weight: 400;
+  color: var(--color-text-2);
+  margin: var(--space-2) 0 0;
+  max-width: 52ch;
+  text-wrap: wrap;
+  text-wrap: balance;
+}
+
+/* Variant C: single-serif hierarchy — Georgia display + quieter Georgia second sentence. */
+html[data-ds="1"] [data-hero-variant="c"] p.hero-follow {
+  font-family: var(--font-page-title);
+  font-size: var(--type-xl);
+  line-height: var(--type-xl-lh);
+  letter-spacing: var(--type-tracking-tight);
+  font-weight: 400;
+  color: var(--color-text-2);
+  margin: var(--space-2) 0 0;
+  max-width: 46ch;
+  text-wrap: wrap;
+  text-wrap: balance;
+}
+@media (max-width: 1023px) {
+  html[data-ds="1"] [data-hero-variant="c"] p.hero-follow {
+    font-size: var(--type-lg);
+    line-height: var(--type-lg-lh);
+    letter-spacing: var(--type-tracking-none);
+  }
+}
+@media (max-width: 767px) {
+  html[data-ds="1"] [data-hero-variant="b"] p.hero-follow,
+  html[data-ds="1"] [data-hero-variant="c"] p.hero-follow {
+    margin-top: var(--space-15);
+  }
 }
 
 /* ── Case-study type & layout ── */

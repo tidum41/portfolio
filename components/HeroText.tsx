@@ -1,11 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { motion, useAnimation, useReducedMotion } from "framer-motion";
 import { introTimings } from "@/lib/introTimings";
 import { EASE_OPACITY, ENTRANCE_DEFAULTS } from "@/lib/motion";
 import { HERO_HEADLINE } from "@/lib/site";
 import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
+
+export type HeroVariant = "default" | "raw" | "a" | "b" | "c";
+
+// Proposed copy from Mudit (Dec 8) — used only behind ?hero=raw|a|b|c.
+// Default remains HERO_HEADLINE from lib/site.ts.
+const HERO_NEW_RAW =
+  "I'm Mudit, a designer who builds in code and loves prototyping, tinkering, and visuals. I like solving problems through non-linear approaches and intentional interactions";
+const HERO_NEW_S1 =
+  "I’m Mudit, a designer who builds in code and loves prototyping, tinkering, and visuals.";
+const HERO_NEW_S2 =
+  "I like solving problems through non-linear approaches and intentional interactions.";
+
+function readHeroVariant(): HeroVariant {
+  if (typeof window === "undefined") return "default";
+  const v = new URLSearchParams(window.location.search).get("hero");
+  if (v === "raw" || v === "a" || v === "b" || v === "c") return v;
+  return "default";
+}
 
 // Layer C only — see the Instant vs Orchestrated contract in lib/instantNav.ts.
 // This guards the long cold-load/tab-replay timeline. On an SPA soft return,
@@ -20,8 +38,16 @@ let _animated = false;
 export default function HeroText() {
   const instant = typeof window !== "undefined" && _animated;
   const [playId, setPlayId] = useState(0);
+  const [variant, setVariant] = useState<HeroVariant>("default");
   const h1Controls = useAnimation();
   const reduced = useReducedMotion();
+
+  useLayoutEffect(() => {
+    const sync = () => setVariant(readHeroVariant());
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   useEffect(() => {
     // Do not set `_animated` until this intro actually finishes. Setting it
@@ -87,29 +113,50 @@ export default function HeroText() {
         transform: { duration: ENTRANCE_DEFAULTS.duration, ease: EASE_OPACITY, delay: subDelay },
       };
 
+  const isSplit = variant === "b" || variant === "c";
+  const h1Copy =
+    variant === "raw"
+      ? HERO_NEW_RAW
+      : variant === "a"
+        ? `${HERO_NEW_S1} ${HERO_NEW_S2}`
+        : isSplit
+          ? HERO_NEW_S1
+          : HERO_HEADLINE;
+
   return (
-    <div className="hero-text-stack" data-hero-text-stack>
+    <div
+      className="hero-text-stack"
+      data-hero-text-stack
+      {...(variant !== "default" ? { "data-hero-variant": variant } : {})}
+    >
       <HeroLegibilityScrim />
       {/* Width lives on .hero-heading (34ch). A 50% column wrapped this
           sentence to three lines on tablet; the ch measure stays two. */}
-      <div className="hero-heading-wrap">
-        <motion.h1
-          initial={h1Initial}
-          animate={h1Controls}
+      <motion.div
+        initial={h1Initial}
+        animate={h1Controls}
+        className="hero-heading-wrap"
+      >
+        <h1
           className="hero-heading"
           style={{
             fontFamily: "var(--font-page-title)",
-            fontSize: "var(--fs-home-hero)",
+            fontSize: "var(--hero-h1-fs, var(--fs-home-hero))",
             fontWeight: 400,
-            lineHeight: "var(--type-display-lh, 1.2)",
-            letterSpacing: "var(--type-tracking-display, var(--ls-hero))",
+            lineHeight: "var(--hero-h1-lh, var(--type-display-lh, 1.2))",
+            letterSpacing: "var(--hero-h1-ls, var(--type-tracking-display, var(--ls-hero)))",
             color: "var(--color-text-primary)",
             margin: 0,
           }}
         >
-          {HERO_HEADLINE}
-        </motion.h1>
-      </div>
+          {h1Copy}
+        </h1>
+        {isSplit && (
+          <p className="hero-follow">
+            {HERO_NEW_S2}
+          </p>
+        )}
+      </motion.div>
 
       <motion.p
         className="hero-sub"
