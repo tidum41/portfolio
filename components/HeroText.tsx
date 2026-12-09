@@ -7,9 +7,9 @@ import { EASE_OPACITY, ENTRANCE_DEFAULTS } from "@/lib/motion";
 import { HERO_HEADLINE } from "@/lib/site";
 import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
 
-export type HeroVariant = "default" | "raw" | "a" | "b" | "c";
+export type HeroVariant = "default" | "raw" | "a" | "b" | "c" | "s1";
 
-// Proposed copy from Mudit (Dec 8) — used only behind ?hero=raw|a|b|c.
+// Proposed copy from Mudit (Dec 8) — used only behind ?hero=raw|a|b|c|s1.
 // Default remains HERO_HEADLINE from lib/site.ts.
 const HERO_NEW_RAW =
   "I'm Mudit, a designer who builds in code and loves prototyping, tinkering, and visuals. I like solving problems through non-linear approaches and intentional interactions";
@@ -21,7 +21,7 @@ const HERO_NEW_S2 =
 function readHeroVariant(): HeroVariant {
   if (typeof window === "undefined") return "default";
   const v = new URLSearchParams(window.location.search).get("hero");
-  if (v === "raw" || v === "a" || v === "b" || v === "c") return v;
+  if (v === "raw" || v === "a" || v === "b" || v === "c" || v === "s1") return v;
   return "default";
 }
 
@@ -119,7 +119,7 @@ export default function HeroText() {
       ? HERO_NEW_RAW
       : variant === "a"
         ? `${HERO_NEW_S1} ${HERO_NEW_S2}`
-        : isSplit
+        : variant === "s1" || isSplit
           ? HERO_NEW_S1
           : HERO_HEADLINE;
 
