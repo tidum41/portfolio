@@ -874,10 +874,22 @@ html[data-theme="light"] {
   --hero-ucla-tracking: 0.055em;
   --hero-ucla-lead: -0.02em;
 }
+/* Take D: b's lockup size, gaps re-derived from ink: one equal word space on each
+   side of the lockup (no word-spacing + margin stacking). */
+.hero-sub-end[data-sub="d"] {
+  --cursor-lockup-h: 1.185em;
+  --cursor-lockup-lead: 0.1em;
+  --cursor-lockup-trail: 0.055em;
+  --hero-sub-tracking: 0.018em;
+  --hero-sub-word-space: -0.04em;
+  --hero-ucla-tracking: 0.04em;
+  --hero-ucla-lead: 0em;
+}
 @supports (height: 1cap) {
   .hero-sub-end[data-sub="a"] { --cursor-lockup-h: 1.52cap; }
   .hero-sub-end[data-sub="b"] { --cursor-lockup-h: 1.66cap; }
   .hero-sub-end[data-sub="c"] { --cursor-lockup-h: 1.80cap; }
+  .hero-sub-end[data-sub="d"] { --cursor-lockup-h: 1.66cap; }
 }
 
 .hero-sub-end[data-sub] .hero-cursor--lockup {

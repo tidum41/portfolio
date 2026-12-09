@@ -18,7 +18,7 @@ import HeroLegibilityScrim from "@/components/HeroLegibilityScrim";
 // React StrictMode remount can still hear `intro-done`.
 let _animated = false;
 
-function HeroSubContent({ subVariant }: { subVariant: "a" | "b" | "c" | null }) {
+function HeroSubContent({ subVariant }: { subVariant: "a" | "b" | "c" | "d" | null }) {
   if (subVariant) {
     return (
       <span className="hero-sub-end" data-sub={subVariant}>
@@ -96,7 +96,7 @@ function HeroSubContent({ subVariant }: { subVariant: "a" | "b" | "c" | null }) 
 function HeroSubWithParams() {
   const searchParams = useSearchParams();
   const sub = searchParams.get("sub");
-  const variant = sub === "a" || sub === "b" || sub === "c" ? sub : null;
+  const variant = sub === "a" || sub === "b" || sub === "c" || sub === "d" ? sub : null;
   return <HeroSubContent subVariant={variant} />;
 }
 
