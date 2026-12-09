@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import DialogueMotionStage from "@/components/dialogue/live/DialogueMotionStage";
 import { STAGES, stageBox } from "@/components/dialogue/motion/stages";
 import {
@@ -14,6 +14,15 @@ import {
 
 const EASE_IO = (p: number) =>
   p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+const CLICKABLE_SEL =
+  'button, [role="button"], a, .dlg-live__bar, .dp-clip-quote, .dlg-depth__opt, .dlg-suggest, .dlg-live__send, .dlg-count-link, .dp-source-pill';
+
+function isClickableElement(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  if (el.matches('[data-target="thin-info"]')) return false;
+  return el.matches(CLICKABLE_SEL) || Boolean(el.closest(CLICKABLE_SEL));
+}
 
 function getDlgApi(): DlgApi | null {
   if (typeof window === "undefined") return null;
@@ -37,28 +46,51 @@ export interface DialogueFlowProps {
   id: FlowId;
   /** Start playing automatically on mount (ignored when prefers-reduced-motion is set). */
   autoPlay?: boolean;
+  /** A/B proposal for the "225 of 300 shoppers" count phrase in clip flow. */
+  countHighlight?: "plain" | "chip";
+  /** A/B proposal for the play/duration pill surface on quote rows. */
+  pillSurface?: "always" | "hover";
+  /** Optional A/B toggle bar rendered directly above the stage. */
+  optionBar?: ReactNode;
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
- * Renders the exact /dialogue/motion stage frame and drives window.__dlg step by step.
+ * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps) {
+export default function DialogueFlow({
+  id,
+  autoPlay = true,
+  countHighlight = "plain",
+  pillSurface = "always",
+  optionBar,
+}: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
-  const mobile = Boolean(flow.mobile);
   const stageMeta = STAGES[flow.demo];
-  const box = stageBox(flow.demo, mobile);
+  const baseBox = stageBox(flow.demo, false);
+  const fitContent = flow.id === "before";
+  const box =
+    flow.id === "clip"
+      ? { ...baseBox, top: 24, panelH: 552, h: 600 }
+      : flow.id === "hero"
+        ? { ...baseBox, top: 24, h: baseBox.panelH + 48 }
+        : flow.id === "before"
+          ? { ...baseBox, top: 24 }
+          : baseBox;
+  const padLeft = baseBox.top;
+  const padRight = baseBox.w - baseBox.panelW - baseBox.top;
 
   const [mountKey, setMountKey] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [offMarkReady, setOffMarkReady] = useState(false);
-  const [offPos, setOffPos] = useState<OffMarkPos | null>(null);
+  const [offPositions, setOffPositions] = useState<OffMarkPos[]>([]);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorPosRef = useRef({ x: box.w - 40, y: box.h * 0.65, visible: false });
+  const cursorModeRef = useRef<"arrow" | "pointer">("arrow");
   const hoveredElRef = useRef<HTMLElement | null>(null);
   const pressedElRef = useRef<HTMLElement | null>(null);
 
@@ -71,6 +103,28 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
   const holdCancelRef = useRef<(() => void) | null>(null);
   const queuedStepRef = useRef<number | null>(null);
 
+  const applyCursorTransform = useCallback(() => {
+    const el = cursorRef.current;
+    if (!el) return;
+    const { x, y } = cursorPosRef.current;
+    const isPointer = cursorModeRef.current === "pointer";
+    const hotX = isPointer ? 9 : 5;
+    const hotY = 2;
+    el.style.transform = `translate(${x - hotX}px, ${y - hotY}px)`;
+  }, []);
+
+  const setCursorMode = useCallback(
+    (mode: "arrow" | "pointer") => {
+      cursorModeRef.current = mode;
+      const el = cursorRef.current;
+      if (el) {
+        el.dataset.mode = mode;
+        applyCursorTransform();
+      }
+    },
+    [applyCursorTransform],
+  );
+
   const clearInteractiveAttrs = useCallback(() => {
     if (hoveredElRef.current) {
       hoveredElRef.current.removeAttribute("data-flow-hover");
@@ -80,7 +134,8 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
       pressedElRef.current.removeAttribute("data-flow-press");
       pressedElRef.current = null;
     }
-  }, []);
+    setCursorMode("arrow");
+  }, [setCursorMode]);
 
   const setHoverTarget = useCallback(
     (sel: string | null) => {
@@ -88,14 +143,20 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
         hoveredElRef.current.removeAttribute("data-flow-hover");
         hoveredElRef.current = null;
       }
-      if (!sel || !frameRef.current) return;
+      if (!sel || !frameRef.current) {
+        setCursorMode("arrow");
+        return;
+      }
       const el = frameRef.current.querySelector<HTMLElement>(sel);
       if (el) {
         el.setAttribute("data-flow-hover", "");
         hoveredElRef.current = el;
+        setCursorMode(isClickableElement(el) ? "pointer" : "arrow");
+      } else {
+        setCursorMode("arrow");
       }
     },
-    [],
+    [setCursorMode],
   );
 
   const setPressTarget = useCallback((sel: string | null) => {
@@ -111,23 +172,28 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
     }
   }, []);
 
-  const positionCursor = useCallback((x: number, y: number, visible?: boolean) => {
-    cursorPosRef.current.x = x;
-    cursorPosRef.current.y = y;
-    if (visible !== undefined) cursorPosRef.current.visible = visible;
-    const el = cursorRef.current;
-    if (!el) return;
-    el.style.transform = `translate(${x - 3}px, ${y - 2}px)`;
-    if (visible !== undefined) {
-      el.style.opacity = visible ? "1" : "0";
-    }
-  }, []);
+  const positionCursor = useCallback(
+    (x: number, y: number, visible?: boolean) => {
+      cursorPosRef.current.x = x;
+      cursorPosRef.current.y = y;
+      if (visible !== undefined) cursorPosRef.current.visible = visible;
+      const el = cursorRef.current;
+      if (!el) return;
+      applyCursorTransform();
+      if (visible !== undefined) {
+        el.style.opacity = visible ? "1" : "0";
+      }
+    },
+    [applyCursorTransform],
+  );
 
   const hideCursor = useCallback(() => {
     cursorPosRef.current.visible = false;
+    cursorModeRef.current = "arrow";
     const el = cursorRef.current;
     if (el) {
       el.style.opacity = "0";
+      el.dataset.mode = "arrow";
       el.classList.remove("is-down");
     }
   }, []);
@@ -258,7 +324,6 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
     (session: number, instant: boolean): FlowRunContext => ({
       api: () => (sessionRef.current === session ? getDlgApi() : null),
       instant,
-      mobile,
       setHover: (sel) => {
         if (sessionRef.current !== session) return;
         setHoverTarget(sel);
@@ -273,6 +338,9 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
         if (!el || sessionRef.current !== session || fastForwardRef.current) return;
         const toInitial = computeAim(sel, aim);
         if (!toInitial) return;
+
+        // While travelling between targets, show the normal OS arrow until arrival.
+        setCursorMode("arrow");
 
         if (!cursorPosRef.current.visible) {
           const lx = aim.lx ?? 54;
@@ -311,7 +379,11 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
         });
 
         if (sessionRef.current !== session || fastForwardRef.current) return;
-        if (aim.hoverSel) setHoverTarget(aim.hoverSel);
+        if (aim.hoverSel) {
+          setHoverTarget(aim.hoverSel);
+        } else {
+          setCursorMode("arrow");
+        }
       },
       press: async (restMs = 240, hoverSel) => {
         if (instant || fastForwardRef.current || sessionRef.current !== session) return;
@@ -375,8 +447,8 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
       clearInteractiveAttrs,
       computeAim,
       hideCursor,
-      mobile,
       positionCursor,
+      setCursorMode,
       setHoverTarget,
       setPressTarget,
       sleep,
@@ -409,7 +481,7 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
         }
 
         if (sessionRef.current !== session) return;
-        if (step.offMark) {
+        if (step.offMarks && step.offMarks.length > 0) {
           setOffMarkReady(true);
         }
 
@@ -467,7 +539,6 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
 
     const reduced = prefersReducedMotion();
     if (reduced) {
-      // Respect prefers-reduced-motion: apply steps instantaneously to land on the end state.
       playingRef.current = false;
       const startTimer = window.setTimeout(() => {
         if (sessionRef.current !== session) return;
@@ -504,46 +575,53 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
     };
   }, [autoPlay, clearInteractiveAttrs, executeFrom, hideCursor, id, mountKey]);
 
-  // Measure and pin the REVIEW.md "Off" mark dot once the active flagged step has settled.
-  const activeOffMark: OffMarkSpec | undefined = offMarkReady
-    ? flow.steps[stepIndex]?.offMark
+  // Measure and pin any active off-mark dots once the flagged step settles.
+  const activeOffMarks: readonly OffMarkSpec[] | undefined = offMarkReady
+    ? flow.steps[stepIndex]?.offMarks
     : undefined;
   useEffect(() => {
     let rafId = 0;
-    if (!activeOffMark) {
-      rafId = requestAnimationFrame(() => setOffPos(null));
+    if (!activeOffMarks || activeOffMarks.length === 0) {
+      rafId = requestAnimationFrame(() => setOffPositions([]));
       return () => cancelAnimationFrame(rafId);
     }
     const tick = () => {
       const wrap = wrapRef.current;
       const frame = frameRef.current;
       if (wrap && frame) {
-        const target = frame.querySelector<HTMLElement>(activeOffMark.sel);
-        if (target) {
-          const wr = wrap.getBoundingClientRect();
+        const wr = wrap.getBoundingClientRect();
+        const next: OffMarkPos[] = [];
+        for (const spec of activeOffMarks) {
+          const target = frame.querySelector<HTMLElement>(spec.sel);
+          if (!target) continue;
           const tr = target.getBoundingClientRect();
-          if (tr.width > 0 && tr.height > 0) {
-            const x =
-              tr.left - wr.left + tr.width * (activeOffMark.fx ?? 1) + (activeOffMark.offsetX ?? 0);
-            const y =
-              tr.top - wr.top + tr.height * (activeOffMark.fy ?? 0.5) + (activeOffMark.offsetY ?? 0);
-            const side = activeOffMark.side ?? (x > box.w * 0.65 ? "left" : "right");
-            setOffPos((cur) =>
-              cur &&
-              Math.abs(cur.x - x) < 0.5 &&
-              Math.abs(cur.y - y) < 0.5 &&
-              cur.label === activeOffMark.label
-                ? cur
-                : { x, y, label: activeOffMark.label, side },
-            );
-          }
+          if (tr.width <= 0 || tr.height <= 0) continue;
+          const x = tr.left - wr.left + tr.width * (spec.fx ?? 1) + (spec.offsetX ?? 0);
+          const y = tr.top - wr.top + tr.height * (spec.fy ?? 0.5) + (spec.offsetY ?? 0);
+          const side = spec.side ?? (x > box.w * 0.65 ? "left" : "right");
+          next.push({ x, y, label: spec.label, side });
         }
+        setOffPositions((cur) => {
+          if (
+            cur.length === next.length &&
+            cur.every(
+              (c, idx) =>
+                Math.abs(c.x - next[idx].x) < 0.5 &&
+                Math.abs(c.y - next[idx].y) < 0.5 &&
+                c.label === next[idx].label &&
+                c.side === next[idx].side,
+            )
+          ) {
+            return cur;
+          }
+          return next;
+        });
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [activeOffMark, box.w, mountKey]);
+  }, [activeOffMarks, box.w, mountKey]);
 
   const handleReplay = useCallback(() => {
     holdCancelRef.current?.();
@@ -551,7 +629,7 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
     playingRef.current = !prefersReducedMotion();
     setStepIndex(0);
     setOffMarkReady(false);
-    setOffPos(null);
+    setOffPositions([]);
     setMountKey((k) => k + 1);
   }, []);
 
@@ -599,66 +677,117 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
 
   return (
     <section className="dlg-flow" data-flow-id={flow.id} aria-label={flow.title}>
-      <div className="dlg-flow__viewport">
-        <div
-          ref={wrapRef}
-          className="dlg-flow__stage-wrap"
-          style={{ width: `${box.w}px`, height: `${box.h}px` }}
-        >
-          <div
-            ref={frameRef}
-            id="frame"
-            className={`dialogue-rachel-frame dialogue-rachel-frame--${stageMeta.tone} dlg-motion-frame dlg-flow__stage`}
-            style={{
-              width: `${box.w}px`,
-              height: `${box.h}px`,
-              padding: `${box.top}px ${box.w - box.panelW - box.top}px ${box.top}px ${box.top}px`,
-            }}
-            data-mobile={mobile ? "" : undefined}
-          >
+      <div className="dlg-flow__main">
+        <div className="dlg-flow__stage-col">
+          {optionBar ? <div className="dlg-flow__options">{optionBar}</div> : null}
+          <div className="dlg-flow__viewport">
             <div
-              className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel"
-              data-zoom={1}
-              style={{ width: `${box.panelW}px`, height: `${box.panelH}px` }}
+              ref={wrapRef}
+              className={`dlg-flow__stage-wrap${fitContent ? " dlg-flow__stage-wrap--fit" : ""}`}
+              style={
+                fitContent
+                  ? { width: `${box.w}px` }
+                  : { width: `${box.w}px`, height: `${box.h}px` }
+              }
             >
-              <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} />
-            </div>
-            <div ref={cursorRef} className="dlg-flow__cursor" aria-hidden>
-              <svg viewBox="0 0 18 18">
-                <path
-                  d="M2 1.5v13l3.6-3.4 2.4 5.4 2.2-1-2.4-5.3h5z"
-                  fill="var(--dp-ink)"
-                  stroke="var(--dp-card)"
-                  strokeWidth="1.2"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <div
+                ref={frameRef}
+                id="frame"
+                className={`dialogue-rachel-frame dialogue-rachel-frame--${stageMeta.tone} dlg-motion-frame dlg-flow__stage${fitContent ? " dlg-flow__stage--before" : ""}`}
+                data-pill-surface={pillSurface}
+                style={
+                  fitContent
+                    ? {
+                        width: `${box.w}px`,
+                        padding: `${box.top}px ${padRight}px ${box.top}px ${padLeft}px`,
+                      }
+                    : {
+                        width: `${box.w}px`,
+                        height: `${box.h}px`,
+                        padding: `${box.top}px ${padRight}px ${box.top}px ${padLeft}px`,
+                      }
+                }
+              >
+                <div
+                  className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel"
+                  data-zoom={1}
+                  style={
+                    fitContent
+                      ? { width: `${box.panelW}px` }
+                      : { width: `${box.panelW}px`, height: `${box.panelH}px` }
+                  }
+                >
+                  <DialogueMotionStage
+                    key={`${flow.id}-${mountKey}`}
+                    demo={flow.demo}
+                    countHighlight={countHighlight}
+                  />
+                </div>
+                <div
+                  ref={cursorRef}
+                  className="dialogue-product-root dlg-flow__cursor"
+                  data-mode="arrow"
+                  aria-hidden
+                >
+                  <svg className="dlg-flow__cursor-svg dlg-flow__cursor-svg--arrow" viewBox="0 0 24 24">
+                    <path
+                      d="M5 2.5v16.2l3.8-3.7 2.8 6.1 2.2-1-2.8-6h5.5z"
+                      fill="var(--dp-black)"
+                      stroke="var(--dp-card)"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  <svg className="dlg-flow__cursor-svg dlg-flow__cursor-svg--hand" viewBox="0 0 24 24">
+                    <path
+                      d="M9.5 2.2c.8 0 1.4.6 1.4 1.4v6.2c.4-.3.9-.5 1.4-.5.9 0 1.5.5 1.7 1.1.4-.3.9-.4 1.4-.4.9 0 1.5.5 1.7 1.2.4-.2.8-.3 1.2-.3.9 0 1.6.7 1.6 1.6v3.8c0 2.8-1.7 5.2-4.8 5.2h-2.9c-1.8 0-3.2-.9-4.3-2.3l-2.6-3.4c-.5-.6-.4-1.6.2-2.1.6-.5 1.5-.4 2.1.2l.5.6V3.6c0-.8.6-1.4 1.4-1.4z"
+                      fill="var(--dp-card)"
+                      stroke="var(--dp-black)"
+                      strokeWidth="1.4"
+                      strokeLinejoin="round"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M11 10.6v3.2M13.8 11.2v2.8M16.6 11.8v2.2"
+                      fill="none"
+                      stroke="var(--dp-black)"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+
+              {offPositions.length > 0 ? (
+                <div className="dialogue-product-root dlg-flow__overlay" aria-live="polite">
+                  {offPositions.map((pos) => (
+                    <div
+                      key={pos.label}
+                      className="dlg-flow__off-mark"
+                      data-side={pos.side}
+                      style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
+                    >
+                      <span className="dlg-flow__off-dot" aria-hidden />
+                      <span className="dlg-flow__off-label" data-copy-status="proposal">
+                        {pos.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </div>
-
-          {offPos ? (
-            <div className="dialogue-product-root dlg-flow__overlay" aria-live="polite">
-              <div
-                className="dlg-flow__off-mark"
-                data-side={offPos.side}
-                style={{ left: `${offPos.x}px`, top: `${offPos.y}px` }}
-              >
-                <span className="dlg-flow__off-dot" aria-hidden />
-                <span className="dlg-flow__off-label" data-copy-status="proposal">
-                  {offPos.label}
-                </span>
-              </div>
-            </div>
-          ) : null}
         </div>
-      </div>
 
-      <div className="dlg-flow__footer" style={{ maxWidth: `${Math.max(box.w, 460)}px` }}>
-        <p className="dlg-flow__caption" data-copy-status="proposal">
-          {currentStep.caption}
-        </p>
+        <aside className="dlg-flow__rail" aria-label="Flow status and playback controls">
+          <p className="dlg-flow__counter" data-flow-counter="" data-copy-status="proposal">
+            Step {stepIndex + 1} of {flow.steps.length}
+          </p>
 
-        <div className="dlg-flow__bar">
+          <p className="dlg-flow__caption" data-copy-status="proposal">
+            {currentStep.caption}
+          </p>
+
           <div className="dlg-flow__controls" role="group" aria-label="Flow playback controls">
             {playing ? (
               <button
@@ -708,11 +837,7 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
               Step forward
             </button>
           </div>
-
-          <p className="dlg-flow__counter" data-flow-counter="" data-copy-status="proposal">
-            Step {stepIndex + 1} of {flow.steps.length}
-          </p>
-        </div>
+        </aside>
       </div>
     </section>
   );

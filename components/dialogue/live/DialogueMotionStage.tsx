@@ -195,11 +195,6 @@ export function HeroSelection() {
   const startOf = (t: string) => t.split(/[\u2013-]/)[0];
   return (
     <div className="dp-side-sample dlg-stage__sample" data-side="friday" data-hero="">
-      <p className="dlg-hero-head" aria-hidden>
-        <span className="dlg-sample-key" />
-        <span>{FRIDAY.label.replace(/^./, (c) => c.toUpperCase())}</span>
-        <span className="dlg-hero-head__count">{FRIDAY.count}</span>
-      </p>
       <div className="dp-sources" aria-hidden>
         <SourcePill name={ana.participant} time={startOf(ana.time)} selected />
         <SourcePill name={dev.participant} time={startOf(dev.time)} />
@@ -285,7 +280,15 @@ function Sample({ open, which = "unsure", playing, onPlay, playSec, onCollapse, 
 /** `still` renders a frozen final frame of the live stage (no recorder, no motion): "final" is the take's held end state, "more" is the +223 list open. */
 export type StageStill = "final" | "more";
 
-export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo; still?: StageStill }) {
+export default function DialogueMotionStage({
+  demo,
+  still,
+  countHighlight = "plain",
+}: {
+  demo: MotionDemo;
+  still?: StageStill;
+  countHighlight?: "plain" | "chip";
+}) {
   const frozen = !!still;
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
   // P16: add-only takes (hero, before, thin) start on an empty chat and end by scrolling their conversation up and out,
@@ -418,8 +421,8 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
         };
         requestAnimationFrame(step);
       },
-      // Keep an element's bottom `pad` px above the body's bottom edge while content grows (scrolls down only), so a row
-      // below it waits just outside the held frame.
+      // Keep an element's bottom `pad` px above the body's bottom edge while content grows (scrolls down only),
+      // while never scrolling the element's top behind a pinned sticky count header.
       stickEnd: (ms = 560, sel = "", pad = 8) => {
         ms *= K();
         const body = document.querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
@@ -427,7 +430,16 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
         const step = () => { const now = performance.now();
           const el = document.querySelector<HTMLElement>(sel);
           if (el) {
-            const want = Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + (el.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom) / zoomOf(body) + pad);
+            const z = zoomOf(body);
+            const bodyR = body.getBoundingClientRect();
+            const elR = el.getBoundingClientRect();
+            const stickyEl = body.querySelector<HTMLElement>(".dlg-clip-sticky");
+            let want = Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + (elR.bottom - bodyR.bottom) / z + pad);
+            if (stickyEl) {
+              const stickyBottom = stickyEl.getBoundingClientRect().bottom;
+              const maxKeepTop = Math.max(0, body.scrollTop + (elR.top - stickyBottom) / z - 8);
+              want = Math.min(want, maxKeepTop);
+            }
             if (want > body.scrollTop) body.scrollTop = want;
           }
           if (now - t0 < ms) requestAnimationFrame(step);
@@ -542,24 +554,14 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
     const rows = meta.rows;
     const more = remainingCount(meta.count, rows.length);
     const activeQuote = rows.find((r) => r.participant === activePerson) ?? rows[0];
-    const capLabel = meta.label.replace(/^./, (c) => c.toUpperCase());
     const startOf = (t: string) => t.split(/[\u2013-]/)[0];
-    const stickyHead = side ? (
-      <p className="dlg-hero-head dlg-clip-sticky__head" data-side={side}>
-        <span className="dlg-sample-key" aria-hidden />
-        <span>{capLabel}</span>
-        <span className="dlg-hero-head__count">{meta.count}</span>
-      </p>
-    ) : null;
     body = (
       <>
         <AnswerCard
           sideOpen={side}
           onSide={toggleClipSide}
-          countTrigger
-          hideLanes={!!side}
+          countTrigger={countHighlight === "chip" ? "chip" : false}
           sticky
-          stickyHead={stickyHead}
           pinned={clip || bodyScrolled}
         />
         <Grow open={!!side} className="dlg-stage__item">
@@ -599,30 +601,26 @@ export default function DialogueMotionStage({ demo, still }: { demo: MotionDemo;
                       const bodyEl = document.querySelector<HTMLElement>(".dlg-stage__body");
                       if (!bodyEl) return;
                       const isMobile = Boolean(bodyEl.closest("[data-mobile]"));
-                      const bottomPad = isMobile ? 12 : 28;
-                      const from = bodyEl.scrollTop;
+                      const bottomPad = isMobile ? 12 : 16;
                       const ms = 560 * K();
                       const t0 = performance.now();
                       const step = () => {
                         const now = performance.now();
-                        const p = Math.min(1, (now - t0) / ms);
                         const z = zoomOf(bodyEl);
                         const bodyR = bodyEl.getBoundingClientRect();
                         const el = bodyEl.querySelector<HTMLElement>(".dp-clip-quote--selected");
                         const stickyEl = bodyEl.querySelector<HTMLElement>(".dlg-clip-sticky");
-                        const sourcesEl = bodyEl.querySelector<HTMLElement>(".dlg-clip-sample .dp-sources");
                         let showBottom = 0;
+                        let maxKeepTop = bodyEl.scrollHeight - bodyEl.clientHeight;
                         if (el) {
-                          showBottom = bodyEl.scrollTop + (el.getBoundingClientRect().bottom - bodyR.bottom) / z + bottomPad;
-                        }
-                        let clearPills = 0;
-                        if (stickyEl && sourcesEl) {
-                          const stickyH = stickyEl.getBoundingClientRect().height / z;
-                          const targetClear = bodyEl.scrollTop + (sourcesEl.getBoundingClientRect().bottom - bodyR.top) / z - stickyH;
-                          clearPills = from + (targetClear - from) * ease(p);
+                          const elR = el.getBoundingClientRect();
+                          showBottom = bodyEl.scrollTop + (elR.bottom - bodyR.bottom) / z + bottomPad;
+                          if (stickyEl) {
+                            maxKeepTop = Math.max(0, bodyEl.scrollTop + (elR.top - stickyEl.getBoundingClientRect().bottom) / z - 8);
+                          }
                         }
                         const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
-                        const want = Math.min(maxScroll, Math.max(showBottom, clearPills));
+                        const want = Math.min(maxScroll, maxKeepTop, showBottom);
                         if (want > bodyEl.scrollTop) bodyEl.scrollTop = want;
                         if (now - t0 < ms) requestAnimationFrame(step);
                       };

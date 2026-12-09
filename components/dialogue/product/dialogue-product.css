@@ -3847,7 +3847,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live__sample .dp-clip-quotes { padding-bottom: 4px; }
 /* Bare panel for the case study: no header, subtitle or composer; the thread sits at the bottom like a chat. */
 .dlg-live.dlg-live--bare .dp-study-chat__body { padding-top: var(--dp-chat-pad); }
-.dlg-live .dp-user-bubble p { text-wrap: balance; }
+.dlg-live .dp-user-bubble p { text-wrap: wrap; }
 .dlg-live .dp-prose-stack p, .dlg-live .dp-chart-viz-card p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .dp-animate-in { animation: none; } }
 
@@ -3860,7 +3860,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Count sample: head carries the collapse; +73 more is a real button around the source pill. */
 .dlg-live .dp-side-sample__head { display: flex; align-items: center; gap: 4px; }
 .dlg-live .dp-side-sample__head { align-items: flex-start; }
-.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 10px 4px 0 0; }
+.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 6px 4px 0 0; }
 .dlg-sample-head__text { min-width: 0; padding-top: 2px; }
 .dlg-nowrap { white-space: nowrap; }
 .dlg-more { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--dp-radius-control); }
@@ -4299,9 +4299,11 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* The legend names the open group in ink; no weight change, so no width change. */
 .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
 .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label { color: var(--dp-ink); }
-/* Legend swatch: its bottom sits on the text baseline and its height is the 12px cap height (8px), so it lines up with the digits. */
-.dp-chart-stack__lane { align-items: baseline; gap: 8px; }
+/* Legend swatch: optical vertical center on single-line labels. Two-segment inline bars omit redundant swatches (keep on 3+ stacked rows and homepage thumbnail). */
+.dp-chart-stack__lane { align-items: center; gap: 8px; }
 .dp-chart-stack__lane .dp-chart-stack__swatch { width: 8px; height: 8px; }
+.dlg-live .dp-chart-stack__lanes:not([data-rows]) .dp-chart-stack__swatch { display: none; }
+.dlg-thumb .dlg-live .dp-chart-stack__lanes .dp-chart-stack__swatch { display: inline-block; }
 /* Rows in a take behave like product rows: hover tints and inks the edge, press darkens, the play chip follows. */
 .dlg-stage .dp-clip-quote { cursor: pointer; }
 .dlg-stage .dp-clip-quote--selected { cursor: default; }
@@ -4372,13 +4374,15 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__seg[data-index][data-focal] { background: var(--ds-stone-300); }
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__swatch[data-index][data-focal],
 .dlg-live .dlg-live__bar[data-side="friday"] .dp-chart-stack__swatch[data-index]:not([data-focal]) { background: var(--ds-stone-300); }
+/* Dimmed 225 count steps down to neutral muted text when the 75 side is open (zero layout shift). */
+.dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-muted); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--friday:hover) .dp-chart-stack__seg[data-index][data-focal] { background: color-mix(in srgb, var(--dp-chart-focal) 85%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--unsure:hover) .dp-chart-stack__seg[data-index]:not([data-focal]) { background: color-mix(in srgb, var(--dp-chart-muted) 80%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--friday:active) .dp-chart-stack__seg[data-index][data-focal] { background: color-mix(in srgb, var(--dp-chart-focal) 70%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--unsure:active) .dp-chart-stack__seg[data-index]:not([data-focal]) { background: color-mix(in srgb, var(--dp-chart-muted) 65%, var(--dp-ink)); }
 /* The open group's quotes line names it with the same swatch the legend uses; the head line is the one tie to the rows. */
 .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-chart-focal); }
-.dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-chart-muted); }
+.dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-border-strong); }
 /* 10 Nov 2026, ramp B: 1px #632145 outline on the open or hovered segment only. */
 .dlg-live .dlg-live__bar[data-side="friday"] .dp-chart-stack__seg[data-focal],
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__seg:not([data-focal]),
@@ -4403,7 +4407,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Round 18: the thin card's info icon carries the reason in the existing tooltip chip. */
 .dlg-info { position: relative; display: inline-flex; flex: 0 0 auto; padding: 12px 12px 12px 16px; margin: -12px -12px -12px -16px; border-radius: var(--dp-radius-chip); outline: none; cursor: default; }
 .dlg-info:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 0; }
-.dlg-info .dlg-info__tip { left: calc(100% - 4px); top: 50%; bottom: auto; transform: translateY(-50%); width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-info .dlg-info__tip { left: 0; bottom: calc(100% + 8px); top: auto; transform: none; width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-info:hover .dlg-info__tip, .dlg-info:focus-visible .dlg-info__tip { opacity: 1; visibility: visible; }
 
 /* Round 18: hovering a stacked bar switches its legend from counts to shares. Both live in one grid cell, so the lane never changes width. */
@@ -4627,6 +4631,22 @@ button.dp-qplayer__btn:active {
   outline-offset: 2px;
 }
 
+.dlg-count-link--chip {
+  padding: 0 4px;
+  text-decoration: none;
+  background: var(--dp-warm);
+  border-radius: var(--dp-radius-bar);
+  font-weight: 500;
+}
+.dlg-count-link--chip:hover {
+  background: var(--dp-nav-active-bg);
+}
+.dlg-count-link--chip:active,
+.dlg-count-link--chip[aria-expanded="true"] {
+  background: var(--dp-nav-active-bg);
+  text-decoration: none;
+}
+
 .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body {
   padding-top: 0;
 }
@@ -4636,22 +4656,13 @@ button.dp-qplayer__btn:active {
 .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body > * {
   flex-shrink: 0;
 }
-.dlg-clip-finding {
-  margin: 0;
-  padding: var(--dp-chat-pad) 0 0;
-  border: 0;
-  font-size: var(--text-body-size);
-  line-height: var(--text-body-leading);
-  font-weight: var(--dp-weight-normal);
-  color: var(--dp-ink);
-}
 .dlg-clip-sticky {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--dp-surface);
   margin-inline: calc(var(--dp-chat-pad) * -1);
-  padding: var(--space-2) var(--dp-chat-pad) var(--dp-chat-gap);
+  padding: 16px var(--dp-chat-pad) 12px;
   border-bottom: 1px solid transparent;
   transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -4659,13 +4670,16 @@ button.dp-qplayer__btn:active {
   border-bottom-color: var(--dp-border);
 }
 .dlg-live .dlg-clip-sticky__card {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  padding: 12px 16px;
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius-control);
+  background: var(--dp-surface);
 }
 .dlg-live .dlg-clip-sticky__card .dp-chart-viz-card__inner {
-  gap: var(--space-1);
+  gap: 12px;
+}
+.dlg-live .dlg-clip-sticky__card .dp-chart-title {
+  line-height: var(--text-header-leading);
 }
 .dlg-live__bar[data-hide-lanes] .dp-chart-stack__lanes {
   display: none;
@@ -4684,7 +4698,7 @@ button.dp-qplayer__btn:active {
   background: var(--dp-border-strong);
 }
 .dlg-clip-sticky + .dlg-stage__item {
-  margin-top: var(--dp-chat-gap);
+  margin-top: 8px;
 }
 
 .dlg-stage--clip .dlg-clip-sample {

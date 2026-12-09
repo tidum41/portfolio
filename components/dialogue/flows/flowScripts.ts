@@ -40,8 +40,7 @@ export type FlowId =
   | "picker"
   | "toggles"
   | "thin"
-  | "before"
-  | "clip-mobile";
+  | "before";
 
 export interface PointerAim {
   fx?: number;
@@ -58,7 +57,7 @@ export interface PointerAim {
 export interface OffMarkSpec {
   /** Selector inside #frame to anchor the review dot near. */
   sel: string;
-  /** Five words or fewer describing the REVIEW.md inconsistency. */
+  /** Five words or fewer describing an issue that is still off. */
   label: string;
   /** Optional anchor point inside the target box (defaults to right edge, vertically centered). */
   fx?: number;
@@ -79,13 +78,12 @@ export interface FlowRunContext {
   cursorOut: () => Promise<void>;
   setHover: (sel: string | null) => void;
   instant: boolean;
-  mobile: boolean;
 }
 
 export interface FlowStep {
   caption: string;
   holdMs: number;
-  offMark?: OffMarkSpec;
+  offMarks?: readonly OffMarkSpec[];
   run: (ctx: FlowRunContext) => Promise<void>;
 }
 
@@ -93,7 +91,6 @@ export interface FlowDefinition {
   id: FlowId;
   title: string;
   demo: MotionDemo;
-  mobile?: boolean;
   steps: readonly FlowStep[];
 }
 
@@ -133,18 +130,10 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
       {
         caption: "Tapping 225 opens Ana's quote and the person pills below the bar.",
         holdMs: 1400,
-        offMark: {
-          sel: ".dlg-hero-head__count",
-          label: "Group label repeats twice",
-          fx: 1,
-          fy: 0.5,
-          offsetX: 12,
-          side: "right",
-        },
         async run(ctx) {
           await ctx.cursorTo(SEG_FRIDAY, {
             fx: 0.5,
-            fy: 0.15,
+            fy: 0.5,
             ms: 500,
             hoverSel: ".dlg-live__bar",
           });
@@ -182,18 +171,10 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
       {
         caption: "Tapping 75 swaps in Mei and Owen from the unsure group.",
         holdMs: 1900,
-        offMark: {
-          sel: ".dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value",
-          label: "Dimmed 225 stays pink",
-          fx: 0.5,
-          fy: 1,
-          offsetY: 12,
-          side: "right",
-        },
         async run(ctx) {
           await ctx.cursorTo(SEG_UNSURE, {
             fx: 0.5,
-            fy: 0.15,
+            fy: 0.5,
             ms: 350,
             hoverSel: ".dlg-live__bar",
           });
@@ -213,7 +194,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         async run(ctx) {
           await ctx.cursorTo(SEG_FRIDAY, {
             fx: 0.5,
-            fy: 0.15,
+            fy: 0.5,
             ms: 500,
             hoverSel: ".dlg-live__bar",
           });
@@ -236,19 +217,19 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
     demo: "clip",
     steps: [
       {
-        caption: "The answer starts closed with the 225 of 300 count bar ready to tap.",
+        caption: "The answer starts closed with the 225 of 300 count card ready to tap.",
         holdMs: 800,
         async run() {
           // Initial answered closed state of demo="clip".
         },
       },
       {
-        caption: "Tapping 225 promotes the group header and opens the person pills.",
+        caption: "Tapping 225 highlights the bar side and opens the person pills below.",
         holdMs: 1100,
         async run(ctx) {
           await ctx.cursorTo(SEG_FRIDAY, {
             fx: 0.5,
-            fy: 0.15,
+            fy: 0.5,
             ms: 480,
             hoverSel: ".dlg-live__bar",
           });
@@ -261,12 +242,22 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         },
       },
       {
-        caption: "Tapping Ana opens her clip and transcript while the count bar stays pinned.",
+        caption: "Tapping Ana opens her clip and transcript below the pinned count card.",
+        offMarks: [
+          {
+            sel: ".dlg-clip-sticky",
+            label: "Person pills hide while pinned",
+            fx: 1,
+            fy: 1,
+            offsetX: 28,
+            side: "right",
+          },
+        ],
         holdMs: 2200,
         async run(ctx) {
           await ctx.cursorTo('[data-target="quote-ana"]', {
-            fx: 0.93,
-            fy: 0.55,
+            fx: 0.9,
+            fy: 0.4,
             ms: 550,
             hoverSel: '[data-target="quote-ana"]',
           });
@@ -276,7 +267,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           if (!ctx.instant) {
             await ctx.hold(30);
           }
-          ctx.api()?.stickEnd(ctx.instant ? 0 : 560, ".dp-clip-quote--selected", 24);
+          ctx.api()?.stickEnd(ctx.instant ? 0 : 560, ".dp-clip-quote--selected", 16);
           await ctx.ride('[data-target="quote-ana"]', 1600);
         },
       },
@@ -284,9 +275,9 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         caption: "Tapping Ana again folds the clip back without losing the count.",
         holdMs: 1400,
         async run(ctx) {
-          await ctx.cursorTo('[data-target="quote-ana"]', {
-            fx: 0.93,
-            fy: 0.14,
+          await ctx.cursorTo('[data-target="quote-ana"] .dp-clip-quote__who', {
+            fx: 0.5,
+            fy: 0.5,
             ms: 480,
             hoverSel: '[data-target="quote-ana"]',
           });
@@ -311,7 +302,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         async run(ctx) {
           await ctx.cursorTo(SEG_UNSURE, {
             fx: 0.5,
-            fy: 0.15,
+            fy: 0.5,
             ms: 450,
             hoverSel: ".dlg-live__bar",
           });
@@ -328,8 +319,8 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         holdMs: 2000,
         async run(ctx) {
           await ctx.cursorTo('[data-target="quote-mei"]', {
-            fx: 0.93,
-            fy: 0.55,
+            fx: 0.9,
+            fy: 0.4,
             ms: 420,
             hoverSel: '[data-target="quote-mei"]',
           });
@@ -344,9 +335,9 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         caption: "Folding the clip scrolls the count bar back into view.",
         holdMs: 1400,
         async run(ctx) {
-          await ctx.cursorTo('[data-target="quote-mei"]', {
-            fx: 0.93,
-            fy: 0.17,
+          await ctx.cursorTo('[data-target="quote-mei"] .dp-clip-quote__who', {
+            fx: 0.5,
+            fy: 0.5,
             ms: 520,
             hoverSel: '[data-target="quote-mei"]',
           });
@@ -472,8 +463,8 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         holdMs: 1100,
         async run(ctx) {
           await ctx.cursorTo('[data-target="quote-ana"]', {
-            fx: 0.93,
-            fy: 0.55,
+            fx: 0.9,
+            fy: 0.4,
             ms: 450,
             hoverSel: '[data-target="quote-ana"]',
           });
@@ -513,19 +504,11 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         },
       },
       {
-        caption: "Hovering the info icon explains why there is no chart yet.",
+        caption: "Hovering the info icon explains why there is no chart yet, without covering the flag.",
         holdMs: 1500,
-        offMark: {
-          sel: '[data-target="thin-flag"]',
-          label: "Tooltip covers flag text",
-          fx: 1,
-          fy: 0.5,
-          offsetX: 10,
-          side: "right",
-        },
         async run(ctx) {
           await ctx.cursorTo('[data-target="thin-info"]', {
-            fx: 0.3,
+            fx: 0.5,
             fy: 0.5,
             ms: 450,
             lx: -36,
@@ -583,7 +566,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         },
       },
       {
-        caption: "The reply prints a prose wall and raw text with no count bar.",
+        caption: "The reply prints a prose wall, raw pipe table, and detached quotes.",
         holdMs: 650,
         async run(ctx) {
           for (let i = 0; i < 5; i++) {
@@ -595,8 +578,34 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         },
       },
       {
-        caption: "Words like 'Many found' hide how many shoppers actually said it.",
+        caption: "Vague words, raw markdown, and unlinked quotes slow down verification.",
         holdMs: 1600,
+        offMarks: [
+          {
+            sel: ".dlg-before__raw",
+            label: "Raw pipe markdown table",
+            fx: 1,
+            fy: 0.5,
+            offsetX: 28,
+            side: "right",
+          },
+          {
+            sel: ".dlg-before__quote:first-of-type",
+            label: "Quotes detached from claims",
+            fx: 1,
+            fy: 0.5,
+            offsetX: 28,
+            side: "right",
+          },
+          {
+            sel: ".dlg-before__quote:last-of-type",
+            label: "Timestamps not playable",
+            fx: 1,
+            fy: 0.5,
+            offsetX: 28,
+            side: "right",
+          },
+        ],
         async run(ctx) {
           ctx.api()?.mark();
           if (!ctx.instant) {
@@ -606,85 +615,6 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           if (!ctx.instant) {
             await ctx.hold(450);
           }
-        },
-      },
-    ],
-  },
-  {
-    id: "clip-mobile",
-    title: "Compact phone clip",
-    demo: "clip",
-    mobile: true,
-    steps: [
-      {
-        caption: "At phone width, the answer starts closed with the count bar ready to tap.",
-        holdMs: 800,
-        async run() {
-          // Initial answered closed state at compact 320px phone width.
-        },
-      },
-      {
-        caption: "Tapping 225 opens the group header and Ana's quote below it.",
-        holdMs: 1050,
-        async run(ctx) {
-          await ctx.cursorTo(SEG_FRIDAY, {
-            fx: 0.5,
-            fy: 0.15,
-            ms: 480,
-            hoverSel: ".dlg-live__bar",
-          });
-          await ctx.press(200, ".dlg-live__bar");
-          ctx.api()?.side("friday");
-          ctx.setHover(null);
-          if (!ctx.instant) {
-            await ctx.hold(420);
-          }
-        },
-      },
-      {
-        caption: "Opening Ana's clip keeps the count bar pinned at the top of the phone card.",
-        holdMs: 2200,
-        offMark: {
-          sel: ".dp-qplayer__bar",
-          label: "Scrub hidden, quote repeats",
-          fx: 1,
-          fy: 0.5,
-          offsetX: 12,
-          side: "right",
-        },
-        async run(ctx) {
-          await ctx.cursorTo('[data-target="quote-ana"]', {
-            fx: 0.9,
-            fy: 0.55,
-            ms: 520,
-            hoverSel: '[data-target="quote-ana"]',
-          });
-          await ctx.press(220, '[data-target="quote-ana"]');
-          ctx.api()?.clip(true);
-          ctx.setHover(null);
-          if (!ctx.instant) {
-            await ctx.hold(30);
-          }
-          ctx.api()?.stickEnd(ctx.instant ? 0 : 560, ".dp-clip-quote--selected", 12);
-          await ctx.ride('[data-target="quote-ana"]', 1600);
-        },
-      },
-      {
-        caption: "Tapping Ana again folds the clip back cleanly.",
-        holdMs: 1400,
-        async run(ctx) {
-          await ctx.cursorTo('[data-target="quote-ana"]', {
-            fx: 0.9,
-            fy: 0.14,
-            ms: 480,
-            hoverSel: '[data-target="quote-ana"]',
-          });
-          await ctx.press(220, '[data-target="quote-ana"]');
-          ctx.api()?.clip(false);
-          ctx.setHover(null);
-          ctx.api()?.up(ctx.instant ? 0 : 500);
-          await ctx.ride('[data-target="quote-ana"]', 750);
-          await ctx.cursorOut();
         },
       },
     ],

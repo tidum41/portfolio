@@ -46,7 +46,7 @@ export function AnswerCard({
   answer?: AnswerData;
   still?: boolean;
   sides?: boolean;
-  countTrigger?: boolean;
+  countTrigger?: boolean | "chip";
   hideLanes?: boolean;
   sticky?: boolean;
   stickyHead?: ReactNode;
@@ -63,7 +63,7 @@ export function AnswerCard({
       <>
         <button
           type="button"
-          className="dlg-count-link"
+          className={countTrigger === "chip" ? "dlg-count-link dlg-count-link--chip" : "dlg-count-link"}
           data-target="count-link"
           aria-expanded={sideOpen === "friday"}
           onClick={() => onSide("friday")}
@@ -96,25 +96,16 @@ export function AnswerCard({
   );
   if (sticky) {
     return (
-      <>
-        {finding ? (
-          <p className="dp-chart-title dlg-clip-finding" data-annotate-part="chart-title">
-            {titleNode}
-          </p>
-        ) : null}
-        <div
-          className="dlg-clip-sticky"
-          data-pinned={pinned ? "" : undefined}
-          data-open={sideOpen ? "" : undefined}
-        >
-          <div className="dp-chart-root dp-chart-viz-card dlg-clip-sticky__card" data-testid="viz-card" data-annotate-part="chart-card">
-            <div className="dp-chart-viz-card__inner">
-              {still ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
-              {stickyHead}
-            </div>
-          </div>
-        </div>
-      </>
+      <div
+        className="dlg-clip-sticky"
+        data-pinned={pinned ? "" : undefined}
+        data-open={sideOpen ? "" : undefined}
+      >
+        <ChartVizCard title={titleNode} className="dlg-clip-sticky__card">
+          {still ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
+          {stickyHead}
+        </ChartVizCard>
+      </div>
     );
   }
   return (

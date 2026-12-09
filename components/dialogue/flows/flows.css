@@ -6,24 +6,26 @@
   background: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-sans);
-  padding: calc(var(--nav-h) + var(--space-2)) var(--page-px) var(--space-6);
+  padding: 40px var(--page-px) var(--space-3);
   box-sizing: border-box;
 }
 
 .dlg-flows-shell {
-  max-width: 70rem;
+  max-width: 82rem;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .dlg-flows-head {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
   border-bottom: 1px solid var(--color-border-subtle);
-  padding-bottom: var(--space-2);
+  padding-bottom: 12px;
 }
 
 .dlg-flows-head__title {
@@ -45,8 +47,8 @@
 
 .dlg-flows-grid {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  gap: var(--space-5);
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-3);
   align-items: start;
 }
 
@@ -96,26 +98,108 @@
   min-width: 0;
 }
 
-/* Self-contained <DialogueFlow /> player */
+/* A/B proposal toggle bar above the stage */
+.dlg-flows-ab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding-bottom: 4px;
+}
+
+.dlg-flows-ab__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dlg-flows-ab__label {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dlg-flows-ab__seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--color-badge-bg);
+}
+
+.dlg-flows-ab__opt {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: 400;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+
+.dlg-flows-ab__opt:hover {
+  color: var(--color-text-primary);
+}
+
+.dlg-flows-ab__opt[aria-pressed="true"] {
+  background: var(--color-warm-bg);
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.dlg-flows-ab__opt:focus-visible {
+  outline: 2px solid var(--dlg-cherry);
+  outline-offset: 2px;
+}
+
+/* Self-contained <DialogueFlow /> player: stage beside caption + controls so 1440x900 needs zero scrolling */
+.dlg-flows-page .dlg-flow,
 .dlg-flow {
+  width: 100%;
+  max-width: none;
+}
+
+.dlg-flow__main {
+  display: grid;
+  grid-template-columns: auto minmax(240px, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.dlg-flow__stage-col {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dlg-flow__options {
   width: 100%;
 }
 
 .dlg-flow__viewport {
-  width: 100%;
   display: flex;
   justify-content: flex-start;
   overflow: visible;
-  padding: 2px 0 4px;
+  padding: 0;
 }
 
 .dlg-flow__stage-wrap {
   position: relative;
   flex: 0 0 auto;
+}
+
+.dlg-flow__stage-wrap--fit {
+  height: auto;
 }
 
 .dlg-flow__stage {
@@ -124,7 +208,33 @@
   box-shadow: inset 0 0 0 1px var(--figure-well-border);
 }
 
-/* Scripted pointer inside #frame (matches #dlg-cursor in dialogue-product.css) */
+/* Before: prose answer fits whole inside its frame with zero cutoff */
+.dlg-flow__stage--before {
+  height: auto;
+}
+
+.dlg-flow__stage--before .dlg-stage {
+  height: auto;
+}
+
+.dlg-flow__stage--before .dlg-stage__body {
+  overflow: visible;
+  padding: 20px 24px;
+}
+
+.dlg-flow__stage--before .dlg-before {
+  gap: 8px;
+}
+
+.dlg-flow__stage--before .dlg-before__rest {
+  gap: 8px;
+}
+
+.dlg-flow__stage--before .dlg-before__raw {
+  line-height: 16px;
+}
+
+/* OS-style arrow and pointing hand cursor inside #frame (dialogue-product-root resolves --dp-black / --dp-card) */
 .dlg-flow__cursor {
   position: absolute;
   left: 0;
@@ -134,22 +244,35 @@
   z-index: 40;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 200ms ease;
+  transition: opacity 180ms ease;
+  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--dp-black) 28%, transparent));
 }
 
-.dlg-flow__cursor svg {
+.dlg-flow__cursor-svg {
   display: block;
   width: 100%;
   height: 100%;
-  transition: transform 120ms ease;
-  transform-origin: 2px 2px;
+  transition: transform 100ms ease;
+  transform-origin: 6px 2px;
 }
 
-.dlg-flow__cursor.is-down svg {
-  transform: scale(0.92);
+.dlg-flow__cursor[data-mode="arrow"] .dlg-flow__cursor-svg--hand {
+  display: none;
 }
 
-/* Overlay sits outside #frame's overflow:hidden so short review labels never clip on compact stages. */
+.dlg-flow__cursor[data-mode="pointer"] .dlg-flow__cursor-svg--arrow {
+  display: none;
+}
+
+.dlg-flow__cursor[data-mode="pointer"] .dlg-flow__cursor-svg--hand {
+  transform-origin: 10px 2px;
+}
+
+.dlg-flow__cursor.is-down .dlg-flow__cursor-svg {
+  transform: scale(0.86);
+}
+
+/* Overlay sits outside #frame's overflow:hidden so short review labels never clip */
 .dlg-flow__overlay {
   position: absolute;
   inset: 0;
@@ -165,12 +288,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transform: translate(-5px, -50%);
+  transform: translate(-6px, -50%);
 }
 
 .dlg-flow__off-mark[data-side="left"] {
   flex-direction: row-reverse;
-  transform: translate(calc(-100% + 5px), -50%);
+  transform: translate(calc(-100% + 6px), -50%);
 }
 
 .dlg-flow__off-dot {
@@ -197,6 +320,28 @@
   box-shadow: var(--shadow-chat);
 }
 
+/* Option B: play/duration pill shows its surface fill on hover/focus/press only */
+.dlg-flow__stage[data-pill-surface="hover"] .dlg-dur[data-play] {
+  background: transparent;
+  color: var(--dp-muted);
+  font-weight: 400;
+}
+
+.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play],
+.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected)[data-flow-hover] .dlg-dur[data-play],
+.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):focus-visible .dlg-dur[data-play] {
+  background: var(--dp-nav-active-bg);
+  color: var(--dp-ink);
+  font-weight: 500;
+}
+
+.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play],
+.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected)[data-flow-press] .dlg-dur[data-play] {
+  background: var(--dp-surface);
+  color: var(--dp-ink);
+  font-weight: 500;
+}
+
 /* Scripted hover and press visual states scoped strictly inside .dlg-flow__stage */
 .dlg-flow__stage .dlg-live__bar[data-flow-hover] .dp-chart-stack__seg[data-focal] {
   background: color-mix(in srgb, var(--dp-chart-focal) 85%, var(--dp-ink));
@@ -219,9 +364,17 @@
   background: var(--dp-warm);
 }
 
+.dlg-flow__stage .dp-clip-quote[data-flow-hover]:not(.dp-clip-quote--selected) .dlg-dur[data-play] {
+  background: var(--dp-nav-active-bg);
+}
+
 .dlg-flow__stage .dp-clip-quote[data-flow-press] {
   border-color: var(--dp-ink);
   background: var(--dp-nav-active-bg);
+}
+
+.dlg-flow__stage .dp-clip-quote[data-flow-press] .dlg-dur[data-play] {
+  background: var(--dp-surface);
 }
 
 .dlg-flow__stage .dlg-depth__opt[data-flow-hover]:not([aria-pressed="true"]):not([aria-checked="true"]) {
@@ -257,13 +410,22 @@
   visibility: visible;
 }
 
-/* Caption and playback controls under the stage */
-.dlg-flow__footer {
-  width: 100%;
-  max-width: 41rem;
+/* Caption and playback controls rail beside the stage */
+.dlg-flow__rail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 12px;
+  padding-top: 36px;
+  min-width: 0;
+}
+
+.dlg-flow__counter {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .dlg-flow__caption {
@@ -271,24 +433,16 @@
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   color: var(--color-text-primary);
-  min-height: 24px;
-}
-
-.dlg-flow__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--color-border-subtle);
+  min-height: 48px;
 }
 
 .dlg-flow__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1);
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .dlg-flow__btn {
@@ -297,7 +451,7 @@
   justify-content: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-control);
   background: var(--color-badge-bg);
@@ -356,14 +510,6 @@
   background: currentColor;
 }
 
-.dlg-flow__counter {
-  margin: 0;
-  font-size: var(--fs-sm);
-  line-height: var(--lh-sm);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dlg-flow__stage *,
   .dlg-flow__stage *::before,
@@ -378,10 +524,22 @@
   }
 }
 
+@media (max-width: 1120px) {
+  .dlg-flow__main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .dlg-flow__rail {
+    padding-top: 0;
+    max-width: 40rem;
+  }
+}
+
 @media (max-width: 960px) {
   .dlg-flows-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .dlg-flows-nav__list {
