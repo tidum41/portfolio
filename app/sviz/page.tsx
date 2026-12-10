@@ -114,10 +114,7 @@ function MediaCard({ children, style }: { children: React.ReactNode; style?: Rea
   return (
     <div
       className="cs-hero-media-frame"
-      style={{
-        boxShadow: "0 0 0 1.5px var(--color-border-subtle) inset",
-        ...style,
-      }}
+      style={style}
     >
       {children}
     </div>

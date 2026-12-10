@@ -32,7 +32,6 @@
   box-sizing: border-box;
   width: calc(100% * var(--jaf-k, 1));
   margin-inline: auto; /* t452: a narrower card (same type scale) stays centred, like every frame card */
-  border: 1px solid var(--jf-ui-edge);
   border-radius: var(--jf-ui-radius);
   background: #FFFFFF;
 }

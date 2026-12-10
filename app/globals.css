@@ -1993,7 +1993,6 @@ html[data-theme="dark"] .project-image {
 .cs-figure-media--fill {
   border-radius: var(--radius-control);
   overflow: hidden;
-  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
   background: var(--color-bg-secondary);
 }
 .cs-figure-media--fill {
@@ -2128,7 +2127,6 @@ html[data-theme="dark"] .project-image {
   border-radius: var(--radius-card);
   overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid var(--color-border-subtle);
   background: var(--color-placeholder);
   opacity: 0;
   visibility: hidden;
@@ -2548,7 +2546,6 @@ html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
   aspect-ratio: 496 / 1080;
   /* Same screen corner as PhoneMockup (screenRadius 7.5%). */
   border-radius: 7.5% / 3.45%;
-  box-shadow: 0 0 0 1px var(--color-border);
   background: var(--color-surface-2);
 }
 .cs-moment-label {
@@ -4077,8 +4074,6 @@ html[data-ds="1"] .cs-toc-label:focus-visible,
 html[data-ds="1"] .bento-zoom-panel button:focus-visible { color: var(--color-text-1) !important; }
 html[data-ds="1"] .cs-figure-zoom-trigger:focus-visible,
 html[data-ds="1"] .cs-pill-btn:focus-visible { outline-color: var(--color-text-1); outline-offset: 3px; }
-/* sviz media frame hairline matches every other frame (1px). */
-html[data-ds="1"] .cs-hero-media-frame { box-shadow: inset 0 0 0 1px var(--color-border-subtle) !important; }
 
 /* ─── JOOLA case study v8 proposal (scoped to .jo-cs) ─────────────────
    Semantic tokens for the recreated artifacts and comparison strips.
@@ -4301,12 +4296,12 @@ html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255
 .jv-beat__skim { margin-bottom: var(--jf-text-gap); }
 .jv-beat__skim:last-child { margin-bottom: 0; }
 .jf-frame { container-type: inline-size; position: relative; box-sizing: border-box; width: 100%; margin: 0;
-  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); box-shadow: inset 0 0 0 1px var(--color-border); }
+  padding: var(--jf-pad-top) var(--jf-pad-x) var(--jf-pad-bottom); border-radius: var(--jf-radius); background: var(--jf-ground); }
 .jf-frame--head { padding-top: var(--jf-pad-top-head); }
 .jf-set { display: flex; flex-direction: column; gap: var(--jf-set-gap); margin: 0; }
 .jf-body { position: relative; }
 .jf-wrap { position: relative; width: min(100%, var(--ui-w)); }
-.jf-ui { display: block; width: 100%; margin: 0; padding: 0; border: 1px solid var(--jf-ui-edge);
+.jf-ui { display: block; width: 100%; margin: 0; padding: 0;
   box-sizing: border-box; border-radius: var(--jf-ui-radius); overflow: hidden; background: #fff; }
 .jf-ui img { display: block; height: auto; }
 .jf-pair { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 16px; align-items: center; }
@@ -4405,7 +4400,7 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 /* t444: the hero on phone is its own 3x capture of the prototype's phone layout, on the shared frame ground. */
 @media (max-width: 767px) {
   .jv-plate.jv-plate--phone { aspect-ratio: auto !important; padding: var(--jf-card-pad); border-radius: var(--jf-radius); background: var(--jf-ground); }
-  .jv-plate--phone .jv-shot { display: block; width: min(100%, var(--jv-m-w)) !important; margin: 0 auto; padding: 0; overflow: hidden; border: 1px solid var(--jf-ui-edge); border-radius: var(--jf-ui-radius); background: #FFFFFF; }
+  .jv-plate--phone .jv-shot { display: block; width: min(100%, var(--jv-m-w)) !important; margin: 0 auto; padding: 0; overflow: hidden; border-radius: var(--jf-ui-radius); background: #FFFFFF; }
   .jv-plate--phone .jv-shot img { display: block; width: 100%; height: auto; }
 }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
