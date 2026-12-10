@@ -243,66 +243,6 @@ function CompRow({ type, text }: { type: string; text: string }) {
   );
 }
 
-function FigmaLogo() {
-  // Official Figma icon mark — 5 segments, brand colors
-  return (
-    <svg width="9" height="14" viewBox="0 0 38 57" fill="none">
-      <path fill="#F24E1E" d="M19 0h9.5a9.5 9.5 0 0 1 0 19H19V0z" />
-      <path fill="#FF7262" d="M19 0v19H9.5a9.5 9.5 0 0 1 0-19H19z" />
-      <path fill="#A259FF" d="M0 28.5A9.5 9.5 0 0 1 9.5 19H19v19H9.5A9.5 9.5 0 0 1 0 28.5z" />
-      <path fill="#1ABCFE" d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z" />
-      <path fill="#0ACF83" d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 0 1-19 0z" />
-    </svg>
-  );
-}
-function VercelLogo() {
-  // Official Vercel triangle — simple-icons path
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-      <path d="m12 1.608 12 20.784H0Z" />
-    </svg>
-  );
-}
-function ClaudeCodeLogo() {
-  return (
-    <svg height="14" style={{ flex: "none", lineHeight: 1 }} viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg">
-      <title>Claude</title>
-      <path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fillRule="nonzero" />
-    </svg>
-  );
-}
-function GoogleLogo() {
-  // Official Google G — simple-icons path, brand colors
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24">
-      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
-      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
-    </svg>
-  );
-}
-
-const TOOL_LOGOS: Record<string, React.ReactNode> = {
-  "Figma":         <FigmaLogo />,
-  "Google Stitch": <GoogleLogo />,
-  "Claude Code":   <ClaudeCodeLogo />,
-  "Vercel":        <VercelLogo />,
-};
-
-function ToolCard({ tool, desc }: { tool: string; desc: string }) {
-  const logo = TOOL_LOGOS[tool];
-  return (
-    <div style={{ background: "var(--color-surface-1, var(--color-accent-subtle))", borderRadius: "var(--corner-md, 8px)", padding: "12px 16px" }}>
-      <div className="cs-tool-head" style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-        {logo && <span style={{ display: "flex", flexShrink: 0, lineHeight: 0 }}>{logo}</span>}
-        <p style={{ fontFamily: "var(--font-sans-medium)", fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-primary)", margin: 0 }}>{tool}</p>
-      </div>
-      <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-sm)", color: "var(--color-text-secondary)", margin: 0 }}>{desc}</p>
-    </div>
-  );
-}
-
 // ── Static fallbacks ──────────────────────────────────────────────────────────
 
 const FB = {
@@ -383,12 +323,6 @@ const FB = {
   processLabel: "Process",
   processHeading: "With under 5 weeks to build, I owned design and prototyping end-to-end.",
   processBody: "With limited capacity for user testing, I prioritized iteration and feedback rounds. Tight constraints shaped my flexible workflow.",
-  processTools: [
-    { _key: "p1", tool: "Figma",         desc: "Wireframes, user flows, and component structure to establish hierarchy." },
-    { _key: "p2", tool: "Google Stitch", desc: "Explored alternate information architectures to see what held up before moving into detail." },
-    { _key: "p3", tool: "Claude Code",   desc: "Built interactions and prototyped in real time, allowing for iteration. I was able to focus on creating a feeling." },
-    { _key: "p4", tool: "Vercel",        desc: "Deployment and testing on a more native iOS view." },
-  ],
   d1Label: "Design Decision",
   d1Heading: "Condensing apartment info into a standardized format.",
   d1Body: "Based on research insights, I explored card layouts to communicate apartment details without being overwhelming. This is the first interaction with hundreds of listings, so conveying essential info without additional fluff is important.",
@@ -504,7 +438,6 @@ async function BruinLeaseContent() {
   };
 
   const stats           = (cs.stats         ?? FB.stats);
-  const processTools    = (cs.processTools  ?? FB.processTools);
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
   const d1CompCol2      = (cs.d1CompCol2    ?? FB.d1CompCol2)    as CompRowData[];
   const d1CompCol3      = (cs.d1CompCol3    ?? FB.d1CompCol3)    as CompRowData[];
@@ -542,7 +475,6 @@ async function BruinLeaseContent() {
                       background: "var(--color-placeholder)",
                       borderRadius: "var(--radius-control)",
                       margin: "24px 0 8px",
-                      boxShadow: "inset 0 0 0 1px var(--color-border-subtle)",
                     }}
                   />
                 )}
@@ -597,12 +529,6 @@ async function BruinLeaseContent() {
                     }}
                   />
                 )}
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }} className="cs-process-tools">
-                {processTools.map(({ _key, tool, desc }) => (
-                  <ToolCard key={_key} tool={tool} desc={desc} />
-                ))}
-              </div>
             </Section>
             </ProgressiveChunk>
 
