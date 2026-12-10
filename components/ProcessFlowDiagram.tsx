@@ -2,125 +2,127 @@ import type { ReactNode } from "react";
 import ReviewSources from "@/components/ReviewSources";
 
 /**
- * BruinLease Before / After flow + supporting survey stat.
+ * BruinLease Before / After table + supporting survey stat.
  *
- * Four numbered rows separated by spacing (no horizontal dividers). Each row
- * reads left to right: step | before | arrow | after. Row 3 ("Vet it") uses
- * per-line grid placement so paired Before/After items align on the same line.
- * Below 600px the step label sits above two equal columns and arrows drop.
- * Static: no hover, no motion, no borders.
+ * One grid, three columns everywhere: step | Before | After.
+ * Each step is a stack of lines; each line is one Before cell and the After
+ * cell that fixes it, side by side and equal height. A line with no After
+ * cell is a Before step BruinLease has no one-to-one fix for.
+ * Two fills only: warm = research pain point (keyed in the Before head),
+ * blue = BruinLease. No arrows, borders or dividers; steps are separated by space.
+ * Below 768px the step label sits above its lines; Before/After stay side by side.
  */
 
-type Tone = "plain" | "pain" | "gain";
+type Line = {
+  before: ReactNode;
+  pain?: boolean;
+  after?: ReactNode;
+  /** Secondary content inside the After cell (note or review logos). */
+  afterExtra?: ReactNode;
+  /** After cell hosts the review logos (sized to the cell via container query). */
+  sources?: boolean;
+};
 
-function Item({ tone = "plain", children }: { tone?: Tone; children: ReactNode }) {
-  return <p className={`cs-flow-item cs-flow-item--${tone}`}>{children}</p>;
-}
+type Step = { n: number; label: string; lines: Line[] };
 
-function Arrow({ className }: { className?: string }) {
-  return (
-    <span className={className ? `cs-flow-arrow ${className}` : "cs-flow-arrow"} aria-hidden="true">
-      <svg width="14" height="10" viewBox="0 0 14 10" fill="none">
-        <path
-          d="M1 5H12.5M12.5 5L8.5 1M12.5 5L8.5 9"
-          stroke="currentColor"
-          strokeWidth="1.25"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </span>
-  );
-}
+const STEPS: Step[] = [
+  {
+    n: 1,
+    label: "Find a listing",
+    lines: [
+      {
+        before: "Facebook groups, Reddit threads, Instagram stories, word of mouth",
+        after: "Sign up with a UCLA email",
+        afterExtra: <span className="cs-flow-note">Everyone is a verified student</span>,
+      },
+    ],
+  },
+  {
+    n: 2,
+    label: "Compare",
+    lines: [
+      {
+        before: "Compare listings in different formats",
+        pain: true,
+        after: "Browse listings in structured format",
+      },
+    ],
+  },
+  {
+    n: 3,
+    label: "Vet it",
+    // Paired lines first so every step opens on a Before/After pair; the two
+    // Before-only lines follow.
+    lines: [
+      {
+        before: "Hunt for reviews elsewhere",
+        pain: true,
+        after: "Read community reviews",
+        afterExtra: <ReviewSources />,
+        sources: true,
+      },
+      { before: "Check academic calendar dates", pain: true, after: "Filter by quarter" },
+      { before: "Check if each listing is real" },
+      { before: "Ask the lister for missing details", pain: true },
+    ],
+  },
+  {
+    n: 4,
+    label: "Reach out",
+    lines: [{ before: "Message across separate apps", after: "Message lister in app" }],
+  },
+];
 
 export default function ProcessFlowDiagram() {
   return (
     <div className="cs-flow-block">
       <div className="cs-flow" data-process-flow>
         <div className="cs-flow-row cs-flow-row--head">
-          <p className="cs-flow-col-head cs-flow-before">
-            <span className="cs-flow-col-title">Before</span>
-            <span className="cs-flow-col-sub">Scattered across apps</span>
-          </p>
-          <p className="cs-flow-col-head cs-flow-after">
-            <span className="cs-flow-col-title">After</span>
-            <span className="cs-flow-col-sub">In BruinLease</span>
-          </p>
+          <div className="cs-flow-lines">
+            <div className="cs-flow-line">
+              <div className="cs-flow-head">
+                <p className="cs-flow-head-title">Before</p>
+                <p className="cs-flow-head-sub">Scattered across apps</p>
+              </div>
+              <div className="cs-flow-head">
+                <p className="cs-flow-head-title">After</p>
+                <p className="cs-flow-head-sub">In BruinLease</p>
+              </div>
+              {/* Key for the warm fill, under the Before head (full width on mobile). */}
+              <p className="cs-flow-legend">
+                <span className="cs-flow-swatch" aria-hidden="true" />
+                Research pain points
+              </p>
+            </div>
+          </div>
         </div>
 
         <ol className="cs-flow-steps">
-          <li className="cs-flow-row">
-            <p className="cs-flow-step">
-              <span className="cs-flow-step-n">1</span>
-              <span className="cs-flow-step-label">Find a listing</span>
-            </p>
-            <div className="cs-flow-before">
-              <Item>Facebook groups, Reddit threads, Instagram stories, word of mouth</Item>
-            </div>
-            <Arrow />
-            <div className="cs-flow-after">
-              <Item tone="gain">Sign up with a UCLA email</Item>
-              <p className="cs-flow-note">Everyone is a verified student</p>
-            </div>
-          </li>
-
-          <li className="cs-flow-row">
-            <p className="cs-flow-step">
-              <span className="cs-flow-step-n">2</span>
-              <span className="cs-flow-step-label">Compare</span>
-            </p>
-            <div className="cs-flow-before">
-              <Item tone="pain">Compare listings in different formats</Item>
-            </div>
-            <Arrow />
-            <div className="cs-flow-after">
-              <Item tone="gain">Browse listings in structured format</Item>
-            </div>
-          </li>
-
-          <li className="cs-flow-row cs-flow-row--paired">
-            <p className="cs-flow-step">
-              <span className="cs-flow-step-n">3</span>
-              <span className="cs-flow-step-label">Vet it</span>
-            </p>
-            <div className="cs-flow-before cs-flow-pair-1">
-              <Item>Check if each listing is real</Item>
-            </div>
-            <div className="cs-flow-before cs-flow-pair-2">
-              <Item tone="pain">Ask the lister for missing details</Item>
-            </div>
-            <div className="cs-flow-before cs-flow-pair-3">
-              <Item tone="pain">Hunt for reviews elsewhere</Item>
-            </div>
-            <Arrow className="cs-flow-pair-3" />
-            <div className="cs-flow-after cs-flow-pair-3">
-              <div className="cs-flow-item cs-flow-item--gain cs-flow-item--sources">
-                <p className="cs-flow-item-label">Read community reviews</p>
-                <ReviewSources />
+          {STEPS.map((step) => (
+            <li key={step.n} className="cs-flow-row">
+              <p className="cs-flow-step">
+                <span className="cs-flow-step-n">{step.n}</span>
+                <span className="cs-flow-step-label">{step.label}</span>
+              </p>
+              <div className="cs-flow-lines">
+                {step.lines.map((line, i) => (
+                  <div key={i} className="cs-flow-line">
+                    <div className={`cs-flow-cell${line.pain ? " cs-flow-cell--pain" : ""}`}>
+                      <p className="cs-flow-text">{line.before}</p>
+                    </div>
+                    {line.after ? (
+                      <div
+                        className={`cs-flow-cell cs-flow-cell--after${line.sources ? " cs-flow-cell--sources" : ""}`}
+                      >
+                        <p className="cs-flow-text">{line.after}</p>
+                        {line.afterExtra}
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
               </div>
-            </div>
-            <div className="cs-flow-before cs-flow-pair-4">
-              <Item tone="pain">Check academic calendar dates</Item>
-            </div>
-            <Arrow className="cs-flow-pair-4" />
-            <div className="cs-flow-after cs-flow-pair-4">
-              <Item tone="gain">Filter by quarter</Item>
-            </div>
-          </li>
-
-          <li className="cs-flow-row">
-            <p className="cs-flow-step">
-              <span className="cs-flow-step-n">4</span>
-              <span className="cs-flow-step-label">Reach out</span>
-            </p>
-            <div className="cs-flow-before">
-              <Item>Message across separate apps</Item>
-            </div>
-            <Arrow />
-            <div className="cs-flow-after">
-              <Item tone="gain">Message lister in app</Item>
-            </div>
-          </li>
+            </li>
+          ))}
         </ol>
       </div>
 

@@ -250,7 +250,7 @@ const FB = {
   tocItems: [
     { _key: "t1", id: "problem",    label: "Problem"           },
     { _key: "t2", id: "research",   label: "Research"          },
-    { _key: "t3", id: "process",    label: "Process"           },
+    { _key: "t3", id: "process",    label: "Before and after"  },
     { _key: "t4", id: "decision-1", label: "Design Decision 1" },
     { _key: "t5", id: "decision-2", label: "Design Decision 2" },
     { _key: "t6", id: "decision-3", label: "Design Decision 3" },
@@ -437,6 +437,8 @@ async function BruinLeaseContent() {
     solutionPhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
+  // Decision 2 names the same review sources as the Before/After chip (Yelp, Bruinwalk, Reddit).
+  cs.d2Body = cs.d2Body.replace("apartment reviews from Bruinwalk and Reddit", "apartment reviews from Yelp, Bruinwalk and Reddit");
 
   const stats           = (cs.stats         ?? FB.stats);
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
@@ -507,10 +509,6 @@ async function BruinLeaseContent() {
             <Section id="process">
               <SectionLabel>Before and after</SectionLabel>
               <H2>BruinLease moves the whole search into one app</H2>
-              <p className="cs-flow-legend">
-                <span className="cs-flow-swatch" aria-hidden="true" />
-                Research pain points
-              </p>
               <ProcessFlowDiagram />
             </Section>
             </ProgressiveChunk>
