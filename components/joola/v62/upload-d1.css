@@ -26,7 +26,6 @@
   box-sizing: border-box;
   width: min(100%, var(--ju-w, 728px));
   margin: 0 auto;
-  border: 1px solid var(--jf-ui-edge);
   border-radius: var(--jf-ui-radius);
   background: #FFFFFF;
 }

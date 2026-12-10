@@ -15,7 +15,6 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--jf-ui-edge);
   border-radius: var(--jf-ui-radius);
   background: #FFFFFF;
 }
