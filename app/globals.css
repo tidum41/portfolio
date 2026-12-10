@@ -2417,6 +2417,14 @@ html[data-theme="dark"] .project-image {
     flex: none !important;
   }
 }
+/* Phones: demos take the full content column so the screen is readable. */
+@media (max-width: 599px) {
+  .pm-d2-wrap,
+  .pm-d4-wrap,
+  .pm-solution-wrap {
+    width: 100% !important;
+  }
+}
 
 /* ─── Reflection 2-col grid — collapses to 1-col on mobile ──────── */
 .reflection-grid {
@@ -4009,7 +4017,7 @@ html[data-theme="dark"] .cs-rap-logo {
 }
 html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
 /* The agent's flow: four nodes in a row, joined by straight wires that fill each
-   gap exactly. Nodes stretch to one height, so a wrapped label stays aligned. */
+   gap exactly. Labels stay on one line. */
 .cs-rap .cs-rap-flow {
   --rap-gap: var(--space-3);
   display: flex;
@@ -4031,7 +4039,7 @@ html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
   font-size: var(--type-sm);
   line-height: var(--type-sm-lh);
   color: var(--color-text-1);
-  text-wrap: balance;
+  white-space: nowrap;
 }
 /* Dark: surface-2 is a grey close to the panel, so lift the blue instead. */
 html[data-theme="dark"] .cs-rap .cs-rap-node { background: color-mix(in srgb, var(--color-text-1) 12%, transparent); }
@@ -4058,13 +4066,14 @@ html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
   .cs-rap-logo { --rap-u: 0.56px; }
   .cs-rap-agent { padding: var(--space-2); }
 }
-/* Between phone and desktop the row is tight: shorter wires, labels may wrap. */
-@media (min-width: 600px) and (max-width: 767px) {
+/* Narrower desktop and tablet: the row is tight, so shorter wires and less node
+   padding keep every label on one line. */
+@media (min-width: 768px) and (max-width: 1279px) {
   .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); }
   .cs-rap .cs-rap-node { padding-inline: var(--space-1); }
 }
-/* Phones: the flow stacks, joined by short straight vertical wires. */
-@media (max-width: 599px) {
+/* Below 768 the flow stacks, joined by short straight vertical wires. */
+@media (max-width: 767px) {
   .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); flex-direction: column; align-items: center; }
   .cs-rap .cs-rap-node + .cs-rap-node::before {
     right: auto;
@@ -4076,4 +4085,8 @@ html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
     border-top: 0;
     border-left: var(--rap-s) solid color-mix(in srgb, var(--color-text-3) 45%, var(--rap-panel));
   }
+}
+/* Smallest phones: trim node padding so the longest label fits on one line. */
+@media (max-width: 339px) {
+  .cs-rap .cs-rap-node { padding-inline: var(--space-1); }
 }
