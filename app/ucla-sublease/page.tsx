@@ -504,9 +504,85 @@ async function BruinLeaseContent() {
 
             {/* ── Process ──────────────────────────────────────────────── */}
             <Section id="process">
-              <SectionLabel>{cs.processLabel}</SectionLabel>
-              <H2>{cs.processHeading}</H2>
-              <Body>{cs.processBody}</Body>
+              <SectionLabel as="h2" className="cs-reflection-heading">{cs.processLabel}</SectionLabel>
+              <ol
+                className="grid grid-cols-1 md:grid-cols-3"
+                style={{
+                  listStyle: "none",
+                  padding: 0,
+                  margin: "0 0 var(--space-4)",
+                  columnGap: "var(--space-4)",
+                  rowGap: "var(--space-3)",
+                }}
+              >
+                {[
+                  {
+                    num: "01",
+                    label: "Under 5 weeks to build",
+                    body: "I owned design and prototyping end-to-end.",
+                  },
+                  {
+                    num: "02",
+                    label: "Limited capacity for user testing",
+                    body: "I prioritized iteration and feedback rounds.",
+                  },
+                  {
+                    num: "03",
+                    label: "Tight constraints",
+                    body: "Shaped my flexible workflow.",
+                  },
+                ].map(({ num, label, body }) => (
+                  <li
+                    key={num}
+                    style={{
+                      minWidth: 0,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "var(--space-1)",
+                    }}
+                  >
+                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-05, 4px)" }}>
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          fontSize: "var(--fs-caption)",
+                          lineHeight: "var(--lh-caption)",
+                          letterSpacing: "var(--ls-caption)",
+                          fontVariantNumeric: "tabular-nums",
+                          color: "var(--color-text-muted)",
+                        }}
+                      >
+                        {num}
+                      </span>
+                      <h3
+                        style={{
+                          fontFamily: "var(--font-sans-medium)",
+                          fontSize: "var(--fs-meta)",
+                          fontWeight: 500,
+                          lineHeight: "var(--lh-meta)",
+                          letterSpacing: "var(--ls-meta)",
+                          color: "var(--color-text-primary)",
+                          margin: 0,
+                        }}
+                      >
+                        {label}
+                      </h3>
+                    </div>
+                    <p
+                      style={{
+                        fontSize: "var(--fs-body)",
+                        fontWeight: 400,
+                        lineHeight: "var(--lh-body)",
+                        letterSpacing: "var(--ls-body)",
+                        color: "var(--color-text-secondary)",
+                        margin: 0,
+                      }}
+                    >
+                      {body}
+                    </p>
+                  </li>
+                ))}
+              </ol>
 
               {cs.figmaComparison
                 ? (
