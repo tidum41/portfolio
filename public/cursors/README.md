@@ -1,0 +1,1 @@
+macOS cursor art for the Dialogue demos (home card and /dialogue/flows). One copy, shared. Source: ful1e5/apple_cursor, GPL-3.0 (see LICENSE file). Colours substituted per the repo's render.json macOS set. See hotspots.json.

@@ -493,15 +493,20 @@ await section("frame by frame", async () => {
           return [r.x, r.y, r.width, r.height];
         });
         const bar = demo.querySelector(".dlg-live__bar");
+        /* A segment carries the full frame when its ring is shown in ink above its neighbour. */
+        const ink = getComputedStyle(demo).getPropertyValue("--dp-ink").trim();
         const probe = document.createElement("i");
-        probe.style.boxShadow = "var(--dlg-card-selected-frame)";
+        probe.style.color = ink;
         demo.appendChild(probe);
-        const selected = getComputedStyle(probe).boxShadow;
+        const inkRgb = getComputedStyle(probe).color;
         probe.remove();
         return {
           boxes: JSON.stringify(boxes),
           count: els.length,
-          framed: [...demo.querySelectorAll(".dp-chart-stack__seg")].filter((s) => getComputedStyle(s).boxShadow === selected).length,
+          framed: [...demo.querySelectorAll(".dp-chart-stack__seg")].filter((s) => {
+            const ring = getComputedStyle(s, "::after");
+            return ring.opacity === "1" && ring.borderTopColor === inkRgb && getComputedStyle(s).zIndex === "2";
+          }).length,
           expected: bar.dataset.side !== "none" || bar.dataset.press ? 1 : 0,
         };
       }, scenes);
@@ -539,14 +544,63 @@ await section("frame by frame", async () => {
     check(wrap < 0.01, `${scenes}: frame at the loop's end equals frame 0`, wrap.toFixed(4));
   }
 
-  await page.goto(url("/dev/dialogue-card?t=2300&w=342"), { waitUntil: "networkidle" });
-  const small = await page.$eval(".dlg-card", (el) => {
-    const p = el.querySelector(".dlg-card__panel");
-    const c = el.querySelector(".dlg-card__cursor");
-    return { scale: p.getBoundingClientRect().width / p.offsetWidth, cursor: c.getBoundingClientRect().width };
-  });
-  check(Math.abs(small.scale - (342 - 48) / 448) < 0.005, "342px card scales to (342 - 48) / 448", String(small.scale));
-  check(small.cursor >= 15.9, "cursor stays at least 16 screen px", String(small.cursor));
+  /* The cursor is the macOS art at 32 screen px, with its hotspot on the
+     target (segment centre x, a tenth of the way down) at every scale. A press
+     scales about the hotspot, so it must not move it. t=1600 is the arrow at
+     its off-stage start, 110 panel px under the first target. */
+  const hotspots = JSON.parse(read("public/cursors/hotspots.json"));
+  const beats = [
+    [1600, "arrow", "off", false],
+    [2300, "hand", "unsure", false],
+    [2500, "hand", "unsure", true],
+    [5800, "hand", "friday", false],
+    [6000, "hand", "friday", true],
+  ];
+  for (const width of [342, 677]) {
+    for (const [t, glyph, anchor, down] of beats) {
+      await page.goto(url(`/dev/dialogue-card?t=${t}&w=${width}`), { waitUntil: "networkidle" });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => [...document.querySelectorAll(".dlg-card__cursor img")].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 5000 });
+      await page.waitForTimeout(200);
+      const c = await page.$eval(
+        ".dlg-card",
+        (el, [anchor, hot]) => {
+          const panel = el.querySelector(".dlg-card__panel");
+          const pr = panel.getBoundingClientRect();
+          const scale = pr.width / panel.offsetWidth;
+          const cursor = el.querySelector(".dlg-card__cursor");
+          const shown = [...cursor.querySelectorAll("img")].filter((i) => getComputedStyle(i).display !== "none");
+          const img = shown[0].getBoundingClientRect();
+          const [hx, hy] = hot[cursor.dataset.glyph];
+          const seg = el.querySelector(anchor === "friday" ? ".dp-chart-stack__seg[data-focal]" : ".dp-chart-stack__seg:not([data-focal])").getBoundingClientRect();
+          let target = { x: seg.x + seg.width / 2, y: seg.y + seg.height * 0.1 };
+          if (anchor === "off") {
+            const stage = el.querySelector(".dlg-card__stage").clientWidth;
+            target = { x: pr.x + ((stage / scale + 448) / 2 + 12) * scale, y: target.y + 110 * scale };
+          }
+          return {
+            scale,
+            glyph: cursor.dataset.glyph,
+            shown: shown.length,
+            down: cursor.hasAttribute("data-down"),
+            src: shown[0].getAttribute("src"),
+            box: cursor.getBoundingClientRect().width,
+            art: img.width,
+            filter: getComputedStyle(cursor).filter,
+            dx: img.x + (hx / 32) * img.width - target.x,
+            dy: img.y + (hy / 32) * img.height - target.y,
+          };
+        },
+        [anchor, { arrow: hotspots.arrow.hotspotCssPx, hand: hotspots.hand.hotspotCssPx }],
+      );
+      const at = `@${width} t=${t}`;
+      if (t === 2300) check(Math.abs(c.scale - Math.min(1, (width - 48) / 448)) < 0.005, `${width}px card scales to min(1, (width - 48) / 448)`, String(c.scale));
+      check(c.glyph === glyph && c.shown === 1 && c.src === `/cursors/macos-${glyph}.svg` && c.down === down, `cursor is the macOS ${glyph}${down ? ", pressed" : ""} ${at}`, JSON.stringify(c));
+      check(Math.abs(c.box - 32) < 0.1 && Math.abs(c.art - (down ? 28.8 : 32)) < 0.1, `cursor is ${down ? "32 screen px pressed to 0.9" : "32 screen px"} ${at}`, `box ${c.box}, art ${c.art}`);
+      check(Math.abs(c.dx) <= 0.5 && Math.abs(c.dy) <= 0.5, `cursor hotspot is on its target ${at}`, `off by ${c.dx.toFixed(3)}, ${c.dy.toFixed(3)}`);
+      check(c.filter === "none", `cursor adds no CSS shadow ${at}`, c.filter);
+    }
+  }
   await ctx.close();
 });
 

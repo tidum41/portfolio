@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { dialogueDmSans } from "@/components/dialogueProductFonts";
-import OsCursor, { CURSOR_HOTSPOT } from "./OsCursor";
+import OsCursor, { CURSOR_HOTSPOT, CURSOR_SIZE } from "./OsCursor";
 import {
   CONFIDENCE_MAX,
   CONFIDENCE_NOTE,
@@ -121,10 +121,17 @@ function measure(root: HTMLElement): Geometry | null {
 
   const scale = panel.getBoundingClientRect().width / panel.offsetWidth || 1;
   const offX = (stage.clientWidth / scale + PANEL_WIDTH) / 2 + 12;
-  /* The hotspot lands at the segment's centre x, a tenth of the way down. */
+  /* The hotspot lands at the segment's centre x, a tenth of the way down.
+     Offsets round to whole px and segment widths are fractional, so the
+     segment is read from its rect, relative to the bar. */
+  const barBox = boxIn(panel, bar);
+  const barRect = bar.getBoundingClientRect();
   const target = (el: HTMLElement): Point => {
-    const b = boxIn(panel, el);
-    return { x: b.x + b.w / 2, y: b.y + b.h * 0.1 };
+    const r = el.getBoundingClientRect();
+    return {
+      x: barBox.x + (r.left - barRect.left + r.width / 2) / scale,
+      y: barBox.y + (r.top - barRect.top + r.height * 0.1) / scale,
+    };
   };
   const u = target(unsure);
   const dotEl = q(".dp-chart-dots__dot--focal");
@@ -140,9 +147,10 @@ function measure(root: HTMLElement): Geometry | null {
       "off-a": { x: offX, y: u.y + 110 },
       "off-b": { x: offX, y: n.y + 110 },
     },
-    bar: boxIn(panel, bar),
+    bar: barBox,
     dot,
-    cursorSize: Math.max(24, 16 / scale),
+    /* A constant CURSOR_SIZE on screen, whatever the panel's scale. */
+    cursorSize: CURSOR_SIZE / scale,
   };
 }
 
@@ -164,7 +172,8 @@ function paintCursor(el: HTMLElement, frame: DialogueCardFrame, geometry: Geomet
   const box = c.from === "new" || c.to === "new" ? geometry.dot : geometry.bar;
   const inside = !!box && x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
   const glyph = inside ? "hand" : "arrow";
-  const unit = geometry.cursorSize / 24;
+  /* Panel px per hotspot unit. */
+  const unit = geometry.cursorSize / CURSOR_SIZE;
   const [hotX, hotY] = CURSOR_HOTSPOT[glyph];
   setAttr(el, "data-glyph", glyph);
   setAttr(el, "data-down", c.down ? "" : null);

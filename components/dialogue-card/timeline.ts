@@ -16,8 +16,8 @@ export const EXIT_LAG = 80;
 export const TAIL = 240;
 export const RISE = 240;
 export const QUOTE_DELAY = 100;
-export const GLYPH_DOWN = 80;
-export const GLYPH_UP = 120;
+export const GLYPH_DOWN = 100;
+export const GLYPH_UP = 100;
 export const FILL = 100;
 export const FRAME = 160;
 export const B_OUT = 180;
@@ -31,7 +31,7 @@ export const B_READ = 1200;
 export const B_HOVER_HOLD = 1900;
 export const B_HOVER_RELEASE_LAG = 70;
 export const CURSOR_BOW = 0.06;
-export const GLYPH_PRESS_SCALE = 0.92;
+export const GLYPH_PRESS_SCALE = 0.9;
 /** Rise distance of every entrance and clear, in panel px. */
 export const RISE_PX = 6;
 
