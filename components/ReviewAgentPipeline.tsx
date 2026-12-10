@@ -3,7 +3,7 @@ import { BruinwalkLogo, RedditLogo, YelpLogo } from "@/components/ReviewSources"
 /**
  * BruinLease Decision 2: concept for how reviews reach a listing.
  *
- * Three sources -> one review agent (four steps) -> "On the listing", which
+ * Three sources -> one review agent (four chips) -> "On the listing", which
  * leads into the phone demo below. Fills follow the Before/After table: warm =
  * where reviews are scattered today, blue = BruinLease. Connectors are
  * orthogonal hairlines with one shared corner radius,
@@ -13,12 +13,7 @@ import { BruinwalkLogo, RedditLogo, YelpLogo } from "@/components/ReviewSources"
 
 const SOURCES = [YelpLogo, BruinwalkLogo, RedditLogo];
 
-const STEPS = [
-  { title: "Match the listing", detail: "By address or building name, plus the landlord or property manager" },
-  { title: "Filter and dedupe", detail: "Drop stale, off-topic and repeated posts across all three" },
-  { title: "Weigh by recency", detail: "Newer reviews count for more, since management can change" },
-  { title: "Cite sources", detail: "Every point links back to the review it came from" },
-];
+const STEPS = ["Match", "Filter", "Weigh", "Cite"];
 
 export default function ReviewAgentPipeline() {
   return (
@@ -46,15 +41,10 @@ export default function ReviewAgentPipeline() {
 
       <div className="cs-rap-agent">
         <p className="cs-rap-title">Review agent</p>
-        <p className="cs-rap-sub">Sorts reviews from all three based on the posted listing</p>
-        <ol className="cs-rap-steps">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="cs-rap-step">
-              <span className="cs-rap-n">{i + 1}</span>
-              <div>
-                <p className="cs-rap-title">{step.title}</p>
-                <p className="cs-rap-sub">{step.detail}</p>
-              </div>
+        <ol className="cs-rap-chips">
+          {STEPS.map((step) => (
+            <li key={step} className="cs-rap-chip">
+              {step}
             </li>
           ))}
         </ol>
