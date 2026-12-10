@@ -3882,6 +3882,8 @@ html[data-theme="dark"] .cs-flow-sources {
   /* Bruinwalk blue lifted toward text-1 for the dark After fill (2.5:1 -> 4.8:1); same hue, same shapes. */
   --bruinwalk-ink: color-mix(in srgb, #2774AE 60%, var(--color-text-1));
 }
+/* Below-768px copy of the logos (hidden here; see media query). */
+.cs-flow-sources-row { display: none; }
 .cs-flow-sources li {
   display: flex;
   align-items: flex-start;
@@ -3941,10 +3943,22 @@ html[data-ds="1"] .cs-flow p.cs-flow-text { text-wrap: pretty; }
   .cs-flow-row--head .cs-flow-lines { grid-column: 1; }
   .cs-flow .cs-flow-legend { grid-column: 1 / -1; }
   .cs-flow-step { padding-top: 0; padding-inline: var(--cell-px); }
-  .cs-flow-sources { --src-u: 0.39px; --src-gap: var(--space-05); }
+  /* Review logos: a half-width After cell leaves ~100-116px at 360-392, which
+     shrinks them to 10-12px. Instead they move to a full-width strip under the
+     reviews pair (same line, 4px below it) and keep the desktop size (0.56px per
+     unit, Yelp 18.3px), scaling down only if the strip is under ~185px wide. */
+  .cs-flow-cell--sources .cs-flow-sources { display: none; }
+  .cs-flow-line { row-gap: var(--space-05); } /* only the logo line has a 2nd row */
+  .cs-flow-sources-row {
+    display: block;
+    grid-column: 1 / -1;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .cs-flow-sources-row .cs-flow-sources { padding-inline: var(--cell-px); }
   @supports (width: 1cqi) {
-    .cs-flow-sources {
-      --src-u: min(0.39px, calc((100cqi - 2 * var(--cell-px) - 2 * var(--src-gap) - var(--space-05)) / 273));
+    .cs-flow-sources-row .cs-flow-sources {
+      --src-u: min(0.56px, calc((100cqi - 2 * var(--cell-px) - 2 * var(--src-gap)) / 273));
     }
   }
   /* Text inset = table padding + cell padding, so stat text lines up with the table text. */
