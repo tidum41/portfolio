@@ -3751,3 +3751,15 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
+
+/* ─── BruinLease type system (Dec 10): JOOLA's case-study type on /ucla-sublease, scoped to .bl-cs ───
+   page.tsx reuses JOOLA's global classes (.jv-beats, .jv-skim, .jv-detail, .jf-head, .jf-step, .jf-verdict).
+   This block only adds what a class can't carry: the .jo-cs H2 measure, JOOLA's text-to-frame gap and
+   frame caption (.jf-head/.jf-verdict values) on the shared CaseStudyFigure, and the caption gap under the D4 phones. */
+.bl-cs h2 { max-width: 24em; text-wrap: balance; }
+html[data-ds="1"] .bl-cs .cs-figure { margin-top: var(--jf-text-gap); }
+html[data-ds="1"] .bl-cs .cs-figcaption { margin: 18px 0 0; font-size: var(--type-base); line-height: var(--type-base-lh); color: var(--color-text-secondary); }
+html[data-ds="1"] .bl-cs .cs-before-after { gap: 0 !important; }
+@media (max-width: 767px) {
+  html[data-ds="1"] .bl-cs .cs-figcaption { margin-top: 14px; }
+}

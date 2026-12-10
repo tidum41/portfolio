@@ -70,16 +70,17 @@ function Section({ id, children, noReveal = false }: { id: string; children: Rea
   );
 }
 
+// Same eyebrow as the JOOLA case study (JoolaPartialBody SectionLabel): 400, 0.02em
+// tracking, inherited body line-height, one paragraph gap to the H2.
 function SectionLabel({ children, as: Tag = "p", className }: { children: React.ReactNode; as?: "p" | "h2"; className?: string }) {
   return (
     <Tag className={className} style={{
       fontFamily: "var(--font-sans)",
       fontSize: "var(--fs-section-label)",
       fontWeight: 400,
-      lineHeight: "var(--type-sm-lh, var(--lh-body))",
-      letterSpacing: "var(--type-tracking-none, 0.02em)",
+      letterSpacing: "0.02em",
       color: "var(--color-text-tertiary)",
-      margin: "0 0 var(--ds-eyebrow-mb, var(--cs-para-gap))",
+      margin: "0 0 var(--cs-para-gap)",
     }}>
       {children}
     </Tag>
@@ -89,6 +90,7 @@ function SectionLabel({ children, as: Tag = "p", className }: { children: React.
 function H2({ children }: { children: React.ReactNode }) {
   return (
     <h2 style={{
+      overflowWrap: "break-word",
       fontFamily: "var(--font-sans-medium)",
       fontSize: "var(--fs-h2)",
       fontWeight: "var(--fw-h2)" as React.CSSProperties["fontWeight"],
@@ -141,8 +143,8 @@ function Stat({ value, label }: { value: string; label: string }) {
         </p>
       </div>
       <p style={{
-        fontSize: "var(--fs-meta)",
-        lineHeight: "var(--type-sm-lh, 1.5)",
+        fontSize: "var(--fs-body)",
+        lineHeight: "var(--lh-body)",
         color: "var(--color-text-secondary)",
         margin: 0,
       }}>
@@ -176,11 +178,23 @@ function NeutralIcon() {
   );
 }
 
+// JOOLA beat shape (Problem Goal/Challenge): the point's opening sentence is the
+// skim line (.jv-skim), the rest is the detail (.jv-detail). Same words, split
+// only at the first sentence end; text without one renders whole as the skim.
+function splitLead(text: string): [string, string | null] {
+  const m = text.match(/^(.{3,80}?[.!?])\s+([\s\S]+)$/);
+  return m ? [m[1], m[2]] : [text, null];
+}
+
 function PainPoint({ text }: { text: string }) {
+  const [lead, rest] = splitLead(text);
   return (
     <div style={{ display: "flex", gap: 12, alignItems: "flex-start", maxWidth: "var(--measure, none)" }}>
-      <XIcon />
-      <p style={{ fontSize: "var(--fs-body)", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0, fontWeight: 400 }}>{text}</p>
+      <span style={{ display: "flex", flexShrink: 0, paddingTop: 2 }}><XIcon /></span>
+      <div style={{ minWidth: 0 }}>
+        <p className="jv-skim">{lead}</p>
+        {rest ? <p className="jv-detail">{rest}</p> : null}
+      </div>
     </div>
   );
 }
@@ -203,7 +217,7 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
     : "0";
   const dims = sanityImgDims(src);
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+    <div style={{ display: "flex", flexDirection: "column" }}>
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {src
           ? (
@@ -227,7 +241,8 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
       </div>
-      <p style={{ fontSize: "var(--fs-caption)", fontWeight: "var(--ds-d1-label-fw, 400)" as React.CSSProperties["fontWeight"], lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "var(--ds-d1-label-ta, center)" as React.CSSProperties["textAlign"], margin: 0 }}>{label}</p>
+      {/* JOOLA frame caption: .jf-head (18px below the card, 14px on phones) + .jf-step kicker. */}
+      <div className="jf-head"><p className="jf-step">{label}</p></div>
     </div>
   );
 }
@@ -235,10 +250,13 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
 function CompRow({ type, text }: { type: string; text: string }) {
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-      {type === "right"   && <CheckIcon />}
-      {type === "wrong"   && <XIcon />}
-      {type === "neutral" && <NeutralIcon />}
-      <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-sm)", color: "var(--color-text-secondary)", margin: 0 }}>{text}</p>
+      <span style={{ display: "flex", flexShrink: 0, paddingTop: 2 }}>
+        {type === "right"   && <CheckIcon />}
+        {type === "wrong"   && <XIcon />}
+        {type === "neutral" && <NeutralIcon />}
+      </span>
+      {/* JOOLA caption line (.jf-verdict): 16/26 regular, secondary. */}
+      <p style={{ fontSize: "var(--fs-body)", lineHeight: "var(--lh-body)", color: "var(--color-text-secondary)", margin: 0 }}>{text}</p>
     </div>
   );
 }
@@ -448,7 +466,7 @@ async function BruinLeaseContent() {
 
   return (
     <>
-          <article style={{ minWidth: 0 }}>
+          <article className="bl-cs" style={{ minWidth: 0 }}>
 
             {/* ── Problem ──────────────────────────────────────────────── */}
             <Section id="problem" noReveal>
@@ -479,7 +497,8 @@ async function BruinLeaseContent() {
                   />
                 )}
 
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {/* JOOLA Problem beats: .jv-beats (48px below media, 32px on phones), 28px apart. */}
+              <div className="jv-beats" style={{ gap: 28 }}>
                 {painPoints.map((text, i) => <PainPoint key={i} text={text} />)}
               </div>
             </Section>
@@ -493,13 +512,16 @@ async function BruinLeaseContent() {
               <Body>{cs.researchBodyPre}</Body>
 
               {/* Stats — 3 individual cards matching ToolCard style */}
-              <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "24px 0" }}>
+              <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "var(--jf-text-gap) 0 0" }}>
                 {stats.map(({ _key, value, label }) => (
                   <Stat key={_key} value={value} label={label} />
                 ))}
               </div>
 
-              <Body style={{ fontWeight: 500, color: "var(--color-text-primary)" }}>{cs.researchCallout}</Body>
+              {/* JOOLA Research beat: the takeaway is the skim line (18/26, 500, primary). */}
+              <div className="jv-beats">
+                <p className="jv-skim">{cs.researchCallout}</p>
+              </div>
             </Section>
 
             {/* ── Process ──────────────────────────────────────────────── */}
@@ -548,7 +570,7 @@ async function BruinLeaseContent() {
                   { src: cs.decision1CardCondensed, alt: "Condensed card", label: d1CardLabels[1] ?? "condensed", position: "middle" as const, col: d1CompCol2 },
                   { src: cs.decision1CardFinal,     alt: "Final card",     label: d1CardLabels[2] ?? "final",     position: "right" as const,  col: d1CompCol3 },
                 ].map(({ src, alt, label, position, col }) => (
-                  <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+                  <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                     <CardBox src={src} alt={alt} label={label} position={position} />
                     <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
                       {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
@@ -557,12 +579,13 @@ async function BruinLeaseContent() {
                 ))}
               </div>
 
-              <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
+              {/* JOOLA sub-label (Goal / Measuring success / "I wanted to measure:"): 400, 0.02em, tertiary, 12px to its list. */}
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "var(--fs-section-label)", fontWeight: 400, letterSpacing: "0.02em", color: "var(--color-text-tertiary)", margin: "0 0 12px" }}>
                 research insights drove key changes
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {d1Insights.map((point, i) => (
-                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
+                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", maxWidth: "var(--measure, none)" }}>
                     <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
                     <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
                   </div>
@@ -597,10 +620,13 @@ async function BruinLeaseContent() {
               <H2>{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
 
-              <div className="cs-quarter-picker" style={{ marginTop: 24 }}><QuarterPicker /></div>
-              <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: "8px 0 0" }}>
-                Selecting a quarter autofills exact move-in and move-out dates.
-              </p>
+              <div className="cs-quarter-picker" style={{ marginTop: "var(--jf-text-gap)" }}><QuarterPicker /></div>
+              {/* JOOLA frame caption: .jf-head + .jf-verdict (16/26, secondary), centred under the centred picker. */}
+              <div className="jf-head" style={{ alignItems: "center" }}>
+                <p className="jf-verdict" style={{ textAlign: "center", textWrap: "balance" }}>
+                  Selecting a quarter autofills exact move-in and move-out dates.
+                </p>
+              </div>
             </Section>
             </ProgressiveChunk>
 
@@ -621,7 +647,8 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3BeforePhonePos)}
                         style={{ border: "2px solid transparent" }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Before</p>
+                      {/* JOOLA Before/Final kicker (.jf-step), centred under the phone. */}
+                      <div className="jf-head" style={{ alignItems: "center" }}><p className="jf-step">Before</p></div>
                     </div>
                   )}
                   {cs.decision1Video && (
@@ -633,7 +660,7 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3AfterPhonePos)}
                         style={{ background: `var(--ds-after-tint, ${COLOR_RIGHT_HEX}18)`, border: `2px solid ${COLOR_RIGHT}` }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
+                      <div className="jf-head" style={{ alignItems: "center" }}><p className="jf-step" style={{ color: COLOR_RIGHT }}>After</p></div>
                     </div>
                   )}
                 </div>
