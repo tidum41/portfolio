@@ -519,7 +519,7 @@ async function BruinLeaseContent() {
                   {
                     num: "01",
                     label: "Under 5 weeks to build",
-                    body: "I owned design and prototyping end-to-end.",
+                    body: <>I owned design and prototyping <span style={{ whiteSpace: "nowrap" }}>end-to-end</span>.</>,
                   },
                   {
                     num: "02",
@@ -528,8 +528,7 @@ async function BruinLeaseContent() {
                   },
                   {
                     num: "03",
-                    label: "Tight constraints",
-                    body: "Shaped my flexible workflow.",
+                    label: "Tight constraints shaped my flexible workflow.",
                   },
                 ].map(({ num, label, body }) => (
                   <li
@@ -557,10 +556,10 @@ async function BruinLeaseContent() {
                       <h3
                         style={{
                           fontFamily: "var(--font-sans-medium)",
-                          fontSize: "var(--fs-meta)",
+                          fontSize: "var(--fs-lg)",
                           fontWeight: 500,
-                          lineHeight: "var(--lh-meta)",
-                          letterSpacing: "var(--ls-meta)",
+                          lineHeight: "var(--type-lg-lh, 1.35)",
+                          letterSpacing: "var(--type-tracking-none, -0.2px)",
                           color: "var(--color-text-primary)",
                           margin: 0,
                         }}
@@ -568,18 +567,20 @@ async function BruinLeaseContent() {
                         {label}
                       </h3>
                     </div>
-                    <p
-                      style={{
-                        fontSize: "var(--fs-body)",
-                        fontWeight: 400,
-                        lineHeight: "var(--lh-body)",
-                        letterSpacing: "var(--ls-body)",
-                        color: "var(--color-text-secondary)",
-                        margin: 0,
-                      }}
-                    >
-                      {body}
-                    </p>
+                    {body && (
+                      <p
+                        style={{
+                          fontSize: "var(--fs-body)",
+                          fontWeight: 400,
+                          lineHeight: "var(--lh-body)",
+                          letterSpacing: "var(--ls-body)",
+                          color: "var(--color-text-secondary)",
+                          margin: 0,
+                        }}
+                      >
+                        {body}
+                      </p>
+                    )}
                   </li>
                 ))}
               </ol>
