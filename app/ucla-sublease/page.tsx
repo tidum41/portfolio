@@ -437,6 +437,33 @@ async function BruinLeaseContent() {
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
 
+  // ── Preview-only text cuts (Mudit approved CUT-AUDIT-1210, Dec 10 2026) ──
+  // Overrides the Sanity copy on this branch only; live Sanity is untouched.
+  // Remove this block once the same edits are made in Sanity (see SANITY-EDITS.md).
+  cs.problemBody = "Entering my third year, I needed summer housing for my first time outside a dorm. 2 weeks of Reddit threads, Facebook groups, and texting friends-of-friends, I found something.";
+  cs.painPoints = [
+    "No standardized apartment info.",
+    "Platform switching is common.",
+    "Trust is always a concern.",
+  ];
+  cs.researchHeading = "We surveyed 60 UCLA students, then conducted 12 interviews with seekers and renters.";
+  cs.researchBodyPre = ""; // cut: the paragraph above the stats
+  cs.researchCallout = "Seekers lacked confidence in listings. Listers had no idea why people weren't responding.";
+  cs.d1Body = "I explored card layouts to communicate apartment details without being overwhelming.";
+  cs.d1Insights = []; // cut: "research insights drove key changes" + 3 bullets
+  cs.d3Body = "Subleasing demand follows UCLA's academic calendar, not arbitrary calendar windows.";
+  cs.d4Body = "Students were context-switching between Instagram DMs, texts, and email threads to coordinate a single sublease.";
+  const reflectionCuts: Record<string, string> = {
+    "Verification works if scaled": "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails.",
+    "Minimalist doesn't mean boring": "I prioritized information clarity. But the UI ended up flatter than I wanted, resulting in loose hierarchy.",
+    "Prototyping real time closed the feedback loop": "Using Claude Code, I found interaction problems quickly that would have taken longer to workaround in Figma.",
+    "Usability tests changed the dates": "Usability tests with 40 UCLA students led me to replace raw sublet dates on listing cards with academic quarter chips.",
+  };
+  cs.reflectionItems = (cs.reflectionItems ?? FB.reflectionItems).map((item) =>
+    reflectionCuts[item.heading] ? { ...item, body: reflectionCuts[item.heading] } : item,
+  );
+  // ── End preview-only text cuts ──
+
   const stats           = (cs.stats         ?? FB.stats);
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
   const d1CompCol2      = (cs.d1CompCol2    ?? FB.d1CompCol2)    as CompRowData[];
@@ -490,7 +517,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.researchLabel}</SectionLabel>
               <H2>{cs.researchHeading}</H2>
 
-              <Body>{cs.researchBodyPre}</Body>
+              {cs.researchBodyPre && <Body>{cs.researchBodyPre}</Body>}
 
               {/* Stats — 3 individual cards matching ToolCard style */}
               <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "24px 0" }}>
@@ -557,17 +584,22 @@ async function BruinLeaseContent() {
                 ))}
               </div>
 
-              <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
-                research insights drove key changes
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {d1Insights.map((point, i) => (
-                  <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
-                    <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
-                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
-                  </div>
-                ))}
-              </div>
+              {/* Preview-only cut: hidden while d1Insights is emptied by the override above. */}
+              {d1Insights.length > 0 && (
+                <>
+                <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--type-sm-lh, var(--lh-body))", fontWeight: 500, color: "var(--color-text-tertiary)", margin: "0 0 12px", fontFamily: "var(--font-sans-medium)", letterSpacing: "var(--type-tracking-none, -0.1px)" }}>
+                  research insights drove key changes
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {d1Insights.map((point, i) => (
+                    <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", width: "90%", maxWidth: "var(--measure, none)" }}>
+                      <span style={{ color: "var(--color-text-secondary)", fontSize: "var(--type-base, var(--fs-lg))", lineHeight: "var(--type-base-lh, 1)", marginTop: "var(--space-0, 3px)", flexShrink: 0 }}>•</span>
+                      <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>{point}</p>
+                    </div>
+                  ))}
+                </div>
+                </>
+              )}
             </Section>
 
             {/* ── Decision 2 ───────────────────────────────────────────── */}
