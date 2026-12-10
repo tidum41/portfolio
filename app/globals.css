@@ -60,6 +60,20 @@
   --color-accent-subtle:  rgba(149,144,194,0.10);
   /* lilac pill tokens — hover fill/ink AA 7.19:1; tap rose AA 5.39:1 */
   --color-dialogue-ground: #F6F5F2;
+  /* Dialogue home card (product screenshot, light in both themes). Chart tokens are data-viz only. */
+  --color-dialogue-well:          #F1EEEA;
+  --color-dialogue-surface:       #FCFBF9;
+  --color-dialogue-bg:            #F8F6F3;
+  --color-dialogue-ink:           #1C1917;
+  --color-dialogue-muted:         #57534D;
+  --color-dialogue-muted-light:   #79716B;
+  --color-dialogue-border:        #E7E5E4;
+  --color-dialogue-border-strong: #D6D3D1;
+  --color-dialogue-chart-focal:   #B43F7F;
+  --color-dialogue-chart-mid:     #D392AB;
+  --color-dialogue-cursor-fill:   #000000;
+  --color-dialogue-cursor-edge:   #FFFFFF;
+  --shadow-dialogue-panel: 0 1px 2px color-mix(in srgb, #1C1917 10%, transparent), 0 6px 16px -6px color-mix(in srgb, #1C1917 20%, transparent);
   --color-lilac:          #C4B5E8;
   --color-lilac-ink:      #2E2E2E;
   --color-tap-rose:       #A8497A;
@@ -2360,6 +2374,117 @@ html[data-theme="dark"] .project-image {
   border: 1px solid var(--color-border-subtle);
 }
 
+/* ─── Dialogue home card: locked state (components/DialogueLockedCard) ──
+   An in-card note over the media box only, so the grid never moves. */
+.dlg-lock,
+.dlg-lock__trigger {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.dlg-lock {
+  position: relative;
+}
+.dlg-lock__trigger {
+  cursor: pointer;
+}
+.dlg-lock__panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-card);
+  /* Opaque: at 92% the chart ghosted through the note (the cherry bar sat
+     behind "Case study locked"). The inset hairline keeps the media box. */
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 1px var(--color-border-subtle);
+  cursor: default;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.dlg-lock__panel[hidden] {
+  display: none;
+}
+/* The grid hover pill only updates on pointer move, so right after the click
+   it would sit on the panel's button. :hover updates without a move. */
+[data-primary-shell="work"]:has(.dlg-lock__panel[data-open]:hover) .grid-hover-pill {
+  display: none;
+}
+.dlg-lock__panel[data-open] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: 160ms;
+}
+.dlg-lock__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 280px;
+  padding: 0 var(--space-2);
+  text-align: center;
+  transform: translateY(4px);
+}
+.dlg-lock__panel[data-open] .dlg-lock__body {
+  transform: none;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.dlg-lock__body .cs-request-label {
+  justify-content: center;
+}
+.dlg-lock__body .cs-request-message {
+  margin: 0 0 var(--space-3);
+}
+.dlg-lock__close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  box-sizing: content-box;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dlg-lock__close:hover {
+    color: var(--color-text-primary);
+  }
+}
+.dlg-lock__close:focus-visible {
+  outline: 2px solid var(--color-text-tertiary);
+  outline-offset: 2px;
+}
+html[data-ds="1"] .dlg-lock__close:focus-visible {
+  outline-color: var(--color-text-1);
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .dlg-lock__close {
+    top: 2px;
+    right: 2px;
+    padding: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-lock__panel,
+  .dlg-lock__panel[data-open],
+  .dlg-lock__panel[data-open] .dlg-lock__body {
+    transition: none;
+  }
+}
+
 /* ─── Case study stats — single column on mobile ─────────────────── */
 @media (max-width: 767px) {
   .cs-stats-row {
@@ -2988,6 +3113,20 @@ html[data-theme="dark"] {
   --color-accent:         #A09DC8;
   --color-accent-subtle:  rgba(160, 157, 200, 0.15);
     --color-dialogue-ground: #F6F5F2;
+  /* Dialogue home card (product screenshot, light in both themes). Chart tokens are data-viz only. */
+  --color-dialogue-well:          #F1EEEA;
+  --color-dialogue-surface:       #FCFBF9;
+  --color-dialogue-bg:            #F8F6F3;
+  --color-dialogue-ink:           #1C1917;
+  --color-dialogue-muted:         #57534D;
+  --color-dialogue-muted-light:   #79716B;
+  --color-dialogue-border:        #E7E5E4;
+  --color-dialogue-border-strong: #D6D3D1;
+  --color-dialogue-chart-focal:   #B43F7F;
+  --color-dialogue-chart-mid:     #D392AB;
+  --color-dialogue-cursor-fill:   #000000;
+  --color-dialogue-cursor-edge:   #FFFFFF;
+  --shadow-dialogue-panel: 0 1px 2px color-mix(in srgb, #1C1917 10%, transparent), 0 6px 16px -6px color-mix(in srgb, #1C1917 20%, transparent);
 --color-lilac:          #C4B5E8;
   --color-lilac-ink:      #2E2E2E;
   --color-tap-rose:       #A8497A;
