@@ -466,6 +466,31 @@ async function BruinLeaseContent() {
   // Branch-only trim (Mudit 12:58 PM): drop the last sentence of Decision 2. Sanity still has it; remove it there at merge.
   cs.d2Body = cs.d2Body.replace(" Seekers are able to see those reviews without navigating lengthy forums.", "").replace(" Seekers are able to see real reviews without navigating lengthy forums.", "");
 
+  // ── Preview-only text cuts (Mudit approved CUT-AUDIT-1210, Dec 10 2026) ──
+  // Overrides the Sanity copy on this branch only; live Sanity is untouched.
+  // Remove this block once the same edits are made in Sanity (see SANITY-EDITS.md).
+  cs.problemBody = "Entering my third year, I needed summer housing for my first time outside a dorm. 2 weeks of Reddit threads, Facebook groups, and texting friends-of-friends, I found something.";
+  cs.painPoints = [
+    "No standardized apartment info.",
+    "Platform switching is common.",
+    "Trust is always a concern.",
+  ];
+  cs.researchHeading = "We surveyed 60 UCLA students, then conducted 12 interviews with seekers and renters.";
+  cs.researchBodyPre = ""; // cut: the paragraph above the stats
+  cs.researchCallout = "Seekers lacked confidence in listings. Listers had no idea why people weren't responding.";
+  cs.d1Body = "I explored card layouts to communicate apartment details without being overwhelming.";
+  cs.d1Insights = []; // cut: "research insights drove key changes" + 3 bullets
+  cs.d3Body = "Subleasing demand follows UCLA's academic calendar, not arbitrary calendar windows.";
+  const reflectionCuts: Record<string, string> = {
+    "Verification works if scaled": "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails.",
+    "Minimalist doesn't mean boring": "I prioritized information clarity. But the UI ended up flatter than I wanted, resulting in loose hierarchy.",
+    "Prototyping real time closed the feedback loop": "Using Claude Code, I found interaction problems quickly that would have taken longer to workaround in Figma.",
+  };
+  cs.reflectionItems = (cs.reflectionItems ?? FB.reflectionItems).map((item) =>
+    reflectionCuts[item.heading] ? { ...item, body: reflectionCuts[item.heading] } : item,
+  );
+  // ── End preview-only text cuts ──
+
   const stats           = (cs.stats         ?? FB.stats);
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
   const d1CompCol2      = (cs.d1CompCol2    ?? FB.d1CompCol2)    as CompRowData[];
@@ -476,11 +501,7 @@ async function BruinLeaseContent() {
   // Branch-only: drop the "40 UCLA students" sentence. It is the whole body of its item, so the
   // emptied item (heading "Usability tests changed the dates") goes too. Remove it in Sanity at merge.
   const reflectionItems = (cs.reflectionItems ?? FB.reflectionItems)
-    .map((item) => ({
-      ...item,
-      body: item.body.replace("Usability tests with 40 UCLA students led me to replace raw sublet dates on listing cards with academic quarter chips, so students could see each sublet's quarters without checking the academic calendar by hand.", "").trim(),
-    }))
-    .filter((item) => item.body);
+    .filter((item) => item.heading !== "Usability tests changed the dates");
 
   return (
     <>
@@ -527,7 +548,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.researchLabel}</SectionLabel>
               <H2>{cs.researchHeading}</H2>
 
-              <Body>{cs.researchBodyPre}</Body>
+              {cs.researchBodyPre && <Body>{cs.researchBodyPre}</Body>}
 
               {/* Stats — 3 individual cards matching ToolCard style */}
               <div className="cs-stats-row" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, margin: "var(--jf-text-gap) 0 0" }}>
@@ -575,6 +596,9 @@ async function BruinLeaseContent() {
                 ))}
               </div>
 
+              {/* Preview-only cut: hidden while d1Insights is emptied by the override above. */}
+              {d1Insights.length > 0 && (
+                <>
               {/* JOOLA sub-label (Goal / Measuring success / "I wanted to measure:"): 400, 0.02em, tertiary, 12px to its list. */}
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "var(--fs-section-label)", fontWeight: 400, letterSpacing: "0.02em", color: "var(--color-text-tertiary)", margin: "0 0 12px" }}>
                 research insights drove key changes
@@ -587,6 +611,8 @@ async function BruinLeaseContent() {
                   </div>
                 ))}
               </div>
+                </>
+              )}
             </Section>
 
             {/* ── Decision 2 ───────────────────────────────────────────── */}
