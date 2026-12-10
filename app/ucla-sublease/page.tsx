@@ -11,6 +11,7 @@ import CaseStudyFigure from "@/components/CaseStudyFigure";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
+import ReviewAgentPipeline from "@/components/ReviewAgentPipeline";
 import { getCaseStudy } from "@/lib/sanity/queries";
 import type { CompRow as CompRowData, TocItem, PhonePos } from "@/lib/sanity/queries";
 import { CASE_STUDY_LCP } from "@/lib/caseStudyNav";
@@ -556,6 +557,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{cs.d2Label}</SectionLabel>
               <H2>{cs.d2Heading}</H2>
               <Body>{cs.d2Body}</Body>
+              <ReviewAgentPipeline />
               {cs.ueTestingVideo && (
                 <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
                   <div className="pm-d2-wrap">

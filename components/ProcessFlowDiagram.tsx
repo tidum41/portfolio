@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import ReviewSources from "@/components/ReviewSources";
 
 /**
  * BruinLease Before / After table + supporting survey stat.
@@ -19,10 +18,6 @@ type Line = {
   after?: ReactNode;
   /** Secondary content inside the After cell (e.g. the verified-student note). */
   afterExtra?: ReactNode;
-  /** Line carries the review logos: inside the After cell from 768px up, and
-   *  below 768px as a full-width strip under the pair (the half-width cell is
-   *  too narrow to keep them legible on one line). CSS shows one or the other. */
-  sources?: boolean;
 };
 
 type Step = { n: number; label: string; lines: Line[] };
@@ -56,12 +51,7 @@ const STEPS: Step[] = [
     // Every Before line has a fix. The last two reuse existing After copy: the
     // verified-student note from step 1 and the structured format from step 2.
     lines: [
-      {
-        before: "Hunt for reviews elsewhere",
-        pain: true,
-        after: "Read community reviews",
-        sources: true,
-      },
+      { before: "Hunt for reviews elsewhere", pain: true, after: "Read community reviews" },
       { before: "Check academic calendar dates", pain: true, after: "Filter by quarter" },
       { before: "Check if each listing is real", after: "Everyone is a verified student" },
       {
@@ -116,17 +106,9 @@ export default function ProcessFlowDiagram() {
                       <p className="cs-flow-text">{line.before}</p>
                     </div>
                     {line.after ? (
-                      <div
-                        className={`cs-flow-cell cs-flow-cell--after${line.sources ? " cs-flow-cell--sources" : ""}`}
-                      >
+                      <div className="cs-flow-cell cs-flow-cell--after">
                         <p className="cs-flow-text">{line.after}</p>
                         {line.afterExtra}
-                        {line.sources ? <ReviewSources /> : null}
-                      </div>
-                    ) : null}
-                    {line.sources ? (
-                      <div className="cs-flow-sources-row">
-                        <ReviewSources />
                       </div>
                     ) : null}
                   </div>

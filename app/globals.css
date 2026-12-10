@@ -3853,50 +3853,6 @@ html[data-theme="dark"] .cs-flow-swatch { background: #3A3125; }
 html[data-theme="dark"] .cs-flow-cell--after { background: #223449; }
 /* text-2 not text-3: text-3 is ~4.1:1 on the light blue fill. */
 .cs-flow-note { display: block; color: var(--color-text-2); }
-/* Review logos. Size = viewBox height x --src-u (px per logo unit). The three logos
-   are 272.87 units wide together; --src-u shrinks with the After cell (container)
-   so they stay on one line with at least --space-05 spare. */
-.cs-flow-cell--sources { container-type: inline-size; }
-.cs-flow-sources {
-  --src-u: 0.56px;
-  --src-gap: var(--space-1);
-  --yelp-ink: #000000;
-  --reddit-ink: #222222;
-  --bruinwalk-ink: #2774AE;
-  list-style: none;
-  margin: 0;
-  padding: 2px 0 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--src-gap);
-}
-@supports (width: 1cqi) {
-  .cs-flow-sources {
-    --src-u: min(0.56px, calc((100cqi - 2 * var(--cell-px) - 2 * var(--src-gap) - var(--space-05)) / 273));
-  }
-}
-html[data-theme="dark"] .cs-flow-sources {
-  --yelp-ink: var(--color-text-primary);
-  --reddit-ink: var(--color-text-primary);
-  /* Bruinwalk blue lifted toward text-1 for the dark After fill (2.5:1 -> 4.8:1); same hue, same shapes. */
-  --bruinwalk-ink: color-mix(in srgb, #2774AE 60%, var(--color-text-1));
-}
-/* Below-768px copy of the logos (hidden here; see media query). */
-.cs-flow-sources-row { display: none; }
-.cs-flow-sources li {
-  display: flex;
-  align-items: flex-start;
-  margin: 0;
-  padding: 0;
-}
-.cs-flow-sources svg { display: block; width: auto; }
-.cs-source-yelp { height: calc(32.7 * var(--src-u)); }
-.cs-source-bruinwalk { height: calc(21.5 * var(--src-u)); margin-top: calc(6.9 * var(--src-u)); }
-.cs-source-reddit { height: calc(23.8 * var(--src-u)); margin-top: calc(4.7 * var(--src-u)); }
-.cs-source-yelp .cs-source-ink { fill: var(--yelp-ink); }
-.cs-source-reddit .cs-source-ink { fill: var(--reddit-ink); }
-.cs-source-bruinwalk path { fill: var(--bruinwalk-ink); }
 /* Stat: 8px under the table (like the Research stat cards); text starts on the
    table's step column (same 32px inset). Line + source grouped tighter. */
 .cs-flow-stat {
@@ -3943,24 +3899,113 @@ html[data-ds="1"] .cs-flow p.cs-flow-text { text-wrap: pretty; }
   .cs-flow-row--head .cs-flow-lines { grid-column: 1; }
   .cs-flow .cs-flow-legend { grid-column: 1 / -1; }
   .cs-flow-step { padding-top: 0; padding-inline: var(--cell-px); }
-  /* Review logos: a half-width After cell leaves ~100-116px at 360-392, which
-     shrinks them to 10-12px. Instead they move to a full-width strip under the
-     reviews pair (same line, 4px below it) and keep the desktop size (0.56px per
-     unit, Yelp 18.3px), scaling down only if the strip is under ~185px wide. */
-  .cs-flow-cell--sources .cs-flow-sources { display: none; }
-  .cs-flow-line { row-gap: var(--space-05); } /* only the logo line has a 2nd row */
-  .cs-flow-sources-row {
-    display: block;
-    grid-column: 1 / -1;
-    min-width: 0;
-    container-type: inline-size;
-  }
-  .cs-flow-sources-row .cs-flow-sources { padding-inline: var(--cell-px); }
-  @supports (width: 1cqi) {
-    .cs-flow-sources-row .cs-flow-sources {
-      --src-u: min(0.56px, calc((100cqi - 2 * var(--cell-px) - 2 * var(--src-gap)) / 273));
-    }
-  }
   /* Text inset = table padding + cell padding, so stat text lines up with the table text. */
   .cs-flow-stat { padding: var(--space-2) calc(var(--space-15) + var(--space-1)); }
+}
+
+/* ── BruinLease review agent pipeline (Decision 2) ── */
+/* sources -> agent -> summary on the listing, stacked at every width. Same panel
+   and type as the Before/After table; blue = BruinLease. */
+.cs-rap {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.cs-rap ul,
+.cs-rap ol { list-style: none; margin: 0; padding: 0; }
+.cs-rap li { margin: 0; padding: 0; min-width: 0; }
+.cs-rap p { margin: 0; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+.cs-rap p.cs-rap-title { font-family: var(--font-sans-medium); font-weight: 500; color: var(--color-text-1); }
+.cs-rap p.cs-rap-sub { color: var(--color-text-2); }
+.cs-rap p.cs-rap-meta { color: var(--color-text-3); }
+.cs-rap p.cs-rap-point { color: var(--color-text-1); }
+.cs-rap .cs-rap-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.cs-rap .cs-rap-source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-control);
+}
+/* Logos share a baseline: size = viewBox height x --rap-u, offset from Yelp's top. */
+.cs-rap-logo {
+  --rap-u: 0.7px;
+  --yelp-ink: #000000;
+  --reddit-ink: #222222;
+  --bruinwalk-ink: #2774AE;
+  display: flex;
+  align-items: flex-start;
+  height: calc(32.7 * var(--rap-u));
+}
+html[data-theme="dark"] .cs-rap-logo {
+  --yelp-ink: var(--color-text-primary);
+  --reddit-ink: var(--color-text-primary);
+  /* Bruinwalk blue lifted toward text-1 so it reads on dark; same hue, same shapes. */
+  --bruinwalk-ink: color-mix(in srgb, #2774AE 60%, var(--color-text-1));
+}
+.cs-rap-logo svg { display: block; width: auto; max-width: none; }
+.cs-source-yelp { height: calc(32.7 * var(--rap-u)); }
+.cs-source-bruinwalk { height: calc(21.5 * var(--rap-u)); margin-top: calc(6.9 * var(--rap-u)); }
+.cs-source-reddit { height: calc(23.8 * var(--rap-u)); margin-top: calc(4.7 * var(--rap-u)); }
+.cs-source-yelp .cs-source-ink { fill: var(--yelp-ink); }
+.cs-source-reddit .cs-source-ink { fill: var(--reddit-ink); }
+.cs-source-bruinwalk path { fill: var(--bruinwalk-ink); }
+.cs-rap-link { display: block; width: 100%; height: var(--space-4); }
+.cs-rap-link path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-text-3) 45%, var(--color-surface-1));
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.cs-rap-agent,
+.cs-rap-output { padding: var(--space-3); border-radius: var(--radius-control); }
+.cs-rap-agent { background: var(--color-hero-tint); }
+html[data-theme="dark"] .cs-rap-agent { background: #223449; }
+.cs-rap-output { background: var(--color-surface-2); }
+.cs-rap .cs-rap-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+.cs-rap .cs-rap-step { display: flex; gap: var(--space-15); }
+.cs-rap-n {
+  flex: none;
+  width: 1ch;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-2);
+}
+.cs-rap-output-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+}
+.cs-rap-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-2);
+}
+.cs-rap .cs-rap-points { display: flex; flex-direction: column; gap: var(--space-15); margin-top: var(--space-1); }
+/* Beat the DS "p { text-wrap: wrap }" rule so short lines break evenly. */
+html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
+@media (max-width: 767px) {
+  .cs-rap { padding: var(--space-15); }
+  .cs-rap-logo { --rap-u: 0.56px; }
+  .cs-rap-agent,
+  .cs-rap-output { padding: var(--space-2); }
+  .cs-rap .cs-rap-steps { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-2); }
+  .cs-rap-summary { grid-template-columns: minmax(0, 1fr); }
 }
