@@ -4295,6 +4295,42 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* The legend names the open group in ink; no weight change, so no width change. */
 .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
 .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label { color: var(--dp-ink); }
+/* Round 1210 (Mudit, Dec 10): the open side's lane label carries a rounded ink underline, on every /dialogue route.
+   One 2px line with 1px round caps, drawn by ::after so the ends can round (a native text-decoration cannot).
+   top: 100% is the bottom of the label's content box, which in DM Sans 12px is exactly baseline + 4px: the 05ab272b
+   position, clear of every descender by ~1px. The line paints under the glyphs (isolate + z-index -1), and a 1px
+   halo in the card's own fill knocks a glyph-shaped gap out of it wherever a descender reaches it (fallback font,
+   a future label), so it skips ink and never cuts a letter. Colour and opacity only, so the swap never moves a pixel. */
+.dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label {
+  --ul-knockout: var(--dp-surface);
+  position: relative;
+  isolation: isolate;
+  text-shadow: 1px 0 var(--ul-knockout), -1px 0 var(--ul-knockout), 0 1px var(--ul-knockout), 1px 1px var(--ul-knockout), -1px 1px var(--ul-knockout);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 2px;
+  border-radius: var(--dp-radius-bar); /* 2px, which a 2px-tall box clamps to 1px round caps */
+  background: var(--dp-ink);
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: -1;
+  pointer-events: none;
+}
+.dialogue-case-study-root .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label::after,
+.dialogue-case-study-root .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label::after { opacity: 1; }
+/* The line hangs 2px below the 16px lane line. A grow wrapper that holds the bar would clip it, so it gets room to
+   paint, cancelled by an equal negative margin: no change to layout. */
+.dialogue-case-study-root .dlg-grow--gap > .dlg-grow__inner:has(> .dlg-live__bar) { padding-bottom: 8px; margin-bottom: -8px; }
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label,
+  .dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label::after { transition: none; }
+}
 /* Legend swatch: optical vertical center on single-line labels. Two-segment inline bars omit redundant swatches (keep on 3+ stacked rows and homepage thumbnail). */
 .dp-chart-stack__lane { align-items: center; gap: 8px; }
 .dp-chart-stack__lane .dp-chart-stack__swatch { width: 8px; height: 8px; }

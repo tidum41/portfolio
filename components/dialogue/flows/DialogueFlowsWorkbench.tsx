@@ -4,11 +4,11 @@ import { useState } from "react";
 import DialogueFlow from "./DialogueFlow";
 import { FLOW_LIST, type FlowId } from "./flowScripts";
 
-export default function DialogueFlowsWorkbench({ initialFlow, ul }: { initialFlow: FlowId; ul: "a" | "b" }) {
+export default function DialogueFlowsWorkbench({ initialFlow }: { initialFlow: FlowId }) {
   const [activeId, setActiveId] = useState<FlowId>(initialFlow);
 
   return (
-    <main className="dialogue-case-study dlg-flows-page" data-pal="1" data-ul={ul}>
+    <main className="dialogue-case-study dlg-flows-page" data-pal="1">
       <div className="dlg-flows-shell">
         <header className="dlg-flows-head">
           <h1 className="dlg-flows-head__title" data-copy-status="proposal">
