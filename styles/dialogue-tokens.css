@@ -147,6 +147,8 @@
   --dp-radius-app: var(--ds-radius);
   --dp-radius-bar: var(--ds-radius-xs);
   --dp-radius-pill: var(--ds-radius-pill);
+  /* Round 1211 (Mudit): the Beta badge is a stadium, as in Dialogue (ours was the 8px chip radius). 32px is fully round at any badge height up to 64. */
+  --dp-radius-badge: 32px;
   --dp-radius-round: 50%;
 
   --dp-send-size: 36px;

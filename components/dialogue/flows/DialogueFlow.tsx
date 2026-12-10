@@ -17,6 +17,13 @@ import {
 const EASE_IO = (p: number) =>
   p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
+// Round 1211 loop reset timings. Emil Kowalski's rule: motion is purposeful, short and ease-out, and an exit is faster
+// than its enter. The two holds are stillness so the reader can read the end and find the start.
+const LOOP_END_HOLD_MS = 2400;   // the end frame (on /short, the beat poster) stays long enough to read
+const DIP_OUT_MS = 200;          // exit faster than enter
+const DIP_IN_MS = 300;           // matches the recording's 300 ms enter
+const LOOP_START_HOLD_MS = 1200; // the start frame sits still, no cursor, before the first action
+
 const CLICKABLE_SEL =
   'button, [role="button"], a, .dlg-live__bar, .dp-clip-quote, .dlg-depth__opt, .dlg-suggest, .dlg-live__send, .dlg-count-link, .dp-source-pill';
 
@@ -50,13 +57,15 @@ export interface DialogueFlowProps {
   bare?: boolean;
   /** /dialogue/short: the last step to play (0-based); the flow holds there with the cursor faded out. Default: the last step. */
   endAt?: number;
+  /** Replay from the start after the end, with a dip through the well. Off under reduced motion. Default true. */
+  loop?: boolean;
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt }: DialogueFlowProps) {
+export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt, loop = true }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
   const last = Math.min(endAt ?? flow.steps.length - 1, flow.steps.length - 1);
   const stageMeta = STAGES[flow.demo];
@@ -78,6 +87,10 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
   const [playing, setPlaying] = useState(false);
   const [offMarkReady, setOffMarkReady] = useState(false);
   const [offPositions, setOffPositions] = useState<OffMarkPos[]>([]);
+  const [dip, setDip] = useState<"out" | null>(null);
+  const loopStartRef = useRef(false);
+  // True while a looped-to start frame is still holding, before step 1 has run (so Play after Pause starts at step 1).
+  const startHoldRef = useRef(false);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -510,12 +523,23 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
       }
 
       if (last < flow.steps.length - 1 && sessionRef.current === session) { clearInteractiveAttrs(); hideCursor(); }
+      if (loop && continuous && !instant && playingRef.current && sessionRef.current === session && !prefersReducedMotion()) {
+        await sleep(LOOP_END_HOLD_MS, session, false); // cancellable: Pause cancels it via holdCancelRef
+        if (sessionRef.current !== session || !playingRef.current) { setPlaying(false); return; }
+        hideCursor(); clearInteractiveAttrs(); setDip("out");
+        await sleep(DIP_OUT_MS, session, false);
+        if (sessionRef.current !== session || !playingRef.current) { setDip(null); setPlaying(false); return; }
+        loopStartRef.current = true;
+        setStepIndex(0); setOffMarkReady(false); setOffPositions([]);
+        setMountKey((k) => k + 1); // the existing Replay path: remounts the stage at the start frame
+        return; // playing stays true through the reset
+      }
       if (sessionRef.current === session) {
         playingRef.current = false;
         setPlaying(false);
       }
     },
-    [flow.steps, makeContext, sleep, waitForDlg, waitFrames, last, clearInteractiveAttrs, hideCursor],
+    [flow.steps, makeContext, sleep, waitForDlg, waitFrames, last, loop, clearInteractiveAttrs, hideCursor],
   );
 
   // Start flow on mount or Replay (mountKey change).
@@ -526,6 +550,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
     busyRef.current = false;
     fastForwardRef.current = false;
     queuedStepRef.current = null;
+    startHoldRef.current = false;
     clearInteractiveAttrs();
     hideCursor();
 
@@ -545,14 +570,22 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
       };
     }
 
-    if (autoPlay) {
+    const fromLoop = loopStartRef.current;
+    loopStartRef.current = false;
+    if (autoPlay || fromLoop) {
       playingRef.current = true;
+      startHoldRef.current = fromLoop;
+      let raf = 0;
+      if (fromLoop) raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setDip(null)); }); // fade the start frame in
       const startTimer = window.setTimeout(() => {
         if (sessionRef.current !== session) return;
+        if (fromLoop && !playingRef.current) return; // paused during the start hold
+        startHoldRef.current = false;
         setPlaying(true);
         void executeFrom(0, true, session, false);
-      }, 60);
+      }, fromLoop ? DIP_IN_MS + LOOP_START_HOLD_MS : 60);
       return () => {
+        cancelAnimationFrame(raf);
         window.clearTimeout(startTimer);
         sessionRef.current += 1;
         holdCancelRef.current?.();
@@ -628,7 +661,21 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
   const handlePlay = useCallback(() => {
     const reduced = prefersReducedMotion();
     if (stepIndexRef.current >= last) {
-      handleReplay();
+      if (loop && !reduced) {
+        hideCursor();
+        setDip("out");
+        playingRef.current = true;
+        setPlaying(true); // the control shows Pause for the whole cycle
+        window.setTimeout(() => { loopStartRef.current = true; handleReplay(); }, DIP_OUT_MS);
+      } else handleReplay();
+      return;
+    }
+    if (startHoldRef.current) {
+      // Play after a Pause during the start hold: step 1 has not run yet.
+      startHoldRef.current = false;
+      playingRef.current = true;
+      setPlaying(true);
+      void executeFrom(0, true, sessionRef.current, reduced);
       return;
     }
     if (busyRef.current) {
@@ -640,7 +687,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
     playingRef.current = true;
     setPlaying(true);
     void executeFrom(stepIndexRef.current + 1, true, session, reduced);
-  }, [executeFrom, handleReplay, last]);
+  }, [executeFrom, handleReplay, hideCursor, last, loop]);
 
   const handleStepForward = useCallback(() => {
     const nextIdx = stepIndexRef.current + 1;
@@ -695,6 +742,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt 
                 <div
                   className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel"
                   data-zoom={1}
+                  data-dip={dip ?? undefined}
                   style={
                     fitContent
                       ? { width: `${box.panelW}px` }

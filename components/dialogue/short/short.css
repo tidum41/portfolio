@@ -38,7 +38,7 @@
 /* Phones see only posters. Each poster's height is set before hydration, so nothing below it moves (390 CLS).
    --still-h: the poster's measured height at a 320px panel; --still-k = --still-h / 320, for slots narrower than 320. */
 @container (max-width: 534.98px) {
-  .dlg-short .dlg-short-well--hero { --still-h: 732px; --still-k: 2.2875; }
+  .dlg-short .dlg-short-well--hero { --still-h: 752px; --still-k: 2.35; }
   .dlg-short .dlg-short-well--side { --still-h: 470px; --still-k: 1.4688; }
   /* every is cut to 396 (not its 544 content height) so the body scrolls 218 and the count leaves the view, as the caption
      says: the count card's bottom meets the body top, as at 1440, and Mei's player stays whole below "Unsure 75". */

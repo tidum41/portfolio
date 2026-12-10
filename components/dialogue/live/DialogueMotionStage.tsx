@@ -9,7 +9,7 @@ import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
-import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, PlusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
+import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, PlusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
@@ -780,9 +780,10 @@ export default function DialogueMotionStage({
                 <p className="dp-study-chat__title">{dialogueCopy.assistantTitle}</p>
                 <span className="dp-study-chat__beta">{dialogueCopy.betaLabel}</span>
               </div>
+              <p className="dp-study-chat__sub">{dialogueCopy.studySubtitle}</p>
             </div>
             <span className="dp-study-chat__minimize" aria-hidden>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+              <MinusIcon />
             </span>
           </div>
         </div>

@@ -9,7 +9,7 @@ type Props = {
   dataTarget?: string;
 };
 
-/** Name and time are separate spans: name 500, time 400 muted tabular, 6px gap, no separator. */
+/** Name and time are separate spans: name 500, time 400 muted tabular, 6px gap, a comma after the name (Mudit, Dec 10 2026). */
 export default function SourcePill({ name, time, selected, disagree, onClick, dataTarget }: Props) {
   const cls = [
     "dp-source-pill",

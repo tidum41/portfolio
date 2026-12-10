@@ -7,9 +7,11 @@ import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
 import { QUOTE_LIST, QUOTE_LIST_FRIDAY, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
-import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, WaveformIcon } from "@/components/dialogue/product/icons";
+import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
+import QueryingIndicator from "@/components/dialogue/product/QueryingIndicator";
+import { FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
 
 /*
  * Round P10: an interactive recreation of Dialogue's study chat, driven by real state
@@ -37,7 +39,7 @@ export const LIVE_TIMING = {
 /**
  * Demo timing for the case-study recordings (`quick`): the real ~65 s server wait carries no
  * design decision, so the wait collapses to one beat of "Analyzing interviews" and the answer
- * streams. Querying participants (and its "300 queried" count) is skipped.
+ * streams. Querying participants (and its "N queried" count) is skipped.
  */
 export const QUICK_TIMING = { analyzingMs: 450, firstTextMs: 150 } as const;
 
@@ -188,11 +190,10 @@ export default function DialogueChatLive({
               <p className="dp-study-chat__title">{asked ? dialogueCopy.assistantTitle : "New chat"}</p>
               <span className="dp-study-chat__beta">{dialogueCopy.betaLabel}</span>
             </div>
+            <p className="dp-study-chat__sub">{dialogueCopy.studySubtitle}</p>
           </div>
           <button type="button" className="dp-study-chat__minimize dlg-live__reset" onClick={reset} aria-label="Reset demo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <MinusIcon />
           </button>
         </div>
       </div> : null}
@@ -225,14 +226,7 @@ export default function DialogueChatLive({
           ) : null}
 
           {!quick && stage !== "idle" && stage !== "analyzing" ? (
-            <div className={stage === "querying" ? "dlg-querying animate-in fade-in-50 duration-300" : "dlg-querying"}>
-              <span className="dlg-querying__label">Querying participants</span>
-              {stage === "querying" ? (
-                <LoaderArcIcon className="dlg-spin" />
-              ) : (
-                <span className="dlg-querying__count">300 queried</span>
-              )}
-            </div>
+            <QueryingIndicator count={FRIDAY_TOTAL} pending={stage === "querying"} className={stage === "querying" ? "animate-in fade-in-50 duration-300" : undefined} />
           ) : null}
 
           {variant === "before" && (stage === "streaming" || stage === "answered") ? (

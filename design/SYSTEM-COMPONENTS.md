@@ -27,6 +27,7 @@ A new component needs Mudit's explicit OK before it is built. When he approves o
 - `UserMessageBubble`
 - `ChatComposer`
 - `QuerySearchStep`
+- `QueryingIndicator`: Round 1211, Mudit-requested, interactive demo only, N from FRIDAY_TOTAL
 - `QuoteFrequencyCard`
 - `ThemeRankingCard`
 - `CounterEvidence`

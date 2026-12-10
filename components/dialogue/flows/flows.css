@@ -482,3 +482,9 @@
 .dlg-flow__stage-wrap .dlg-note { left: calc(100% - 176px); align-items: flex-start; transform: translateY(calc(var(--fs-caption) * var(--lh-caption) / -2)); }
 .dlg-flow__stage-wrap .dlg-note__line { margin-top: calc(var(--fs-caption) * var(--lh-caption) / 2 - 0.5px); }
 .dlg-flow__stage-wrap .dlg-note__text { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--color-text-secondary); white-space: nowrap; }
+
+/* Round 1211 loop reset: the panel dips through the well and returns on the start frame. Opacity only, nothing moves.
+   The well and the play/pause control stay put (TASTE: controls live on the container). */
+.dlg-flow__stage .dlg-motion-frame__panel { transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-flow__stage .dlg-motion-frame__panel[data-dip="out"] { opacity: 0; transition-duration: 200ms; }
+@media (prefers-reduced-motion: reduce) { .dlg-flow__stage .dlg-motion-frame__panel { transition: none; } }
