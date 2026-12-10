@@ -10,6 +10,7 @@ import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyFigure from "@/components/CaseStudyFigure";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
+import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import { getCaseStudy } from "@/lib/sanity/queries";
 import type { CompRow as CompRowData, TocItem, PhonePos } from "@/lib/sanity/queries";
 import { CASE_STUDY_LCP } from "@/lib/caseStudyNav";
@@ -504,31 +505,13 @@ async function BruinLeaseContent() {
 
             {/* ── Process ──────────────────────────────────────────────── */}
             <Section id="process">
-              <SectionLabel>{cs.processLabel}</SectionLabel>
-              <H2>{cs.processHeading}</H2>
-              <Body>{cs.processBody}</Body>
-
-              {cs.figmaComparison
-                ? (
-                  <CaseStudyFigure
-                    src={cs.figmaComparison}
-                    alt="Early layout exploration in Figma"
-                    caption="Early layout exploration in Figma"
-                    width={1600}
-                    height={900}
-                  />
-                )
-                : (
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "16/9",
-                      background: "var(--color-placeholder)",
-                      borderRadius: "var(--radius-control)",
-                      margin: "24px 0 8px",
-                    }}
-                  />
-                )}
+              <SectionLabel>Before and after</SectionLabel>
+              <H2>BruinLease moves the whole search into one app</H2>
+              <p className="cs-flow-legend">
+                <span className="cs-flow-swatch" aria-hidden="true" />
+                Research pain points
+              </p>
+              <ProcessFlowDiagram />
             </Section>
             </ProgressiveChunk>
 
