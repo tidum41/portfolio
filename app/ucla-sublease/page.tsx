@@ -440,6 +440,8 @@ async function BruinLeaseContent() {
   };
   // Decision 2 names the same review sources as the Before/After chip (Yelp, Bruinwalk, Reddit).
   cs.d2Body = cs.d2Body.replace("apartment reviews from Bruinwalk and Reddit", "apartment reviews from Yelp, Bruinwalk and Reddit");
+  // Branch-only trim (Mudit 12:58 PM): drop the last sentence of Decision 2. Sanity still has it; remove it there at merge.
+  cs.d2Body = cs.d2Body.replace(" Seekers are able to see those reviews without navigating lengthy forums.", "").replace(" Seekers are able to see real reviews without navigating lengthy forums.", "");
 
   const stats           = (cs.stats         ?? FB.stats);
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
