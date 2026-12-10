@@ -233,12 +233,13 @@
   color: var(--dp-ink);
 }
 
-.dlg-flow__stage .dp-clip-quote[data-flow-press] {
+/* Doubled attribute: ties the hover rule's specificity, so the press (later in the file) wins while both are set. */
+.dlg-flow__stage .dp-clip-quote[data-flow-press][data-flow-press] {
   border-color: var(--dp-ink);
   background: var(--dp-nav-active-bg);
 }
 
-.dlg-flow__stage .dp-clip-quote[data-flow-press] .dlg-dur[data-play] {
+.dlg-flow__stage .dp-clip-quote[data-flow-press][data-flow-press] .dlg-dur[data-play] {
   background: var(--dp-surface);
   color: var(--dp-ink);
 }

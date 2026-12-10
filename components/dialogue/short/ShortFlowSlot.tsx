@@ -20,8 +20,8 @@ const POSTER_SRC: Record<SlotId, string> = {
   clip: "/dialogue/motion/live-clip.jpg",
   every: "/dialogue/motion/variant-every-full.jpg",
 };
-// Phones never play the hero, and its first frame is an empty chat, so phones get the count with its people instead.
-const HERO_PHONE_LABEL = "The +223 more pill opened in the panel: the head line Read it as this Friday 225 stays pinned while four named shoppers scroll under it, then a line for the 221 more";
+// /dialogue/short stops each flow on its beat, so its last frame is its poster (TASTE Round 14: no two end frames alike).
+const END_AT: Partial<Record<SlotId, number>> = { side: 1, every: 1, clip: 2 };
 
 type ShortFlowState = {
   activeId: FlowId | null;
@@ -101,8 +101,17 @@ export function ShortFlowSlot({ id, label }: { id: SlotId; label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState<boolean | null>(null);
   const tone = STAGES[FLOW_BY_ID[id].demo].tone;
-  const live = fits === true && armedId === id;
-  const heroPhone = id === "hero" && fits === false;
+  const [reduce, setReduce] = useState(false);
+  // Under reduced motion the flow would jump straight to its end, which is the poster, so it never mounts.
+  const live = fits === true && !reduce && armedId === id;
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -120,16 +129,26 @@ export function ShortFlowSlot({ id, label }: { id: SlotId; label: string }) {
     <div ref={ref} data-short-slot={id}>
       {live ? (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id}`}>
-          <DialogueFlow id={id} bare />
+          <DialogueFlow id={id} bare endAt={END_AT[id]} />
         </DialogueRachelFrame>
       ) : (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id} dlg-short-well--poster`}>
-          <DialogueDemoStill
-            key={heroPhone ? "more" : "final"}
-            src={POSTER_SRC[id]}
-            label={heroPhone ? HERO_PHONE_LABEL : label}
-            live={heroPhone ? { demo: "clip", still: "more" } : { demo: FLOW_BY_ID[id].demo, still: "final" }}
-          />
+          {id === "hero" ? (
+            // The hero plays at 535px and up, so its poster there is the flow's first frame (the empty chat): no answer
+            // flashes before the take starts. Narrower slots never play it, so they get the answer. Both render, and
+            // short.css picks one by slot width, so the first paint is already right. Under reduced motion the flow never
+            // mounts, so short.css shows the answer at every width.
+            <>
+              <div className="dlg-short-still dlg-short-still--wide">
+                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "final" }} />
+              </div>
+              <div className="dlg-short-still dlg-short-still--narrow">
+                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat" }} />
+              </div>
+            </>
+          ) : (
+            <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat" }} />
+          )}
         </DialogueRachelFrame>
       )}
     </div>

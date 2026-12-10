@@ -283,8 +283,8 @@ function Sample({ open, which = "unsure", playing, onPlay, playSec, onCollapse, 
   );
 }
 
-/** `still` renders a frozen final frame of the live stage (no recorder, no motion): "final" is the take's held end state, "more" is the +223 list open. */
-export type StageStill = "final" | "more";
+/** `still` renders a frozen final frame of the live stage (no recorder, no motion): "final" is the take's held end state, "more" is the +223 list open. "beat" is /dialogue/short's poster: the frame that page's flow stops on. */
+export type StageStill = "final" | "more" | "beat";
 
 export default function DialogueMotionStage({
   demo,
@@ -297,22 +297,23 @@ export default function DialogueMotionStage({
   tabsTop?: boolean;
 }) {
   const frozen = !!still;
+  const beat = still === "beat";
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
   // P16: add-only takes (hero, before, thin) start on an empty chat and end by scrolling their conversation up and out,
   // so the loop never fades the UI. Clip opens from the counts end state: 225 open, Ana first.
   const startAnswered = demo === "side" || demo === "toggles" || demo === "clip" || demo === "every";
   const [typed, setTyped] = useState("");
-  const [sent, setSent] = useState(frozen && demo === "before");
+  const [sent, setSent] = useState((frozen && demo === "before") || (beat && demo === "hero"));
   const [analyzing, setAnalyzing] = useState(false);
-  const [answered, setAnswered] = useState(startAnswered);
-  const [side, setSide] = useState<SideWhich>(demo === "side" || (frozen && demo === "clip") ? "friday" : false);
+  const [answered, setAnswered] = useState(startAnswered || (beat && demo === "hero"));
+  const [side, setSide] = useState<SideWhich>(beat && (demo === "side" || demo === "every") ? "unsure" : demo === "side" || (frozen && demo === "clip") ? "friday" : false);
   // The sample keeps its own group while it folds shut.
-  const [lastSide, setLastSide] = useState<SampleWhich>(demo === "side" ? "friday" : "unsure");
+  const [lastSide, setLastSide] = useState<SampleWhich>(demo === "side" && !beat ? "friday" : "unsure");
   if (side && side !== lastSide) setLastSide(side);
   const [activePerson, setActivePerson] = useState<string>("Ana");
   const [bodyScrolled, setBodyScrolled] = useState(false);
-  const [clip, setClip] = useState(frozen && demo === "clip");
-  const [playSec, setPlaySec] = useState(frozen && demo === "clip" ? 4 : 0);
+  const [clip, setClip] = useState(frozen && (demo === "clip" || (beat && demo === "every")));
+  const [playSec, setPlaySec] = useState(frozen && (demo === "clip" || (beat && demo === "every")) ? 4 : 0);
   const [lines, setLines] = useState(frozen ? 999 : 0);
   const [mark, setMark] = useState(frozen);
   // P14 item 5: picker defaults to Insight (0), matching the decided default answer (count + insight).
@@ -322,7 +323,7 @@ export default function DialogueMotionStage({
   const [thinAsk, setThinAsk] = useState(false);
   const [thinAnalyzing, setThinAnalyzing] = useState(false);
   const [thinAnswer, setThinAnswer] = useState(false);
-  const [ana, setAna] = useState(false);
+  const [ana, setAna] = useState(beat && demo === "hero");
   const [thinShown, setThinShown] = useState(false);
   const [clearH, setClearH] = useState(0);
   const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
@@ -331,6 +332,18 @@ export default function DialogueMotionStage({
   // /dialogue/short: several stages share a page, so each one scrolls only its own body.
   const rootRef = useRef<HTMLDivElement>(null);
   const scope = (): ParentNode => rootRef.current ?? document;
+  // /dialogue/short "beat" poster: scroll the frozen body as the flow does at that beat (every: top(".dp-side-sample__head", 16);
+  // clip: pinUnder(".dp-clip-quote--selected")). A no-op when the panel has no fixed height (the body does not scroll).
+  useLayoutEffect(() => {
+    if (!beat || (demo !== "every" && demo !== "clip")) return;
+    const body = rootRef.current?.querySelector<HTMLElement>(".dlg-stage__body");
+    const el = rootRef.current?.querySelector<HTMLElement>(demo === "every" ? ".dp-side-sample__head" : ".dp-clip-quote--selected");
+    if (!body || !el) return;
+    const z = body.offsetHeight ? body.getBoundingClientRect().height / body.offsetHeight : 1; // the still is scaled
+    const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky");
+    const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top;
+    body.scrollTop = Math.max(0, (el.getBoundingClientRect().top - anchor) / z - 16);
+  }, [beat, demo]);
 
   const setClipState = (on: boolean) => {
     if (tick.current) {
@@ -758,7 +771,7 @@ export default function DialogueMotionStage({
   ) : null;
 
   return (
-    <div ref={rootRef} className={["dp-study-chat dlg-live dlg-stage", `dlg-stage--${demo}`, frozen ? "dlg-stage--still" : "", demo === "hero" ? "" : "dlg-live--bare", dialogueProductFontClassName].filter(Boolean).join(" ")} data-demo={demo}>
+    <div ref={rootRef} className={["dp-study-chat dlg-live dlg-stage", `dlg-stage--${demo}`, frozen ? "dlg-stage--still" : "", beat ? "dlg-stage--beat" : "", demo === "hero" ? "" : "dlg-live--bare", dialogueProductFontClassName].filter(Boolean).join(" ")} data-demo={demo}>
       {demo === "hero" ? (
         <div className="dp-study-chat__head">
           <div className="dp-study-chat__head-top">

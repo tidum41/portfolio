@@ -48,14 +48,17 @@ export interface DialogueFlowProps {
   autoPlay?: boolean;
   /** /dialogue/short: no side rail; the pause and play control sits on the figure well. Default false. */
   bare?: boolean;
+  /** /dialogue/short: the last step to play (0-based); the flow holds there with the cursor faded out. Default: the last step. */
+  endAt?: number;
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({ id, autoPlay = true, bare = false }: DialogueFlowProps) {
+export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
+  const last = Math.min(endAt ?? flow.steps.length - 1, flow.steps.length - 1);
   const stageMeta = STAGES[flow.demo];
   const baseBox = stageBox(flow.demo, false);
   const fitContent = flow.id === "before";
@@ -453,7 +456,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
       let continuous = startContinuous;
       let instant = startInstant;
 
-      while (i < flow.steps.length) {
+      while (i <= last) {
         if (sessionRef.current !== session) return;
         stepIndexRef.current = i;
         setStepIndex(i);
@@ -492,7 +495,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
           return;
         }
 
-        if (i < flow.steps.length - 1) {
+        if (i < last) {
           if (instant) {
             await waitFrames(2, session);
           } else {
@@ -506,12 +509,13 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
         i += 1;
       }
 
+      if (last < flow.steps.length - 1 && sessionRef.current === session) { clearInteractiveAttrs(); hideCursor(); }
       if (sessionRef.current === session) {
         playingRef.current = false;
         setPlaying(false);
       }
     },
-    [flow.steps, makeContext, sleep, waitForDlg, waitFrames],
+    [flow.steps, makeContext, sleep, waitForDlg, waitFrames, last, clearInteractiveAttrs, hideCursor],
   );
 
   // Start flow on mount or Replay (mountKey change).
@@ -623,7 +627,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
 
   const handlePlay = useCallback(() => {
     const reduced = prefersReducedMotion();
-    if (stepIndexRef.current >= flow.steps.length - 1) {
+    if (stepIndexRef.current >= last) {
       handleReplay();
       return;
     }
@@ -636,11 +640,11 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
     playingRef.current = true;
     setPlaying(true);
     void executeFrom(stepIndexRef.current + 1, true, session, reduced);
-  }, [executeFrom, flow.steps.length, handleReplay]);
+  }, [executeFrom, handleReplay, last]);
 
   const handleStepForward = useCallback(() => {
     const nextIdx = stepIndexRef.current + 1;
-    if (nextIdx >= flow.steps.length) return;
+    if (nextIdx > last) return;
     playingRef.current = false;
     setPlaying(false);
     const session = sessionRef.current;
@@ -652,10 +656,10 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false }: Dial
     }
     holdCancelRef.current?.();
     void executeFrom(nextIdx, false, session, prefersReducedMotion());
-  }, [executeFrom, flow.steps.length]);
+  }, [executeFrom, last]);
 
   const currentStep = flow.steps[stepIndex] ?? flow.steps[0];
-  const atEnd = stepIndex >= flow.steps.length - 1;
+  const atEnd = stepIndex >= last;
 
   return (
     <section className={bare ? "dlg-flow dlg-flow--bare" : "dlg-flow"} data-flow-id={flow.id} aria-label={flow.title}>
