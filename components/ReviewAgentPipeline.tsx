@@ -3,27 +3,34 @@ import { BruinwalkLogo, RedditLogo, YelpLogo } from "@/components/ReviewSources"
 /**
  * BruinLease Decision 2: concept for how reviews reach a listing.
  *
- * Three sources -> one review agent (four chips) -> "On the listing", which
- * leads into the phone demo below. Fills follow the Before/After table: warm =
- * where reviews are scattered today, blue = BruinLease. Connectors are
+ * Three sources -> one review agent (its four-node flow) -> "On the listing,
+ * with sources", which leads into the phone demo below. Fills follow the
+ * Before/After table: warm = where reviews are scattered today (Bruinwalk, the
+ * campus-native one, a step stronger), blue = BruinLease. Connectors are
  * orthogonal hairlines with one shared corner radius,
  * drawn with CSS borders so corners stay circular at every width. No
  * arrowheads, dots or dividers.
  */
 
-const SOURCES = [YelpLogo, BruinwalkLogo, RedditLogo];
+const SOURCES = [
+  { Logo: YelpLogo },
+  { Logo: BruinwalkLogo, campus: true },
+  { Logo: RedditLogo },
+];
 
-const STEPS = ["Match", "Filter", "Weigh", "Cite"];
+const STEPS = ["Posted listing", "Pull matching reviews", "Drop old and repeat posts", "Newest first"];
 
 export default function ReviewAgentPipeline() {
   return (
     <figure
       className="cs-rap"
-      aria-label="Concept: reviews from Yelp, Bruinwalk and Reddit go to a review agent, which matches them to a listing and shows them on it"
+      aria-label="Concept: apartment reviews from Yelp, Bruinwalk and Reddit go to a review agent. For a posted listing it pulls matching reviews, drops old and repeat posts, sorts them newest first and shows them on the listing with sources"
     >
+      <p className="cs-rap-label">Apartment reviews live on all three</p>
+
       <ul className="cs-rap-sources">
-        {SOURCES.map((Logo, i) => (
-          <li key={i} className="cs-rap-source">
+        {SOURCES.map(({ Logo, campus }, i) => (
+          <li key={i} className={campus ? "cs-rap-source cs-rap-source--campus" : "cs-rap-source"}>
             <span className="cs-rap-logo">
               <Logo />
             </span>
@@ -41,9 +48,9 @@ export default function ReviewAgentPipeline() {
 
       <div className="cs-rap-agent">
         <p className="cs-rap-title">Review agent</p>
-        <ol className="cs-rap-chips">
+        <ol className="cs-rap-flow">
           {STEPS.map((step) => (
-            <li key={step} className="cs-rap-chip">
+            <li key={step} className="cs-rap-node">
               {step}
             </li>
           ))}
@@ -55,7 +62,7 @@ export default function ReviewAgentPipeline() {
       </div>
 
       <div className="cs-rap-end">
-        <p className="cs-rap-title">On the listing</p>
+        <p className="cs-rap-title">On the listing, with sources</p>
       </div>
     </figure>
   );
