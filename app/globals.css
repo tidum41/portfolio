@@ -3841,6 +3841,9 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 }
 .cs-flow-item--pain { background: var(--color-warm-bg); color: var(--color-text-1); }
 .cs-flow-item--gain { background: var(--color-hero-tint); color: var(--color-text-1); }
+html[data-theme="dark"] .cs-flow-item--pain,
+html[data-theme="dark"] .cs-flow-swatch { background: #3A3125; }
+html[data-theme="dark"] .cs-flow-item--gain { background: #223449; }
 .cs-flow-item--sources {
   display: flex;
   flex-direction: column;
@@ -3924,7 +3927,7 @@ html[data-theme="dark"] .cs-flow-sources {
 html[data-ds="1"] .cs-flow p.cs-flow-item,
 html[data-ds="1"] .cs-flow p.cs-flow-item-label,
 html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
-@media (max-width: 600px) {
+@media (max-width: 767px) {
   .cs-flow {
     --flow-cols: minmax(0, 1fr) minmax(0, 1fr);
     padding: var(--space-2) var(--space-15);
@@ -3944,6 +3947,6 @@ html[data-ds="1"] .cs-flow p.cs-flow-note { text-wrap: pretty; }
   .cs-flow-col-head,
   .cs-flow-item,
   .cs-flow-note { padding-inline: var(--space-1); }
-  .cs-flow-sources { --src-scale: 0.42; }
+  .cs-flow-sources { --src-scale: 0.39; gap: var(--space-05); }
   .cs-flow-stat { padding: var(--space-2) var(--space-15); }
 }
