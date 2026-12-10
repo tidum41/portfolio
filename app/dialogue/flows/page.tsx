@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 export default async function DialogueFlowsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ flow?: string }>;
+  searchParams: Promise<{ flow?: string; ul?: string }>;
 }) {
-  const { flow } = await searchParams;
+  const { flow, ul } = await searchParams;
   const initialFlow: FlowId = isFlowId(flow) ? flow : "hero";
-  return <DialogueFlowsWorkbench initialFlow={initialFlow} />;
+  return <DialogueFlowsWorkbench initialFlow={initialFlow} ul={ul === "b" ? "b" : "a"} />;
 }

@@ -189,29 +189,18 @@
   line-height: 16px;
 }
 
-/* One pointer, the macOS pointing hand, inside #frame (dialogue-product-root resolves --dp-black / --dp-card) */
+/* One pointer, the real macOS cursor (components/MacCursor): arrow at rest, hand over clickables, 0.9 press for 100ms. */
 .dlg-flow__cursor {
   position: absolute;
   left: 0;
   top: 0;
-  width: 24px;
-  height: 24px;
+  width: 0;
+  height: 0;
+  overflow: visible;
   z-index: 40;
   pointer-events: none;
   opacity: 0;
   transition: opacity 150ms var(--flow-ease-out);
-}
-
-.dlg-flow__cursor-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transition: transform var(--flow-press) var(--flow-ease-out);
-  transform-origin: 9px 2px;
-}
-
-.dlg-flow__cursor.is-down .dlg-flow__cursor-svg {
-  transform: scale(0.92);
 }
 
 /* Overlay sits outside #frame's overflow:hidden so short review labels never clip */
@@ -230,10 +219,16 @@
 .dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--friday:is(:active, [data-flow-press])) .dp-chart-stack__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 65%, var(--dp-ink)) !important; }
 .dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--unsure:is(:hover, [data-flow-hover])) .dp-chart-stack__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 80%, var(--dp-ink)) !important; }
 .dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--unsure:is(:active, [data-flow-press])) .dp-chart-stack__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 65%, var(--dp-ink)) !important; }
-.dlg-flow__stage .dlg-live__bar:has([data-flow-hover]) .dp-chart-stack__lane-share { opacity: 1; }
-.dlg-flow__stage .dlg-live__bar:has([data-flow-hover]) .dp-chart-stack__lane-count { opacity: 0; }
-.dlg-flow__stage .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
-.dlg-flow__stage .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label { text-decoration: underline solid var(--dp-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* 1209c item 2 (A): the lanes never change; the open side shows through the quotes below. */
+.dlg-flows-page:not([data-ul="b"]) .dlg-flow__stage .dlg-live__bar .dp-chart-stack__lane .dp-chart-stack__lane-label { color: var(--dp-muted); }
+.dlg-flows-page:not([data-ul="b"]) .dlg-flow__stage .dlg-live__bar .dp-chart-stack__lane .dp-chart-stack__lane-value { color: var(--dp-ink); }
+/* 1209c item 2 (B): colour only. */
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar .dp-chart-stack__lane-label,
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar .dp-chart-stack__lane-value { transition: color 150ms var(--flow-ease-standard); }
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane:not([data-focal]) :is(.dp-chart-stack__lane-label, .dp-chart-stack__lane-value),
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] :is(.dp-chart-stack__lane-label, .dp-chart-stack__lane-value) { color: var(--dp-muted); }
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] :is(.dp-chart-stack__lane-label, .dp-chart-stack__lane-value),
+.dlg-flows-page[data-ul="b"] .dlg-flow__stage .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) :is(.dp-chart-stack__lane-label, .dp-chart-stack__lane-value) { color: var(--dp-ink); }
 
 .dlg-flow__stage .dp-clip-quote[data-flow-hover]:not(.dp-clip-quote--selected) {
   border-color: var(--dp-ink);
@@ -445,16 +440,23 @@
 /* Round 1209b: reveals and exits on one clock. */
 @keyframes dlg-flow-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
 .dlg-flow__stage .dlg-grow--in { animation-duration: var(--flow-panel-in); animation-timing-function: var(--flow-ease-out); }
+/* 1209c item 8: the count bar lands with its card. The card's own fade (dlg-rise) carries the entrance. */
+.dlg-flow__stage .dlg-stage:not(.dlg-stage--toggles) .dlg-grow--gap.dlg-grow--in { animation-duration: 1ms; }
+.dlg-flow__stage .dlg-stage:not(.dlg-stage--toggles) .dlg-grow--gap.dlg-grow--in > .dlg-grow__inner { animation: none; }
 .dlg-flow__stage .dlg-grow--in .dlg-grow__inner { animation: dlg-grow-fade-in var(--flow-exit) var(--flow-ease-out) both; }
 .dlg-flow__stage .dlg-grow--out { animation: dlg-grow-fold var(--flow-fold-out) var(--flow-ease-out) both; }
 .dlg-flow__stage .dlg-grow--out .dlg-grow__inner { animation: dlg-flow-exit var(--flow-exit) var(--flow-ease-out) both; }
 .dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--in { animation: dlg-grow-open var(--flow-panel-in) var(--flow-ease-out) both; }
 .dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--out { animation: dlg-grow-fold var(--flow-fold-out) var(--flow-ease-out) both; }
 .dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--out .dlg-grow__inner { animation: dlg-flow-exit var(--flow-exit) var(--flow-ease-out) both; }
+/* 1209c item 3: level content swaps in place. No height animation; 1ms keeps Grow's animationend unmount. */
 #frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--gap.dlg-grow--in,
-#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--in { animation-duration: var(--flow-panel-in); animation-timing-function: var(--flow-ease-out); }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--in { animation-duration: 1ms; }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--in > .dlg-grow__inner { animation: dlg-grow-fade-in 150ms var(--flow-ease-out) both; }
 #frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--gap.dlg-grow--out,
-#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--out { animation-duration: var(--flow-fold-out); animation-timing-function: var(--flow-ease-out); }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--out { animation-duration: 1ms; }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--out > .dlg-grow__inner { animation: none; }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--gap { --pull0: 0px; --pull1: 0px; }
 .dlg-flow__stage .dlg-note { transition-duration: var(--flow-reveal); transition-timing-function: var(--flow-ease-out); }
 .dlg-flow__stage .dlg-clip-collapse { transition: opacity var(--flow-reveal) var(--flow-ease-out), background-color var(--flow-hover) var(--flow-ease-standard); }
 
@@ -463,7 +465,6 @@
 
 /* Round 1209b: a segment's fill comes from its position in the equal-weight set (pal 1), never from selection. */
 .dlg-flow__stage .dlg-live .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
-.dlg-flow__stage .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-ink); }
 .dlg-flow__stage .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
 .dlg-flow__stage .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
 
@@ -478,6 +479,11 @@
 .dlg-flow__stage--before .dlg-line, .dlg-flow__stage--before .dlg-mark, .dlg-flow__stage--before .dlg-rise, .dlg-flow__stage--before .dlg-note { transition: none; animation: none; }
 
 /* The bar's grow wrapper. clip: the side buttons spill 6px past the bar, and a scroll-into-view could slide a
-   hidden-overflow wrapper sideways. Padding cancelled by margin: room to paint the selection underline, which hangs
-   below the legend line, with no change to layout. */
-.dlg-flow__stage .dlg-grow--gap > .dlg-grow__inner { overflow: clip; padding-bottom: 8px; margin-bottom: -8px; }
+   hidden-overflow wrapper sideways. */
+.dlg-flow__stage .dlg-grow--gap > .dlg-grow__inner { overflow: clip; }
+
+/* 1209c item 6: two one-line notes at caption size, leader level with the text, starting at the panel edge
+   (the frame's 176px right gutter, so 479px of its 655px). */
+.dlg-flow__stage-wrap .dlg-note { left: calc(100% - 176px); align-items: flex-start; transform: translateY(calc(var(--fs-caption) * var(--lh-caption) / -2)); }
+.dlg-flow__stage-wrap .dlg-note__line { margin-top: calc(var(--fs-caption) * var(--lh-caption) / 2 - 0.5px); }
+.dlg-flow__stage-wrap .dlg-note__text { font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--color-text-secondary); white-space: nowrap; }

@@ -1,5 +1,6 @@
 "use client";
 
+import MacCursor from "@/components/MacCursor";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import DialogueMotionStage from "@/components/dialogue/live/DialogueMotionStage";
 import { STAGES, stageBox } from "@/components/dialogue/motion/stages";
@@ -93,9 +94,8 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
     const el = cursorRef.current;
     if (!el) return;
     const { x, y } = cursorPosRef.current;
-    const hotX = 9;
-    const hotY = 2;
-    el.style.transform = `translate(${x - hotX}px, ${y - hotY}px)`;
+    // MacCursor puts its hotspot at (0, 0).
+    el.style.transform = `translate(${x}px, ${y}px)`;
   }, []);
 
   const setCursorMode = useCallback(
@@ -377,7 +377,7 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
         if (sessionRef.current !== session || fastForwardRef.current) return;
         cursorRef.current?.classList.add("is-down");
         if (hoverSel) setPressTarget(hoverSel);
-        await sleep(160, session, true);
+        await sleep(100, session, true);
         cursorRef.current?.classList.remove("is-down");
         setPressTarget(null);
       },
@@ -694,31 +694,15 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
                       : { width: `${box.panelW}px`, height: `${box.panelH}px` }
                   }
                 >
-                  <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} />
+                  <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} tabsTop />
                 </div>
                 <div
                   ref={cursorRef}
-                  className="dialogue-product-root dlg-flow__cursor"
+                  className="dlg-flow__cursor"
                   data-mode="arrow"
                   aria-hidden
                 >
-                  <svg className="dlg-flow__cursor-svg dlg-flow__cursor-svg--hand" viewBox="0 0 24 24">
-                    <path
-                      d="M9.5 2.2c.8 0 1.4.6 1.4 1.4v6.2c.4-.3.9-.5 1.4-.5.9 0 1.5.5 1.7 1.1.4-.3.9-.4 1.4-.4.9 0 1.5.5 1.7 1.2.4-.2.8-.3 1.2-.3.9 0 1.6.7 1.6 1.6v3.8c0 2.8-1.7 5.2-4.8 5.2h-2.9c-1.8 0-3.2-.9-4.3-2.3l-2.6-3.4c-.5-.6-.4-1.6.2-2.1.6-.5 1.5-.4 2.1.2l.5.6V3.6c0-.8.6-1.4 1.4-1.4z"
-                      fill="var(--dp-card)"
-                      stroke="var(--dp-black)"
-                      strokeWidth="1.4"
-                      strokeLinejoin="round"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M11 10.6v3.2M13.8 11.2v2.8M16.6 11.8v2.2"
-                      fill="none"
-                      stroke="var(--dp-black)"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+                  <MacCursor />
                 </div>
               </div>
 

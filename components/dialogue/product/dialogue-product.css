@@ -3862,6 +3862,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dp-side-sample__head { align-items: flex-start; }
 .dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 8px 4px 0 0; }
 .dlg-sample-head__text { min-width: 0; padding-top: 0; }
+/* 1209c item 4: the head is one line, swatch, lane label, count. */
+.dlg-live .dp-side-sample__head { align-items: center; }
+.dlg-live .dp-side-sample__head .dlg-hero-head { flex: 1; }
+.dlg-live .dp-side-sample__head .dlg-hero-head .dlg-sample-key { margin: 0; }
 .dlg-nowrap { white-space: nowrap; }
 .dlg-more { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--dp-radius-control); }
 .dlg-more:hover .dp-source-pill { background: var(--dp-warm); color: var(--dp-ink); }
@@ -3951,8 +3955,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dialogue-rachel-frame .phone-mockup-play-btn, .cs-hero-media-frame .dlg-demo .phone-mockup-play-btn { background: var(--dlg-play-bg); box-shadow: 0 0 0 1px var(--dlg-figure-hairline); }
 /* The constraint: one line under the problem heading, quieter than body copy. */
 .dlg-constraint { margin: 0 0 16px; max-width: 640px; color: var(--color-text-secondary); font-size: var(--text-meta-size); line-height: var(--text-meta-leading); }
-/* Variant B: levels add up, so every level up to the current one keeps the active chip; the current one is also set in medium weight. Hover is the sidebar row hover. */
-.dlg-depth--inline .dlg-depth__opt[aria-current="true"] { font-weight: var(--dp-weight-medium); }
+/* Variant B: levels add up, so every level up to the current one keeps the active chip. Hover is the sidebar row hover. */
 .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):hover { background: var(--dp-warm); color: var(--dp-ink); }
 .dlg-depth--inline .dlg-depth__opt[aria-current="true"] { cursor: default; }
 
@@ -4016,10 +4019,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Item 11: the share shows on hover, muted after the row label; the count column never moves. */
 /* Round 18: a row that carries a share swaps its count for it on hover; both sit in one grid cell, so the column never moves. */
 .dp-chart-bars__value:has(.dp-chart-bars__v-share) { display: inline-grid; justify-items: end; }
-.dp-chart-bars__value > span { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dp-chart-bars__value > span { grid-area: 1 / 1; transition: none; }
 .dp-chart-bars__v-share { opacity: 0; }
-.dp-chart-bars__row:hover .dp-chart-bars__v-share { opacity: 1; }
-.dp-chart-bars__row:hover .dp-chart-bars__v-count { opacity: 0; }
 @media (max-width: 600px) {
   .dlg-templates { padding: 24px 16px; }
   .dlg-templates__stage { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
@@ -4071,9 +4072,6 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dp-qplayer__time { font-feature-settings: "tnum" 1; flex: 0 0 auto; min-width: 5ch; }
 .dp-qplayer__time[data-annotate-part="player-time-current"] { text-align: right; }
 
-/* P16 round 4 (Mudit): the early-signal flag gets its warm surface back, so it reads as a flag before it is read. */
-.dlg-thin .dp-low-signal { padding: var(--dp-flag-pad, 10px 12px); border-radius: var(--dp-radius-chip); background: var(--dp-warn-bg); color: var(--dp-warn-fg); }
-.dlg-thin .dp-low-signal__icon { color: var(--dp-warn-fg); }
 /* The follow-ups sit under a labelled group: the label leads with a small mark, and each chip states its answer count. */
 .dlg-thin__label { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--dp-ink); font-weight: 500; }
 
@@ -4138,9 +4136,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* 4) Depth picker, variation B: Dialogue's tab row. Borderless, 36 tall, warm active fill, single select. */
 .dlg-depth { height: 36px; box-sizing: border-box; padding: 2px; gap: 4px; border: 0; border-radius: var(--ds-radius); background: transparent; margin-bottom: 8px; }
 .dlg-depth--inline { margin: 8px 0 0; }
+.dlg-depth--inline.dlg-depth--top { margin: 0 0 var(--space-1); }
 .dlg-depth .dlg-depth__opt { height: 32px; padding: 0 12px; border-radius: var(--dp-radius-chip); font-size: var(--ds-text-sm); line-height: 20px; font-weight: 400; color: var(--dp-muted); }
 .dlg-depth .dlg-depth__opt[aria-pressed="true"], .dlg-depth .dlg-depth__opt[aria-checked="true"],
-.dlg-depth .dlg-depth__opt[aria-pressed="true"]:hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:hover { background: var(--dp-nav-active-bg); color: var(--dp-ink); font-weight: 500; }
+.dlg-depth .dlg-depth__opt[aria-pressed="true"]:hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:hover { background: var(--dp-nav-active-bg); color: var(--dp-ink); font-weight: 400; }
 
 /* 1) Thin flag, variation A: warm surface, 40 tall. Follow-up chips full width, 36 tall, count in a fixed 64px lane. */
 .dlg-thin .dp-low-signal { align-items: center; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border-radius: var(--dp-radius-chip); background: var(--dp-warm); color: var(--dp-muted); }
@@ -4311,11 +4310,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); }
 .dlg-dur { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 /* Tabs and the depth picker: the press rule has to beat the not-pressed hover rule above it. */
-.dlg-depth .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):not(:disabled):active { background: var(--dp-nav-active-bg); color: var(--dp-ink); transform: scale(0.97); }
-.dlg-depth .dlg-depth__opt:not(:disabled) { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-depth .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):not(:disabled):active { background: var(--dp-nav-active-bg); color: var(--dp-ink); }
+.dlg-depth .dlg-depth__opt:not(:disabled) { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-depth .dlg-depth__opt[aria-pressed="true"]:not(:disabled):hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:not(:disabled):hover { background: var(--dp-nav-active-bg); }
-/* The selected tab keeps its fill on hover (P14: no hover change on a selected chip) and only gives on press. */
-.dlg-depth .dlg-depth__opt[aria-pressed="true"]:not(:disabled):active, .dlg-depth .dlg-depth__opt[aria-checked="true"]:not(:disabled):active { transform: scale(0.97); }
+/* The selected tab keeps its fill on hover (P14: no hover change on a selected chip) and does not respond to press. */
 /* Player controls: the bar buttons take hover and press like the product's. */
 .dlg-stage .dp-qplayer__btn { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); border-radius: var(--dp-radius-chip); }
 .dlg-stage .dp-qplayer__btn:hover { background: color-mix(in srgb, var(--ds-white) 18%, transparent); }
@@ -4405,15 +4403,13 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Round 18: the thin card's info icon carries the reason in the existing tooltip chip. */
 .dlg-info { position: relative; display: inline-flex; flex: 0 0 auto; padding: 12px 12px 12px 16px; margin: -12px -12px -12px -16px; border-radius: var(--dp-radius-chip); outline: none; cursor: default; }
 .dlg-info:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 0; }
-.dlg-info .dlg-info__tip { left: 0; bottom: calc(100% + 8px); top: auto; transform: none; width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-info .dlg-info__tip { left: calc(100% - 13px); top: 50%; bottom: auto; transform: translateY(-50%); width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-info:hover .dlg-info__tip, .dlg-info:focus-visible .dlg-info__tip { opacity: 1; visibility: visible; }
 
 /* Round 18: hovering a stacked bar switches its legend from counts to shares. Both live in one grid cell, so the lane never changes width. */
 .dp-chart-stack__lane-value { display: inline-grid; justify-items: end; }
-.dp-chart-stack__lane-value > span { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dp-chart-stack__lane-value > span { grid-area: 1 / 1; transition: none; }
 .dp-chart-stack__lane-share { opacity: 0; }
-.dp-chart-stack:hover .dp-chart-stack__lane-share, .dlg-live__bar:hover .dp-chart-stack__lane-share { opacity: 1; }
-.dp-chart-stack:hover .dp-chart-stack__lane-count, .dlg-live__bar:hover .dp-chart-stack__lane-count { opacity: 0; }
 
 /* Round 18: the data viz figure breathes. Its spacing comes from the page scale (--space-*, 8/16/24/32/48): 48 between the
    question and its chart rows, 32 above and below each row, 16 between a chart and its line. */
@@ -4498,6 +4494,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   outline-offset: 2px;
 }
 .dlg-live .dp-side-sample__head .dlg-clip-collapse { flex: 0 0 24px; background: transparent; cursor: inherit; }
+/* 1209c item 7: a head with nothing to collapse is not a control. */
+.dlg-live div.dp-side-sample__head { cursor: default; }
 .dlg-live .dp-side-sample__head:hover .dlg-clip-collapse, .dlg-live .dp-side-sample__head:focus-visible .dlg-clip-collapse { background: var(--dp-warm); }
 .dlg-live .dp-side-sample__head:active .dlg-clip-collapse { background: var(--dp-nav-active-bg); }
 

@@ -381,7 +381,6 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.press(250, '[data-target="send"]');
           ctx.api()?.send();
           ctx.setHover(null);
-          await ctx.ride('[data-target="send"]', 300);
           await ctx.cursorOut();
         },
       },
@@ -486,7 +485,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         },
       },
       {
-        caption: "Hovering the info icon explains why there is no chart yet, without covering the flag.",
+        caption: "Hovering the info icon explains why there is no chart yet.",
         holdMs: 1500,
         async run(ctx) {
           await ctx.cursorTo('[data-target="thin-info"]', {
@@ -541,12 +540,10 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
     demo: "before",
     steps: [
       {
-        caption: "Vague words, raw markdown, and unlinked quotes slow down verification.",
+        caption: "Vague words and unlinked quotes slow down verification.",
         holdMs: 0,
         offMarks: [
-          { sel: ".dlg-before__raw", label: "Raw pipe markdown table" },
-          { sel: ".dlg-before__quote:first-of-type", label: "Quotes detached from claims" },
-          { sel: ".dlg-before__quote:last-of-type", label: "Timestamps not playable" },
+          { sel: ".dlg-before__quote:first-of-type", label: "Quotes detached" },
         ],
         async run(ctx) {
           const d = ctx.api();

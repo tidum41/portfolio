@@ -74,9 +74,9 @@ type SampleWhich = "friday" | "unsure";
  */
 export type { MotionDemo } from "@/components/dialogue/motion/stages";
 
-const SAMPLE_META: Record<SampleWhich, { rows: typeof QUOTE_LIST; count: number; of: number; label: string; who: string }> = {
-  friday: { rows: QUOTE_LIST_FRIDAY, count: 225, of: 300, label: "read it as this Friday", who: "who read it as this Friday" },
-  unsure: { rows: QUOTE_LIST, count: 75, of: 300, label: "unsure", who: "who were unsure" },
+const SAMPLE_META: Record<SampleWhich, { rows: typeof QUOTE_LIST; count: number; of: number; label: string; who: string; lane: string }> = {
+  friday: { rows: QUOTE_LIST_FRIDAY, count: 225, of: 300, label: "read it as this Friday", who: "who read it as this Friday", lane: "Read it as this Friday" },
+  unsure: { rows: QUOTE_LIST, count: 75, of: 300, label: "unsure", who: "who were unsure", lane: "Unsure" },
 };
 
 const QUESTION = "How do shoppers read \u2018Arrives by Friday\u2019?";
@@ -171,11 +171,19 @@ export function QuoteRow({ q, open, onTap, playSec, transcript }: { q: { partici
   );
 }
 
-function SampleHead({ meta, shown, onCollapse }: { meta: (typeof SAMPLE_META)[SampleWhich]; shown: number; onCollapse: () => void }) {
+/* 1209c item 4: one line, the lane's own words (swatch, label, count). Item 7: a head that cannot collapse is plain text, not a button. */
+function SampleHead({ meta, onCollapse, collapsible = true }: { meta: (typeof SAMPLE_META)[SampleWhich]; onCollapse: () => void; collapsible?: boolean }) {
+  const text = (
+    <span className="dlg-hero-head dlg-sample-head__text" data-copy-status="proposal">
+      <span className="dlg-sample-key" aria-hidden />
+      <span>{meta.lane}</span>
+      <span className="dlg-hero-head__count">{meta.count}</span>
+    </span>
+  );
+  if (!collapsible) return <div className="dp-side-sample__head dp-text-body">{text}</div>;
   return (
     <button type="button" className="dp-side-sample__head dp-text-body" data-target="side-collapse" aria-label={`Collapse the ${meta.count} ${meta.label}`} onClick={onCollapse}>
-      <span className="dlg-sample-key" aria-hidden />
-      <span className="dlg-sample-head__text"><span className="dp-summary__emph">{shown}</span> <span className="dlg-nowrap">{shown === 1 ? "quote shown," : "quotes shown,"}</span> <span className="dlg-nowrap">picked from the {meta.count}</span> <span className="dlg-nowrap">{meta.who}</span></span>
+      {text}
       <span className="dlg-clip-collapse" data-shown="" aria-hidden>
         <ChevronUpIcon />
       </span>
@@ -252,7 +260,7 @@ export function MoreList({ showEnd = false }: { showEnd?: boolean }) {
   );
 }
 
-function Sample({ open, which = "unsure", playing, onPlay, playSec, onCollapse, withTranscript = false }: { withTranscript?: boolean; open: boolean; which?: SampleWhich; playing: boolean; onPlay?: () => void; playSec?: number; onCollapse?: () => void }) {
+function Sample({ open, which = "unsure", playing, onPlay, playSec, onCollapse, withTranscript = false, collapsible = true }: { collapsible?: boolean; withTranscript?: boolean; open: boolean; which?: SampleWhich; playing: boolean; onPlay?: () => void; playSec?: number; onCollapse?: () => void }) {
   const meta = SAMPLE_META[which];
   const rows = meta.rows;
   const more = remainingCount(meta.count, rows.length);
@@ -261,7 +269,7 @@ function Sample({ open, which = "unsure", playing, onPlay, playSec, onCollapse, 
   return (
     <Grow open={open} className="dlg-stage__item">
       <div className="dp-side-sample dlg-stage__sample" data-side={which}>
-        <SampleHead meta={meta} shown={rows.length} onCollapse={collapse} />
+        <SampleHead meta={meta} onCollapse={collapse} collapsible={collapsible} />
         <div className="dp-clip-quotes">
           {rows.map((q) => (
             <QuoteRow key={q.participant} q={q} open={playing && q === lead} onTap={q === lead ? onPlay : undefined} playSec={playSec} transcript={withTranscript && q.participant === "Ana" ? ANA_TRANSCRIPT : undefined} />
@@ -281,9 +289,12 @@ export type StageStill = "final" | "more";
 export default function DialogueMotionStage({
   demo,
   still,
+  tabsTop = false,
 }: {
   demo: MotionDemo;
   still?: StageStill;
+  /** Toggles only: the level tabs sit above the answer, so new content never pushes them. */
+  tabsTop?: boolean;
 }) {
   const frozen = !!still;
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
@@ -382,7 +393,8 @@ export default function DialogueMotionStage({
           setSide(i >= 2 ? "friday" : false);
           // Ana's clip opens only when her row is tapped; leaving People closes it.
           if (i < 2) api.clip(false);
-          pinDuringGrow(400);
+          // With the tabs on top, content only grows below them; any scroll would move the row.
+          if (!tabsTop) pinDuringGrow(400);
           return i;
         });
       },
@@ -522,7 +534,7 @@ export default function DialogueMotionStage({
     };
     (window as unknown as { __dlg: typeof api }).__dlg = api;
     return () => { if (tick.current) clearInterval(tick.current); };
-  }, [pick, demo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, demo, tabsTop]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bubble = sent ? <UserMessageBubble>{QUESTION}</UserMessageBubble> : null;
 
@@ -695,17 +707,21 @@ export default function DialogueMotionStage({
       </>
     );
   } else if (demo === "toggles") {
+    const tabs = (
+      <div className={tabsTop ? "dlg-depth dlg-depth--inline dlg-depth--top" : "dlg-depth dlg-depth--inline"} role="group" aria-label="Answer depth">
+        {LEVELS.map((l, i) => (
+          <button key={l} type="button" className="dlg-depth__opt" aria-pressed={i === level} aria-current={i === level ? "true" : undefined} data-target={`level-${i}`} onClick={() => (window as unknown as { __dlg: { level: (n: number) => void } }).__dlg.level(i)}>{l}</button>
+        ))}
+      </div>
+    );
     body = (
       <>
         <div className="dlg-stage__item">
+          {tabsTop ? tabs : null}
           <AnswerCard chart={level >= 1} sideOpen={level >= 2 ? "friday" : false} />
-          <div className="dlg-depth dlg-depth--inline" role="group" aria-label="Answer depth">
-            {LEVELS.map((l, i) => (
-              <button key={l} type="button" className="dlg-depth__opt" aria-pressed={i === level} aria-current={i === level ? "true" : undefined} data-target={`level-${i}`} onClick={() => (window as unknown as { __dlg: { level: (n: number) => void } }).__dlg.level(i)}>{l}</button>
-            ))}
-          </div>
+          {tabsTop ? null : tabs}
         </div>
-        <Sample open={level >= 2} which="friday" playing={clip} playSec={playSec} onPlay={() => (window as unknown as { __dlg: { clip: (b: boolean) => void } }).__dlg.clip(!clip)} />
+        <Sample open={level >= 2} which="friday" collapsible={false} playing={clip} playSec={playSec} onPlay={() => (window as unknown as { __dlg: { clip: (b: boolean) => void } }).__dlg.clip(!clip)} />
       </>
     );
   }

@@ -48,6 +48,7 @@ Existing lines that carry these rules, kept as written and grouped by their orig
 - Decided: every Dialogue UI and chart must match what Dialogue really measures; audio/transcript UI uses the real WaveformIcon.
 - Oct 28 2026: video controls live on the visual's background container, never on the product UI (play button 8px from the well's top right, as BruinLease's PhoneMockup).
 - 2026-12-09 (Mudit): play pill is option B everywhere, /dialogue included. The pill's surface shows only on hover, focus or press; the play icon and clip length stay visible at rest; the whole quote card is the tap target on touch. The A/B toggle is removed from /dialogue/flows.
+- 2026-12-09 (Mudit): counts stay at all times. Hovering a stacked bar or a ranked row no longer swaps counts for percents, on /dialogue and /dialogue/flows (NN/g counts over percents, line 135). Supersedes P15 (Oct 29) percent-on-hover and Round 18 item 5.
 
 ### Dislikes / rejected
 - Left accent bars on cards: reads as AI.
@@ -332,3 +333,5 @@ Defaults: specific headings and copy, section order details, figure choices and 
 - 2026-12-08 sprint 8 fix (Opus, delegated by Mudit): close pick recorded as ?s8=close-a; close-b removed, its stills kept in shots-sprints/s8-options/. Default unchanged (h2 alone). NEEDS MUDIT OK (OQ 105, 106).
 - 2026-12-08 sprint 9 (Mudit, answer to OQ 104): "The chart follows a rule I wrote." is cut everywhere, and the page never claims the chart rule as Mudit's (check: owner-claim). The Data viz lead now states why counts lead: a percent hides how few people stand behind it (64% of new shoppers is 9 of 14). The lead is a proposal until Mudit OKs it (OQ 108).
 - 2026-12-08 | OQ 51 | Mudit: the underlined count and the bar's side are the same tap target with the same function ("i think so yes, same function as the underline"). The rest of the Paper redesign R1–R10 is not approved.
+- 2026-12-09 (Mudit, home card round 2, t416u): the Dialogue AI home card plays the bar-only loop (9.2 s); the dot plot scene stays off (DIALOGUE_CARD_SCENES flag off, code may stay). Mudit also asked for outline craft (selected bar outline above its neighbors), smooth text rendering and an intentional loop flow.
+- 2026-12-09 (Mudit): ship the macOS cursor art from ful1e5/apple_cursor (GPL-3.0, licence file in public/cursors/) on the public site, for the flows videos and the home card.
