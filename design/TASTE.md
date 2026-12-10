@@ -47,6 +47,7 @@ Existing lines that carry these rules, kept as written and grouped by their orig
 - One neutral figure card: warm well (#eceae4 in light via --figure-well-dialogue, #1b1e21 in dark), 8px radius, no inset border box (round L, Oct 25; well locked to #eceae4 Oct 29 so the white panel and its shadow read at 1x).
 - Decided: every Dialogue UI and chart must match what Dialogue really measures; audio/transcript UI uses the real WaveformIcon.
 - Oct 28 2026: video controls live on the visual's background container, never on the product UI (play button 8px from the well's top right, as BruinLease's PhoneMockup).
+- 2026-12-09 (Mudit): play pill is option B everywhere, /dialogue included. The pill's surface shows only on hover, focus or press; the play icon and clip length stay visible at rest; the whole quote card is the tap target on touch. The A/B toggle is removed from /dialogue/flows.
 
 ### Dislikes / rejected
 - Left accent bars on cards: reads as AI.

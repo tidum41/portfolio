@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DialogueFlowsWorkbench from "@/components/dialogue/flows/DialogueFlowsWorkbench";
 import { isFlowId, type FlowId } from "@/components/dialogue/flows/flowScripts";
 import "@/components/dialogue/product/dialogue-product.css";
+import "@/styles/dialogue-chart-palettes.css";
 import "@/components/dialogue/flows/flows.css";
 
 export const metadata: Metadata = {

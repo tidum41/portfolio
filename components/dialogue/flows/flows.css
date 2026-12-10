@@ -2,6 +2,14 @@
  * Semantic tokens only (zero raw hex, rgb/hsl, --ds-*, hard-coded font sizes or radii, or teal). */
 
 .dlg-flows-page {
+  --flow-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --flow-ease-out: var(--ease-out);
+  --flow-hover: 150ms;
+  --flow-press: 100ms;
+  --flow-reveal: 200ms;
+  --flow-panel-in: 250ms;
+  --flow-exit: 150ms;
+  --flow-fold-out: 200ms;
   min-height: 100vh;
   background: var(--color-bg);
   color: var(--color-text-primary);
@@ -45,6 +53,20 @@
   color: var(--color-text-secondary);
 }
 
+.dlg-flows-head__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.dlg-flows-head__note {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--color-text-muted);
+}
+
 .dlg-flows-grid {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
@@ -74,7 +96,7 @@
   line-height: var(--lh-meta);
   font-weight: 400;
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  transition: background-color var(--flow-hover) var(--flow-ease-standard), color var(--flow-hover) var(--flow-ease-standard), border-color var(--flow-hover) var(--flow-ease-standard);
 }
 
 .dlg-flows-nav__btn:hover {
@@ -98,69 +120,6 @@
   min-width: 0;
 }
 
-/* A/B proposal toggle bar above the stage */
-.dlg-flows-ab {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 20px;
-  padding-bottom: 4px;
-}
-
-.dlg-flows-ab__group {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.dlg-flows-ab__label {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--color-text-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.dlg-flows-ab__seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-control);
-  background: var(--color-badge-bg);
-}
-
-.dlg-flows-ab__opt {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: 400;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
-}
-
-.dlg-flows-ab__opt:hover {
-  color: var(--color-text-primary);
-}
-
-.dlg-flows-ab__opt[aria-pressed="true"] {
-  background: var(--color-warm-bg);
-  color: var(--color-text-primary);
-  font-weight: 500;
-}
-
-.dlg-flows-ab__opt:focus-visible {
-  outline: 2px solid var(--dlg-cherry);
-  outline-offset: 2px;
-}
-
 /* Self-contained <DialogueFlow /> player: stage beside caption + controls so 1440x900 needs zero scrolling */
 .dlg-flows-page .dlg-flow,
 .dlg-flow {
@@ -180,10 +139,6 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-}
-
-.dlg-flow__options {
-  width: 100%;
 }
 
 .dlg-flow__viewport {
@@ -234,7 +189,7 @@
   line-height: 16px;
 }
 
-/* OS-style arrow and pointing hand cursor inside #frame (dialogue-product-root resolves --dp-black / --dp-card) */
+/* One pointer, the macOS pointing hand, inside #frame (dialogue-product-root resolves --dp-black / --dp-card) */
 .dlg-flow__cursor {
   position: absolute;
   left: 0;
@@ -244,32 +199,19 @@
   z-index: 40;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 180ms ease;
-  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--dp-black) 28%, transparent));
+  transition: opacity 150ms var(--flow-ease-out);
 }
 
 .dlg-flow__cursor-svg {
   display: block;
   width: 100%;
   height: 100%;
-  transition: transform 100ms ease;
-  transform-origin: 6px 2px;
-}
-
-.dlg-flow__cursor[data-mode="arrow"] .dlg-flow__cursor-svg--hand {
-  display: none;
-}
-
-.dlg-flow__cursor[data-mode="pointer"] .dlg-flow__cursor-svg--arrow {
-  display: none;
-}
-
-.dlg-flow__cursor[data-mode="pointer"] .dlg-flow__cursor-svg--hand {
-  transform-origin: 10px 2px;
+  transition: transform var(--flow-press) var(--flow-ease-out);
+  transform-origin: 9px 2px;
 }
 
 .dlg-flow__cursor.is-down .dlg-flow__cursor-svg {
-  transform: scale(0.86);
+  transform: scale(0.92);
 }
 
 /* Overlay sits outside #frame's overflow:hidden so short review labels never clip */
@@ -283,81 +225,15 @@
   z-index: 50;
 }
 
-.dlg-flow__off-mark {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transform: translate(-6px, -50%);
-}
-
-.dlg-flow__off-mark[data-side="left"] {
-  flex-direction: row-reverse;
-  transform: translate(calc(-100% + 6px), -50%);
-}
-
-.dlg-flow__off-dot {
-  flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--dp-radius-round);
-  background: var(--dp-warn-fg);
-  box-shadow: 0 0 0 2px var(--dp-card);
-}
-
-.dlg-flow__off-label {
-  display: inline-block;
-  padding: 4px 8px;
-  border-radius: var(--dp-radius-chip);
-  background: var(--dp-warn-bg);
-  border: 1px solid var(--dp-warn-fg);
-  color: var(--dp-warn-fg);
-  font-family: var(--font-sans);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: 500;
-  white-space: nowrap;
-  box-shadow: var(--shadow-chat);
-}
-
-/* Option B: play/duration pill shows its surface fill on hover/focus/press only */
-.dlg-flow__stage[data-pill-surface="hover"] .dlg-dur[data-play] {
-  background: transparent;
-  color: var(--dp-muted);
-  font-weight: 400;
-}
-
-.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play],
-.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected)[data-flow-hover] .dlg-dur[data-play],
-.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):focus-visible .dlg-dur[data-play] {
-  background: var(--dp-nav-active-bg);
-  color: var(--dp-ink);
-  font-weight: 500;
-}
-
-.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play],
-.dlg-flow__stage[data-pill-surface="hover"] .dp-clip-quote:not(.dp-clip-quote--selected)[data-flow-press] .dlg-dur[data-play] {
-  background: var(--dp-surface);
-  color: var(--dp-ink);
-  font-weight: 500;
-}
-
 /* Scripted hover and press visual states scoped strictly inside .dlg-flow__stage */
-.dlg-flow__stage .dlg-live__bar[data-flow-hover] .dp-chart-stack__seg[data-focal] {
-  background: color-mix(in srgb, var(--dp-chart-focal) 85%, var(--dp-ink));
-}
-
-.dlg-flow__stage .dlg-live__bar[data-flow-press] .dp-chart-stack__seg[data-focal] {
-  background: color-mix(in srgb, var(--dp-chart-focal) 70%, var(--dp-ink));
-}
-
-.dlg-flow__stage .dlg-live__bar[data-flow-hover] .dp-chart-stack__seg:not([data-focal]) {
-  background: color-mix(in srgb, var(--dp-chart-muted) 80%, var(--dp-ink));
-}
-
-.dlg-flow__stage .dlg-live__bar[data-flow-press] .dp-chart-stack__seg:not([data-focal]) {
-  background: color-mix(in srgb, var(--dp-chart-muted) 65%, var(--dp-ink));
-}
+.dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--friday:is(:hover, [data-flow-hover])) .dp-chart-stack__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 80%, var(--dp-ink)) !important; }
+.dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--friday:is(:active, [data-flow-press])) .dp-chart-stack__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 65%, var(--dp-ink)) !important; }
+.dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--unsure:is(:hover, [data-flow-hover])) .dp-chart-stack__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 80%, var(--dp-ink)) !important; }
+.dlg-flow__stage .dlg-live__bar:has(.dlg-live__side--unsure:is(:active, [data-flow-press])) .dp-chart-stack__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 65%, var(--dp-ink)) !important; }
+.dlg-flow__stage .dlg-live__bar:has([data-flow-hover]) .dp-chart-stack__lane-share { opacity: 1; }
+.dlg-flow__stage .dlg-live__bar:has([data-flow-hover]) .dp-chart-stack__lane-count { opacity: 0; }
+.dlg-flow__stage .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
+.dlg-flow__stage .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label { text-decoration: underline solid var(--dp-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 .dlg-flow__stage .dp-clip-quote[data-flow-hover]:not(.dp-clip-quote--selected) {
   border-color: var(--dp-ink);
@@ -366,6 +242,7 @@
 
 .dlg-flow__stage .dp-clip-quote[data-flow-hover]:not(.dp-clip-quote--selected) .dlg-dur[data-play] {
   background: var(--dp-nav-active-bg);
+  color: var(--dp-ink);
 }
 
 .dlg-flow__stage .dp-clip-quote[data-flow-press] {
@@ -375,6 +252,7 @@
 
 .dlg-flow__stage .dp-clip-quote[data-flow-press] .dlg-dur[data-play] {
   background: var(--dp-surface);
+  color: var(--dp-ink);
 }
 
 .dlg-flow__stage .dlg-depth__opt[data-flow-hover]:not([aria-pressed="true"]):not([aria-checked="true"]) {
@@ -436,6 +314,9 @@
   min-height: 48px;
 }
 
+.dlg-flow__ruled { display: flex; gap: 8px; margin: 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--color-text-secondary); }
+.dlg-flow__ruled-line { flex: 0 0 28px; height: 1px; margin-top: calc(var(--fs-caption) * var(--lh-caption) / 2); background: var(--color-text-muted); opacity: 0.6; }
+
 .dlg-flow__controls {
   display: flex;
   flex-wrap: wrap;
@@ -461,7 +342,7 @@
   line-height: var(--lh-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), opacity 150ms var(--ease-out);
+  transition: background-color var(--flow-hover) var(--flow-ease-standard), border-color var(--flow-hover) var(--flow-ease-standard), opacity var(--flow-hover) var(--flow-ease-standard);
 }
 
 .dlg-flow__btn:hover:not(:disabled) {
@@ -519,6 +400,8 @@
     transition-duration: 0.001ms !important;
   }
 
+  .dlg-flow__stage .dlg-rise { animation: dlg-flow-enter 150ms ease both !important; }
+
   .dlg-flow__cursor {
     display: none;
   }
@@ -552,3 +435,49 @@
     width: auto;
   }
 }
+
+/* Round 1209b: answers enter like real Dialogue (300 ms fade from 0.5, no rise, no bar wipe). */
+@keyframes dlg-flow-enter { from { opacity: 0.5; } to { opacity: 1; } }
+.dlg-flow__stage .dlg-rise { animation: dlg-flow-enter 300ms ease both; }
+.dlg-flow__stage .dlg-stage__item:has(> .dp-user-bubble) { animation: none; }
+.dlg-flow__stage .dlg-fill .dp-chart-stack__bar { animation: none; }
+
+/* Round 1209b: reveals and exits on one clock. */
+@keyframes dlg-flow-exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
+.dlg-flow__stage .dlg-grow--in { animation-duration: var(--flow-panel-in); animation-timing-function: var(--flow-ease-out); }
+.dlg-flow__stage .dlg-grow--in .dlg-grow__inner { animation: dlg-grow-fade-in var(--flow-exit) var(--flow-ease-out) both; }
+.dlg-flow__stage .dlg-grow--out { animation: dlg-grow-fold var(--flow-fold-out) var(--flow-ease-out) both; }
+.dlg-flow__stage .dlg-grow--out .dlg-grow__inner { animation: dlg-flow-exit var(--flow-exit) var(--flow-ease-out) both; }
+.dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--in { animation: dlg-grow-open var(--flow-panel-in) var(--flow-ease-out) both; }
+.dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--out { animation: dlg-grow-fold var(--flow-fold-out) var(--flow-ease-out) both; }
+.dlg-flow__stage .dlg-stage .dp-clip-quote .dlg-grow--out .dlg-grow__inner { animation: dlg-flow-exit var(--flow-exit) var(--flow-ease-out) both; }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--gap.dlg-grow--in,
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--in { animation-duration: var(--flow-panel-in); animation-timing-function: var(--flow-ease-out); }
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow--gap.dlg-grow--out,
+#frame.dlg-flow__stage:not([data-mobile]) .dlg-stage--toggles .dlg-grow.dlg-stage__item.dlg-grow--out { animation-duration: var(--flow-fold-out); animation-timing-function: var(--flow-ease-out); }
+.dlg-flow__stage .dlg-note { transition-duration: var(--flow-reveal); transition-timing-function: var(--flow-ease-out); }
+.dlg-flow__stage .dlg-clip-collapse { transition: opacity var(--flow-reveal) var(--flow-ease-out), background-color var(--flow-hover) var(--flow-ease-standard); }
+
+/* Round 1209b: loading and thinking states are out of scope. */
+.dlg-flow__stage .dlg-stage__analyzing { display: none; }
+
+/* Round 1209b: a segment's fill comes from its position in the equal-weight set (pal 1), never from selection. */
+.dlg-flow__stage .dlg-live .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
+.dlg-flow__stage .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-ink); }
+.dlg-flow__stage .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
+.dlg-flow__stage .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
+
+/* Round 1209b: the sample head's scripted hover and press fill only the chevron chip. */
+.dlg-flow__stage .dp-side-sample__head[data-flow-hover] .dlg-clip-collapse { background: var(--dp-warm); }
+.dlg-flow__stage .dp-side-sample__head[data-flow-press] .dlg-clip-collapse { background: var(--dp-nav-active-bg); }
+
+/* Round 1209b verify: the pills sit 16px above the quote, the same as the pinned gap, so no sliver of them shows under the band. */
+.dlg-flow__stage .dlg-stage--clip .dlg-clip-sample { gap: 16px; }
+
+/* Round 1209b: Before is a still. */
+.dlg-flow__stage--before .dlg-line, .dlg-flow__stage--before .dlg-mark, .dlg-flow__stage--before .dlg-rise, .dlg-flow__stage--before .dlg-note { transition: none; animation: none; }
+
+/* The bar's grow wrapper. clip: the side buttons spill 6px past the bar, and a scroll-into-view could slide a
+   hidden-overflow wrapper sideways. Padding cancelled by margin: room to paint the selection underline, which hangs
+   below the legend line, with no change to layout. */
+.dlg-flow__stage .dlg-grow--gap > .dlg-grow__inner { overflow: clip; padding-bottom: 8px; margin-bottom: -8px; }

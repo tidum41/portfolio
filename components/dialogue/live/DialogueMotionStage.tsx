@@ -119,8 +119,6 @@ const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${Str
 /* P16 round 3: each participant's session has its own length (mock), and its own illustrated still. */
 
 /** P14 item 2: quote rows are a selection, not a nested accordion. Tap opens (one at a time); tap again closes. No inner chevron. */
-// Mock: repeat shoppers (125) and everyone asked about the delivery date (300), from the same 300 interviews.
-const THIN_CHIP_N = [125, 300] as const;
 function PlayGlyph() {
   return <svg className="dlg-play-clip__icon" viewBox="0 0 16 16" aria-hidden><path d="M5 3.5v9l7-4.5z" fill="currentColor" /></svg>;
 }
@@ -283,11 +281,9 @@ export type StageStill = "final" | "more";
 export default function DialogueMotionStage({
   demo,
   still,
-  countHighlight = "plain",
 }: {
   demo: MotionDemo;
   still?: StageStill;
-  countHighlight?: "plain" | "chip";
 }) {
   const frozen = !!still;
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
@@ -299,6 +295,9 @@ export default function DialogueMotionStage({
   const [analyzing, setAnalyzing] = useState(false);
   const [answered, setAnswered] = useState(startAnswered);
   const [side, setSide] = useState<SideWhich>(demo === "side" || (frozen && demo === "clip") ? "friday" : false);
+  // The sample keeps its own group while it folds shut.
+  const [lastSide, setLastSide] = useState<SampleWhich>(demo === "side" ? "friday" : "unsure");
+  if (side && side !== lastSide) setLastSide(side);
   const [activePerson, setActivePerson] = useState<string>("Ana");
   const [bodyScrolled, setBodyScrolled] = useState(false);
   const [clip, setClip] = useState(frozen && demo === "clip");
@@ -437,7 +436,7 @@ export default function DialogueMotionStage({
             let want = Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + (elR.bottom - bodyR.bottom) / z + pad);
             if (stickyEl) {
               const stickyBottom = stickyEl.getBoundingClientRect().bottom;
-              const maxKeepTop = Math.max(0, body.scrollTop + (elR.top - stickyBottom) / z - 8);
+              const maxKeepTop = Math.max(0, body.scrollTop + (elR.top - stickyBottom) / z - 16);
               want = Math.min(want, maxKeepTop);
             }
             if (want > body.scrollTop) body.scrollTop = want;
@@ -473,6 +472,8 @@ export default function DialogueMotionStage({
         const step = () => { const now = performance.now(); const p = Math.min(1, (now - t0) / ms); body.scrollTop = from + (to - from) * ease(p); if (p < 1) requestAnimationFrame(step); };
         requestAnimationFrame(step);
       },
+      // Clip open: one eased scroll that lands the element 16px under the pinned count band (or the body's top edge).
+      pinUnder: (sel: string, ms = 300) => { ms *= K(); const body = document.querySelector<HTMLElement>(".dlg-stage__body"); const el = document.querySelector<HTMLElement>(sel); if (!body || !el) return; const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky"); const z = zoomOf(body); const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top; const from = body.scrollTop; const to = Math.max(0, from + (el.getBoundingClientRect().top - anchor) / z - 16); if (ms <= 0) { body.scrollTop = to; return; } const t0 = performance.now(); const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
       // P16 loop seam for add-only takes: a spacer one body tall lands under the chat and the body eases to it, so the
       // conversation scrolls up and out like a new chat. The panel, its header and composer never leave the card.
       clear: (ms = 700) => {
@@ -545,7 +546,7 @@ export default function DialogueMotionStage({
     body = (
       <>
         <div className="dlg-stage__item"><AnswerCard sideOpen={side} onSide={(w) => setSide(w)} /></div>
-        <Sample open={!!side} which={side || "unsure"} playing={false} />
+        <Sample open={!!side} which={side || lastSide} playing={false} />
       </>
     );
   } else if (demo === "clip") {
@@ -560,7 +561,6 @@ export default function DialogueMotionStage({
         <AnswerCard
           sideOpen={side}
           onSide={toggleClipSide}
-          countTrigger={countHighlight === "chip" ? "chip" : false}
           sticky
           pinned={clip || bodyScrolled}
         />
@@ -597,35 +597,7 @@ export default function DialogueMotionStage({
                   const next = !clip;
                   setClipState(next);
                   if (next) {
-                    requestAnimationFrame(() => {
-                      const bodyEl = document.querySelector<HTMLElement>(".dlg-stage__body");
-                      if (!bodyEl) return;
-                      const isMobile = Boolean(bodyEl.closest("[data-mobile]"));
-                      const bottomPad = isMobile ? 12 : 16;
-                      const ms = 560 * K();
-                      const t0 = performance.now();
-                      const step = () => {
-                        const now = performance.now();
-                        const z = zoomOf(bodyEl);
-                        const bodyR = bodyEl.getBoundingClientRect();
-                        const el = bodyEl.querySelector<HTMLElement>(".dp-clip-quote--selected");
-                        const stickyEl = bodyEl.querySelector<HTMLElement>(".dlg-clip-sticky");
-                        let showBottom = 0;
-                        let maxKeepTop = bodyEl.scrollHeight - bodyEl.clientHeight;
-                        if (el) {
-                          const elR = el.getBoundingClientRect();
-                          showBottom = bodyEl.scrollTop + (elR.bottom - bodyR.bottom) / z + bottomPad;
-                          if (stickyEl) {
-                            maxKeepTop = Math.max(0, bodyEl.scrollTop + (elR.top - stickyEl.getBoundingClientRect().bottom) / z - 8);
-                          }
-                        }
-                        const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
-                        const want = Math.min(maxScroll, maxKeepTop, showBottom);
-                        if (want > bodyEl.scrollTop) bodyEl.scrollTop = want;
-                        if (now - t0 < ms) requestAnimationFrame(step);
-                      };
-                      requestAnimationFrame(step);
-                    });
+                    requestAnimationFrame(() => (window as unknown as { __dlg: { pinUnder: (s: string, ms?: number) => void } }).__dlg.pinUnder(".dp-clip-quote--selected", 300));
                   }
                 }}
               />
@@ -672,7 +644,7 @@ export default function DialogueMotionStage({
         <Grow open={answered} className="dlg-stage__item">
           <AnswerCard chart={demo === "picker" ? pick >= 1 : true} sideOpen={side} onSide={(w) => setSide(w)} />
         </Grow>
-        <Sample open={!!side} which={side || "unsure"} playing={clip} playSec={playSec} onPlay={() => (window as unknown as { __dlg: { clip: (b: boolean) => void } }).__dlg.clip(!clip)} />
+        <Sample open={!!side} which={side || lastSide} playing={clip} playSec={playSec} onPlay={() => (window as unknown as { __dlg: { clip: (b: boolean) => void } }).__dlg.clip(!clip)} />
       </>
     );
   } else if (demo === "thin") {
@@ -691,14 +663,12 @@ export default function DialogueMotionStage({
           </div>
           <p className="dp-clips-link">View 2 clips</p>
           {/* P16: the chips say what they are, follow-ups the same interviews can answer with a count. */}
-          {/* P16 round 4: the label says what the chips are for; each chip shows how many answers it would count. */}
           <p className="dlg-thin__label">Follow-ups with more data</p>
           <div className="dlg-thin__chips" data-target="thin-chips">
             {THIN_CHIPS.map((c, i) => (
-              <button key={c} type="button" className="dlg-suggest dlg-thin__chip" data-target={`chip-${i}`} aria-pressed={thinAsk && i === 0} aria-label={`${c} ${THIN_CHIP_N[i]} answers`} onClick={() => (window as unknown as { __dlg: { ask: () => void } }).__dlg.ask()}>
+              <button key={c} type="button" className="dlg-suggest dlg-thin__chip" data-target={`chip-${i}`} aria-pressed={thinAsk && i === 0} onClick={() => (window as unknown as { __dlg: { ask: () => void } }).__dlg.ask()}>
                 <PlusGlyph />
                 <span className="dlg-thin__chip-q">{c}</span>
-                <span className="dlg-thin__chip-n" aria-hidden>{THIN_CHIP_N[i]}</span>
               </button>
             ))}
           </div>

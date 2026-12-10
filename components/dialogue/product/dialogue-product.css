@@ -3860,8 +3860,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Count sample: head carries the collapse; +73 more is a real button around the source pill. */
 .dlg-live .dp-side-sample__head { display: flex; align-items: center; gap: 4px; }
 .dlg-live .dp-side-sample__head { align-items: flex-start; }
-.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 6px 4px 0 0; }
-.dlg-sample-head__text { min-width: 0; padding-top: 2px; }
+.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 8px 4px 0 0; }
+.dlg-sample-head__text { min-width: 0; padding-top: 0; }
 .dlg-nowrap { white-space: nowrap; }
 .dlg-more { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--dp-radius-control); }
 .dlg-more:hover .dp-source-pill { background: var(--dp-warm); color: var(--dp-ink); }
@@ -3920,12 +3920,11 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 @keyframes dlg-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes dlg-exit { from { opacity: 1; } to { opacity: 0; } }
 /* Opacity crossfades use a symmetric ease so no single frame carries most of a large luma change. */
-.dlg-stage .dp-clip-quote { transition: background-color 300ms cubic-bezier(0.2, 0, 0, 1), border-color 300ms cubic-bezier(0.2, 0, 0, 1); }
 @keyframes dlg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .dlg-rise { animation: dlg-rise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
 @keyframes dlg-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .dlg-fill .dp-chart-stack__bar { animation: dlg-fill 600ms cubic-bezier(0.2, 0, 0, 1) 200ms both; }
-.dlg-stage .dlg-clip-collapse { opacity: 0; transition: opacity 200ms ease; }
+.dlg-stage .dlg-clip-collapse { opacity: 0; transition: opacity 200ms var(--ease-out), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-stage .dlg-clip-collapse[data-shown] { opacity: 1; }
 /* P14 item 2: player edges line up with the quote text (quote pad is 12px; cancel any full-bleed). */
 .dlg-stage .dlg-live__clip { padding-top: 8px; margin: 0; }
@@ -4150,11 +4149,9 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-thin .dp-clips-link { font-size: var(--ds-text-sm); line-height: 20px; font-weight: 500; color: var(--dp-ink); text-decoration: underline; }
 .dlg-thin__label { gap: 8px; font-size: var(--ds-text-sm); line-height: 20px; }
 .dlg-thin__chips { align-items: stretch; }
-.dlg-live .dlg-suggest.dlg-thin__chip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 8px 6px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); }
+.dlg-live .dlg-suggest.dlg-thin__chip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); }
 .dlg-thin__chip-plus { flex: 0 0 16px; width: 16px; height: 16px; color: var(--dp-muted); }
 .dlg-thin__chip-q { flex: 1 1 auto; min-width: 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-ink); }
-/* The count is a small chip of its own, a fixed 40px lane so both rows end on the same edge. */
-.dlg-thin__chip-n { flex: 0 0 40px; width: 40px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 24px; border-radius: var(--dp-radius-chip); background: var(--dp-warm); font-size: var(--ds-text-xs); line-height: 16px; font-weight: 500; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
 
 /* 2) Charts, variation A: 16 padding, 24px bar with a 2px seam, two tabular legend lanes, 120px label lane. */
 .dlg-live .dp-chart-viz-card, .dlg-templates__panel .dp-chart-viz-card { padding: 16px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-control); background: var(--dp-surface); }
@@ -4184,8 +4181,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
    tap target appears without moving a pixel. The lane's -8px margin keeps the length on the row's right padding. */
 .dlg-dur { margin: -4px -8px -4px auto; flex: 0 0 68px; width: 68px; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 8px; border-radius: var(--dp-radius-chip); background: transparent; font-size: var(--ds-text-xs); line-height: 16px; color: var(--ds-stone-500); font-variant-numeric: tabular-nums; transition: background-color 300ms cubic-bezier(0.4, 0, 0.2, 1), color 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-dur[data-open] { opacity: 0; }
-.dlg-dur .dlg-play-clip__icon { flex: 0 0 12px; width: 12px; height: 12px; opacity: 0; transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1); }
-.dlg-dur[data-play] { background: var(--dp-warm); color: var(--dp-ink); font-weight: 500; }
+.dlg-dur .dlg-play-clip__icon { flex: 0 0 12px; width: 12px; height: 12px; opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-dur[data-play] { background: transparent; color: var(--dp-muted); }
 .dlg-dur[data-play] .dlg-play-clip__icon { opacity: 1; }
 .dp-time-d { display: inline-flex; justify-content: center; width: 0.64em; }
 .dlg-live .dp-sources { margin-top: 8px; }
@@ -4201,7 +4198,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* P16 round 5: the spec's 12x16 rows and 36px pills no longer fit the square stage, so the stage drops the "+N more"
    pill; the count line already says how many are shown. */
 .dlg-stage .dlg-stage__sample .dp-sources { display: none; }
-.dlg-stage .dp-clip-quote { transition: background-color 520ms cubic-bezier(0.4, 0, 0.2, 1), border-color 520ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-stage .dp-clip-quote { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 
 /* Levels A/B takes: the pair's one cherry focal is the kept mark beside the figure, so the recordings carry no cherry. */
 .dlg-stage[data-neutral], .dlg-match__panel[data-neutral], .dlg-edge__panel[data-neutral] {
@@ -4309,9 +4306,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-stage .dp-clip-quote--selected { cursor: default; }
 .dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):hover { border-color: var(--dp-ink); background: var(--dp-warm); }
 .dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):active { border-color: var(--dp-ink); background: var(--dp-nav-active-bg); }
-.dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play] { background: var(--dp-nav-active-bg); }
-.dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); }
-.dlg-dur { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play],
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):focus-visible .dlg-dur[data-play] { background: var(--dp-nav-active-bg); color: var(--dp-ink); }
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); }
+.dlg-dur { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 /* Tabs and the depth picker: the press rule has to beat the not-pressed hover rule above it. */
 .dlg-depth .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):not(:disabled):active { background: var(--dp-nav-active-bg); color: var(--dp-ink); transform: scale(0.97); }
 .dlg-depth .dlg-depth__opt:not(:disabled) { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
@@ -4489,22 +4487,19 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   border-radius: var(--dp-radius-control);
 }
 .dlg-live .dp-side-sample__head:hover {
-  background: var(--dp-warm);
+  background: transparent;
 }
 /* Sprint 6 (OQ 89): the collapse row's press, the same token as the other live controls' press. */
 .dlg-live .dp-side-sample__head:active {
-  background: var(--dp-nav-active-bg);
+  background: transparent;
 }
 .dlg-live .dp-side-sample__head:focus-visible {
   outline: 2px solid var(--dp-brand);
   outline-offset: 2px;
 }
-.dlg-live .dp-side-sample__head .dlg-clip-collapse,
-.dlg-live .dp-side-sample__head:hover .dlg-clip-collapse,
-.dlg-live .dp-side-sample__head .dlg-clip-collapse:hover {
-  background: transparent;
-  cursor: inherit;
-}
+.dlg-live .dp-side-sample__head .dlg-clip-collapse { flex: 0 0 24px; background: transparent; cursor: inherit; }
+.dlg-live .dp-side-sample__head:hover .dlg-clip-collapse, .dlg-live .dp-side-sample__head:focus-visible .dlg-clip-collapse { background: var(--dp-warm); }
+.dlg-live .dp-side-sample__head:active .dlg-clip-collapse { background: var(--dp-nav-active-bg); }
 
 /* Depth r2, variant D: the delivery-date interaction trial. Tokens only. */
 .dlg-trial { width: 100%; max-width: 423px; margin-inline: auto; }
@@ -4631,22 +4626,6 @@ button.dp-qplayer__btn:active {
   outline-offset: 2px;
 }
 
-.dlg-count-link--chip {
-  padding: 0 4px;
-  text-decoration: none;
-  background: var(--dp-warm);
-  border-radius: var(--dp-radius-bar);
-  font-weight: 500;
-}
-.dlg-count-link--chip:hover {
-  background: var(--dp-nav-active-bg);
-}
-.dlg-count-link--chip:active,
-.dlg-count-link--chip[aria-expanded="true"] {
-  background: var(--dp-nav-active-bg);
-  text-decoration: none;
-}
-
 .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body {
   padding-top: 0;
 }
@@ -4662,7 +4641,7 @@ button.dp-qplayer__btn:active {
   z-index: 2;
   background: var(--dp-surface);
   margin-inline: calc(var(--dp-chat-pad) * -1);
-  padding: 16px var(--dp-chat-pad) 12px;
+  padding: 16px var(--dp-chat-pad);
   border-bottom: 1px solid transparent;
   transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -4670,7 +4649,7 @@ button.dp-qplayer__btn:active {
   border-bottom-color: var(--dp-border);
 }
 .dlg-live .dlg-clip-sticky__card {
-  padding: 12px 16px;
+  padding: 16px;
   border: 1px solid var(--dp-border);
   border-radius: var(--dp-radius-control);
   background: var(--dp-surface);
@@ -4698,7 +4677,7 @@ button.dp-qplayer__btn:active {
   background: var(--dp-border-strong);
 }
 .dlg-clip-sticky + .dlg-stage__item {
-  margin-top: 8px;
+  margin-top: 16px;
 }
 
 .dlg-stage--clip .dlg-clip-sample {

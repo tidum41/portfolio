@@ -46,7 +46,7 @@ export function AnswerCard({
   answer?: AnswerData;
   still?: boolean;
   sides?: boolean;
-  countTrigger?: boolean | "chip";
+  countTrigger?: boolean;
   hideLanes?: boolean;
   sticky?: boolean;
   stickyHead?: ReactNode;
@@ -63,7 +63,7 @@ export function AnswerCard({
       <>
         <button
           type="button"
-          className={countTrigger === "chip" ? "dlg-count-link dlg-count-link--chip" : "dlg-count-link"}
+          className="dlg-count-link"
           data-target="count-link"
           aria-expanded={sideOpen === "friday"}
           onClick={() => onSide("friday")}

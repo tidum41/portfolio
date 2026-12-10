@@ -248,3 +248,21 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 ### Sprint 9 (2026-12-08): "a rule I wrote" cut, Data viz lead rewritten
 
 **Decision.** Mudit cut "The chart follows a rule I wrote." (OQ 104, Dec 8 11:53 AM). The rows rule keeps its sentence without it. The Data viz lead is rewritten as a proposal that leads with the point: a percent hides how few people stand behind it, so the chart leads with the count and the size of its group. owner-claim now also fails on "rule I wrote" in any /dialogue source. **Why.** Mudit: the old rule content was surface level and meant nothing to a reader; no Mudit source shows the rule is his (OQ 103). program-1207/sprints/S9-BUILD-SPEC.md F0, S8-SUMMARY.md. **Revert.** `git revert` this commit.
+
+### Round 1209b (2026-12-09): flows retimed to real Dialogue, one pointer, one annotation style
+
+- Item 1, both A/B toggles and the count-phrase chip removed: the toggle sat above every flow and did nothing on seven of them, plain text stays, and the tinted chip would be a new component that needs Mudit's OK.
+- Item 3, quote-row hover is 150 ms (shared with /dialogue): real Dialogue's hovers run 150 ms at cubic-bezier(0.4, 0, 0.2, 1), and ours ran 520 ms.
+- Item 8, one pointer, the macOS pointing hand: Cursor's own demo video keeps one hand with no shadow and no ripple, and shrinks it slightly on press.
+- Item 9, one annotation style: every off mark uses the "Unstated count" leader and text, so the warn-colour dot labels are gone, and off marks appear only on Before.
+- Item 10, segment fill comes from position in one equal-weight set: pal 1 on /dialogue/flows only, NEEDS MUDIT OK before it reaches /dialogue; Ramp C hard-rule sentence unchanged. Three overlapping colour rules made five fills.
+- Item 11, hover and press darken only the touched segment and selection is an ink underline: hovering marked the whole bar, so pointing at the 225 darkened the 75, and the underline follows Mudit's Nov 27 line.
+- Item 13, the "quotes shown" head aligns its dot and chevron to the first line and only the chevron chip fills on hover or press (shared bug fix).
+- Item 14, a closing sample keeps its own group: closing the 225 swapped in the unsure quotes while it folded (shared bug fix).
+- Item 15, the pinned clip band has even 16px padding (shared bug fix).
+- Item 16, a clip opens as one 300 ms scroll that lands the row under the pinned count, and the "pills hide while pinned" off mark is dropped.
+- Item 17, thin follow-up chips show no counts (Mudit's call, shared with /dialogue).
+- Item 18, Thin carries one "Ruled out" line (proposal): counts on follow-ups cost engineering effort and add complexity for an unlikely case.
+- Item 19, Before is one still with four notes.
+
+**Why.** demos-1208/claude/ANSWERS-1209b.md, demos-1208/claude/opus-plan/BUILD-SPEC.md. **Revert.** `git revert` this round's commit.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import DialogueMotionStage from "@/components/dialogue/live/DialogueMotionStage";
 import { STAGES, stageBox } from "@/components/dialogue/motion/stages";
 import {
@@ -36,35 +36,21 @@ function prefersReducedMotion(): boolean {
 }
 
 interface OffMarkPos {
-  x: number;
   y: number;
   label: string;
-  side: "left" | "right";
 }
 
 export interface DialogueFlowProps {
   id: FlowId;
   /** Start playing automatically on mount (ignored when prefers-reduced-motion is set). */
   autoPlay?: boolean;
-  /** A/B proposal for the "225 of 300 shoppers" count phrase in clip flow. */
-  countHighlight?: "plain" | "chip";
-  /** A/B proposal for the play/duration pill surface on quote rows. */
-  pillSurface?: "always" | "hover";
-  /** Optional A/B toggle bar rendered directly above the stage. */
-  optionBar?: ReactNode;
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({
-  id,
-  autoPlay = true,
-  countHighlight = "plain",
-  pillSurface = "always",
-  optionBar,
-}: DialogueFlowProps) {
+export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
   const stageMeta = STAGES[flow.demo];
   const baseBox = stageBox(flow.demo, false);
@@ -107,8 +93,7 @@ export default function DialogueFlow({
     const el = cursorRef.current;
     if (!el) return;
     const { x, y } = cursorPosRef.current;
-    const isPointer = cursorModeRef.current === "pointer";
-    const hotX = isPointer ? 9 : 5;
+    const hotX = 9;
     const hotY = 2;
     el.style.transform = `translate(${x - hotX}px, ${y - hotY}px)`;
   }, []);
@@ -347,12 +332,12 @@ export default function DialogueFlow({
           const startX = Math.max(12, Math.min(box.w - 16, toInitial.x + lx));
           const startY = Math.max(12, Math.min(box.h - 16, toInitial.y));
           positionCursor(startX, startY, true);
-          const lead = aim.lead ?? 140;
+          const lead = aim.lead ?? 150;
           if (lead > 0) await sleep(lead, session, true);
           if (sessionRef.current !== session || fastForwardRef.current) return;
         }
 
-        const duration = aim.ms ?? 520;
+        const duration = aim.ms ?? 500;
         const from = { x: cursorPosRef.current.x, y: cursorPosRef.current.y };
         const t0 = performance.now();
 
@@ -385,7 +370,7 @@ export default function DialogueFlow({
           setCursorMode("arrow");
         }
       },
-      press: async (restMs = 240, hoverSel) => {
+      press: async (restMs = 250, hoverSel) => {
         if (instant || fastForwardRef.current || sessionRef.current !== session) return;
         if (hoverSel) setHoverTarget(hoverSel);
         await sleep(restMs, session, true);
@@ -437,7 +422,7 @@ export default function DialogueFlow({
         clearInteractiveAttrs();
         hideCursor();
         if (!instant && !fastForwardRef.current) {
-          await sleep(220, session, true);
+          await sleep(150, session, true);
         }
       },
     }),
@@ -575,7 +560,7 @@ export default function DialogueFlow({
     };
   }, [autoPlay, clearInteractiveAttrs, executeFrom, hideCursor, id, mountKey]);
 
-  // Measure and pin any active off-mark dots once the flagged step settles.
+  // Measure and level any active off-mark notes once the flagged step settles.
   const activeOffMarks: readonly OffMarkSpec[] | undefined = offMarkReady
     ? flow.steps[stepIndex]?.offMarks
     : undefined;
@@ -596,20 +581,14 @@ export default function DialogueFlow({
           if (!target) continue;
           const tr = target.getBoundingClientRect();
           if (tr.width <= 0 || tr.height <= 0) continue;
-          const x = tr.left - wr.left + tr.width * (spec.fx ?? 1) + (spec.offsetX ?? 0);
           const y = tr.top - wr.top + tr.height * (spec.fy ?? 0.5) + (spec.offsetY ?? 0);
-          const side = spec.side ?? (x > box.w * 0.65 ? "left" : "right");
-          next.push({ x, y, label: spec.label, side });
+          next.push({ y, label: spec.label });
         }
         setOffPositions((cur) => {
           if (
             cur.length === next.length &&
             cur.every(
-              (c, idx) =>
-                Math.abs(c.x - next[idx].x) < 0.5 &&
-                Math.abs(c.y - next[idx].y) < 0.5 &&
-                c.label === next[idx].label &&
-                c.side === next[idx].side,
+              (c, idx) => Math.abs(c.y - next[idx].y) < 0.5 && c.label === next[idx].label,
             )
           ) {
             return cur;
@@ -621,7 +600,7 @@ export default function DialogueFlow({
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [activeOffMarks, box.w, mountKey]);
+  }, [activeOffMarks, mountKey]);
 
   const handleReplay = useCallback(() => {
     holdCancelRef.current?.();
@@ -679,7 +658,6 @@ export default function DialogueFlow({
     <section className="dlg-flow" data-flow-id={flow.id} aria-label={flow.title}>
       <div className="dlg-flow__main">
         <div className="dlg-flow__stage-col">
-          {optionBar ? <div className="dlg-flow__options">{optionBar}</div> : null}
           <div className="dlg-flow__viewport">
             <div
               ref={wrapRef}
@@ -694,7 +672,6 @@ export default function DialogueFlow({
                 ref={frameRef}
                 id="frame"
                 className={`dialogue-rachel-frame dialogue-rachel-frame--${stageMeta.tone} dlg-motion-frame dlg-flow__stage${fitContent ? " dlg-flow__stage--before" : ""}`}
-                data-pill-surface={pillSurface}
                 style={
                   fitContent
                     ? {
@@ -717,11 +694,7 @@ export default function DialogueFlow({
                       : { width: `${box.panelW}px`, height: `${box.panelH}px` }
                   }
                 >
-                  <DialogueMotionStage
-                    key={`${flow.id}-${mountKey}`}
-                    demo={flow.demo}
-                    countHighlight={countHighlight}
-                  />
+                  <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} />
                 </div>
                 <div
                   ref={cursorRef}
@@ -729,15 +702,6 @@ export default function DialogueFlow({
                   data-mode="arrow"
                   aria-hidden
                 >
-                  <svg className="dlg-flow__cursor-svg dlg-flow__cursor-svg--arrow" viewBox="0 0 24 24">
-                    <path
-                      d="M5 2.5v16.2l3.8-3.7 2.8 6.1 2.2-1-2.8-6h5.5z"
-                      fill="var(--dp-black)"
-                      stroke="var(--dp-card)"
-                      strokeWidth="1.8"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
                   <svg className="dlg-flow__cursor-svg dlg-flow__cursor-svg--hand" viewBox="0 0 24 24">
                     <path
                       d="M9.5 2.2c.8 0 1.4.6 1.4 1.4v6.2c.4-.3.9-.5 1.4-.5.9 0 1.5.5 1.7 1.1.4-.3.9-.4 1.4-.4.9 0 1.5.5 1.7 1.2.4-.2.8-.3 1.2-.3.9 0 1.6.7 1.6 1.6v3.8c0 2.8-1.7 5.2-4.8 5.2h-2.9c-1.8 0-3.2-.9-4.3-2.3l-2.6-3.4c-.5-.6-.4-1.6.2-2.1.6-.5 1.5-.4 2.1.2l.5.6V3.6c0-.8.6-1.4 1.4-1.4z"
@@ -759,18 +723,11 @@ export default function DialogueFlow({
               </div>
 
               {offPositions.length > 0 ? (
-                <div className="dialogue-product-root dlg-flow__overlay" aria-live="polite">
+                <div className="dlg-flow__overlay" aria-live="polite">
                   {offPositions.map((pos) => (
-                    <div
-                      key={pos.label}
-                      className="dlg-flow__off-mark"
-                      data-side={pos.side}
-                      style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-                    >
-                      <span className="dlg-flow__off-dot" aria-hidden />
-                      <span className="dlg-flow__off-label" data-copy-status="proposal">
-                        {pos.label}
-                      </span>
+                    <div key={pos.label} className="dlg-note" data-on="" style={{ ["--y" as string]: `${pos.y}px` } as CSSProperties}>
+                      <span className="dlg-note__line" />
+                      <span className="dlg-note__text" data-copy-status="proposal">{pos.label}</span>
                     </div>
                   ))}
                 </div>
@@ -787,6 +744,13 @@ export default function DialogueFlow({
           <p className="dlg-flow__caption" data-copy-status="proposal">
             {currentStep.caption}
           </p>
+
+          {flow.ruledOut ? (
+            <p className="dlg-flow__ruled" data-copy-status="proposal">
+              <span className="dlg-flow__ruled-line" aria-hidden />
+              <span>{flow.ruledOut}</span>
+            </p>
+          ) : null}
 
           <div className="dlg-flow__controls" role="group" aria-label="Flow playback controls">
             {playing ? (

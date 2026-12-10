@@ -24,6 +24,7 @@ export interface DlgApi {
   ana: () => void;
   thin: () => void;
   reveal: (sel: string, pad?: number, ms?: number) => void;
+  pinUnder: (sel: string, ms?: number) => void;
   clear: (ms?: number) => void;
   up: (ms?: number) => void;
   pause: () => void;
@@ -55,18 +56,14 @@ export interface PointerAim {
 }
 
 export interface OffMarkSpec {
-  /** Selector inside #frame to anchor the review dot near. */
+  /** Selector inside #frame the note sits level with. */
   sel: string;
   /** Five words or fewer describing an issue that is still off. */
   label: string;
-  /** Optional anchor point inside the target box (defaults to right edge, vertically centered). */
-  fx?: number;
+  /** Optional height inside the target box (defaults to vertically centered). */
   fy?: number;
-  /** Pixel nudge so the dot sits beside text, never on top of it. */
-  offsetX?: number;
+  /** Pixel nudge up or down. */
   offsetY?: number;
-  /** Place label to the left or right of the dot when near a frame edge. */
-  side?: "left" | "right";
 }
 
 export interface FlowRunContext {
@@ -92,6 +89,8 @@ export interface FlowDefinition {
   title: string;
   demo: MotionDemo;
   steps: readonly FlowStep[];
+  /** One line under the caption naming an option that was ruled out, and why. */
+  ruledOut?: string;
 }
 
 const SEG_FRIDAY = ".dp-chart-stack__seg[data-focal]";
@@ -105,7 +104,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
     steps: [
       {
         caption: "The researcher asks how shoppers read 'Arrives by Friday'.",
-        holdMs: 650,
+        holdMs: 300,
         async run(ctx) {
           const d = ctx.api();
           if (!d) return;
@@ -114,9 +113,8 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
             await ctx.hold(150);
           }
           ctx.api()?.send();
-          ctx.api()?.analyze(true);
           if (!ctx.instant) {
-            await ctx.hold(400);
+            await ctx.hold(150);
           }
         },
       },
@@ -135,16 +133,12 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
             fx: 0.5,
             fy: 0.5,
             ms: 500,
-            hoverSel: ".dlg-live__bar",
+            hoverSel: '[data-target="side-friday"]',
           });
-          await ctx.press(260, ".dlg-live__bar");
+          await ctx.press(250, '[data-target="side-friday"]');
           ctx.api()?.ana();
           await ctx.ride(SEG_FRIDAY, 450);
           await ctx.cursorOut();
-          ctx.api()?.top(".dlg-fill", 12, ctx.instant ? 0 : 500);
-          if (!ctx.instant) {
-            await ctx.hold(550);
-          }
         },
       },
     ],
@@ -161,7 +155,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           if (!ctx.instant) {
             await ctx.cursorTo(".dp-chart-viz-card .dp-chart-title", {
               afterText: true,
-              ms: 240,
+              ms: 300,
               track: false,
               lead: 0,
             });
@@ -175,15 +169,15 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo(SEG_UNSURE, {
             fx: 0.5,
             fy: 0.5,
-            ms: 350,
-            hoverSel: ".dlg-live__bar",
+            ms: 500,
+            hoverSel: '[data-target="side"]',
           });
-          await ctx.press(160, ".dlg-live__bar");
+          await ctx.press(250, '[data-target="side"]');
           ctx.api()?.side("unsure");
           ctx.setHover(null);
           await ctx.cursorTo(".dp-chart-viz-card .dp-chart-title", {
             afterText: true,
-            ms: 350,
+            ms: 300,
             track: false,
           });
         },
@@ -196,14 +190,14 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
             fx: 0.5,
             fy: 0.5,
             ms: 500,
-            hoverSel: ".dlg-live__bar",
+            hoverSel: '[data-target="side-friday"]',
           });
-          await ctx.press(260, ".dlg-live__bar");
+          await ctx.press(250, '[data-target="side-friday"]');
           ctx.api()?.side("friday");
           ctx.setHover(null);
           await ctx.cursorTo(".dp-chart-viz-card .dp-chart-title", {
             afterText: true,
-            ms: 350,
+            ms: 300,
             track: false,
           });
           await ctx.cursorOut();
@@ -230,10 +224,10 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo(SEG_FRIDAY, {
             fx: 0.5,
             fy: 0.5,
-            ms: 480,
-            hoverSel: ".dlg-live__bar",
+            ms: 500,
+            hoverSel: '[data-target="side-friday"]',
           });
-          await ctx.press(200, ".dlg-live__bar");
+          await ctx.press(250, '[data-target="side-friday"]');
           ctx.api()?.side("friday");
           ctx.setHover(null);
           if (!ctx.instant) {
@@ -243,31 +237,19 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
       },
       {
         caption: "Tapping Ana opens her clip and transcript below the pinned count card.",
-        offMarks: [
-          {
-            sel: ".dlg-clip-sticky",
-            label: "Person pills hide while pinned",
-            fx: 1,
-            fy: 1,
-            offsetX: 28,
-            side: "right",
-          },
-        ],
         holdMs: 2200,
         async run(ctx) {
           await ctx.cursorTo('[data-target="quote-ana"]', {
             fx: 0.9,
             fy: 0.4,
-            ms: 550,
+            ms: 500,
             hoverSel: '[data-target="quote-ana"]',
           });
-          await ctx.press(220, '[data-target="quote-ana"]');
+          await ctx.press(250, '[data-target="quote-ana"]');
           ctx.api()?.clip(true);
           ctx.setHover(null);
-          if (!ctx.instant) {
-            await ctx.hold(30);
-          }
-          ctx.api()?.stickEnd(ctx.instant ? 0 : 560, ".dp-clip-quote--selected", 16);
+          // Two frames later, once React has rendered the selected row (called at once, there is nothing to pin yet).
+          requestAnimationFrame(() => requestAnimationFrame(() => ctx.api()?.pinUnder(".dp-clip-quote--selected", ctx.instant ? 0 : 300)));
           await ctx.ride('[data-target="quote-ana"]', 1600);
         },
       },
@@ -278,14 +260,15 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="quote-ana"] .dp-clip-quote__who', {
             fx: 0.5,
             fy: 0.5,
-            ms: 480,
+            ms: 500,
             hoverSel: '[data-target="quote-ana"]',
           });
-          await ctx.press(220, '[data-target="quote-ana"]');
-          ctx.api()?.clip(false);
+          await ctx.press(250, '[data-target="quote-ana"]');
           ctx.setHover(null);
-          ctx.api()?.up(ctx.instant ? 0 : 500);
-          await ctx.ride('[data-target="quote-ana"]', 750);
+          ctx.api()?.up(ctx.instant ? 0 : 250);
+          if (!ctx.instant) await ctx.hold(260);
+          ctx.api()?.clip(false);
+          await ctx.ride('[data-target="quote-ana"]', 500);
           await ctx.cursorOut();
         },
       },
@@ -303,10 +286,10 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo(SEG_UNSURE, {
             fx: 0.5,
             fy: 0.5,
-            ms: 450,
-            hoverSel: ".dlg-live__bar",
+            ms: 500,
+            hoverSel: '[data-target="side"]',
           });
-          await ctx.press(200, ".dlg-live__bar");
+          await ctx.press(250, '[data-target="side"]');
           ctx.api()?.side("unsure");
           ctx.setHover(null);
           if (!ctx.instant) {
@@ -321,13 +304,13 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="quote-mei"]', {
             fx: 0.9,
             fy: 0.4,
-            ms: 420,
+            ms: 500,
             hoverSel: '[data-target="quote-mei"]',
           });
-          await ctx.press(160, '[data-target="quote-mei"]');
+          await ctx.press(250, '[data-target="quote-mei"]');
           ctx.api()?.clip(true);
           ctx.setHover(null);
-          ctx.api()?.stick(ctx.instant ? 0 : 560, ".dp-side-sample__head", 16);
+          ctx.api()?.top(".dp-side-sample__head", 16, ctx.instant ? 0 : 300);
           await ctx.ride('[data-target="quote-mei"]', 1600);
         },
       },
@@ -338,13 +321,13 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="quote-mei"] .dp-clip-quote__who', {
             fx: 0.5,
             fy: 0.5,
-            ms: 520,
+            ms: 500,
             hoverSel: '[data-target="quote-mei"]',
           });
-          await ctx.press(240, '[data-target="quote-mei"]');
+          await ctx.press(250, '[data-target="quote-mei"]');
           ctx.api()?.clip(false);
           ctx.setHover(null);
-          ctx.api()?.up(ctx.instant ? 0 : 500);
+          ctx.api()?.up(ctx.instant ? 0 : 300);
           await ctx.ride('[data-target="quote-mei"]', 700);
           await ctx.cursorOut();
         },
@@ -363,11 +346,11 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="depth-1"]', {
             fx: 0.78,
             fy: 0.5,
-            ms: 550,
+            ms: 500,
             lx: 0,
             hoverSel: '[data-target="depth-1"]',
           });
-          await ctx.press(240, '[data-target="depth-1"]');
+          await ctx.press(250, '[data-target="depth-1"]');
           ctx.api()?.pick(1);
           ctx.setHover(null);
           await ctx.ride('[data-target="depth-1"]', 300);
@@ -387,19 +370,18 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
       },
       {
         caption: "Tapping send runs the study query at the chosen depth.",
-        holdMs: 650,
+        holdMs: 300,
         async run(ctx) {
           await ctx.cursorTo('[data-target="send"]', {
             fx: 0.5,
             fy: 0.5,
-            ms: 600,
+            ms: 500,
             hoverSel: '[data-target="send"]',
           });
-          await ctx.press(220, '[data-target="send"]');
+          await ctx.press(250, '[data-target="send"]');
           ctx.api()?.send();
-          ctx.api()?.analyze(true);
           ctx.setHover(null);
-          await ctx.ride('[data-target="send"]', 420);
+          await ctx.ride('[data-target="send"]', 300);
           await ctx.cursorOut();
         },
       },
@@ -409,9 +391,8 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
         async run(ctx) {
           ctx.api()?.answer();
           if (!ctx.instant) {
-            await ctx.hold(120);
-            ctx.api()?.stick(520);
-            await ctx.hold(540);
+            ctx.api()?.follow(300);
+            await ctx.hold(300);
           } else {
             ctx.api()?.follow(0);
           }
@@ -431,11 +412,11 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="level-1"]', {
             fx: 0.84,
             fy: 0.5,
-            ms: 300,
+            ms: 500,
             track: true,
             hoverSel: '[data-target="level-1"]',
           });
-          await ctx.press(140, '[data-target="level-1"]');
+          await ctx.press(250, '[data-target="level-1"]');
           ctx.api()?.level(1);
           ctx.setHover(null);
           await ctx.ride('[data-target="level-1"]', 420);
@@ -448,11 +429,11 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="level-2"]', {
             fx: 0.84,
             fy: 0.5,
-            ms: 350,
+            ms: 500,
             track: true,
             hoverSel: '[data-target="level-2"]',
           });
-          await ctx.press(200, '[data-target="level-2"]');
+          await ctx.press(250, '[data-target="level-2"]');
           ctx.api()?.level(2);
           ctx.setHover(null);
           await ctx.ride('[data-target="level-2"]', 650);
@@ -465,7 +446,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="quote-ana"]', {
             fx: 0.9,
             fy: 0.4,
-            ms: 450,
+            ms: 500,
             hoverSel: '[data-target="quote-ana"]',
           });
         },
@@ -478,11 +459,11 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="level-0"]', {
             fx: 0.84,
             fy: 0.5,
-            ms: 450,
+            ms: 500,
             track: true,
             hoverSel: '[data-target="level-0"]',
           });
-          await ctx.press(200, '[data-target="level-0"]');
+          await ctx.press(250, '[data-target="level-0"]');
           ctx.api()?.level(0);
           ctx.setHover(null);
           await ctx.ride('[data-target="level-0"]', 700);
@@ -495,6 +476,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
     id: "thin",
     title: "Thin data and follow-up",
     demo: "thin",
+    ruledOut: "Ruled out: showing counts on follow-ups costs engineering effort and adds complexity for an unlikely case.",
     steps: [
       {
         caption: "Two of 300 shoppers triggers an early-signal flag instead of a chart.",
@@ -510,7 +492,7 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           await ctx.cursorTo('[data-target="thin-info"]', {
             fx: 0.5,
             fy: 0.5,
-            ms: 450,
+            ms: 500,
             lx: -36,
             hoverSel: '[data-target="thin-info"]',
           });
@@ -524,17 +506,17 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           ctx.setHover(null);
           await ctx.cursorTo('[data-target="chip-0"] .dlg-thin__chip-q', {
             afterText: true,
-            ms: 520,
+            ms: 500,
             hoverSel: '[data-target="chip-0"]',
           });
-          await ctx.press(220, '[data-target="chip-0"]');
+          await ctx.press(250, '[data-target="chip-0"]');
           ctx.api()?.ask();
           ctx.setHover(null);
           if (!ctx.instant) {
             await ctx.hold(100);
           }
           await ctx.cursorOut();
-          ctx.api()?.follow(ctx.instant ? 0 : 500);
+          ctx.api()?.follow(ctx.instant ? 0 : 300);
         },
       },
       {
@@ -544,8 +526,8 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
           ctx.api()?.reply();
           if (!ctx.instant) {
             await ctx.hold(100);
-            ctx.api()?.follow(600);
-            await ctx.hold(620);
+            ctx.api()?.follow(300);
+            await ctx.hold(300);
           } else {
             ctx.api()?.follow(0);
           }
@@ -559,62 +541,20 @@ export const FLOW_LIST: readonly FlowDefinition[] = [
     demo: "before",
     steps: [
       {
-        caption: "The old study chat receives the same delivery-date question.",
-        holdMs: 550,
-        async run(ctx) {
-          ctx.api()?.send();
-        },
-      },
-      {
-        caption: "The reply prints a prose wall, raw pipe table, and detached quotes.",
-        holdMs: 650,
-        async run(ctx) {
-          for (let i = 0; i < 5; i++) {
-            ctx.api()?.line();
-            if (!ctx.instant) {
-              await ctx.hold(320);
-            }
-          }
-        },
-      },
-      {
         caption: "Vague words, raw markdown, and unlinked quotes slow down verification.",
-        holdMs: 1600,
+        holdMs: 0,
         offMarks: [
-          {
-            sel: ".dlg-before__raw",
-            label: "Raw pipe markdown table",
-            fx: 1,
-            fy: 0.5,
-            offsetX: 28,
-            side: "right",
-          },
-          {
-            sel: ".dlg-before__quote:first-of-type",
-            label: "Quotes detached from claims",
-            fx: 1,
-            fy: 0.5,
-            offsetX: 28,
-            side: "right",
-          },
-          {
-            sel: ".dlg-before__quote:last-of-type",
-            label: "Timestamps not playable",
-            fx: 1,
-            fy: 0.5,
-            offsetX: 28,
-            side: "right",
-          },
+          { sel: ".dlg-before__raw", label: "Raw pipe markdown table" },
+          { sel: ".dlg-before__quote:first-of-type", label: "Quotes detached from claims" },
+          { sel: ".dlg-before__quote:last-of-type", label: "Timestamps not playable" },
         ],
         async run(ctx) {
-          ctx.api()?.mark();
-          if (!ctx.instant) {
-            await ctx.hold(420);
-          }
-          ctx.api()?.note("Unstated count", ".dlg-mark");
-          if (!ctx.instant) {
-            await ctx.hold(450);
-          }
+          const d = ctx.api();
+          if (!d) return;
+          d.send();
+          for (let i = 0; i < 5; i++) d.line();
+          d.mark();
+          d.note("Unstated count", ".dlg-mark");
         },
       },
     ],
