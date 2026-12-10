@@ -85,9 +85,9 @@ const LEVELS = ["Insight", "Chart", "People"] as const;
 /* Keep the newest content in view: ease the panel body's scroll (600 ms ease-in-out), never a snap. */
 /* cubic-bezier(0.4, 0, 0.2, 1), sampled */
 const ease = (p: number) => { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; const x = 3 * 0.4 * m * (1 - m) ** 2 + 3 * 0.2 * m * m * (1 - m) + m ** 3; if (x < p) lo = m; else hi = m; } const m = (lo + hi) / 2; return 3 * m * m * (1 - m) + m ** 3; };
-function follow(ms = 500, up = false) {
+function follow(ms = 500, up = false, root: ParentNode = document) {
   ms *= K();
-  const body = document.querySelector<HTMLElement>(".dlg-stage__body");
+  const body = root.querySelector<HTMLElement>(".dlg-stage__body");
   if (!body) return;
   const from = body.scrollTop, to = up ? 0 : body.scrollHeight - body.clientHeight;
   if (Math.abs(to - from) <= 1) return;
@@ -96,9 +96,9 @@ function follow(ms = 500, up = false) {
   requestAnimationFrame(step);
 }
 /** P14 item 5: while content grows above a pinned chip/control, keep its y steady by absorbing scrollHeight growth into scrollTop. Never call follow() during the grow. */
-function pinDuringGrow(ms = 400) {
+function pinDuringGrow(ms = 400, root: ParentNode = document) {
   ms *= K();
-  const body = document.querySelector<HTMLElement>(".dlg-stage__body");
+  const body = root.querySelector<HTMLElement>(".dlg-stage__body");
   if (!body) return;
   let lastH = body.scrollHeight;
   const t0 = performance.now();
@@ -328,6 +328,9 @@ export default function DialogueMotionStage({
   const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
   useEffect(() => { const id = requestAnimationFrame(() => setFrameEl(document.getElementById("frame"))); return () => cancelAnimationFrame(id); }, []);
   const tick = useRef<ReturnType<typeof setInterval> | null>(null);
+  // /dialogue/short: several stages share a page, so each one scrolls only its own body.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const scope = (): ParentNode => rootRef.current ?? document;
 
   const setClipState = (on: boolean) => {
     if (tick.current) {
@@ -394,7 +397,7 @@ export default function DialogueMotionStage({
           // Ana's clip opens only when her row is tapped; leaving People closes it.
           if (i < 2) api.clip(false);
           // With the tabs on top, content only grows below them; any scroll would move the row.
-          if (!tabsTop) pinDuringGrow(400);
+          if (!tabsTop) pinDuringGrow(400, scope());
           return i;
         });
       },
@@ -403,13 +406,13 @@ export default function DialogueMotionStage({
       // P15 item 17: tap a follow-up chip; it becomes the next question and its answer fills in below.
       ask: () => { setThinAsk(true); setThinAnalyzing(true); },
       reply: () => { setThinAnalyzing(false); setThinAnswer(true); },
-      follow: (ms = 600) => follow(ms),
+      follow: (ms = 600) => follow(ms, false, scope()),
       // P16 round 3: while a player grows, ease the chat toward its end every frame, so no still frame holds a
       // half-revealed row across the card's bottom edge.
       // P16 round 3: ease an element's top to `pad` px below the body's top edge (the toggles keep their chips in view).
       top: (sel: string, pad = 8, ms = 700) => {
         ms *= K();
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body"); const el = document.querySelector<HTMLElement>(sel);
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); const el = scope().querySelector<HTMLElement>(sel);
         if (!body || !el) return;
         const from = body.scrollTop, to = Math.max(0, from + (el.getBoundingClientRect().top - body.getBoundingClientRect().top) / zoomOf(body) - pad), t0 = performance.now();
         const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -420,12 +423,12 @@ export default function DialogueMotionStage({
       // in view every frame, so the scroll and the grow are one motion and nothing lands in a second step.
       stick: (ms = 560, sel?: string, pad = 8) => {
         ms *= K();
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
         const t0 = performance.now();
         const step = () => { const now = performance.now();
           const max = body.scrollHeight - body.clientHeight;
           let want = max;
-          const el = sel ? document.querySelector<HTMLElement>(sel) : null;
+          const el = sel ? scope().querySelector<HTMLElement>(sel) : null;
           if (el) want = Math.min(max, Math.max(0, body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top) / zoomOf(body) - pad));
           if (want > body.scrollTop) body.scrollTop = want;
           if (now - t0 < ms) requestAnimationFrame(step);
@@ -436,10 +439,10 @@ export default function DialogueMotionStage({
       // while never scrolling the element's top behind a pinned sticky count header.
       stickEnd: (ms = 560, sel = "", pad = 8) => {
         ms *= K();
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
         const t0 = performance.now();
         const step = () => { const now = performance.now();
-          const el = document.querySelector<HTMLElement>(sel);
+          const el = scope().querySelector<HTMLElement>(sel);
           if (el) {
             const z = zoomOf(body);
             const bodyR = body.getBoundingClientRect();
@@ -459,7 +462,7 @@ export default function DialogueMotionStage({
       },
       chase: (ms = 1300, rate = 0.07) => {
         ms *= K(); rate /= K();
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); if (!body) return;
         const t0 = performance.now();
         const step = () => { const now = performance.now();
           const max = body.scrollHeight - body.clientHeight, left = max - body.scrollTop;
@@ -475,7 +478,7 @@ export default function DialogueMotionStage({
       // P16: scroll just enough that an element's bottom sits `pad` px above the panel body's bottom edge.
       reveal: (sel: string, pad = 16, ms = 600) => {
         ms *= K();
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body"); const el = document.querySelector<HTMLElement>(sel);
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); const el = scope().querySelector<HTMLElement>(sel);
         if (!body || !el) return;
         const b = body.getBoundingClientRect(), r = el.getBoundingClientRect();
         const to = Math.max(0, Math.min(body.scrollHeight - body.clientHeight, body.scrollTop + (r.bottom - b.bottom) / zoomOf(body) + pad));
@@ -485,22 +488,22 @@ export default function DialogueMotionStage({
         requestAnimationFrame(step);
       },
       // Clip open: one eased scroll that lands the element 16px under the pinned count band (or the body's top edge).
-      pinUnder: (sel: string, ms = 300) => { ms *= K(); const body = document.querySelector<HTMLElement>(".dlg-stage__body"); const el = document.querySelector<HTMLElement>(sel); if (!body || !el) return; const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky"); const z = zoomOf(body); const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top; const from = body.scrollTop; const to = Math.max(0, from + (el.getBoundingClientRect().top - anchor) / z - 16); if (ms <= 0) { body.scrollTop = to; return; } const t0 = performance.now(); const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
+      pinUnder: (sel: string, ms = 300) => { ms *= K(); const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); const el = scope().querySelector<HTMLElement>(sel); if (!body || !el) return; const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky"); const z = zoomOf(body); const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top; const from = body.scrollTop; const to = Math.max(0, from + (el.getBoundingClientRect().top - anchor) / z - 16); if (ms <= 0) { body.scrollTop = to; return; } const t0 = performance.now(); const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
       // P16 loop seam for add-only takes: a spacer one body tall lands under the chat and the body eases to it, so the
       // conversation scrolls up and out like a new chat. The panel, its header and composer never leave the card.
       clear: (ms = 700) => {
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body");
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body");
         if (!body) return;
         setClearH(body.clientHeight);
-        requestAnimationFrame(() => requestAnimationFrame(() => follow(ms)));
+        requestAnimationFrame(() => requestAnimationFrame(() => follow(ms, false, scope())));
       },
-      up: (ms = 600) => follow(ms, true),
+      up: (ms = 600) => follow(ms, true, scope()),
       pause: () => { if (tick.current) clearInterval(tick.current); },
       // Picker: pin the answer top in view so the 4.7s poster still shows the count (not only the clip).
       deep: () => {
         setSide(pick >= 2 ? "unsure" : false);
         if (pick >= 3) api.clip(true);
-        const body = document.querySelector<HTMLElement>(".dlg-stage__body");
+        const body = scope().querySelector<HTMLElement>(".dlg-stage__body");
         const ans = body?.querySelector<HTMLElement>(".dlg-grow, .dlg-fill, .dlg-stage__item");
         if (body && ans) {
           requestAnimationFrame(() => { body.scrollTop = Math.max(0, ans.offsetTop); });
@@ -755,7 +758,7 @@ export default function DialogueMotionStage({
   ) : null;
 
   return (
-    <div className={["dp-study-chat dlg-live dlg-stage", `dlg-stage--${demo}`, frozen ? "dlg-stage--still" : "", demo === "hero" ? "" : "dlg-live--bare", dialogueProductFontClassName].filter(Boolean).join(" ")} data-demo={demo}>
+    <div ref={rootRef} className={["dp-study-chat dlg-live dlg-stage", `dlg-stage--${demo}`, frozen ? "dlg-stage--still" : "", demo === "hero" ? "" : "dlg-live--bare", dialogueProductFontClassName].filter(Boolean).join(" ")} data-demo={demo}>
       {demo === "hero" ? (
         <div className="dp-study-chat__head">
           <div className="dp-study-chat__head-top">

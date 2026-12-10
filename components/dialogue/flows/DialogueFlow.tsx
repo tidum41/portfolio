@@ -1,6 +1,7 @@
 "use client";
 
 import MacCursor from "@/components/MacCursor";
+import PlayPauseButton from "@/components/PlayPauseButton";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import DialogueMotionStage from "@/components/dialogue/live/DialogueMotionStage";
 import { STAGES, stageBox } from "@/components/dialogue/motion/stages";
@@ -45,13 +46,15 @@ export interface DialogueFlowProps {
   id: FlowId;
   /** Start playing automatically on mount (ignored when prefers-reduced-motion is set). */
   autoPlay?: boolean;
+  /** /dialogue/short: no side rail; the pause and play control sits on the figure well. Default false. */
+  bare?: boolean;
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps) {
+export default function DialogueFlow({ id, autoPlay = true, bare = false }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
   const stageMeta = STAGES[flow.demo];
   const baseBox = stageBox(flow.demo, false);
@@ -655,7 +658,7 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
   const atEnd = stepIndex >= flow.steps.length - 1;
 
   return (
-    <section className="dlg-flow" data-flow-id={flow.id} aria-label={flow.title}>
+    <section className={bare ? "dlg-flow dlg-flow--bare" : "dlg-flow"} data-flow-id={flow.id} aria-label={flow.title}>
       <div className="dlg-flow__main">
         <div className="dlg-flow__stage-col">
           <div className="dlg-flow__viewport">
@@ -716,76 +719,81 @@ export default function DialogueFlow({ id, autoPlay = true }: DialogueFlowProps)
                   ))}
                 </div>
               ) : null}
+              {bare && !prefersReducedMotion() ? (
+                <PlayPauseButton isPlaying={playing} onToggle={playing ? handlePause : handlePlay} />
+              ) : null}
             </div>
           </div>
         </div>
 
-        <aside className="dlg-flow__rail" aria-label="Flow status and playback controls">
-          <p className="dlg-flow__counter" data-flow-counter="" data-copy-status="proposal">
-            Step {stepIndex + 1} of {flow.steps.length}
-          </p>
-
-          <p className="dlg-flow__caption" data-copy-status="proposal">
-            {currentStep.caption}
-          </p>
-
-          {flow.ruledOut ? (
-            <p className="dlg-flow__ruled" data-copy-status="proposal">
-              <span className="dlg-flow__ruled-line" aria-hidden />
-              <span>{flow.ruledOut}</span>
+        {bare ? null : (
+          <aside className="dlg-flow__rail" aria-label="Flow status and playback controls">
+            <p className="dlg-flow__counter" data-flow-counter="" data-copy-status="proposal">
+              Step {stepIndex + 1} of {flow.steps.length}
             </p>
-          ) : null}
 
-          <div className="dlg-flow__controls" role="group" aria-label="Flow playback controls">
-            {playing ? (
+            <p className="dlg-flow__caption" data-copy-status="proposal">
+              {currentStep.caption}
+            </p>
+
+            {flow.ruledOut ? (
+              <p className="dlg-flow__ruled" data-copy-status="proposal">
+                <span className="dlg-flow__ruled-line" aria-hidden />
+                <span>{flow.ruledOut}</span>
+              </p>
+            ) : null}
+
+            <div className="dlg-flow__controls" role="group" aria-label="Flow playback controls">
+              {playing ? (
+                <button
+                  type="button"
+                  className="dlg-flow__btn dlg-flow__btn--primary"
+                  onClick={handlePause}
+                  data-flow-control="pause"
+                  data-copy-status="proposal"
+                >
+                  <span className="dlg-flow__shape dlg-flow__shape--pause" aria-hidden>
+                    <span />
+                    <span />
+                  </span>
+                  Pause
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="dlg-flow__btn dlg-flow__btn--primary"
+                  onClick={handlePlay}
+                  data-flow-control="play"
+                  data-copy-status="proposal"
+                >
+                  <span className="dlg-flow__shape dlg-flow__shape--play" aria-hidden />
+                  Play
+                </button>
+              )}
+
               <button
                 type="button"
-                className="dlg-flow__btn dlg-flow__btn--primary"
-                onClick={handlePause}
-                data-flow-control="pause"
+                className="dlg-flow__btn"
+                onClick={handleReplay}
+                data-flow-control="replay"
                 data-copy-status="proposal"
               >
-                <span className="dlg-flow__shape dlg-flow__shape--pause" aria-hidden>
-                  <span />
-                  <span />
-                </span>
-                Pause
+                Replay
               </button>
-            ) : (
+
               <button
                 type="button"
-                className="dlg-flow__btn dlg-flow__btn--primary"
-                onClick={handlePlay}
-                data-flow-control="play"
+                className="dlg-flow__btn"
+                onClick={handleStepForward}
+                disabled={atEnd}
+                data-flow-control="step"
                 data-copy-status="proposal"
               >
-                <span className="dlg-flow__shape dlg-flow__shape--play" aria-hidden />
-                Play
+                Step forward
               </button>
-            )}
-
-            <button
-              type="button"
-              className="dlg-flow__btn"
-              onClick={handleReplay}
-              data-flow-control="replay"
-              data-copy-status="proposal"
-            >
-              Replay
-            </button>
-
-            <button
-              type="button"
-              className="dlg-flow__btn"
-              onClick={handleStepForward}
-              disabled={atEnd}
-              data-flow-control="step"
-              data-copy-status="proposal"
-            >
-              Step forward
-            </button>
-          </div>
-        </aside>
+            </div>
+          </aside>
+        )}
       </div>
     </section>
   );

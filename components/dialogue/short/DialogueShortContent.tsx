@@ -1,0 +1,154 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import CaseStudyBody from "@/components/CaseStudyBody";
+import CaseStudyOpen from "@/components/CaseStudyOpen";
+import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
+import StaticFigure from "@/components/dialogue/StaticFigure";
+import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
+import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
+
+const CaseStudyTOC = dynamic(() => import("@/components/CaseStudyTOC"));
+
+function Section({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="dialogue-cs-section"
+      style={{
+        scrollMarginTop: 96,
+        paddingBottom: 0,
+        marginBottom: "var(--dialogue-section-gap)",
+      }}
+    >
+      <ScrollReveal>{children}</ScrollReveal>
+    </section>
+  );
+}
+
+function ClaimH2({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <h2 className={["cs-claim-h2", className].filter(Boolean).join(" ")}>{children}</h2>;
+}
+
+function StatusLine({ children }: { children: React.ReactNode }) {
+  return <p className="cs-status-line">{children}</p>;
+}
+
+function Caption({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="dialogue-caption cs-caption">
+      <span className="dialogue-caption__sentence">{children}</span>
+    </p>
+  );
+}
+
+/** /dialogue/short: the /dialogue case study in six short beats, one figure each. Unlinked and noindex. */
+export default function DialogueShortContent() {
+  return (
+    <ShortFlowProvider>
+      <div className="dialogue-case-study dlg-short" data-pal="1" style={{ fontFamily: "var(--font-sans)" }}>
+        <div className="cs-layout">
+          <aside className="cs-aside">
+            <CaseStudyTOC items={[]} backHref="/" />
+          </aside>
+
+          <div className="cs-content" style={{ maxWidth: "var(--content-max-w)", minWidth: 0 }}>
+            <div className="cs-mobile-back">
+              <CaseStudyTOC items={[]} backHref="/" mobileBackOnly />
+            </div>
+
+            <CaseStudyOpen
+              title={DIALOGUE_TITLE}
+              subtitle="Dialogue runs AI-moderated interviews, and each study gets a chat. I redesigned its answer so a research team can move fast on an insight and still check the people behind it."
+              metadata={[
+                { _key: "role", label: "Role", values: ["Product designer (contract)"] },
+                { _key: "timeline", label: "Timeline", values: ["Dec 2025 to Mar 2026"] },
+                { _key: "scope", label: "Scope", values: ["Product design", "Prototyping in code"] },
+              ]}
+            >
+              <div className="cs-hero-media-frame">
+                <figure className="cs-figure dialogue-live-block">
+                  <ShortFlowSlot id="hero" label="The question is typed and sent, the count arrives, and tapping 225 names that group in a header" />
+                </figure>
+              </div>
+              <Caption>Illustrative data.</Caption>
+            </CaseStudyOpen>
+
+            <article style={{ minWidth: 0 }}>
+              <Section id="problem">
+                <ClaimH2>Teams needed answers fast, and the detail got lost</ClaimH2>
+                <CaseStudyBody>
+                  A fast answer and a deep one pull apart. The paragraph reads in seconds and hides the people behind each claim, and finding them means leaving it.
+                </CaseStudyBody>
+                <figure className="cs-figure dialogue-live-block">
+                  <DialogueRachelFrame tone="problem">
+                    <StaticFigure figure="problem-before">
+                      <DialogueDemoStill src="/dialogue/motion/variant-before-full.jpg" live={{ demo: "before", still: "final" }} label="Dialogue today: a long text answer with an emoji heading, &ldquo;Many found&rdquo; underlined as an unstated count, a table written out as raw pipe text, and quotes" />
+                    </StaticFigure>
+                  </DialogueRachelFrame>
+                </figure>
+                <Caption>The chat before: themes in prose, with no count and no way back to a person. Recreated with invented data.</Caption>
+              </Section>
+
+              <Section id="counts">
+                <ClaimH2>Every claim leads with how&nbsp;many, and both sides open</ClaimH2>
+                <StatusLine>Shipped</StatusLine>
+                <CaseStudyBody>
+                  The answer format took 8 versions to settle. The count is the level everyone reads, so it leads.
+                </CaseStudyBody>
+                <figure className="cs-figure dialogue-live-block">
+                  <ShortFlowSlot id="side" label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
+                </figure>
+                <Caption>Tapping 75 swaps in two of the unsure shoppers. Illustrative data.</Caption>
+              </Section>
+
+              <Section id="levels">
+                <ClaimH2>Every level at once was too&nbsp;slow, so depth became optional</ClaimH2>
+                <StatusLine>Concept</StatusLine>
+                <figure className="cs-figure dialogue-live-block">
+                  <ShortFlowSlot id="every" label="Tapping the 75 opens its people. Tapping Mei opens her clip, and the player pushes the count out of view." />
+                </figure>
+                <Caption>My first try opened each level below the last. By the time Mei&rsquo;s clip plays, the count it explains has scrolled out of view. Illustrative data.</Caption>
+              </Section>
+
+              <Section id="clips">
+                <ClaimH2>Playing the clip in place kept the answer in view</ClaimH2>
+                <StatusLine>Concept</StatusLine>
+                <CaseStudyBody>
+                  Depth had to be something the reader opens.
+                </CaseStudyBody>
+                <figure className="cs-figure dialogue-live-block">
+                  <ShortFlowSlot id="clip" label="Tapping 225 opens the person pills. Tapping Ana opens her clip and transcript below the pinned count card." />
+                </figure>
+                <Caption>A quote opens its clip right where the answer is. Illustrative data.</Caption>
+              </Section>
+
+              <section
+                id="takeaway"
+                className="cs-takeaway"
+                style={{
+                  scrollMarginTop: 96,
+                }}
+              >
+                <ScrollReveal>
+                  <h2 className="cs-claim-h2 cs-takeaway__claim">Fast and deep can share one answer when depth waits for a tap</h2>
+                  <CaseStudyBody>
+                    Everything here beyond the count is a concept I built in code, and none of it has been tested with a research team.
+                  </CaseStudyBody>
+                </ScrollReveal>
+              </section>
+            </article>
+          </div>
+        </div>
+      </div>
+    </ShortFlowProvider>
+  );
+}
