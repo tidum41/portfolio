@@ -3691,8 +3691,8 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
    including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
    open 45 degree chevron arms 4.5), independent of the crop's scale; the run sits 14px off the card and the ink stops 5px short of the target. */
-/* t530u: rose replaced by a deep friendly blue (far from the Dialogue #A8497A and from the portal's own indigo #2838E0); dark ground takes sky #38BDF8. */
-:root { --ann-accent: #075985; --ann-on-light: #075985; --ann-veil: rgba(255, 255, 255, 0.6); }
+/* t530u: rose replaced by a sky-700 blue #0369A1 (t530 follow-up, brighter than #075985; far from the Dialogue #A8497A and from the portal's own indigo #2838E0); dark ground takes sky #38BDF8. */
+:root { --ann-accent: #0369A1; --ann-on-light: #0369A1; --ann-veil: rgba(255, 255, 255, 0.6); }
 html[data-theme="dark"] { --ann-accent: #38BDF8; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }

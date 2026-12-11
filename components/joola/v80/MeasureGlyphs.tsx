@@ -22,7 +22,7 @@ const PATHS = {
 
 export function MeasureGlyph({ name }: { name: "clock" | "split" | "flag" }) {
   return (
-    <svg className="jv-measure__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg className="jv-measure__glyph" viewBox={name === "flag" ? "2 0 24 24" : "0 0 24 24"} fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {PATHS[name]}
     </svg>
   );

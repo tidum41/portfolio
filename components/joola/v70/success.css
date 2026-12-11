@@ -9,6 +9,8 @@
 .jo-cs .jv-success__note { margin: 32px 0 0; max-width: var(--measure); font-family: var(--font-sans); font-weight: 400; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-secondary); }
 @media (max-width: 767px) {
   .jo-cs .jv-measure { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .jo-cs .jv-measure > li { flex-direction: row; align-items: center; gap: 14px; }
+  /* Opus t529: icon top-aligned to the first line of its label (2px optical nudge to the cap height). */
+  .jo-cs .jv-measure > li { flex-direction: row; align-items: flex-start; gap: 14px; }
+  .jo-cs .jv-measure__glyph { margin-top: 2px; }
   .jo-cs .jv-measure__glyph { width: 24px; height: 24px; }
 }
