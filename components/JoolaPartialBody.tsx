@@ -33,8 +33,8 @@ const SHOT = {
   portal: { src: "/images/joola/v73/portal-import-d.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale portal with its sidebar navigation (New order selected) and Maya Collins of Dick's Sporting Goods signed in. Import order form is open as a modal over the New order screen: Autofilled from import lists ship to, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com and the dock 3 comment, a banner reads Scorpeus Pro V is 3,600. You usually order 36 with Use 36 and Keep 3,600, then the rows from the sheet and the order total." },
   afFinalD: { src: "/images/joola/v65/af-final-d-3x.webp", w: 1628, h: 696, scale: 1.5, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
   panel: { src: "/images/joola/v65/panel-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
-  /* t505 (note 7): six states and components from Mudit's Paper States and Component library pages at one 0.75x scale (pub-v64/t505/run-s2/learn_board.py). */
-  learnStates: { src: "/images/joola/v78/learn-board-2x.webp", w: 1628, h: 1358, scale: 1, alt: "Design system board from the Paper working file: a loading skeleton table, a server error card, table rows in default, hover and selected states, search fields in default, focus, disabled and error states, a quantity stepper with pack sizes and a minimum of 6 error, and status chips." },
+  /* t505 (note 7): six states and components captured live from the prototype (pub-v64/t520/run-s1/board_capture.mjs). */
+  learnStates: { src: "/images/joola/v80/learn-board-2x.webp", w: 1628, h: 1534, scale: 1, alt: "States and components from the prototype: a Quick order row with its quantity stepper, a Short on stock back-order prompt with back-order disabled, payment on Review with an expired card, the rep checklist for an emailed order form, credit meters within and over the limit, and the eight order status pills." },
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -213,7 +213,7 @@ export default function JoolaPartialBody() {
               <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
               <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
               <div className="jf-set jv-learn__figs">
-                <Frame shot={SHOT.learnStates} head={{ line: "Paper states and components" }} d={{ crop: [0, 0, 1628, 1358] }} />
+                <Frame shot={SHOT.learnStates} head={{ line: "States and components" }} d={{ crop: [0, 0, 1628, 1534] }} />
               </div>
             </div>
             <div className="jv-learn__item">
