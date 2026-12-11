@@ -269,18 +269,22 @@ function CompRow({ type, text }: { type: string; text: string }) {
 
 // ── Static fallbacks ──────────────────────────────────────────────────────────
 
+// One list for the eyebrow above each section AND the TOC rail (as JOOLA does), so they can't drift.
+// Replaces the Sanity cs.*Label fields and tocItems on this branch; ids are unchanged so deep links keep working.
+const SECTION_LABELS = {
+  problem: "Problem",
+  research: "Research",
+  process: "Before and after",
+  "decision-1": "Listing cards",
+  "decision-2": "Reviews",
+  "decision-3": "Quarter filter",
+  solution: "Solution",
+  reflection: "Learnings",
+} as const;
+const SECTION_ORDER = ["problem", "research", "process", "decision-1", "decision-2", "decision-3", "solution", "reflection"] as const;
+
 const FB = {
-  tocItems: [
-    { _key: "t1", id: "problem",    label: "Problem"           },
-    { _key: "t2", id: "research",   label: "Research"          },
-    { _key: "t3", id: "process",    label: "Before and after"  },
-    { _key: "t4", id: "decision-1", label: "Design Decision 1" },
-    { _key: "t5", id: "decision-2", label: "Design Decision 2" },
-    { _key: "t6", id: "decision-3", label: "Design Decision 3" },
-    { _key: "t7", id: "decision-4", label: "Design Decision 4" },
-    { _key: "t8", id: "solution",   label: "Solution"          },
-    { _key: "t9", id: "reflection", label: "Reflection"        },
-  ] as TocItem[],
+  tocItems: SECTION_ORDER.map((id, i) => ({ _key: `t${i + 1}`, id, label: SECTION_LABELS[id] })) as TocItem[],
   heroTagline:   "BruinLease, Case Study, 2026",
   heroTitle:     "Simplifying UCLA subleasing",
   heroBg:        "#C6DDF2",
@@ -377,9 +381,6 @@ const FB = {
   d3Label: "Design Decision",
   d3Heading: "The academic calendar is built-in.",
   d3Body: "Subleasing demand follows UCLA's academic calendar, not arbitrary calendar windows. One tap eliminates an initial barrier by filtering date ranges that work for you.",
-  d4Label: "Design Decision",
-  d4Heading: "Guiding listing creation",
-  d4Body: "Creating a listing requires a lot of manual selection. I landed on two listing flows that I would love to A/B test. While both have drawbacks, I landed on the stepped creation as it provides structure that reduces cognitive load by dividing sections.",
   solutionLabel: "Solution",
   solutionHeading: "BruinLease is a dedicated subleasing platform built specifically for UCLA students. Digestible listings, quarter-based search, verified identities, and in-app messaging in one place.",
   solutionBody: "",
@@ -452,12 +453,8 @@ async function BruinLeaseContent() {
     homepageComparison:     undefined as string | undefined,
     figmaComparison:        undefined as string | undefined,
     ueTestingVideo:         undefined as string | undefined,
-    oldFlowVideo:           undefined as string | undefined,
-    decision1Video:         undefined as string | undefined,
     heroPhonePos:           undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     d2PhonePos:             undefined as import("@/lib/sanity/queries").PhonePos | undefined,
-    d3BeforePhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
-    d3AfterPhonePos:        undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     solutionPhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
@@ -509,7 +506,7 @@ async function BruinLeaseContent() {
 
             {/* ── Problem ──────────────────────────────────────────────── */}
             <Section id="problem" noReveal>
-              <SectionLabel>{cs.problemLabel}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS.problem}</SectionLabel>
               <H2>{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
@@ -545,7 +542,7 @@ async function BruinLeaseContent() {
             {/* ── Research ─────────────────────────────────────────────── */}
             <ProgressiveChunk step={1}>
             <Section id="research">
-              <SectionLabel>{cs.researchLabel}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS.research}</SectionLabel>
               <H2>{cs.researchHeading}</H2>
 
               {cs.researchBodyPre && <Body>{cs.researchBodyPre}</Body>}
@@ -565,7 +562,7 @@ async function BruinLeaseContent() {
 
             {/* ── Process ──────────────────────────────────────────────── */}
             <Section id="process">
-              <SectionLabel>Before and after</SectionLabel>
+              <SectionLabel>{SECTION_LABELS.process}</SectionLabel>
               <H2>BruinLease moves the whole search into one app</H2>
               <ProcessFlowDiagram />
             </Section>
@@ -574,7 +571,7 @@ async function BruinLeaseContent() {
             {/* ── Decision 1 ───────────────────────────────────────────── */}
             <ProgressiveChunk step={2}>
             <Section id="decision-1">
-              <SectionLabel>{cs.d1Label}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS["decision-1"]}</SectionLabel>
               <H2>{cs.d1Heading}</H2>
               <Body>{cs.d1Body}</Body>
 
@@ -617,7 +614,7 @@ async function BruinLeaseContent() {
 
             {/* ── Decision 2 ───────────────────────────────────────────── */}
             <Section id="decision-2">
-              <SectionLabel>{cs.d2Label}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS["decision-2"]}</SectionLabel>
               <H2>{cs.d2Heading}</H2>
               <Body>{cs.d2Body}</Body>
               <ReviewAgentPipeline />
@@ -639,7 +636,7 @@ async function BruinLeaseContent() {
             {/* ── Decision 3 ───────────────────────────────────────────── */}
             <ProgressiveChunk step={3}>
             <Section id="decision-3">
-              <SectionLabel>{cs.d3Label}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS["decision-3"]}</SectionLabel>
               <H2>{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
 
@@ -653,47 +650,10 @@ async function BruinLeaseContent() {
             </Section>
             </ProgressiveChunk>
 
-            {/* ── Decision 4 ───────────────────────────────────────────── */}
-            <ProgressiveChunk step={4}>
-            <Section id="decision-4">
-              <SectionLabel>{cs.d4Label}</SectionLabel>
-              <H2>{cs.d4Heading}</H2>
-              <Body>{cs.d4Body}</Body>
-              {(cs.oldFlowVideo || cs.decision1Video) && (
-                <div className="pm-d4-row" style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", justifyContent: "center", margin: "var(--space-4) 0", alignItems: "center" }}>
-                  {cs.oldFlowVideo && (
-                    <div className="pm-d4-wrap cs-before-after" data-nudge="d4-continuous" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                      <PhoneMockup
-                        videoSrc={cs.oldFlowVideo}
-                        showFrame
-                        instanceKey="d4-before"
-                        {...pp(cs.d3BeforePhonePos)}
-                        style={{ border: "2px solid transparent" }}
-                      />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Continuous</p>
-                    </div>
-                  )}
-                  {cs.decision1Video && (
-                    <div className="pm-d4-wrap cs-before-after cs-d4-after" data-nudge="d4-stepped" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                      <PhoneMockup
-                        videoSrc={cs.decision1Video}
-                        showFrame
-                        instanceKey="d4-after"
-                        {...pp(cs.d3AfterPhonePos)}
-                        style={{ background: "var(--cs-after-fill)", border: "2px solid transparent" }}
-                      />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Stepped flow</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </Section>
-            </ProgressiveChunk>
-
             {/* ── Solution ─────────────────────────────────────────────── */}
-            <ProgressiveChunk step={5}>
+            <ProgressiveChunk step={4}>
             <Section id="solution">
-              <SectionLabel>{cs.solutionLabel}</SectionLabel>
+              <SectionLabel>{SECTION_LABELS.solution}</SectionLabel>
               <H2>{cs.solutionHeading}</H2>
               {cs.solutionBody && <Body>{cs.solutionBody}</Body>}
               <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
@@ -714,24 +674,12 @@ async function BruinLeaseContent() {
                   H2 heading — this label is the section's only heading-level
                   text, so it renders as a real <h2> to own the <h3>s below
                   (they'd otherwise read as children of the prior section's H2). */}
-              <SectionLabel as="h2" className="cs-reflection-heading">{cs.reflectionLabel}</SectionLabel>
-              <div className="reflection-grid" style={{ marginTop: 8 }}>
+              <SectionLabel as="h2" className="cs-reflection-heading">{SECTION_LABELS.reflection}</SectionLabel>
+              <div className="jv-learn">
                 {reflectionItems.map(({ _key, heading, body }) => (
-                  <div key={_key}>
-                    <h3 style={{
-                      fontFamily: "var(--font-sans-medium)",
-                      fontSize: "var(--fs-lg)",
-                      fontWeight: 500,
-                      color: "var(--color-text-primary)",
-                      margin: "0 0 8px",
-                      lineHeight: "var(--type-lg-lh, 1.35)",
-                      letterSpacing: "var(--type-tracking-none, -0.2px)",
-                    }}>
-                      {heading}
-                    </h3>
-                    <p style={{ fontSize: "var(--type-base, var(--fs-meta))", lineHeight: "var(--lh-body)", letterSpacing: "var(--ls-body)", color: "var(--color-text-secondary)", margin: 0 }}>
-                      {body}
-                    </p>
+                  <div key={_key} className="jv-learn__item">
+                    <h3 className="jv-learn__lead">{heading}</h3>
+                    <p className="jv-learn__body">{body}</p>
                   </div>
                 ))}
               </div>

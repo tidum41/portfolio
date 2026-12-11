@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { DialRoot, useDialKitController } from "dialkit-real";
 import "dialkit/styles.css";
 
-const PHONES = ["d2", "d4-continuous", "d4-stepped", "solution"] as const;
+const PHONES = ["d2", "solution"] as const;
 type Range = [number, number, number, number];
 const phone = () => ({
   x: [0, -40, 40, 1] as Range,
@@ -20,8 +20,6 @@ const phone = () => ({
 
 const CONFIG = {
   d2: phone(),
-  "d4-continuous": phone(),
-  "d4-stepped": phone(),
   solution: phone(),
   copy: { type: "action" as const, label: "Copy values" },
   reset: { type: "action" as const, label: "Reset" },
@@ -52,7 +50,7 @@ export default function PhoneNudgePanel() {
   useEffect(() => {
     for (const k of PHONES) {
       // The phone (frame + screen) is PhoneMockup's centred, scaled layer, so
-      // the grey card and D4 captions stay put. CSS `translate`/`scale`
+      // the grey card stays put. CSS `translate`/`scale`
       // compose with its existing `transform`.
       const el = document.querySelector<HTMLElement>(`[data-nudge="${k}"] [style*="translate(-50%, -50%)"]`);
       if (!el) continue;
