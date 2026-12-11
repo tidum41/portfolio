@@ -19,8 +19,8 @@ const SHOT = {
 /* QTY_V2: the 3,600 glyph (998, 582, 74 x 32), centre x and baseline. */
 const QTY_V2 = { x: 1035, tipY: 605.3 } as const;
 /* SENTENCE (t378u, H1b sentence aim): down at "3,600" in the banner sentence "Scorpeus Pro V is 3,600. You usually order 36.",
-   tip at the amber banner's top edge (y 534) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
-const SENTENCE = { x: 335, tipY: 534 } as const;
+   tip at the amber banner's top edge (y 534; t529: crop top 516 and tipY 520 keep the same tip-to-card-top gap) so the ink stops 5px short of the amber and the chevron stays on the frame ground. */
+const SENTENCE = { x: 335, tipY: 520 } as const;
 
 function Decision({ n, name, why, children }: { n: number; name: string; why: string; children: ReactNode }) {
   return (
@@ -82,7 +82,7 @@ export default function UploadDecisions() {
             },
             {
               step: "Final", final: true, line: "Flagging potential risks.", shot: SHOT.impLive,
-              d: { crop: [30, 530, 1456, 790], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
+              d: { crop: [30, 516, 1456, 804], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
             },
           ]}
         />
@@ -90,8 +90,8 @@ export default function UploadDecisions() {
       <Decision n={3} name="Designing for an edge case that is less likely" why="I wanted to design flags that minimize risk for buyers and for JOOLA sales team intervention; however, missing SKUs are rare.">
         <SplitPair
           cells={[
-            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 330, 1456, 598], outline: [{ r: [62, 730, 1393, 59] }] } },
-            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [30, 690, 1456, 648], outline: [{ r: [57, 1177, 423, 37] }] } },
+            { step: "Before", line: "Alert indication within order import preview, clear but rare case.", shot: SHOT.impV2, d: { crop: [32, 307, 1456, 621], outline: [{ r: [62, 730, 1393, 59] }] } },
+            { step: "Final", final: true, line: "Quieter feedback under totals, still indicative of an issue.", shot: SHOT.impFinal, d: { crop: [30, 667, 1456, 671], outline: [{ r: [57, 1177, 423, 37] }] } },
           ]}
         />
       </Decision>

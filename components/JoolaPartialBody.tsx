@@ -8,6 +8,7 @@ import UploadDecisions from "@/components/joola/v55/UploadDecisions";
 import AutofillFigure from "@/components/joola/v60/AutofillFigure";
 import RepPanelFigure from "@/components/joola/v62/RepPanelFigure";
 import DialKitDemo from "@/components/joola/v78/DialKitDemo";
+import { MeasureGlyph } from "@/components/joola/v80/MeasureGlyphs";
 import "@/components/joola/v70/success.css";
 
 /**
@@ -36,8 +37,6 @@ const SHOT = {
   panel: { src: "/images/joola/v80/panel-big5-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Big 5 Sporting Goods. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
   /* t521: Decision 3 Before = Mudit's deck #44 frame A, rendered from the prototype (rppanel=loose). h set from the capture. */
   panelBefore: { src: "/images/joola/v80/panel-before-big5-3x.webp", w: 888, h: 1350, scale: 1.5, alt: "Earlier rep decision panel for Big 5 Sporting Goods. The credit bar, payments, needed-by date and policy sit together in a grey box, a help line explains what Approve and Reject do, then 4 lines and 336 units, the reason, order type, and Reject and Approve." },
-  /* t505 (note 7): six states and components captured live from the prototype (pub-v64/t520/run-s1/board_capture.mjs). */
-  learnStates: { src: "/images/joola/v80/learn-board-2x.webp", w: 1628, h: 1534, scale: 1, alt: "States and components from the prototype: a Quick order row with its quantity stepper, a Short on stock back-order prompt with back-order disabled, payment on Review with an expired card, the rep checklist for an emailed order form, credit meters within and over the limit, and the eight order status pills." },
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -216,9 +215,6 @@ export default function JoolaPartialBody() {
             <div className="jv-learn__item">
               <p className="jv-learn__lead">{`It became easier to recognize challenges.`}</p>
               <p className="jv-learn__body">{`I built my own tests to find errors in my design states to consider engineering constraints, order scenarios, and to challenge my thinking.`}</p>
-              <div className="jf-set jv-learn__figs">
-                <Frame shot={SHOT.learnStates} head={{ line: "States and components" }} d={{ crop: [0, 0, 1628, 1534] }} />
-              </div>
             </div>
             <div className="jv-learn__item">
               <p className="jv-learn__lead">{`Building in code has become a fun part of my non-linear process.`}</p>
@@ -232,15 +228,15 @@ export default function JoolaPartialBody() {
               <p className="jv-learn__body">{`I was proud that I could design around their existing preferred method, while improving the self-serve model to free up time for the JOOLA team and their customers!`}</p>
             </div>
           </div>
-          {/* t468u #7: hierarchy and chunking, his words only. Lead in 500, the three measures as numbered tiles (CSS counters), the wish as the closing note. */}
+          {/* t468u #7: hierarchy and chunking, his words only. Lead in 500, the three measures as bare glyphs over labels, the wish as the closing note. */}
           <div className="jv-beat jv-success">
             <SubLabel>Measuring success</SubLabel>
             <p className="jv-success__lead">{`A tight timeline led to a well-thought-out prototype, but no testing and performance data.`}</p>
             <p className="jv-success__kicker">{`I wanted to measure:`}</p>
             <ul className="jv-measure">
-              <li>{`Order turnaround`}</li>
-              <li>{`How often importing was used vs quick order and catalog features`}</li>
-              <li>{`Types of errors caught`}</li>
+              <li><MeasureGlyph name="clock" /><span>{`Order turnaround`}</span></li>
+              <li><MeasureGlyph name="split" /><span>{`How often importing was used vs quick order and catalog features`}</span></li>
+              <li><MeasureGlyph name="flag" /><span>{`Types of errors caught`}</span></li>
             </ul>
             <p className="jv-success__note">{`I designed based on my own research and would have loved to speak not only to the internal JOOLA sales team, but with customers too to better understand their needs and ask questions that obsess over their workflow.`}</p>
           </div>

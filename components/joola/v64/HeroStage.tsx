@@ -24,7 +24,7 @@ export default function HeroStage() {
             width={2274}
             height={1980}
             alt=""
-            priority
+            preload
             quality={92}
             sizes="(max-width: 767px) 60vw, 540px"
           />
