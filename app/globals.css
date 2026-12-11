@@ -3710,8 +3710,11 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
 .jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 52px; }
 /* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. */
-@media (min-width: 768px) { .jf-frame:has(.jf-wrap--lead-down) { padding-top: max(0px, calc(var(--jf-card-pad) - 32px)); } .jf-frame:has(.jf-wrap--lead-down .jf-leader--wrap) { padding-top: 0; } }
-@media (max-width: 767px) { .jf-frame:has(.jf-wrap--lead-down) { padding-top: max(6px, calc(var(--jf-card-pad) - (100vw - 64px) * 0.0393)); } }
+/* t529: card top = side pad at every width. The 32px label zone is inside the scaled canvas (k = W/814 under 814), so the frame's top pad is pad - 32k;
+   the frame's own % padding resolves against its parent (W + 2 pad), so 100% - 2 pad is W. Floor 6px keeps the phone label off the figure edge. */
+.jf-frame:has(.jf-wrap--lead-down) { padding-top: max(6px, calc(var(--jf-card-pad) - 32px), calc(var(--jf-card-pad) - (100% - 2 * var(--jf-card-pad)) * 0.0393)); }
+@media (min-width: 768px) { .jf-frame:has(.jf-wrap--lead-down .jf-leader--wrap) { padding-top: 0; } }
+
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */
 .jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
