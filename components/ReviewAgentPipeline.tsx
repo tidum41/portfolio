@@ -3,7 +3,7 @@ import { BruinwalkLogo, RedditLogo, YelpLogo } from "@/components/ReviewSources"
 /**
  * BruinLease Decision 2: concept for how reviews reach a listing.
  *
- * Three sources -> one review agent (its four-node flow) -> "On the listing,
+ * Three sources -> one review agent (its three-node flow) -> "On the listing,
  * with sources", which leads into the phone demo below. Fills follow the
  * Before/After table: warm = where reviews are scattered today (Bruinwalk, the
  * campus-native one, a step stronger), blue = BruinLease. Connectors are
@@ -18,13 +18,13 @@ const SOURCES = [
   { Logo: RedditLogo },
 ];
 
-const STEPS = ["Posted listing", "Pull matching reviews", "Drop old and repeat posts", "Newest first"];
+const STEPS = ["Pull matching reviews", "Drop old and repeat posts", "Newest first"];
 
 export default function ReviewAgentPipeline() {
   return (
     <figure
       className="cs-rap"
-      aria-label="Concept: apartment reviews from Yelp, Bruinwalk and Reddit go to a review agent. For a posted listing it pulls matching reviews, drops old and repeat posts, sorts them newest first and shows them on the listing with sources"
+      aria-label="Concept: apartment reviews from Yelp, Bruinwalk and Reddit go to a review agent. It pulls matching reviews, drops old and repeat posts, sorts them newest first and shows them on the listing with sources"
     >
       <p className="cs-rap-label">Apartment reviews live on all three</p>
 

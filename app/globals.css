@@ -3939,6 +3939,9 @@ html[data-ds="1"] .cs-flow p.cs-flow-tag { text-wrap: balance; }
   /* One wire recipe for every connector; the agent panel only swaps the ground. */
   --rap-s: 1.5px;
   --rap-wire-ink: color-mix(in srgb, var(--color-text-3) 45%, var(--color-surface-1));
+  /* One column grid for the source tiles and the agent's nodes. */
+  --rap-cols: repeat(3, minmax(0, 1fr));
+  --rap-col-gap: var(--space-1);
   margin: var(--space-3) 0 0;
   padding: var(--space-4);
   background: var(--color-surface-1);
@@ -3951,10 +3954,11 @@ html[data-ds="1"] .cs-flow p.cs-flow-tag { text-wrap: balance; }
 .cs-rap p { margin: 0; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
 .cs-rap p.cs-rap-title { font-family: var(--font-sans-medium); font-weight: 500; color: var(--color-text-1); }
 .cs-rap p.cs-rap-label { margin-bottom: var(--space-15); color: var(--color-text-3); text-align: center; }
-.cs-rap .cs-rap-sources {
+.cs-rap .cs-rap-sources,
+.cs-rap .cs-rap-flow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
+  grid-template-columns: var(--rap-cols);
+  gap: var(--rap-col-gap);
 }
 .cs-rap .cs-rap-source {
   display: flex;
@@ -4000,7 +4004,7 @@ html[data-theme="dark"] .cs-rap-logo {
    --rap-x = centre of the first source column (3 columns, 2 gaps). */
 .cs-rap-link {
   --rap-r: var(--space-15);
-  --rap-x: calc((100% - 2 * var(--space-1)) / 6);
+  --rap-x: calc((100% - 2 * var(--rap-col-gap)) / 6);
   position: relative;
   height: var(--space-4);
 }
@@ -4029,30 +4033,34 @@ html[data-theme="dark"] .cs-rap-logo {
   border-bottom-right-radius: calc(var(--rap-r) + var(--rap-s) / 2);
 }
 /* Fills as in the Before/After table: blue = BruinLease (agent, endpoint). */
+/* The panel reaches past the tile row by exactly its own side padding, so its
+   contents sit on the tile grid and still have room inside the blue. */
 .cs-rap-agent {
   --rap-panel: var(--color-hero-tint);
-  padding: var(--space-3);
+  --rap-pad: var(--space-15);
+  margin-inline: calc(-1 * var(--rap-pad));
+  padding: var(--rap-pad);
   border-radius: var(--radius-card);
   background: var(--rap-panel);
   text-align: center;
 }
 html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
-/* The agent's flow: four nodes in a row, joined by straight wires that fill each
-   gap exactly. Labels stay on one line. */
-.cs-rap .cs-rap-flow {
-  --rap-gap: var(--space-3);
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: var(--rap-gap);
-  margin-top: var(--space-2);
+/* Small panel label, top left, flush with the first node. */
+.cs-rap .cs-rap-agent p.cs-rap-title {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-2);
+  text-align: left;
 }
+/* The agent's flow: three nodes, one under each source tile, joined by straight
+   wires that fill each column gap exactly. */
+.cs-rap .cs-rap-flow { margin-top: var(--space-1); }
 .cs-rap .cs-rap-node {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1);
   background: var(--color-surface-2);
   border-radius: var(--radius-card);
   font-family: var(--font-sans-medium);
@@ -4060,7 +4068,6 @@ html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
   font-size: var(--type-sm);
   line-height: var(--type-sm-lh);
   color: var(--color-text-1);
-  white-space: nowrap;
 }
 /* Dark: surface-2 is a grey close to the panel, so lift the blue instead. */
 html[data-theme="dark"] .cs-rap .cs-rap-node { background: color-mix(in srgb, var(--color-text-1) 12%, transparent); }
@@ -4069,7 +4076,7 @@ html[data-theme="dark"] .cs-rap .cs-rap-node { background: color-mix(in srgb, va
   position: absolute;
   right: 100%;
   top: calc(50% - var(--rap-s) / 2);
-  width: var(--rap-gap);
+  width: var(--rap-col-gap);
   border-top: var(--rap-s) solid color-mix(in srgb, var(--color-text-3) 45%, var(--rap-panel));
 }
 /* Endpoint: a small tag centred under the trunk, in the table's After fill. */
@@ -4085,17 +4092,13 @@ html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
 @media (max-width: 767px) {
   .cs-rap { padding: var(--space-15); }
   .cs-rap-logo { --rap-u: 0.56px; }
-  .cs-rap-agent { padding: var(--space-2); }
-}
-/* Narrower desktop and tablet: the row is tight, so shorter wires and less node
-   padding keep every label on one line. */
-@media (min-width: 768px) and (max-width: 1279px) {
-  .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); }
-  .cs-rap .cs-rap-node { padding-inline: var(--space-1); }
+  /* Stacked nodes have no columns to match, so the panel stays as wide as the tiles. */
+  .cs-rap-agent { margin-inline: 0; }
 }
 /* Below 768 the flow stacks, joined by short straight vertical wires. */
 @media (max-width: 767px) {
-  .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); flex-direction: column; align-items: center; }
+  .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--rap-gap); }
+  .cs-rap .cs-rap-node { padding-inline: var(--space-2); white-space: nowrap; }
   .cs-rap .cs-rap-node + .cs-rap-node::before {
     right: auto;
     top: auto;
