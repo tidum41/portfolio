@@ -7,6 +7,7 @@ import CaseStudyOpen from "@/components/CaseStudyOpen";
 import { FigureNotes, type FigureNote } from "@/components/dialogue/DialogueCaseStudyContent";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import DialogueChatLive from "@/components/dialogue/live/DialogueChatLive";
+import DeliveryDateTrial from "@/components/dialogue/live/DeliveryDateTrial";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
@@ -82,7 +83,7 @@ function Caption({ children, className }: { children: React.ReactNode; className
 export default function DialogueShortContent() {
   return (
     <ShortFlowProvider>
-      <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" data-qhover="a" style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" data-qhover="a" data-loop="a" style={{ fontFamily: "var(--font-sans)" }}>
         <div className="cs-layout">
           <aside className="cs-aside">
             <CaseStudyTOC items={[]} backHref="/" />
@@ -151,6 +152,12 @@ export default function DialogueShortContent() {
                   <ShortFlowSlot id="every" label="Tapping the 75 opens its people. Tapping Mei opens her clip, and the player pushes the count out of view." />
                 </figure>
                 <Caption>My first try opened each level below the last. By the time Mei&rsquo;s clip plays, the count it explains has scrolled out of view. Illustrative data.</Caption>
+                {/* Dec 11 (Mudit): the delivery-date trial from /dialogue, same frame and same initial state (the count's people open). */}
+                <figure className="cs-figure dialogue-live-block dlg-short-trial">
+                  <DialogueRachelFrame tone="solution">
+                    <div data-annotate="dialogue-trial/root"><DeliveryDateTrial initial={{ count: true, clip: false, asks: false }} /></div>
+                  </DialogueRachelFrame>
+                </figure>
               </Section>
 
               <Section id="clips" decision>

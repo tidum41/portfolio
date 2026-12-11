@@ -23,8 +23,8 @@ const LOOP_END_HOLD_MS = 2400;   // the end frame (on /short, the beat poster) s
 const DIP_OUT_MS = 200;          // exit faster than enter
 const DIP_IN_MS = 300;           // matches the recording's 300 ms enter
 const LOOP_START_HOLD_MS = 1200; // the start frame sits still, no cursor, before the first action
-/* /dialogue/short only: ?loop=a|b sets data-loop on the .dlg-short root. a slides the thread up and out of the panel and the start thread in
-   from below, b cuts the thread in place, and neither fades the panel. No attribute (every other route, and the default) = the dip above. */
+/* /dialogue/short only: data-loop="a" is the default on the .dlg-short root; ?loop=b|fade switches it. a slides the thread up and out of the panel and the start thread in
+   from below, b cuts the thread in place, and neither fades the panel. fade (and no attribute, on every other route) = the dip above. */
 const loopVariant = (): "a" | "b" | null => {
   if (typeof document === "undefined") return null;
   const v = document.querySelector(".dlg-short")?.getAttribute("data-loop");

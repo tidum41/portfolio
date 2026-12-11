@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
 const HOVER = ["b", "c"];
-const LOOP = ["a", "b"];
+const LOOP = ["b", "fade"];
 
 /** Hover option A is the default (data-qhover="a" is on the .dlg-short root in DialogueShortContent). `?hover=b|c` swaps in the other
-    two quote-row hover options from short.css for reference. `?loop=a|b` sets data-loop on the root, which picks one of two loop
+    two quote-row hover options from short.css for reference. Loop A is the default reset (data-loop="a" is on the root too). `?loop=b|fade` sets data-loop on the root, which picks one of the other two loop
     resets for the flow player (short.css, and loopVariant in DialogueFlow). Any other value, or none, leaves the defaults. */
 export default function ShortHoverSwitch() {
   const params = useSearchParams();
@@ -24,7 +24,7 @@ export default function ShortHoverSwitch() {
     if (loop) root.setAttribute("data-loop", loop);
     return () => {
       root.setAttribute("data-qhover", "a");
-      root.removeAttribute("data-loop");
+      root.setAttribute("data-loop", "a");
     };
   }, [hover, loop]);
 

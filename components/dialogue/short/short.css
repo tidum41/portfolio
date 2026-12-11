@@ -238,9 +238,9 @@
   .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
 }
 
-/* Round 1211 loop options (?loop=a|b). Default = the panel dips through the well. Neither option blanks the panel: the header, composer and play control stay put.
+/* Round 1211 loop reset. Default = loop A (Mudit, Dec 11). ?loop=fade brings back the old reset, the panel dipping through the well. Neither option blanks the panel: the header, composer and play control stay put.
    a: the thread slides up and out, then the start thread slides in from below. b: the thread cuts in place. Both hold the start frame 600ms. */
-.dlg-short[data-loop] .dlg-flow__stage .dlg-motion-frame__panel[data-dip] { opacity: 1; }
+.dlg-short[data-loop]:not([data-loop="fade"]) .dlg-flow__stage .dlg-motion-frame__panel[data-dip] { opacity: 1; }
 .dlg-short[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel .dlg-stage__body { transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
 .dlg-short[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel[data-dip="out"] .dlg-stage__body { transform: translateY(-32px); opacity: 0; transition-duration: 240ms; }
 .dlg-short[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel[data-dip="in"] .dlg-stage__body { transform: translateY(32px); opacity: 0; transition: none; }

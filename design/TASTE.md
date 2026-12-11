@@ -339,3 +339,5 @@ Defaults: specific headings and copy, section order details, figure choices and 
 - 2026-12-10 | Mudit: depth entry direction is C1 lane rows (Paper Depth entry, Dec 10). He asked to cut cognitive load further; refinement in progress, not yet built in code.
 - 2026-12-10 | Mudit approved C1 refined for D1: legend rows are the button, chevron on hover (faint on touch), one side open at a time, repeated header removed, tap again closes. Replaces the underline depth entry.
 - 2026-12-11 | Mudit picked hover A (warm row, chip darkens one shade with it) as default; B and C kept behind ?hover= for reference.
+- 2026-12-11 | Mudit: the lane-label underline goes back to square ends ('the unrounded underlines were better'). Supersedes the round caps in the Dec 10 line; the rest of that line stands.
+- 2026-12-11 | Mudit picked loop A as the default reset for looping demos; B and the old fade are kept behind ?loop=.
