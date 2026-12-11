@@ -2,10 +2,10 @@
  * BruinLease Before / After ledger + supporting survey stat.
  *
  * Desktop: step rail | Before | After. Each Before is its own warm chip that
- * hugs its text (scattered); every After sits in one continuous blue column
- * (one app). No wires or dividers.
+ * hugs its text (scattered); each After is its own blue chip, all one width, on
+ * the same row and at the same height as its Before. No wires or dividers.
  * Verify happens off-platform: its Before chips are dashed with an external-link
- * glyph, and the blue column breaks at that row.
+ * glyph.
  * Below 768px the step label sits above its chips; Before/After stay side by side.
  */
 
