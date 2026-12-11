@@ -16,7 +16,8 @@ export const RECORDING_SCALE = 640 / (STAGE_PANEL_W + 2 * STAGE_GUTTER);
 /** Extra panel height for a stage whose content would otherwise run past the card (the picker holds a composer
  *  with its depth chips under the answer, and Round 16's quotes line names the group on a second line, so no UI is cropped).
  *  Desktop and phone differ. */
-const EXTRA_H: Partial<Record<string, { d: number; m: number }>> = { picker: { d: 4, m: -28 }, toggles: { d: 80, m: 96 }, hero: { d: 120, m: 160 }, side: { d: 24, m: 24 }, clip: { d: 24, m: 24 }, every: { d: 24, m: 24 } };
+/* Round 1211 fix 1: hero +20 for the subtitle row (543 to 563). */
+const EXTRA_H: Partial<Record<string, { d: number; m: number }>> = { picker: { d: 4, m: -28 }, toggles: { d: 80, m: 96 }, hero: { d: 140, m: 180 }, side: { d: 24, m: 24 }, clip: { d: 24, m: 24 }, every: { d: 24, m: 24 } };
 
 export const STAGES = {
   hero: { shape: "square", tone: "solution", note: false },

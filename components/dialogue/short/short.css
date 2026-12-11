@@ -20,7 +20,7 @@
 @container (min-width: 535px) {
   .dlg-short .dlg-short-still--wide { display: contents; }
   .dlg-short .dlg-short-still--narrow { display: none; }
-  .dlg-short .dlg-short-well--hero { --well-h: 591px; --poster-shift: -32px; --panel-h: 543px; }
+  .dlg-short .dlg-short-well--hero { --well-h: 611px; --poster-shift: -32px; --panel-h: 563px; }
   .dlg-short .dlg-short-well--side,
   .dlg-short .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
   .dlg-short .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
