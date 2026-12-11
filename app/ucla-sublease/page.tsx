@@ -628,7 +628,7 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3AfterPhonePos)}
                         style={{ background: "var(--cs-after-fill)", border: "2px solid transparent" }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
+                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-link, #0B5FFF)", textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
                     </div>
                   )}
                 </div>

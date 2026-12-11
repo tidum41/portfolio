@@ -324,6 +324,8 @@ function DateCalendar({
                 userSelect: "none",
             }}
         >
+            {/* Phone sheets can be wider than a calendar needs; keep the grid a calendar's size, centred. */}
+            <div style={{ maxWidth: 320, marginInline: "auto" }}>
             <div
                 style={{
                     display: "flex",
@@ -430,6 +432,7 @@ function DateCalendar({
                         </div>
                     )
                 })}
+            </div>
             </div>
         </div>
     )
@@ -585,11 +588,15 @@ export default function QuarterPicker({
             // Convert screen coords → unscaled inner coords (parent is scaled).
             const s = scale > 0 ? scale : 1
             const gap = 8
-            const pad = isPhone ? 12 : 20
+            // Phones: the sheet spans the whole picker card (= the content column), so
+            // no page text shows beside it. Wider screens keep the compact popover.
+            const pad = isPhone ? 0 : 20
             const maxWidth = inner.clientWidth - pad * 2
             // Compact panel: at least the field width, up to content width.
             const fieldWidth = triggerRect.width / s
-            const width = Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
+            const width = isPhone
+                ? maxWidth
+                : Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
             const triggerLeft = (triggerRect.left - innerRect.left) / s
             const triggerRight = (triggerRect.right - innerRect.left) / s
             // Prefer aligning to the active field; right-align for Move Out so

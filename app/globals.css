@@ -4160,9 +4160,7 @@ html[data-theme="dark"] .bl-case .cs-quarter-picker {
   --qfm-accent: var(--color-link);
   --qfm-accent-bg: color-mix(in srgb, var(--color-link) 16%, transparent);
 }
-@media (max-width: 599px) {
-  /* The open calendar hangs over the next section; keep it on top. */
-  .bl-case #decision-3:has([role="dialog"]) { position: relative; z-index: 2; }
-  /* 44px day buttons are wider than a phone's seven columns and push Saturday off the panel. */
-  .bl-case .cs-quarter-picker .qfm-cal-day { min-width: 0; min-height: 0; }
-}
+/* The open calendar hangs over the next section; keep it on top at every width. */
+.bl-case #decision-3:has([role="dialog"]) { position: relative; z-index: 2; }
+/* 44px day buttons are wider than the panel's seven columns and push Saturday off it. */
+.bl-case .cs-quarter-picker .qfm-cal-day { min-width: 0; min-height: 0; }
