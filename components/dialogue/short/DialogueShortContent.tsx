@@ -5,6 +5,8 @@ import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import { FigureNotes, type FigureNote } from "@/components/dialogue/DialogueCaseStudyContent";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
+import DialogueChatLive from "@/components/dialogue/live/DialogueChatLive";
+import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
 import { ShortDataViz } from "@/components/dialogue/short/ShortDecisions";
@@ -144,6 +146,22 @@ export default function DialogueShortContent() {
                   <ShortFlowSlot id="clip" label="Tapping 225 opens the person pills. Tapping Ana opens her clip and transcript below the pinned count card." />
                 </figure>
                 <Caption>A quote opens its clip right where the answer is. Illustrative data.</Caption>
+              </Section>
+
+              <Section id="depth-entry">
+                <ClaimH2><span data-copy-status="proposal">A count opens the people behind it from its own row</span></ClaimH2>
+                <StatusLine><span data-copy-status="proposal">Concept</span></StatusLine>
+                <CaseStudyBody>
+                  <span data-copy-status="proposal">Each legend row is one button with its count. Tapping it opens that side&rsquo;s quotes right under it, and tapping it again closes them.</span>
+                </CaseStudyBody>
+                <figure className="cs-figure dialogue-live-block">
+                  <DialogueRachelFrame tone="solution" className="dlg-short-lanes">
+                    <div className={`dialogue-product-root dp-chat-panel-typography dlg-short-lanes__panel ${dialogueProductFontClassName}`}>
+                      <DialogueChatLive startAnswered quick height={0} depth="lanes" />
+                    </div>
+                  </DialogueRachelFrame>
+                </figure>
+                <Caption><span data-copy-status="proposal">Illustrative data.</span></Caption>
               </Section>
 
               <Section id="data-viz">

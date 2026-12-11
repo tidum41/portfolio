@@ -100,3 +100,42 @@
 /* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
 .dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
 .dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-share { opacity: 0; }
+/* Round 1211 D1: the live Study chat in its well. Fit height, so an opened side grows the panel downward only. */
+.dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-lanes__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+@media (max-width: 600px) { .dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+/* The depth entry (C1 lane rows). The card is warm, as in the Paper frames, with a hairline under the sentence. */
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) { background: var(--dp-bg); }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-viz-card__inner { gap: 12px; }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-title { padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-depth-entry__seg { padding: 0; border: 0; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+/* 6px of extra reach above the bar and below it. */
+.dlg-short .dlg-depth-entry__seg::before { content: ""; position: absolute; inset: -6px 0; }
+.dlg-short .dlg-depth-entry .dlg-depth-entry__seg:is(:hover, [data-hover], [data-press], [aria-expanded="true"]) { box-shadow: none; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+.dlg-short .dlg-depth-entry__seg:focus-visible { outline: none; }
+/* The rows read as a plain legend at rest; they bleed 8px so their text lines up with the bar. */
+.dlg-short .dlg-depth-entry__rows { display: flex; flex-direction: column; gap: 2px; margin: 8px -8px 0; }
+.dlg-short .dlg-depth-entry__row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 0; border-radius: var(--dp-radius-chip); background: transparent; font-family: inherit; font-size: var(--ds-text-xs); line-height: 16px; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry__row[data-press] { background: var(--dp-nav-active-bg); }
+/* A light focus treatment: the row's own fill, the chevron and a hairline. */
+.dlg-short .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
+.dlg-short .dlg-depth-entry__swatch { width: 8px; height: 8px; flex: 0 0 8px; border-radius: var(--ds-radius-xs); }
+.dlg-short .dlg-depth-entry__label { flex: 1; min-width: 0; color: var(--dp-muted); }
+.dlg-short .dlg-depth-entry__count { font-weight: 600; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
+/* The chevron's slot is always there, so nothing moves when it appears. */
+.dlg-short .dlg-depth-entry__chev { display: inline-flex; flex: 0 0 12px; width: 12px; height: 12px; color: var(--dp-ink); opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__chev svg { width: 12px; height: 12px; }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { opacity: 1; }
+.dlg-short .dlg-depth-entry__sample { margin: 6px 8px 8px; }
+/* Phones and touch: 44px rows, and a faint chevron that is always there. */
+@media (hover: none), (max-width: 600px) {
+  .dlg-short .dlg-depth-entry__row { height: 44px; }
+  .dlg-short .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+  .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
+}
+@media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }

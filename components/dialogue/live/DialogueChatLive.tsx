@@ -11,7 +11,8 @@ import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, WaveformIcon } fr
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import QueryingIndicator from "@/components/dialogue/product/QueryingIndicator";
-import { FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
+import { FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
+import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
 
 /*
  * Round P10: an interactive recreation of Dialogue's study chat, driven by real state
@@ -78,7 +79,10 @@ export default function DialogueChatLive({
   quick = false,
   initialSide = false,
   initialMore = false,
+  depth,
 }: {
+  /** /dialogue/short: the answer's depth entry is the lane rows (ShortDepthEntry) instead of the bar's side buttons. */
+  depth?: "lanes";
   /** Static frames: open the side sample (and its +73 page) on first paint. */
   initialSide?: boolean;
   initialMore?: boolean;
@@ -107,6 +111,7 @@ export default function DialogueChatLive({
     if (lvl >= 2) setSideOpen("unsure");
     if (lvl >= 3) setClipOpen(true);
   };
+  const [depthKey, setDepthKey] = useState(0); // lanes: a new key closes the open side
   const scrollRef = useRef<HTMLDivElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const raf = useRef(0);
@@ -164,6 +169,8 @@ export default function DialogueChatLive({
   };
 
   const reset = () => {
+    // The lanes figure rests on its answer, so minimize only closes the open side.
+    if (depth === "lanes") { setDepthKey((k) => k + 1); if (scrollRef.current) scrollRef.current.scrollTop = 0; return; }
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setStage("idle"); setLen(0); setSideOpen(false); setMoreOpen(false); setPlaying(null); setChartOpen(variant === "base");
@@ -238,7 +245,9 @@ export default function DialogueChatLive({
 
           {variant !== "before" && (stage === "streaming" || stage === "answered") ? (
             <ChartVizCard title={FINDING.slice(0, len)}>
-              {stage === "answered" && showChart ? (
+              {stage === "answered" && depth === "lanes" ? (
+                <FridayDepth key={depthKey} />
+              ) : stage === "answered" && showChart ? (
                 <>
                 <div className="dlg-live__bar" data-side={sideOpen || undefined}>
                   <ChartStackedBar
@@ -348,19 +357,38 @@ export default function DialogueChatLive({
   );
 }
 
+/** The Friday split with its depth entry: closed when it lands, one side open at a time, quotes under their own row. */
+export function FridayDepth() {
+  const [open, setOpen] = useState<"friday" | "unsure" | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  return (
+    <ShortDepthEntry
+      total={FRIDAY_TOTAL}
+      segments={[
+        { id: "friday", label: FRIDAY_SIDES.friday.label, value: FRIDAY_SIDES.friday.count, focal: true },
+        { id: "unsure", label: FRIDAY_SIDES.unsure.label, value: FRIDAY_SIDES.unsure.count, remainder: true },
+      ]}
+      openId={open}
+      onOpenChange={(id) => { setOpen(id as "friday" | "unsure" | null); setPlaying(null); setMore(false); }}
+      renderSample={(id) => <LiveSideSample headless side={id as "friday" | "unsure"} playing={playing} onPlay={setPlaying} more={more} onMore={() => setMore(true)} />}
+    />
+  );
+}
+
 /**
  * One side of the count, sampled (SideSample's markup), with the clip player attached to the row
  * that is playing. Selection only: tap a quote to open its player (one at a time); tap again to
  * close. Canonical Hearthside mock data only (MOCK-DATA.md §4c).
  */
-function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse }: { side: "friday" | "unsure"; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse: () => void }) {
+export function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse, headless = false }: { side: "friday" | "unsure"; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse?: () => void; /** No "N read it as ..., 2 shown" header or collapse button: the row above already says it and closes it. */ headless?: boolean }) {
   const rows = side === "friday" ? QUOTE_LIST_FRIDAY : QUOTE_LIST;
   const total = side === "friday" ? 225 : 75;
   const sideLabel = side === "friday" ? "read it as this Friday" : "unsure";
   const shown = rows.length;
   return (
     <div className="dp-side-sample" data-annotate-part="side-sample">
-      <p className="dp-side-sample__head dp-text-body">
+      {headless ? null : <p className="dp-side-sample__head dp-text-body">
         <span className="dp-summary__emph">{total}</span> {sideLabel}, {shown} shown
         <button
           type="button"
@@ -372,7 +400,7 @@ function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse }: { s
         >
           <ChevronUpIcon />
         </button>
-      </p>
+      </p>}
       <div className="dp-clip-quotes">
         {rows.map((q) => {
           const on = playing === q.participant;
