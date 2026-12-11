@@ -4045,12 +4045,12 @@ html[data-theme="dark"] .cs-rap-logo {
   text-align: center;
 }
 html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
-/* Small panel label, top left, flush with the first node. */
+/* Small panel label, centred like the "Apartment reviews" line above the tiles. */
 .cs-rap .cs-rap-agent p.cs-rap-title {
   font-size: var(--type-xs);
   line-height: var(--type-xs-lh);
   color: var(--color-text-2);
-  text-align: left;
+  text-align: center;
 }
 /* The agent's flow: three nodes, one under each source tile, joined by straight
    wires that fill each column gap exactly. */
