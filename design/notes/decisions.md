@@ -266,3 +266,7 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 - Item 19, Before is one still with four notes.
 
 **Why.** demos-1208/claude/ANSWERS-1209b.md, demos-1208/claude/opus-plan/BUILD-SPEC.md. **Revert.** `git revert` this round's commit.
+
+### Round 1211 C (2026-12-10): /dialogue/short annotates its Before
+
+**Decision.** The Problem still on /dialogue/short gets a "Dialogue today" status line and four gutter notes, with its panel moved 24px from the well's left edge at 760px and up. Phones show no notes and get a caption that names two of the faults. All new words are proposals: "Dialogue today"; "“Many”, no count"; "Counts answer another question"; "Raw table, hard to glance at"; "Quotes tied to no claim"; "The chat before: “Many” has no count, and the quotes are tied to no claim. Recreated with invented data." The cherry "Many found" mark stays (NEEDS MUDIT, D3:130). Note ink is the muted default, since violet is open (OQ 79). **Why.** short-1211/cde/SPEC.md section 2. **Revert.** `git revert` this round's part C commit.

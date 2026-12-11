@@ -652,7 +652,7 @@ export default function DialogueMotionStage({
           {/* Consult r1: the rest of the shipped answer anatomy, as plain text: emoji headings, a raw pipe-text table, a barred quote.
               Nothing here is cherry; "Many found" above is the one mark. The bar belongs to this "before" only (TASTE: no bar on our quotes). */}
           <div className="dlg-line dlg-before__rest" data-shown={frozen || lines >= sentences.length ? "" : undefined}>
-            <p className="dlg-before__h">{PROBLEM_ANSWER.themesHeading}</p>
+            <p className="dlg-before__h" data-note="themes">{PROBLEM_ANSWER.themesHeading}</p>
             <pre className="dlg-before__raw">{PROBLEM_ANSWER.table.join("\n")}</pre>
             <p className="dlg-before__h">{PROBLEM_ANSWER.quotesHeading}</p>
             {PROBLEM_ANSWER.quotes.map((q) => (

@@ -114,7 +114,7 @@ const REASON_ICON = { pro: Check, con: X } as const;
    and sits level with it in the right gutter, with a 20px hairline leader from the panel edge (ann-b, the note alone, lost).
    Under a 96px gutter, and on phones (600px and under), no note renders, and the caption already carries the same words (P16 round 3).
    Words are proposals (sprints/S4-BUILD-SPEC.md §7). check:dialogue-system (figure-notes) keeps them gated and 6 words or fewer. */
-type FigureNote = { anchor: string; text: string };
+export type FigureNote = { anchor: string; text: string };
 const PROBLEM_NOTES: FigureNote[] = [
   { anchor: ".dlg-before .dlg-mark", text: "“Many”, no count" },
   { anchor: ".dlg-before__quote", text: "Quotes tied to no claim" },
@@ -123,7 +123,7 @@ const NOTE_MIN_GUTTER = 96;
 const NOTE_INSET = 28; // panel edge to note: the 20px leader from the panel edge, then an 8px gap (.dlg-fig-note__leader in s2-options.css)
 const NOTE_END = 8; // note to the well's right edge
 
-function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote[] }) {
+export function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<{ y: number; left: number; width: number; text: string }[]>([]);
   useEffect(() => {

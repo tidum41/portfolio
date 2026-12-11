@@ -3,12 +3,14 @@
 import dynamic from "next/dynamic";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
+import { FigureNotes, type FigureNote } from "@/components/dialogue/DialogueCaseStudyContent";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
+import "@/components/dialogue/s2-options.css";
 
 const CaseStudyTOC = dynamic(() => import("@/components/CaseStudyTOC"));
 
@@ -42,9 +44,17 @@ function StatusLine({ children }: { children: React.ReactNode }) {
   return <p className="cs-status-line">{children}</p>;
 }
 
-function Caption({ children }: { children: React.ReactNode }) {
+/* Round 1211 C: what is weak in today's answer, one note per fault, in the Before figure's right gutter. Words are proposals. */
+const BEFORE_NOTES: FigureNote[] = [
+  { anchor: ".dlg-before .dlg-mark", text: "“Many”, no count" },
+  { anchor: '.dlg-before [data-note="themes"]', text: "Counts answer another question" },
+  { anchor: ".dlg-before .dlg-before__raw", text: "Raw table, hard to glance at" },
+  { anchor: ".dlg-before .dlg-before__quote", text: "Quotes tied to no claim" },
+];
+
+function Caption({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className="dialogue-caption cs-caption">
+    <p className={["dialogue-caption cs-caption", className].filter(Boolean).join(" ")}>
       <span className="dialogue-caption__sentence">{children}</span>
     </p>
   );
@@ -54,7 +64,7 @@ function Caption({ children }: { children: React.ReactNode }) {
 export default function DialogueShortContent() {
   return (
     <ShortFlowProvider>
-      <div className="dialogue-case-study dlg-short" data-pal="1" style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" style={{ fontFamily: "var(--font-sans)" }}>
         <div className="cs-layout">
           <aside className="cs-aside">
             <CaseStudyTOC items={[]} backHref="/" />
@@ -88,14 +98,18 @@ export default function DialogueShortContent() {
                 <CaseStudyBody>
                   A fast answer and a deep one pull apart. The paragraph reads in seconds and hides the people behind each claim, and finding them means leaving it.
                 </CaseStudyBody>
+                <StatusLine><span data-copy-status="proposal">Dialogue today</span></StatusLine>
                 <figure className="cs-figure dialogue-live-block">
-                  <DialogueRachelFrame tone="problem">
+                  <DialogueRachelFrame tone="problem" className="dlg-short-before">
                     <StaticFigure figure="problem-before">
                       <DialogueDemoStill src="/dialogue/motion/variant-before-full.jpg" live={{ demo: "before", still: "final" }} label="Dialogue today: a long text answer with an emoji heading, &ldquo;Many found&rdquo; underlined as an unstated count, a table written out as raw pipe text, and quotes" />
                     </StaticFigure>
+                    <FigureNotes panel=".dlg-live-still__panel" notes={BEFORE_NOTES} />
                   </DialogueRachelFrame>
                 </figure>
-                <Caption>The chat before: themes in prose, with no count and no way back to a person. Recreated with invented data.</Caption>
+                <Caption className="dlg-short-cap--wide">The chat before: themes in prose, with no count and no way back to a person. Recreated with invented data.</Caption>
+                {/* Phones show no notes, so their caption carries two of them (TASTE P16 round 3). CSS picks one: no swap on load. */}
+                <Caption className="dlg-short-cap--phone"><span data-copy-status="proposal">The chat before: &ldquo;Many&rdquo; has no count, and the quotes are tied to no claim. Recreated with invented data.</span></Caption>
               </Section>
 
               <Section id="counts">

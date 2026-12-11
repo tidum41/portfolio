@@ -70,3 +70,17 @@
   .dlg-short .dlg-short-well--poster .dlg-live-still:not([data-measured]) { height: calc(var(--panel-h) + var(--still-pad)); }
   .dlg-short .dlg-short-well--poster .dlg-live-still:not([data-measured]) .dlg-live-still__inner { right: 0; margin-inline: auto; }
 }
+/* Round 1211 C: the Before panel moves left so four notes fit in a 157px gutter, two lines or fewer each (TASTE sprint 4
+   fixes). The still centres its 535px stage (423 panel, 56 gutters) by transform, so the still takes the stage's width and
+   moves 32 left, which puts the panel 24 from the well's edge. Desktop only; phones keep the centred panel and no notes. */
+@media (min-width: 680px) { .dlg-short .dlg-short-before .dlg-live-still { width: calc(423px + 2 * 56px); margin-left: -32px; } }
+/* Notes use P15's muted ink (violet is not approved, OQ 79). The doubled attribute outranks the violet default in s2-options.css. */
+.dlg-short.dialogue-case-study[data-s4][data-s4] { --dlg-annot-ink: var(--color-text-secondary); }
+/* A two-line note centres on its anchor, with the leader at its middle. */
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note { transform: translateY(-50%); }
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note__leader { top: 50%; }
+.dlg-short .dlg-short-cap--phone { display: none; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-cap--wide { display: none; }
+  .dlg-short .dlg-short-cap--phone { display: block; }
+}
