@@ -2391,11 +2391,12 @@ html[data-theme="dark"] .project-image {
   width: 50%;
   max-width: none;
 }
+/* D4 phones are stacked (Continuous, then Stepped flow) at every width,
+   so each one is sized like a single phone. */
 .pm-d4-wrap {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: calc(50% - 12px);
-  max-width: calc(50% - 12px);
+  width: 50%;
+  max-width: none;
+  flex: none;
 }
 @media (max-width: 767px) {
   .pm-d2-wrap,

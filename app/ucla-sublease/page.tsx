@@ -12,6 +12,7 @@ import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import ReviewAgentPipeline from "@/components/ReviewAgentPipeline";
+import PhoneNudge from "@/components/PhoneNudge";
 import { getCaseStudy } from "@/lib/sanity/queries";
 import type { CompRow as CompRowData, TocItem, PhonePos } from "@/lib/sanity/queries";
 import { CASE_STUDY_LCP } from "@/lib/caseStudyNav";
@@ -394,6 +395,7 @@ export default function BruinLeasePage() {
           <PhoneMockupDevPanel />
         </>
       )}
+      <PhoneNudge />
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC
@@ -572,7 +574,7 @@ async function BruinLeaseContent() {
               <ReviewAgentPipeline />
               {cs.ueTestingVideo && (
                 <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
-                  <div className="pm-d2-wrap">
+                  <div className="pm-d2-wrap" data-nudge="d2">
                     <PhoneMockup
                       videoSrc={cs.ueTestingVideo}
                       showFrame
@@ -606,9 +608,9 @@ async function BruinLeaseContent() {
               <H2>{cs.d4Heading}</H2>
               <Body>{cs.d4Body}</Body>
               {(cs.oldFlowVideo || cs.decision1Video) && (
-                <div className="pm-d4-row" style={{ display: "flex", gap: "var(--space-3)", justifyContent: "center", margin: "var(--space-4) 0", alignItems: "flex-start" }}>
+                <div className="pm-d4-row" style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", justifyContent: "center", margin: "var(--space-4) 0", alignItems: "center" }}>
                   {cs.oldFlowVideo && (
-                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div className="pm-d4-wrap cs-before-after" data-nudge="d4-continuous" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <PhoneMockup
                         videoSrc={cs.oldFlowVideo}
                         showFrame
@@ -616,11 +618,11 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3BeforePhonePos)}
                         style={{ border: "2px solid transparent" }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Before</p>
+                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Continuous</p>
                     </div>
                   )}
                   {cs.decision1Video && (
-                    <div className="pm-d4-wrap cs-before-after cs-d4-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div className="pm-d4-wrap cs-before-after cs-d4-after" data-nudge="d4-stepped" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <PhoneMockup
                         videoSrc={cs.decision1Video}
                         showFrame
@@ -628,7 +630,7 @@ async function BruinLeaseContent() {
                         {...pp(cs.d3AfterPhonePos)}
                         style={{ background: "var(--cs-after-fill)", border: "2px solid transparent" }}
                       />
-                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-link, #0B5FFF)", textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
+                      <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: "var(--color-text-muted)", textAlign: "center", margin: 0 }}>Stepped flow</p>
                     </div>
                   )}
                 </div>
@@ -643,7 +645,7 @@ async function BruinLeaseContent() {
               <H2>{cs.solutionHeading}</H2>
               {cs.solutionBody && <Body>{cs.solutionBody}</Body>}
               <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
-                <div className="pm-solution-wrap">
+                <div className="pm-solution-wrap" data-nudge="solution">
                   <PhoneMockup
                     videoSrc="/solution.mp4"
                     showFrame
