@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Suspense } from "react";
 import CaseStudyBody from "@/components/CaseStudyBody";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import { FigureNotes, type FigureNote } from "@/components/dialogue/DialogueCaseStudyContent";
@@ -12,6 +13,7 @@ import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVide
 import ShortAskDemo from "@/components/dialogue/short/ShortAskDemo";
 import { ShortDataViz } from "@/components/dialogue/short/ShortDecisions";
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
+import ShortHoverSwitch from "@/components/dialogue/short/ShortHoverSwitch";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
 import "@/components/dialogue/s2-options.css";
@@ -203,6 +205,9 @@ export default function DialogueShortContent() {
             </article>
           </div>
         </div>
+        <Suspense fallback={null}>
+          <ShortHoverSwitch />
+        </Suspense>
       </div>
     </ShortFlowProvider>
   );
