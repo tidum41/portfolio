@@ -3762,8 +3762,9 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 
 /* ── BruinLease Before/After (Process) ── */
 /* A ledger: step rail | Before | After. Each Before is its own warm chip hugging
-   its text (scattered); every After sits in ONE continuous blue column (one app).
-   8px between lines in a step, 24px between steps; no wires, borders or dividers. */
+   its text (scattered); every After sits in one blue column (one app), which
+   breaks at Verify, the step that happens off-platform.
+   8px between lines in a step, 24px between steps; no wires or dividers. */
 .cs-flow-block { min-width: 0; container: cs-flow / inline-size; }
 .cs-flow {
   --rail: 168px;
@@ -3803,17 +3804,22 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .cs-flow-heads p { padding-inline: var(--cell-px); }
 .cs-flow-heads p:first-child { grid-column: 2; }
 .cs-flow .cs-flow-steps { position: relative; row-gap: var(--space-3); }
-/* The one blue column: painted once, behind every After, first line to last.
-   An absolute grid child takes its column's track as its containing block. */
-.cs-flow .cs-flow-steps::before {
+/* The blue column, in two segments with the Verify row (grid row 3) left empty:
+   ::before = Find + Compare, ::after = Reach out. An absolute grid child takes
+   its grid area as its containing block. */
+.cs-flow .cs-flow-steps::before,
+.cs-flow .cs-flow-steps::after {
   content: "";
   position: absolute;
   grid-column: 3;
+  grid-row: 1 / 3;
   inset: 0;
   background: var(--color-hero-tint);
   border-radius: var(--radius-card);
 }
-.cs-flow .cs-flow-step { position: relative; grid-column: 1 / -1; }
+.cs-flow .cs-flow-steps::after { grid-row: 4 / 5; }
+/* z-index keeps every row above both segments (::after would paint over it). */
+.cs-flow .cs-flow-step { position: relative; z-index: 1; grid-column: 1 / -1; }
 .cs-flow p.cs-flow-label { padding-block: var(--cell-py); }
 .cs-flow .cs-flow-lines {
   grid-column: 2 / -1;
@@ -3838,7 +3844,37 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
   color: var(--color-text-2);
 }
 html[data-theme="dark"] .cs-flow p.cs-flow-before { background: #3A3125; }
-html[data-theme="dark"] .cs-flow .cs-flow-steps::before { background: #223449; }
+html[data-theme="dark"] .cs-flow .cs-flow-steps::before,
+html[data-theme="dark"] .cs-flow .cs-flow-steps::after { background: #223449; }
+/* Off-platform chips: dashed and unfilled, with an external-link glyph. The
+   padding gives back the 1px border so size and text position match the others. */
+.cs-flow p.cs-flow-text.cs-flow-before.cs-flow-off {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--color-text-3) 75%, transparent);
+  padding: calc(var(--cell-py) - 1px) calc(var(--cell-px) - 1px);
+}
+.cs-flow-off-tail { white-space: nowrap; }
+.cs-flow-off-icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: var(--space-05);
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Sits 4px under the step label. */
+.cs-flow p.cs-flow-tag {
+  margin-top: calc(var(--space-05) - var(--cell-py));
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-3);
+}
 /* Stat: 8px under the table (like the Research stat cards); text starts on the
    table's step column (same 32px inset). Line + source grouped tighter. */
 .cs-flow-stat {
@@ -3873,7 +3909,8 @@ html[data-theme="dark"] .cs-flow .cs-flow-steps::before { background: #223449; }
   color: var(--color-text-3);
 }
 /* Beat the DS "p { text-wrap: wrap }" rule so two-line chips break evenly. */
-html[data-ds="1"] .cs-flow p.cs-flow-text { text-wrap: balance; }
+html[data-ds="1"] .cs-flow p.cs-flow-text,
+html[data-ds="1"] .cs-flow p.cs-flow-tag { text-wrap: balance; }
 /* Tablet and narrow desktop lanes: a slimmer rail and a wider Before column
    keep every chip on one line. */
 @container cs-flow (max-width: 799px) {
@@ -3894,10 +3931,12 @@ html[data-ds="1"] .cs-flow p.cs-flow-text { text-wrap: balance; }
   .cs-flow-heads { margin-bottom: var(--space-15); }
   .cs-flow-heads p:first-child { grid-column: 1; }
   .cs-flow .cs-flow-steps { row-gap: var(--space-2); }
-  /* Starts at the first chip, under the first step label. */
-  .cs-flow .cs-flow-steps::before { grid-column: 2; top: calc(var(--type-sm-lh) + var(--space-05)); }
+  /* Each segment starts at its first chip, under the step label. */
+  .cs-flow .cs-flow-steps::before,
+  .cs-flow .cs-flow-steps::after { grid-column: 2; top: calc(var(--type-sm-lh) + var(--space-05)); }
   .cs-flow .cs-flow-step { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-05); }
   .cs-flow p.cs-flow-label { padding: 0 var(--cell-px); }
+  .cs-flow p.cs-flow-tag { margin-top: 0; padding-inline: var(--cell-px); }
   .cs-flow .cs-flow-lines { grid-column: 1; }
   /* The blue column is painted separately, so the text can use its full width. */
   .cs-flow p.cs-flow-after { padding-right: 0; }

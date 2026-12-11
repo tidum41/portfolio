@@ -3,13 +3,19 @@
  *
  * Desktop: step rail | Before | After. Each Before is its own warm chip that
  * hugs its text (scattered); every After sits in one continuous blue column
- * (one app). No wires, arrows, borders or dividers.
+ * (one app). No wires or dividers.
+ * Verify happens off-platform: its Before chips are dashed with an external-link
+ * glyph, and the blue column breaks at that row.
  * Below 768px the step label sits above its chips; Before/After stay side by side.
  */
 
-type Step = { label: string; lines: { before: string; after: string }[] };
+type Step = {
+  label: string;
+  /** Marks the step as done off-platform and captions it. */
+  offPlatformTag?: string;
+  lines: { before: string; after: string }[];
+};
 
-// \u00a0 keeps a two-word name together when a chip wraps.
 const STEPS: Step[] = [
   {
     label: "Find",
@@ -21,9 +27,10 @@ const STEPS: Step[] = [
   },
   {
     label: "Verify",
+    offPlatformTag: "Leave the listing to check",
     lines: [
-      { before: "Apartment\u00a0reviews elsewhere", after: "Community reviews" },
-      { before: "Official UCLA calendar elsewhere", after: "Filter by quarter" },
+      { before: "Apartment reviews", after: "Community reviews" },
+      { before: "Official UCLA calendar", after: "Filter by quarter" },
     ],
   },
   {
@@ -31,6 +38,22 @@ const STEPS: Step[] = [
     lines: [{ before: "Separate apps", after: "In-app message" }],
   },
 ];
+
+/** The last word and the glyph never split across lines. */
+function OffPlatformText({ text }: { text: string }) {
+  const cut = text.lastIndexOf(" ") + 1;
+  return (
+    <>
+      {text.slice(0, cut)}
+      <span className="cs-flow-off-tail">
+        {text.slice(cut)}
+        <svg className="cs-flow-off-icon" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+          <path d="M3 9l6-6M4 3h5v5" />
+        </svg>
+      </span>
+    </>
+  );
+}
 
 export default function ProcessFlowDiagram() {
   return (
@@ -44,11 +67,20 @@ export default function ProcessFlowDiagram() {
         <ol className="cs-flow-steps">
           {STEPS.map((step) => (
             <li key={step.label} className="cs-flow-step">
-              <p className="cs-flow-label">{step.label}</p>
+              <div>
+                <p className="cs-flow-label">{step.label}</p>
+                {step.offPlatformTag && <p className="cs-flow-tag">{step.offPlatformTag}</p>}
+              </div>
               <ul className="cs-flow-lines">
                 {step.lines.map((line) => (
                   <li key={line.after} className="cs-flow-line">
-                    <p className="cs-flow-text cs-flow-before">{line.before}</p>
+                    {step.offPlatformTag ? (
+                      <p className="cs-flow-text cs-flow-before cs-flow-off">
+                        <OffPlatformText text={line.before} />
+                      </p>
+                    ) : (
+                      <p className="cs-flow-text cs-flow-before">{line.before}</p>
+                    )}
                     <p className="cs-flow-text cs-flow-after">{line.after}</p>
                   </li>
                 ))}
