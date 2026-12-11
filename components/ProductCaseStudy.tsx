@@ -32,7 +32,7 @@ export default function ProductCaseStudy({ body }: { body?: ReactNode }) {
             title={JOOLA_TITLE}
             metadata={[
               { _key: "role", label: "Role", values: ["Product design intern"] },
-              { _key: "timeline", label: "Timeline", values: ["3 weeks within a 10‑week internship", "Summer 2026"] },
+              { _key: "timeline", label: "Timeline", values: ["3 Weeks (within 10 week program)", "Summer 2026"] },
               {
                 _key: "team",
                 label: "Team",

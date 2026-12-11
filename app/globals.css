@@ -3558,7 +3558,7 @@ html[data-theme="dark"] .jo-cs {
   --jd-bar: #E4E2DC;
   --jd-accent: var(--jp-annotation);
   --jd-accent-ink: var(--ann-accent);
-  --jd-accent-wash: rgba(167, 17, 112, 0.12);
+  --jd-accent-wash: color-mix(in srgb, var(--ann-accent) 12%, transparent);
   --jd-accent-node: var(--ann-on-light); /* white node: deeper on-light rose (t380u) */
 }
 html[data-theme="dark"] {
@@ -3569,7 +3569,7 @@ html[data-theme="dark"] {
   --jd-bar: rgba(255, 255, 255, 0.10);
   --jd-accent: var(--ann-accent);
   --jd-accent-ink: var(--ann-accent);
-  --jd-accent-wash: rgba(251, 116, 202, 0.18);
+  --jd-accent-wash: color-mix(in srgb, var(--ann-accent) 18%, transparent);
   --jd-accent-node: var(--ann-accent); /* dark node #24282C keeps the ground rose */
 }
 
@@ -3633,14 +3633,14 @@ html[data-theme="dark"] {
 
 /* v35: one frame system, notes inside the frame */
 :root {
-  --jf-ground: #EFEEEA; --jf-ui-edge: rgba(16, 18, 20, 0.08);
+  --jf-ground: #EFEEEA; --jf-ui-edge: transparent;
   --jf-radius: var(--radius-control); --jf-ui-radius: 8px;
   --jf-pad-x: 32px; --jf-pad-top: 32px; --jf-pad-top-head: 24px; --jf-pad-bottom: 32px;
   --jf-head-h: 24px; --jf-head-gap: 16px;
   --jf-rail: 168px; --jf-rail-gap: 20px; --jf-band-gap: 10px; --jf-band-row: 22px;
   --jf-set-gap: 16px; --jf-text-gap: 20px; --jf-beat-gap: 96px; --jf-pair-gap: 28px;
 }
-html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: rgba(255, 255, 255, 0.06); }
+html[data-theme="dark"] { --jf-ground: #1B1F23; --jf-ui-edge: transparent; }
 @media (max-width: 767px) {
   :root { --jf-ui-radius: 4px; --jf-pad-x: 12px; --jf-pad-top: 12px; --jf-pad-top-head: 12px;
     --jf-pad-bottom: 12px; --jf-head-h: 20px; --jf-head-gap: 10px; --jf-set-gap: 12px; --jf-text-gap: 16px; --jf-beat-gap: 64px; --jf-band-row: 20px; --jf-pair-gap: 20px; }
@@ -3700,8 +3700,9 @@ html[data-theme="dark"] { --jf-kicker-before: #8A8A8A; }
    Light ground #EFEEEA takes rose #A71170; the dark ground #1B1F23 takes #FB74CA. One accent for every annotation,
    including the diagram notes (--jd-accent). Geometry is fixed CSS px in Frame.tsx (run 18, r8 quarter, 1.5 stroke,
    open 45 degree chevron arms 4.5), independent of the crop's scale; the run sits 14px off the card and the ink stops 5px short of the target. */
-:root { --ann-accent: #A71170; --ann-on-light: #8E0F60; --ann-veil: rgba(255, 255, 255, 0.6); }
-html[data-theme="dark"] { --ann-accent: #FB74CA; }
+/* t530u: rose replaced by a sky-700 blue #0369A1 (t530 follow-up, brighter than #075985; far from the Dialogue #A8497A and from the portal's own indigo #2838E0); dark ground takes sky #38BDF8. */
+:root { --ann-accent: #0369A1; --ann-on-light: #0369A1; --ann-veil: rgba(255, 255, 255, 0.6); }
+html[data-theme="dark"] { --ann-accent: #38BDF8; }
 .jf-ui { position: relative; }
 .jf-veil { position: absolute; background: var(--ann-veil); pointer-events: none; }
 /* t513: the leader's room under the card is exactly its label: run 14px off the card (page_checks) + the label's 9.6px below
@@ -3718,6 +3719,12 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
 .jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
 .jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 52px; }
+/* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. */
+/* t529: card top = side pad at every width. The 32px label zone is inside the scaled canvas (k = W/814 under 814), so the frame's top pad is pad - 32k;
+   the frame's own % padding resolves against its parent (W + 2 pad), so 100% - 2 pad is W. Floor 6px keeps the phone label off the figure edge. */
+.jf-frame:has(.jf-wrap--lead-down) { padding-top: max(6px, calc(var(--jf-card-pad) - 32px), calc(var(--jf-card-pad) - (100% - 2 * var(--jf-card-pad)) * 0.0393)); }
+@media (min-width: 768px) { .jf-frame:has(.jf-wrap--lead-down .jf-leader--wrap) { padding-top: 0; } }
+
 .jv-beat__detail { margin-top: var(--jf-text-gap); }
 /* v55 trial (t371u): Upload grouped by design decision */
 .jd-decisions { display: flex; flex-direction: column; gap: var(--jf-beat-gap); margin-top: 48px; }
@@ -3760,6 +3767,16 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
+
+/* t520u: figure visuals are pictures, not text. Nothing inside a figure's visual body is selectable or draggable; captions
+   (.jf-head, .jf-step, .jf-verdict, figcaption) and all body copy stay selectable. The lightbox stage was already user-select: none. */
+.jf-frame, .jf-frame *, .jf-fit, .jf-fit *, .jf-body, .jf-body *, .jd-panel *, .jf-zoomed, .jf-zoomed *, .jf-live, .jf-live *, .cs-lightbox-stage, .cs-lightbox-stage * {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.jf-frame img, .jf-frame video, .jf-fit img, .jf-fit video, .jf-live img, .jf-live video, .cs-lightbox-stage img, .cs-lightbox-stage video { -webkit-user-drag: none; }
+.jf-frame .jf-head, .jf-frame .jf-head *, .jf-fit .jf-head, .jf-fit .jf-head *, .jf-frame figcaption, .jf-frame figcaption *, .jf-frame .jf-step, .jf-frame .jf-verdict {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
 
 /* ── BruinLease Before/After (Process) ── */
 /* A ledger: step rail | Before | After. Each Before is its own warm chip hugging
