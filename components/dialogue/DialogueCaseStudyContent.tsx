@@ -105,7 +105,7 @@ type ReasonRow = { kind: "pro" | "con"; text: string };
 const LEVELS_TOGGLES: ReasonRow = { kind: "con", text: "One tab row sets the depth for the whole answer." };
 const LEVELS_KEPT: ReasonRow = { kind: "pro", text: "Each underlined claim opens its own detail, right under it." };
 const LEVELS_EXPLORED: ReasonRow = { kind: "con", text: "Asks for depth before you know if the count matters." };
-const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people reads as a pattern." };
+export const THIN_BAR: ReasonRow = { kind: "con", text: "A full bar for two people reads as a pattern." };
 const THIN_FLAG: ReasonRow = { kind: "pro", text: "Says why there is no chart, and offers follow-ups to count." };
 const REASON_ICON = { pro: Check, con: X } as const;
 

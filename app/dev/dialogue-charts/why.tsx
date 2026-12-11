@@ -111,6 +111,7 @@ function MarkChart({ t }: { t: T }) {
 }
 
 /** A ruled-out shape in the product's own chart card: full strength and static. */
+export { Mark as RuledOutMark };
 function Mark({ t }: { t: T }) {
   return (
     <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-why-mark ${dialogueProductFontClassName}`} role="img" aria-label={copyText(`mark-${t}`)}>

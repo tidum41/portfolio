@@ -270,3 +270,7 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 ### Round 1211 C (2026-12-10): /dialogue/short annotates its Before
 
 **Decision.** The Problem still on /dialogue/short gets a "Dialogue today" status line and four gutter notes, with its panel moved 24px from the well's left edge at 760px and up. Phones show no notes and get a caption that names two of the faults. All new words are proposals: "Dialogue today"; "“Many”, no count"; "Counts answer another question"; "Raw table, hard to glance at"; "Quotes tied to no claim"; "The chat before: “Many” has no count, and the quotes are tied to no claim. Recreated with invented data." The cherry "Many found" mark stays (NEEDS MUDIT, D3:130). Note ink is the muted default, since violet is open (OQ 79). **Why.** short-1211/cde/SPEC.md section 2. **Revert.** `git revert` this round's part C commit.
+
+### Round 1211 D2 (2026-12-10): /dialogue/short gets a data-viz decision
+
+**Decision.** A new section, "Charts count people out of their own group", shows four questions, each with the chart that was ruled out beside the template kept. The depth-entry decision (D1) is held while Mudit redesigns it in Paper. New words are proposals: "Kept: ranked rows"; "Ruled out: one bar, three parts"; "Kept: one row each"; and the reasons already proposed in why.tsx. The preference row is drawn on MOCK-DATA.md section 7's 2026-11-09 line (118, 72 and 110 as mock data), NEEDS MUDIT to confirm. **Why.** short-1211/cde/SPEC.md section 3. **Revert.** `git revert` this round's part D2 commit.

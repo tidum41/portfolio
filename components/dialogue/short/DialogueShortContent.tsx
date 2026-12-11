@@ -7,6 +7,7 @@ import { FigureNotes, type FigureNote } from "@/components/dialogue/DialogueCase
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
+import { ShortDataViz } from "@/components/dialogue/short/ShortDecisions";
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
@@ -143,6 +144,18 @@ export default function DialogueShortContent() {
                   <ShortFlowSlot id="clip" label="Tapping 225 opens the person pills. Tapping Ana opens her clip and transcript below the pinned count card." />
                 </figure>
                 <Caption>A quote opens its clip right where the answer is. Illustrative data.</Caption>
+              </Section>
+
+              <Section id="data-viz">
+                <ClaimH2>Charts count people out of their own group</ClaimH2>
+                <StatusLine>Concept</StatusLine>
+                <CaseStudyBody>
+                  Each kind of question has its own template. Answers from fewer than 3 people get a flag instead.
+                </CaseStudyBody>
+                <figure className="cs-figure dialogue-live-block">
+                  <ShortDataViz />
+                </figure>
+                <Caption>Illustrative data.</Caption>
               </Section>
 
               <section

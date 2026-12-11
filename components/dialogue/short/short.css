@@ -84,3 +84,19 @@
   .dlg-short .dlg-short-cap--wide { display: none; }
   .dlg-short .dlg-short-cap--phone { display: block; }
 }
+/* Round 1211 D2: a question, then the ruled-out card and the kept card side by side, hairline between rows. */
+.dlg-short .dlg-short-pair { display: flex; flex-direction: column; gap: 16px; }
+.dlg-short .dlg-short-pair + .dlg-short-pair { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--color-border-subtle); }
+/* The pair borrows /dialogue's thin-miss and counts classes, then takes the whole 640 as two columns, 48 apart, at 1:1. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss { max-width: none; margin: 0; zoom: 1; }
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss .dlg-match__tag { zoom: 1; }
+.dlg-short .dlg-short-pair .dlg-counts-x { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; }
+.dlg-short .dlg-short-pair .dlg-chart-sheet { margin: 0; }
+/* Every card fills its own column: the product panel's padding would inset the kept cards from the ruled-out ones. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-templates__panel { padding: 0; }
+/* why.css maps the series back to ramp B inside any .dlg-chart-sheet without its own data-pal. The preference card takes the page's palette. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-chart-sheet .dialogue-product-root { --dp-series-1: inherit; --dp-series-2: inherit; --dp-series-3: inherit; --dp-series-outline: inherit; --dp-series-select: inherit; }
+@media (max-width: 600px) { .dlg-short .dlg-short-pair .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+/* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-share { opacity: 0; }
