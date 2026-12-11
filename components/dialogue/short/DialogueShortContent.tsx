@@ -46,10 +46,10 @@ function StatusLine({ children }: { children: React.ReactNode }) {
 
 /* Round 1211 C: what is weak in today's answer, one note per fault, in the Before figure's right gutter. Words are proposals. */
 const BEFORE_NOTES: FigureNote[] = [
-  { anchor: ".dlg-before .dlg-mark", text: "“Many”, no count" },
-  { anchor: '.dlg-before [data-note="themes"]', text: "Counts answer another question" },
-  { anchor: ".dlg-before .dlg-before__raw", text: "Raw table, hard to glance at" },
-  { anchor: ".dlg-before .dlg-before__quote", text: "Quotes tied to no claim" },
+  { anchor: ".dlg-before .dlg-mark", text: "Says “many” but gives no number" },
+  { anchor: '.dlg-before [data-note="themes"]', text: "Table answers a different question" },
+  { anchor: ".dlg-before .dlg-before__raw", text: "Raw markdown, hard to scan" },
+  { anchor: ".dlg-before .dlg-before__quote", text: "Quotes aren’t tied to any claim" },
 ];
 
 function Caption({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -109,7 +109,7 @@ export default function DialogueShortContent() {
                 </figure>
                 <Caption className="dlg-short-cap--wide">The chat before: themes in prose, with no count and no way back to a person. Recreated with invented data.</Caption>
                 {/* Phones show no notes, so their caption carries two of them (TASTE P16 round 3). CSS picks one: no swap on load. */}
-                <Caption className="dlg-short-cap--phone"><span data-copy-status="proposal">The chat before: &ldquo;Many&rdquo; has no count, and the quotes are tied to no claim. Recreated with invented data.</span></Caption>
+                <Caption className="dlg-short-cap--phone"><span data-copy-status="proposal">The chat today says &ldquo;many&rdquo; with no number, and its quotes aren&rsquo;t tied to any claim. Recreated with invented data.</span></Caption>
               </Section>
 
               <Section id="counts">
