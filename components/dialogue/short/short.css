@@ -227,3 +227,13 @@
   .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
   .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
 }
+
+/* Round 1211: Before, the design decisions and the interactive demo read as three parts. A part heading is a hairline and one label;
+   each decision after the first is set apart by a hairline and space. */
+.dlg-short .dlg-short-part { margin: var(--space-5) 0 var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--dlg-guide-rule); }
+.dlg-short .dlg-short-part__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-22); line-height: 30px; color: var(--color-text-primary); }
+.dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-6); border-top: 1px solid var(--dlg-guide-rule); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-part { margin: var(--space-3) 0 var(--space-4); }
+  .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
+}

@@ -22,15 +22,18 @@ const CaseStudyTOC = dynamic(() => import("@/components/CaseStudyTOC"));
 
 function Section({
   id,
+  decision,
   children,
 }: {
   id: string;
+  /** A design decision: set apart from the one before it by a hairline and extra space. */
+  decision?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <section
       id={id}
-      className="dialogue-cs-section"
+      className={decision ? "dialogue-cs-section dlg-short-decision" : "dialogue-cs-section"}
       style={{
         scrollMarginTop: 96,
         paddingBottom: 0,
@@ -39,6 +42,15 @@ function Section({
     >
       <ScrollReveal>{children}</ScrollReveal>
     </section>
+  );
+}
+
+/* Round 1211: the page reads as three parts, Before, the design decisions and the interactive demo. Labels are proposals. */
+function PartHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="dlg-short-part">
+      <p className="dlg-short-part__label" data-copy-status="proposal">{children}</p>
+    </div>
   );
 }
 
@@ -99,6 +111,7 @@ export default function DialogueShortContent() {
             </CaseStudyOpen>
 
             <article style={{ minWidth: 0 }}>
+              <PartHeading>Before</PartHeading>
               <Section id="problem">
                 <ClaimH2>Teams needed answers fast, and the detail got lost</ClaimH2>
                 <CaseStudyBody>
@@ -118,7 +131,8 @@ export default function DialogueShortContent() {
                 <Caption className="dlg-short-cap--phone"><span data-copy-status="proposal">The chat today says &ldquo;many&rdquo; with no number, and its quotes aren&rsquo;t tied to any claim. Recreated with invented data.</span></Caption>
               </Section>
 
-              <Section id="counts">
+              <PartHeading>Design decisions</PartHeading>
+              <Section id="counts" decision>
                 <ClaimH2>Every claim leads with how&nbsp;many, and both sides open</ClaimH2>
                 <StatusLine>Shipped</StatusLine>
                 <CaseStudyBody>
@@ -130,7 +144,7 @@ export default function DialogueShortContent() {
                 <Caption>Tapping 75 swaps in two of the unsure shoppers. Illustrative data.</Caption>
               </Section>
 
-              <Section id="levels">
+              <Section id="levels" decision>
                 <ClaimH2>Every level at once was too&nbsp;slow, so depth became optional</ClaimH2>
                 <StatusLine>Concept</StatusLine>
                 <figure className="cs-figure dialogue-live-block">
@@ -139,7 +153,7 @@ export default function DialogueShortContent() {
                 <Caption>My first try opened each level below the last. By the time Mei&rsquo;s clip plays, the count it explains has scrolled out of view. Illustrative data.</Caption>
               </Section>
 
-              <Section id="clips">
+              <Section id="clips" decision>
                 <ClaimH2>Playing the clip in place kept the answer in view</ClaimH2>
                 <StatusLine>Concept</StatusLine>
                 <CaseStudyBody>
@@ -151,7 +165,7 @@ export default function DialogueShortContent() {
                 <Caption>A quote opens its clip right where the answer is. Illustrative data.</Caption>
               </Section>
 
-              <Section id="depth-entry">
+              <Section id="depth-entry" decision>
                 <ClaimH2><span data-copy-status="proposal">A count opens the people behind it from its own row</span></ClaimH2>
                 <StatusLine><span data-copy-status="proposal">Concept</span></StatusLine>
                 <CaseStudyBody>
@@ -167,7 +181,7 @@ export default function DialogueShortContent() {
                 <Caption><span data-copy-status="proposal">Illustrative data.</span></Caption>
               </Section>
 
-              <Section id="data-viz">
+              <Section id="data-viz" decision>
                 <ClaimH2>Charts count people out of their own group</ClaimH2>
                 <StatusLine>Concept</StatusLine>
                 <CaseStudyBody>
@@ -179,6 +193,7 @@ export default function DialogueShortContent() {
                 <Caption>Illustrative data.</Caption>
               </Section>
 
+              <PartHeading>Interactive demo</PartHeading>
               <Section id="ask">
                 <ClaimH2><span data-copy-status="proposal">Ask the sample study a question</span></ClaimH2>
                 <StatusLine>Concept</StatusLine>
