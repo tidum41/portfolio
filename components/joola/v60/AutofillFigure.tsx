@@ -55,7 +55,7 @@ const FINAL_W = 814, FINAL_H = 348;
 /* A card's desktop CSS width inside its 1px edge: the image, and the svg of outlines over it. */
 const innerPx = (viewW: number) => (viewW * BLOCK_W) / BASE - 2;
 const CARD_PX = innerPx(FINAL_W);
-const fromBelow = (x: number, tipY: number, label: string): Ann => ({
+const fromBelow = (x: number, tipY: number, label: string, flipNarrow?: { max: string }): Ann => ({
   kind: "leader",
   x,
   tipY,
@@ -63,6 +63,7 @@ const fromBelow = (x: number, tipY: number, label: string): Ann => ({
   /* 15 = the card edge plus the 14px run offset; 30.41 = the locked tip-to-run drop. */
   rise: +(((FINAL_H - tipY) * CARD_PX) / FINAL_W + 15 - 30.41).toFixed(2),
   label,
+  ...(flipNarrow ? { flipNarrow: true, narrowMax: flipNarrow.max } : {}),
 });
 
 const FINAL_D: CardSpec = {
@@ -75,7 +76,9 @@ const FINAL_D: CardSpec = {
   emails: [{ x: 20.5, y: 254.5, w: 379, h: 39 }],
   leaders: [
     fromBelow(32, 324, "Save for next time"), /* the save checkbox */
-    fromBelow(622, 252, "Default email marked"), /* the Default tag; stops under its chip */
+    /* t532: at phone the labels grow to 12px, so this one mirrors left of its tip and wraps clear of "Save for next time" (the room between them:
+       x 622 - 23.2s - (32 + 23.2s + about 123s for the first label) - 12 canvas px). */
+    fromBelow(622, 252, "Default email marked", { max: "calc(578px - 169px * var(--jf-ann-s))" }), /* the Default tag; stops under its chip */
   ],
 };
 
@@ -121,7 +124,7 @@ function CardView({ spec, alt }: { spec: CardSpec; alt: string }) {
       </div>
       <Outline viewW={spec.viewW} viewH={spec.viewH} rects={spec.fields} kind="fields" />
       <Outline viewW={spec.viewW} viewH={spec.viewH} rects={spec.emails} kind="emails" />
-      {spec.leaders.map((a, i) => <AnnLeader key={i} ann={a} crop={[0, 0, spec.viewW, spec.viewH]} />)}
+      {spec.leaders.map((a, i) => <AnnLeader key={i} ann={a} crop={[0, 0, spec.viewW, spec.viewH]} cardW={(spec.viewW * BLOCK_W) / BASE} />)}
     </div>
   );
 }

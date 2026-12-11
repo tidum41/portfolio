@@ -26,9 +26,11 @@ export type GroundMark = { readonly x: number; readonly text: string };
  * x: target centre; tipY: the y the arrow points at (figures' baseline when dir is up, banner top when dir is down).
  * flip: the run and label go left of x instead of right (mirrored).
  * wrap: the label breaks onto two lines with its last line on the run.
+ * flipNarrow (t532): below a 640px column the labels grow (--jf-ann-s), so this leader mirrors to the left of x (a right-hand label would
+ * leave the canvas). narrowMax: a CSS length capping that mirrored label's width (calc over --jf-ann-s) so it wraps clear of a neighbour.
  * rise: extra straight stem in CSS px, for a target higher inside the card, so the run and label still sit on the ground.
  */
-export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly flipNarrow?: boolean; readonly narrowMax?: string; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 /** specimen (t513): a narrow, portrait UI (the rep panel) shown at its own 1x width, centred; every other card fills the figure. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[]; readonly specimen?: boolean };
@@ -49,8 +51,8 @@ function annBox(r: Rect, crop: Rect): CSSProperties {
  * open chevron arms at 45 degrees and the label offset never scale with the crop, so the stem cannot stretch.
  * up: tip to run 25.41px (plus rise). down: 18.75px. Stroke 1.5, round caps and joins. Ink lands 5px short of the target.
  */
-const HW = 0.75, RUN = 18, R = 8, ARM = 4.5, LABEL_DY = 10.41, LABEL_X = 23.2;
-export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
+const HW = 0.75, RUN = 18, R = 8, ARM = 4.5, LABEL_DY = 10.91, LABEL_X = 23.2, LABEL_LH = 21;
+export function AnnLeader({ ann, crop, cardW }: { ann: Ann; crop: Rect; cardW: number }) {
   const [cx, cy, cw, ch] = crop;
   const up = ann.dir === "up";
   const d = up ? 1 : -1;
@@ -60,27 +62,38 @@ export function AnnLeader({ ann, crop }: { ann: Ann; crop: Rect }) {
   const far = o + d * S, apex = o + d * HW;
   const X = (v: number) => v * sx;
   const sweep = (d > 0) === (sx > 0) ? 1 : 0;
-  const path = `M${X(RUN)},${far} L${X(R)},${far} A8,8 0 0 ${sweep} 0,${far - d * R} L0,${apex}`;
+  /* t532: the stem is a rect so its length can follow --jf-ann-s; the tail (run + curve) is its own group. */
+  const tail = `M${X(RUN)},${far} L${X(R)},${far} A8,8 0 0 ${sweep} 0,${far - d * R}`;
+  const stemEnd = far - d * R;
+  const stemY0 = Math.min(apex, stemEnd), stemH0 = Math.abs(apex - stemEnd);
   const chev = up ? `M-4.5,${apex + 4.5} L0,${apex} L4.5,${apex + 4.5}` : `M-4.5,${apex - 4.5} L0,${apex} L4.5,${apex - 4.5}`;
   const pad = 4;
   const bx = Math.min(-ARM, X(RUN)) - pad, bw = RUN + ARM + 2 * pad;
   const by = Math.min(o, far) - pad, bh = S + 2 * pad;
-  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch) } as CSSProperties;
-  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? 20 : 0)).toFixed(2)}px)`;
-  const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px)` } : { left: `calc(var(--ld-x) + ${LABEL_X}px)` };
+  /* E: canvas px from the tip to the card edge it leaves (bottom edge when up, top edge when down). The card does not scale, so the
+     run is kept Q = far - E off the card, scaled: the tail sits E (s - 1) / s nearer the tip in the mark's own units (--ld-dy). */
+  const E = +((((up ? cy + ch - ann.tipY : ann.tipY - cy) / cw) * cardW)).toFixed(2);
+  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch), "--ld-dy": `calc(${E}px * (var(--jf-ann-s) - 1) / var(--jf-ann-s))`, "--ld-y0": `${stemY0}px`, "--ld-h0": `${stemH0}px`, ...(ann.narrowMax ? { "--ld-nmw": ann.narrowMax } : {}) } as CSSProperties;
+  /* t532: everything about the tip scales by --jf-ann-s (figure-zoom.css), so a label reads at least 12px at phone width.
+     The label is centred on the run, which sits far * s - d * E (s - 1) from the tip. */
+  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? LABEL_LH : 0)).toFixed(2)}px * var(--jf-ann-s) - ${d * E}px * (var(--jf-ann-s) - 1))`;
+  const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` } : { left: `calc(var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` };
+  const tipOrigin = `${-bx}px ${+(apex - by).toFixed(2)}px`;
   /* t380u: the part of the mark that lands on the white product card is drawn again in the deeper on-card rose (#8E0F60),
      clipped to the card box. Same path, same geometry; only the colour changes where it crosses onto the card. */
+  /* t532: the svg box stays at its 1x placement; the CSS transform (.jf-leader__mark) scales it about the tip, the same on the on-card copy. */
   const mark = (cls: string, data: boolean) => (
     <svg className={cls} {...(data ? { "data-annot": "mark", "data-lead": "curve-chevron" } : {})} width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
-      style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)` }}>
+      style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)`, transformOrigin: tipOrigin }}>
+      <rect className="jf-leader__stem" x={-HW} y={stemY0} width={2 * HW} height={stemH0} fill="currentColor" stroke="none" />
       <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-        <path className="jf-leader__path" d={path} />
+        <path className="jf-leader__path jf-leader__tail" d={tail} />
         <path className="jf-leader__chevron" d={chev} />
       </g>
     </svg>
   );
   return (
-    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}`} style={vars} aria-hidden="true">
+    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.flipNarrow && !ann.flip ? " jf-leader--nflip" : ""}`} style={vars} aria-hidden="true">
       {mark("jf-leader__mark", true)}
       <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>
       <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
@@ -153,7 +166,7 @@ function Window({ shot, view, uiW, className = "", eager }: { shot: Shot; view: 
         ) : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
       </div>
-      {view.ann ? <AnnLeader ann={view.ann} crop={crop} /> : null}
+      {view.ann ? <AnnLeader ann={view.ann} crop={crop} cardW={uiW} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
           {view.mark.text}

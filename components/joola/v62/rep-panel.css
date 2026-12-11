@@ -58,23 +58,24 @@
   transform: translateY(-50%);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10px * var(--jf-ann-s)); /* t532: callouts grow with --jf-ann-s (figure-zoom.css) */
 }
 
 .jrp-callout__tick {
-  flex: 0 0 24px;
+  flex: 0 0 calc(24px * var(--jf-ann-s));
   height: 0;
-  border-top: 1.5px solid var(--jd-accent-ink);
-  margin-left: 8px;
+  border-top: calc(1.5px * var(--jf-ann-s)) solid var(--jd-accent-ink);
+  margin-left: calc(8px * var(--jf-ann-s));
 }
 
 .jrp-callout__label {
   margin: 0;
   font-family: var(--font-sans-medium);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: calc(15px * var(--jf-ann-s));
+  line-height: calc(21px * var(--jf-ann-s));
   font-weight: 500;
   letter-spacing: 0;
+  min-width: 0; /* wraps inside the rail rather than past the canvas */
   color: var(--jd-accent-ink);
 }
 

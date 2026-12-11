@@ -78,7 +78,7 @@ export default function UploadDecisions() {
           cells={[
             {
               step: "Before", line: "Before, a typo can pass through without notice.", shot: SHOT.impV2,
-              d: { crop: [32, 306, 1456, 328.65] /* t513: card now 814 wide; bottom 29.35 units under the tip keeps the run 14px off the card */, ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              d: { crop: [32, 306, 1456, 328.65] /* t513: card now 814 wide; bottom 29.35 units under the tip keeps the run 14px off the card */, ann: { kind: "leader", ...QTY_V2, dir: "up", flipNarrow: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
             },
             {
               step: "Final", final: true, line: "Flagging potential risks.", shot: SHOT.impLive,
