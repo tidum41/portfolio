@@ -12,18 +12,17 @@ import {
 import InteractiveBadge from "@/components/InteractiveBadge";
 
 // ── Design tokens ─────────────────────────────────────────────────────────
-// The --qfm-* variables are only set for dark mode (globals.css); the fallbacks are the light mock.
+// BruinLease (tidum41/ucsubla) light tokens; the embedded app stays light in both site themes.
 const C = {
-    uclaBlue: "#2d68c4", // solid fill, both themes
+    uclaBlue: "#2d68c4",
     onBlue: "#ffffff",
-    accent: "var(--qfm-accent, #2d68c4)",
-    blueBg: "var(--qfm-accent-bg, rgba(45,104,196,0.1))",
-    darkSlate: "var(--qfm-text, #0f172a)",
-    slateGray: "var(--qfm-text-2, #64748b)",
-    lightSlate: "var(--qfm-text-3, #94a3b8)",
-    border: "var(--qfm-border, #E2E8F0)",
-    background: "var(--qfm-bg, #efefef)",
-    white: "var(--qfm-surface, #ffffff)",
+    blueBg: "rgba(45,104,196,0.1)",
+    darkSlate: "#0f172a",
+    slateGray: "#64748b",
+    lightSlate: "#94a3b8",
+    border: "#E2E8F0",
+    background: "#efefef",
+    white: "#ffffff",
     font: "var(--font-sans)",
 }
 
@@ -61,20 +60,20 @@ function injectPickerStyles() {
             box-shadow: 0 0 0 2px rgba(45,104,196,0.25), 0 1px 2px rgba(0,0,0,0.05);
         }
         .qfm-quarter-chip:focus-visible {
-            outline: 2px solid var(--qfm-accent, #2d68c4);
+            outline: 2px solid #2d68c4;
             outline-offset: 2px;
             border-radius: 9999px;
         }
         .qfm-cal-nav:focus-visible,
         .qfm-cal-day:focus-visible {
-            outline: 2px solid var(--qfm-accent, #2d68c4);
+            outline: 2px solid #2d68c4;
             outline-offset: 1px;
         }
         @media (hover: hover) and (pointer: fine) {
           .qfm-cal-day:hover:not([aria-disabled="true"]):not([aria-selected="true"]),
           .qfm-cal-nav:hover {
-            background: var(--qfm-accent-bg, rgba(45,104,196,0.1));
-            color: var(--qfm-accent, #2d68c4);
+            background: rgba(45,104,196,0.1);
+            color: #2d68c4;
           }
         }
         .qfm-cal-nav,
@@ -82,8 +81,8 @@ function injectPickerStyles() {
         @media (hover: none), (pointer: coarse) {
           .qfm-cal-nav:active,
           .qfm-cal-day:active:not([aria-disabled="true"]) {
-            background: var(--qfm-accent-bg, rgba(45,104,196,0.1));
-            color: var(--qfm-accent, #2d68c4);
+            background: rgba(45,104,196,0.1);
+            color: #2d68c4;
           }
         }
     `
@@ -126,7 +125,7 @@ function CalendarIcon({ active = false }: { active?: boolean }) {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ stroke: active ? C.accent : C.lightSlate, flexShrink: 0, transition: "stroke 0.15s ease", pointerEvents: "none" }}
+            style={{ stroke: active ? C.uclaBlue : C.lightSlate, flexShrink: 0, transition: "stroke 0.15s ease", pointerEvents: "none" }}
             aria-hidden="true"
         >
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -411,7 +410,7 @@ function DateCalendar({
                                 style={{
                                     width: "100%",
                                     height: "100%",
-                                    border: isToday && !isSelected ? `1px solid ${C.accent}` : "1px solid transparent",
+                                    border: isToday && !isSelected ? `1px solid ${C.uclaBlue}` : "1px solid transparent",
                                     borderRadius: 8,
                                     background: isSelected ? C.uclaBlue : "transparent",
                                     color: isSelected ? C.onBlue : C.darkSlate,
@@ -793,9 +792,9 @@ export default function QuarterPicker({
                             const chip: CSSProperties = {
                                 padding: "8px 16px",
                                 borderRadius: 9999,
-                                border: isSelected ? `1px solid ${C.accent}` : `1px solid ${C.border}`,
+                                border: isSelected ? `1px solid ${C.uclaBlue}` : `1px solid ${C.border}`,
                                 background: isSelected ? C.blueBg : C.white,
-                                color: isSelected ? C.accent : C.slateGray,
+                                color: isSelected ? C.uclaBlue : C.slateGray,
                                 fontWeight: 400,
                                 fontSize: 14,
                                 fontFamily: C.font,
