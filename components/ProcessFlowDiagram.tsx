@@ -1,70 +1,34 @@
-import type { ReactNode } from "react";
-
 /**
- * BruinLease Before / After table + supporting survey stat.
+ * BruinLease Before / After ledger + supporting survey stat.
  *
- * One grid, three columns everywhere: step | Before | After.
- * Each step is a stack of lines; each line is one Before cell and the After
- * cell that fixes it, side by side and equal height. Every Before line has an
- * After cell, so no column is ever left blank.
- * Two fills only: warm = research pain point (keyed in the Before head),
- * blue = BruinLease. No arrows, borders or dividers; steps are separated by space.
- * Below 768px the step label sits above its lines; Before/After stay side by side.
+ * Desktop: step rail | Before | After. Each Before is its own warm chip that
+ * hugs its text (scattered); every After sits in one continuous blue column
+ * (one app). No wires, arrows, borders or dividers.
+ * Below 768px the step label sits above its chips; Before/After stay side by side.
  */
 
-type Line = {
-  before: ReactNode;
-  pain?: boolean;
-  after?: ReactNode;
-  /** Secondary content inside the After cell (e.g. the verified-student note). */
-  afterExtra?: ReactNode;
-};
+type Step = { label: string; lines: { before: string; after: string }[] };
 
-type Step = { n: number; label: string; lines: Line[] };
-
+// \u00a0 keeps a two-word name together when a chip wraps.
 const STEPS: Step[] = [
   {
-    n: 1,
-    label: "Find a listing",
-    lines: [
-      {
-        before: "Facebook groups, Reddit threads, Instagram stories, word of mouth",
-        after: "Sign up with a UCLA email",
-        afterExtra: <span className="cs-flow-note">Everyone is a verified student</span>,
-      },
-    ],
+    label: "Find",
+    lines: [{ before: "Facebook groups, Reddit, Instagram", after: "UCLA email" }],
   },
   {
-    n: 2,
     label: "Compare",
+    lines: [{ before: "Listings in different formats", after: "Structured format" }],
+  },
+  {
+    label: "Verify",
     lines: [
-      {
-        before: "Compare listings in different formats",
-        pain: true,
-        after: "Browse listings in structured format",
-      },
+      { before: "Apartment\u00a0reviews elsewhere", after: "Community reviews" },
+      { before: "Official UCLA calendar elsewhere", after: "Filter by quarter" },
     ],
   },
   {
-    n: 3,
-    label: "Vet it",
-    // Every Before line has a fix. The last two reuse existing After copy: the
-    // verified-student note from step 1 and the structured format from step 2.
-    lines: [
-      { before: "Hunt for reviews elsewhere", pain: true, after: "Read community reviews" },
-      { before: "Check academic calendar dates", pain: true, after: "Filter by quarter" },
-      { before: "Check if each listing is real", after: "Everyone is a verified student" },
-      {
-        before: "Ask the lister for missing details",
-        pain: true,
-        after: "Browse listings in structured format",
-      },
-    ],
-  },
-  {
-    n: 4,
     label: "Reach out",
-    lines: [{ before: "Message across separate apps", after: "Message lister in app" }],
+    lines: [{ before: "Separate apps", after: "In-app message" }],
   },
 ];
 
@@ -72,48 +36,23 @@ export default function ProcessFlowDiagram() {
   return (
     <div className="cs-flow-block">
       <div className="cs-flow" data-process-flow>
-        <div className="cs-flow-row cs-flow-row--head">
-          <div className="cs-flow-lines">
-            <div className="cs-flow-line">
-              <div className="cs-flow-head">
-                <p className="cs-flow-head-title">Before</p>
-                <p className="cs-flow-head-sub">Scattered across apps</p>
-              </div>
-              <div className="cs-flow-head">
-                <p className="cs-flow-head-title">After</p>
-                <p className="cs-flow-head-sub">In BruinLease</p>
-              </div>
-              {/* Key for the warm fill, under the Before head (full width on mobile). */}
-              <p className="cs-flow-legend">
-                <span className="cs-flow-swatch" aria-hidden="true" />
-                Research pain points
-              </p>
-            </div>
-          </div>
+        <div className="cs-flow-heads">
+          <p>Before</p>
+          <p>After</p>
         </div>
 
         <ol className="cs-flow-steps">
           {STEPS.map((step) => (
-            <li key={step.n} className="cs-flow-row">
-              <p className="cs-flow-step">
-                <span className="cs-flow-step-n">{step.n}</span>
-                <span className="cs-flow-step-label">{step.label}</span>
-              </p>
-              <div className="cs-flow-lines">
-                {step.lines.map((line, i) => (
-                  <div key={i} className="cs-flow-line">
-                    <div className={`cs-flow-cell${line.pain ? " cs-flow-cell--pain" : ""}`}>
-                      <p className="cs-flow-text">{line.before}</p>
-                    </div>
-                    {line.after ? (
-                      <div className="cs-flow-cell cs-flow-cell--after">
-                        <p className="cs-flow-text">{line.after}</p>
-                        {line.afterExtra}
-                      </div>
-                    ) : null}
-                  </div>
+            <li key={step.label} className="cs-flow-step">
+              <p className="cs-flow-label">{step.label}</p>
+              <ul className="cs-flow-lines">
+                {step.lines.map((line) => (
+                  <li key={line.after} className="cs-flow-line">
+                    <p className="cs-flow-text cs-flow-before">{line.before}</p>
+                    <p className="cs-flow-text cs-flow-after">{line.after}</p>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </li>
           ))}
         </ol>
