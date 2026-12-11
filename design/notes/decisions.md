@@ -274,3 +274,8 @@ Written in my own voice so I can explain each one in an interview. Each entry ho
 ### Round 1211 D2 (2026-12-10): /dialogue/short gets a data-viz decision
 
 **Decision.** A new section, "Charts count people out of their own group", shows four questions, each with the chart that was ruled out beside the template kept. The depth-entry decision (D1) is held while Mudit redesigns it in Paper. New words are proposals: "Kept: ranked rows"; "Ruled out: one bar, three parts"; "Kept: one row each"; and the reasons already proposed in why.tsx. The preference row is drawn on MOCK-DATA.md section 7's 2026-11-09 line (118, 72 and 110 as mock data), NEEDS MUDIT to confirm. **Why.** short-1211/cde/SPEC.md section 3. **Revert.** `git revert` this round's part D2 commit.
+
+## Round 1211 D1 and E on /dialogue/short: copy proposals (not approved)
+D1: "A count opens the people behind it from its own row"; "Concept"; "Each legend row is one button with its count. Tapping it opens that side’s quotes right under it, and tapping it again closes them."; "Illustrative data."
+E: "Ask the sample study a question"; "Every chart here follows the decisions above, and every number comes from the same illustrative study."; caption "Illustrative data. Typed questions are matched to the closest sample by keyword." / "Matched to “{sample}” by keyword. Illustrative data." / "Illustrative data."; reply "This sample study can’t answer that. Try one of the questions below."
+E routes by keyword in the browser; no model is called.

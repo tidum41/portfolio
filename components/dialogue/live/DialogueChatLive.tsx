@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar";
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
@@ -13,6 +13,7 @@ import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import QueryingIndicator from "@/components/dialogue/product/QueryingIndicator";
 import { FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
 import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
+import type { Routed } from "@/lib/dialogue/short/routeQuestion";
 
 /*
  * Round P10: an interactive recreation of Dialogue's study chat, driven by real state
@@ -56,7 +57,18 @@ const FINDING =
 
 /** Depth levels, shallow to deep: insight, chart, the people behind a side, the source clip. */
 export const LEVELS = ["Insight", "Chart", "People"] as const;
-type Variant = "base" | "picker" | "toggles" | "before" | "every";
+type Variant = "base" | "picker" | "toggles" | "before" | "every" | "ask";
+/** variant="ask" (/dialogue/short): a free-question chat. The caller routes each question and draws its answer; the
+ *  sequence and timing stay LIVE_TIMING, the same as every other variant. */
+export type AskDemo = {
+  prompts: readonly string[];
+  route: (q: string, by: "chip" | "keyword") => Routed;
+  /** The text that streams before the answer card mounts. */
+  sentence: (answer: Routed) => string;
+  renderAnswer: (answer: Routed, o: { text: string; done: boolean; busy: boolean; ask: (q: string) => void }) => ReactNode;
+  onAsk?: (answer: Routed) => void;
+  onReset?: () => void;
+};
 /** The old answer (Dialogue today): one fluent paragraph, streamed. */
 const BEFORE_TEXT = PARAGRAPH_ANSWER_WALL.join("\n");
 const BEFORE_QUESTION = QUESTION;
@@ -80,7 +92,9 @@ export default function DialogueChatLive({
   initialSide = false,
   initialMore = false,
   depth,
+  askDemo,
 }: {
+  askDemo?: AskDemo;
   /** /dialogue/short: the answer's depth entry is the lane rows (ShortDepthEntry) instead of the bar's side buttons. */
   depth?: "lanes";
   /** Static frames: open the side sample (and its +73 page) on first paint. */
@@ -112,6 +126,10 @@ export default function DialogueChatLive({
     if (lvl >= 3) setClipOpen(true);
   };
   const [depthKey, setDepthKey] = useState(0); // lanes: a new key closes the open side
+  const [turns, setTurns] = useState<{ q: string; answer: Routed }[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const raf = useRef(0);
@@ -137,11 +155,11 @@ export default function DialogueChatLive({
     };
     raf.current = requestAnimationFrame(step);
   }, []);
-  useLayoutEffect(() => { scrollToBottom(); }, [stage, len, sideOpen, playing, scrollToBottom]);
+  useLayoutEffect(() => { scrollToBottom(); }, [stage, len, sideOpen, playing, turns.length, scrollToBottom]);
 
-  const ask = () => {
-    if (stage !== "idle") return;
-    later(LIVE_TIMING.swapMs, () => setStage("analyzing"));
+  /** One question's sequence: swap, querying, then the text in bursts (or whole), then the card. */
+  const play = (text: string, onDone: () => void, onSwap?: () => void, whole = false) => {
+    later(LIVE_TIMING.swapMs, () => { onSwap?.(); setStage("analyzing"); });
     let at: number;
     if (quick) {
       at = LIVE_TIMING.swapMs + QUICK_TIMING.analyzingMs + QUICK_TIMING.firstTextMs;
@@ -154,18 +172,42 @@ export default function DialogueChatLive({
     let n = 0;
     let i = 0;
     later(at, () => setStage("streaming"));
-    while (n < answerText.length) {
-      n = Math.min(answerText.length, n + BURSTS[i++ % BURSTS.length]);
+    while (n < text.length) {
+      n = whole ? text.length : Math.min(text.length, n + BURSTS[i++ % BURSTS.length]);
       const v = n;
       later(at, () => setLen(v));
       at += LIVE_TIMING.burstGapMs + (i % 3) * 8; // ~137 chars/s overall
     }
     later(at + 120, () => {
       setStage("answered");
+      onDone();
+    });
+  };
+
+  const ask = () => {
+    if (stage !== "idle") return;
+    play(answerText, () => {
       if (variant === "picker") openTo(pick);
       // First try (Levels): every level opens with the answer, the clip included.
       if (variant === "every") { setChartOpen(true); setSideOpen("unsure"); setPlaying(QUOTE_LIST[0].participant); }
     });
+  };
+
+  const askQuestion = (q: string, by: "chip" | "keyword") => {
+    const text = q.trim();
+    if (!askDemo || !text || inFlight.current) return;
+    inFlight.current = true;
+    const answer = askDemo.route(text, by);
+    askDemo.onAsk?.(answer);
+    setSending(true);
+    // A chip fills the composer until the bubble takes the words; typed text clears on send.
+    setDraft(by === "chip" ? text : "");
+    play(
+      askDemo.sentence(answer),
+      () => { inFlight.current = false; setSending(false); },
+      () => { setDraft(""); setLen(0); setTurns((t) => [...t, { q: text, answer }]); },
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
   };
 
   const reset = () => {
@@ -173,12 +215,13 @@ export default function DialogueChatLive({
     if (depth === "lanes") { setDepthKey((k) => k + 1); if (scrollRef.current) scrollRef.current.scrollTop = 0; return; }
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    if (variant === "ask") { inFlight.current = false; setTurns([]); setDraft(""); setSending(false); askDemo?.onReset?.(); }
     setStage("idle"); setLen(0); setSideOpen(false); setMoreOpen(false); setPlaying(null); setChartOpen(variant === "base");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   };
 
-  const busy = stage !== "idle" && stage !== "answered";
-  const asked = stage !== "idle";
+  const busy = sending || (stage !== "idle" && stage !== "answered");
+  const asked = variant === "ask" ? turns.length > 0 : stage !== "idle";
 
   return (
     <div
@@ -207,6 +250,32 @@ export default function DialogueChatLive({
 
       <div className="dp-study-chat__scroll" ref={scrollRef}>
         <div className="dp-study-chat__body">
+          {variant === "ask" && askDemo ? (
+            !asked ? (
+              <div className="dlg-empty">
+                <p className="dlg-empty__lead">Ask questions across all 300 interviews.</p>
+                {askDemo.prompts.map((q) => (
+                  <button key={q} type="button" className="dlg-suggest" disabled={busy} onClick={() => askQuestion(q, "chip")}>+ {q}</button>
+                ))}
+              </div>
+            ) : (
+              turns.map((t, i) => {
+                const now = i === turns.length - 1 ? stage : "answered";
+                const full = askDemo.sentence(t.answer);
+                return (
+                  <Fragment key={i}>
+                    <UserMessageBubble>{t.q}</UserMessageBubble>
+                    {now === "analyzing" ? <Analyzing /> : (
+                      <QueryingIndicator count={FRIDAY_TOTAL} pending={now === "querying"} className={now === "querying" ? "animate-in fade-in-50 duration-300" : undefined} />
+                    )}
+                    {now === "streaming" || now === "answered"
+                      ? askDemo.renderAnswer(t.answer, { text: i === turns.length - 1 ? full.slice(0, len) : full, done: now === "answered", busy, ask: (q) => askQuestion(q, "chip") })
+                      : null}
+                  </Fragment>
+                );
+              })
+            )
+          ) : <>
           {!asked ? (
             <div className="dlg-empty">
               {chrome ? <p className="dlg-empty__lead">Ask questions across all 300 interviews.</p> : null}
@@ -223,14 +292,7 @@ export default function DialogueChatLive({
             <UserMessageBubble>{variant === "before" ? BEFORE_QUESTION : QUESTION}</UserMessageBubble>
           )}
 
-          {stage === "analyzing" ? (
-            <p className="dlg-analyzing">
-              Analyzing interviews
-              <span className="dlg-ellipsis dlg-ellipsis--1">.</span>
-              <span className="dlg-ellipsis dlg-ellipsis--2">.</span>
-              <span className="dlg-ellipsis dlg-ellipsis--3">.</span>
-            </p>
-          ) : null}
+          {stage === "analyzing" ? <Analyzing /> : null}
 
           {!quick && stage !== "idle" && stage !== "analyzing" ? (
             <QueryingIndicator count={FRIDAY_TOTAL} pending={stage === "querying"} className={stage === "querying" ? "animate-in fade-in-50 duration-300" : undefined} />
@@ -324,6 +386,7 @@ export default function DialogueChatLive({
               ) : null}
             </div>
           ) : null}
+          </>}
         </div>
       </div>
 
@@ -346,14 +409,44 @@ export default function DialogueChatLive({
             ))}
           </div>
         ) : null}
+        {variant === "ask" ? (
+          <div className="dp-study-chat__composer-box">
+            <textarea
+              className="dp-study-chat__composer-text dlg-ask__input"
+              rows={2}
+              maxLength={200}
+              placeholder={dialogueCopy.composerPlaceholder}
+              aria-label={dialogueCopy.composerPlaceholder}
+              value={draft}
+              disabled={busy}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); askQuestion(draft, "keyword"); } }}
+            />
+            <button type="button" className="dp-study-chat__composer-send dlg-ask__send" aria-label="Send" disabled={busy || !draft.trim()} data-busy={busy ? "" : undefined} onClick={() => askQuestion(draft, "keyword")}>
+              {busy ? <LoaderArcIcon className="dlg-spin" /> : <ArrowUpIcon />}
+            </button>
+          </div>
+        ) : (
         <div className="dp-study-chat__composer-box">
           <p className="dp-study-chat__composer-placeholder">{dialogueCopy.composerPlaceholder}</p>
           <span className="dp-study-chat__composer-send dlg-live__send" aria-hidden>
             {busy ? <LoaderArcIcon className="dlg-spin" /> : <ArrowUpIcon />}
           </span>
         </div>
+        )}
       </div> : null}
     </div>
+  );
+}
+
+function Analyzing() {
+  return (
+    <p className="dlg-analyzing">
+      Analyzing interviews
+      <span className="dlg-ellipsis dlg-ellipsis--1">.</span>
+      <span className="dlg-ellipsis dlg-ellipsis--2">.</span>
+      <span className="dlg-ellipsis dlg-ellipsis--3">.</span>
+    </p>
   );
 }
 

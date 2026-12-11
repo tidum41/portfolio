@@ -9,6 +9,7 @@ import DialogueChatLive from "@/components/dialogue/live/DialogueChatLive";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
+import ShortAskDemo from "@/components/dialogue/short/ShortAskDemo";
 import { ShortDataViz } from "@/components/dialogue/short/ShortDecisions";
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -174,6 +175,15 @@ export default function DialogueShortContent() {
                   <ShortDataViz />
                 </figure>
                 <Caption>Illustrative data.</Caption>
+              </Section>
+
+              <Section id="ask">
+                <ClaimH2><span data-copy-status="proposal">Ask the sample study a question</span></ClaimH2>
+                <StatusLine>Concept</StatusLine>
+                <CaseStudyBody>
+                  <span data-copy-status="proposal">Every chart here follows the decisions above, and every number comes from the same illustrative study.</span>
+                </CaseStudyBody>
+                <ShortAskDemo />
               </Section>
 
               <section

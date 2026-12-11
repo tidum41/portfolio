@@ -139,3 +139,38 @@
   .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
 }
 @media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }
+/* Round 1211 E: the ask demo. A fixed panel (448 x 600, or the full slot x 560 when narrow), so the page never moves as
+   answers arrive; only the thread inside scrolls. */
+.dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-ask__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+.dlg-short .dlg-short-ask .dp-study-chat { height: 600px; }
+@container (max-width: 534.98px) { .dlg-short .dlg-short-ask .dp-study-chat { height: 560px; } }
+@media (max-width: 600px) { .dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+.dlg-short .dlg-short-ask .dp-querying { white-space: nowrap; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-ask .dp-querying { gap: 4px; padding-inline: 12px; font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying :is(.dp-querying__label, .dp-querying__count) { font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying__chev { margin: 0; }
+}
+.dlg-short .dlg-ask__input { display: block; width: 100%; padding: 0; border: 0; resize: none; background: transparent; outline: none; font-family: inherit; font-size: var(--text-body-size); line-height: var(--text-meta-leading); }
+.dlg-short .dlg-ask__input::placeholder { color: var(--dp-muted); }
+.dlg-short .dlg-ask__send { padding: 0; border: 0; cursor: pointer; }
+.dlg-short .dlg-ask__send:not(:disabled) { opacity: 1; }
+.dlg-short .dlg-ask__send:disabled { cursor: default; }
+.dlg-short .dlg-ask__send:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+.dlg-short .dlg-ask__none { margin: 0; color: var(--dp-ink); }
+.dlg-short .dlg-ask__flag { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dlg-short .dlg-ask__flag > .dp-chart-viz-card { align-self: stretch; }
+.dlg-short .dlg-ask__label { margin: 8px 0 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-muted); }
+.dlg-short.dialogue-case-study .dlg-ask__ranked { background: transparent; }
+/* Ranked rows put the label and count on one line with the track under them, so no label is cut off in the panel. */
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 4px; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__label { grid-area: label; width: auto; white-space: normal; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__track { grid-area: track; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > span:last-child { grid-area: value; }
+/* Phones: the demo takes the Paper 390 frames' 20px panel padding, so the querying row stays on one line. */
+@media (max-width: 600px) { .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 20px; } }
+@media (max-width: 374.98px) {
+  .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 8px; }
+  .dlg-short .dlg-short-ask .dlg-live .dp-querying { padding-inline: 8px; }
+}

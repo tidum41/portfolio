@@ -12,6 +12,8 @@ import { STAGE_GUTTER, STAGE_PANEL_W, STAGES } from "@/components/dialogue/motio
  * the one global window.__dlg, so at most one DialogueFlow is mounted, and it mounts after every still on the page.
  */
 type SlotId = "hero" | "side" | "clip" | "every";
+/* "demo" is the ask-the-study chat. It competes for the stage like a slot, and no flow has its id, so none plays while it wins. */
+type StageId = FlowId | "demo";
 
 const STAGE_W = STAGE_GUTTER * 2 + STAGE_PANEL_W; // 535
 const POSTER_SRC: Record<SlotId, string> = {
@@ -24,17 +26,17 @@ const POSTER_SRC: Record<SlotId, string> = {
 const END_AT: Partial<Record<SlotId, number>> = { side: 1, every: 1, clip: 2 };
 
 type ShortFlowState = {
-  activeId: FlowId | null;
-  armedId: FlowId | null;
-  register: (id: FlowId, el: Element) => () => void;
+  activeId: StageId | null;
+  armedId: StageId | null;
+  register: (id: StageId, el: Element) => () => void;
 };
 
 const ShortFlowContext = createContext<ShortFlowState>({ activeId: null, armedId: null, register: () => () => {} });
 
 export function ShortFlowProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ activeId: FlowId | null; armedId: FlowId | null }>({ activeId: null, armedId: null });
-  const slots = useRef(new Map<Element, FlowId>());
-  const ratios = useRef(new Map<FlowId, number>());
+  const [state, setState] = useState<{ activeId: StageId | null; armedId: StageId | null }>({ activeId: null, armedId: null });
+  const slots = useRef(new Map<Element, StageId>());
+  const ratios = useRef(new Map<StageId, number>());
   const observer = useRef<IntersectionObserver | null>(null);
 
   const getObserver = useCallback(() => {
@@ -45,7 +47,7 @@ export function ShortFlowProvider({ children }: { children: ReactNode }) {
           if (id) ratios.current.set(id, e.intersectionRatio);
         }
         // Highest ratio of 0.5 or more wins; on a tie, the slot lower on the page. Otherwise the current one stays.
-        let best: { id: FlowId; ratio: number; el: Element } | null = null;
+        let best: { id: StageId; ratio: number; el: Element } | null = null;
         for (const [el, id] of slots.current) {
           const ratio = ratios.current.get(id) ?? 0;
           if (ratio < 0.5) continue;
@@ -66,7 +68,7 @@ export function ShortFlowProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(
-    (id: FlowId, el: Element) => {
+    (id: StageId, el: Element) => {
       const io = getObserver();
       slots.current.set(el, id);
       io.observe(el);
@@ -94,6 +96,10 @@ export function ShortFlowProvider({ children }: { children: ReactNode }) {
   }, [state.activeId]);
 
   return <ShortFlowContext.Provider value={{ ...state, register }}>{children}</ShortFlowContext.Provider>;
+}
+
+export function useShortFlowRegister() {
+  return useContext(ShortFlowContext).register;
 }
 
 export function ShortFlowSlot({ id, label }: { id: SlotId; label: string }) {
