@@ -23,6 +23,6 @@ export const JOOLA_CARD_FILM_WEBM = "/images/joola/v77/card-film.webm";
  * composed from the hero layers, 2272x1704 (1136x852 at 2x), 4:3.
  * The folder name is the cache key: a new still gets a new file name, never an overwrite.
  */
-export const JOOLA_CARD_STILL_SRC = "/images/joola/v74/card-v74-4x3.webp";
+export const JOOLA_CARD_STILL_SRC = "/images/joola/v80/card-v80-4x3.webp";
 
 export const JOOLA_TITLE = "B2B ordering for JOOLA";

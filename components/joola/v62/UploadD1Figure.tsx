@@ -3,6 +3,7 @@ import Image from "next/image";
 import { FlowArrow } from "@/components/joola/v65/FlowArrow";
 import { FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
+import BeforeClip from "@/components/joola/v80/BeforeClip";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./upload-d1.css";
 
@@ -17,6 +18,8 @@ export type D1Outline = {
 export type D1View = {
   readonly crop: Rect;
   readonly outline?: D1Outline;
+  /* t521: show the recorded Before clip (plays once in view; phones and reduced motion get its last frame) instead of the still. */
+  readonly clip?: true;
 };
 
 export type D1Item = {
@@ -44,6 +47,7 @@ function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
       className="ju-d1__card jf-frame__card"
       style={{ "--ju-w": `${BLOCK_W}px` } as CSSProperties}
     >
+      {view.clip ? <BeforeClip /> : (
       <div className="ju-d1__clip" style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           className="ju-d1__img"
@@ -59,6 +63,7 @@ function D1Card({ shot, view }: { shot: Shot; view: D1View }) {
           }}
         />
       </div>
+      )}
       {view.outline ? (
         <svg
           className="ju-d1__outline"

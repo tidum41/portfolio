@@ -18,8 +18,8 @@ import "@/components/joola/v70/success.css";
 
 export const JOOLA_PARTIAL_TOC = [
   { id: "problem", label: "Problem" },
-  { id: "solution", label: "Solution" },
   { id: "research", label: "Research" },
+  { id: "solution", label: "Solution" },
   { id: "import", label: "Decision 1: Upload" },
   { id: "autofill", label: "Decision 2: Autofill" },
   { id: "rep", label: "Decision 3: Approval" },
@@ -32,7 +32,10 @@ const SHOT = {
   /* t452u-#8: the whole portal (sidebar, New order behind) with Import order form open as a modal. */
   portal: { src: "/images/joola/v73/portal-import-d.webp", w: 2560, h: 1600, scale: 1.5, alt: "The JOOLA wholesale portal with its sidebar navigation (New order selected) and Maya Collins of Dick's Sporting Goods signed in. Import order form is open as a modal over the New order screen: Autofilled from import lists ship to, PO DSG-31807, ship and cancel dates, orders@dickssportinggoods.com and the dock 3 comment, a banner reads Scorpeus Pro V is 3,600. You usually order 36 with Use 36 and Keep 3,600, then the rows from the sheet and the order total." },
   afFinalD: { src: "/images/joola/v65/af-final-d-3x.webp", w: 1628, h: 696, scale: 1.5, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
-  panel: { src: "/images/joola/v65/panel-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Sports Basement. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
+  /* t521u f3: Sports Basement replaced by Big 5 Sporting Goods (neutral initials mark, no logo), recaptured from the prototype. */
+  panel: { src: "/images/joola/v80/panel-big5-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Big 5 Sporting Goods. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
+  /* t521: Decision 3 Before = Mudit's deck #44 frame A, rendered from the prototype (rppanel=loose). h set from the capture. */
+  panelBefore: { src: "/images/joola/v80/panel-before-big5-3x.webp", w: 888, h: 1350, scale: 1.5, alt: "Earlier rep decision panel for Big 5 Sporting Goods. The credit bar, payments, needed-by date and policy sit together in a grey box, a help line explains what Approve and Reject do, then 4 lines and 336 units, the reason, order type, and Reject and Approve." },
   /* t505 (note 7): six states and components captured live from the prototype (pub-v64/t520/run-s1/board_capture.mjs). */
   learnStates: { src: "/images/joola/v80/learn-board-2x.webp", w: 1628, h: 1534, scale: 1, alt: "States and components from the prototype: a Quick order row with its quantity stepper, a Short on stock back-order prompt with back-order disabled, payment on Review with an expired card, the rep checklist for an emailed order form, credit meters within and over the limit, and the eight order status pills." },
 } satisfies Record<string, Shot>;
@@ -147,19 +150,6 @@ export default function JoolaPartialBody() {
       </Section>
 
       <ProgressiveChunk step={1}>
-        <Section id="solution">
-          <SectionLabel>Solution</SectionLabel>
-          <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
-          {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
-          <div className="jf-set jv-body-frame">
-            <Frame shot={SHOT.portal} head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
-            <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
-            <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
-          </div>
-        </Section>
-      </ProgressiveChunk>
-
-      <ProgressiveChunk step={2}>
         <Section id="research">
           <SectionLabel>Research</SectionLabel>
           <H2 id="research">{`I spoke to sales to understand their process, and found the hiccups behind the 2 to 3 days.`}</H2>
@@ -171,6 +161,19 @@ export default function JoolaPartialBody() {
                 items={[{ title: "Payment processing and credit issues" }, { title: "Out of stock quantities or missing product updates" }, { title: "No way for admin to approve backorders, had to split into two orders for a future date" }]}
               />
             </Beat>
+          </div>
+        </Section>
+      </ProgressiveChunk>
+
+      <ProgressiveChunk step={2}>
+        <Section id="solution">
+          <SectionLabel>Solution</SectionLabel>
+          <H2 id="solution">{`One portal for direct orders, existing order sheets, and order status.`}</H2>
+          {/* t458u: each Solution screen carries one factual line in the shared caption (Frame head). */}
+          <div className="jf-set jv-body-frame">
+            <Frame shot={SHOT.portal} head={{ line: "New orders can use previously used order sheets, and preview flags and errors." }} d={{ crop: [0, 0, 2540, 1600] }} />
+            <Frame shot={SHOT.afFinalD} d={{ crop: [0, 0, 1628, 696] }} />
+            <Frame shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220], specimen: true }} />
           </div>
         </Section>
       </ProgressiveChunk>
@@ -197,8 +200,9 @@ export default function JoolaPartialBody() {
         <Section id="rep" iter>
           <SectionLabel>Decision 3: Approval</SectionLabel>
           <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-          <div className="jv-body-frame">
-            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
+          <div className="jv-body-frame jrp-split">
+            <RepPanelFigure shot={SHOT.panelBefore} d={{ crop: [0, 0, 888, 1350] }} zones={[]} kicker="Before" name="Rep decision panel, earlier version" />
+            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} kicker="Final" final />
           </div>
         </Section>
       </ProgressiveChunk>
