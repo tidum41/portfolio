@@ -2391,11 +2391,12 @@ html[data-theme="dark"] .project-image {
   width: 50%;
   max-width: none;
 }
+/* D4 phones are stacked (Continuous, then Stepped flow) at every width,
+   so each one is sized like a single phone. */
 .pm-d4-wrap {
-  flex-grow: 1;
-  flex-shrink: 1;
-  flex-basis: calc(50% - 12px);
-  max-width: calc(50% - 12px);
+  width: 50%;
+  max-width: none;
+  flex: none;
 }
 @media (max-width: 767px) {
   .pm-d2-wrap,
@@ -2415,6 +2416,14 @@ html[data-theme="dark"] .project-image {
     width: 66.666% !important;
     max-width: none !important;
     flex: none !important;
+  }
+}
+/* Phones: demos take the full content column so the screen is readable. */
+@media (max-width: 599px) {
+  .pm-d2-wrap,
+  .pm-d4-wrap,
+  .pm-solution-wrap {
+    width: 100% !important;
   }
 }
 
@@ -3751,3 +3760,403 @@ html[data-theme="dark"] { --ann-accent: #FB74CA; }
 .jv-problem-flow + .jv-body-frame { margin-top: var(--jf-set-gap); }
 /* Iteration blocks: Upload, Autofill and Rep each read as one block, with twice the gap between blocks as inside one. */
 .jo-cs .jv-iter { margin-top: calc(var(--jf-beat-gap) * 2); --section-gap: calc(var(--jf-beat-gap) * 2); }
+
+/* ── BruinLease Before/After (Process) ── */
+/* A ledger: step rail | Before | After. Each Before is its own warm chip hugging
+   its text (scattered); each After is its own blue chip filling its column (one
+   shared width). The two chips on a row are always the same height.
+   8px between lines in a step, 24px between steps; no wires or dividers. */
+.cs-flow-block { min-width: 0; container: cs-flow / inline-size; }
+.cs-flow {
+  --rail: 168px;
+  --pair: minmax(0, 1fr) minmax(0, 1fr);
+  --cols: var(--rail) var(--pair);
+  --col-gap: var(--space-2);
+  --cell-px: var(--space-15);
+  --cell-py: var(--space-1);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  padding: var(--space-4);
+  min-width: 0;
+}
+.cs-flow ol,
+.cs-flow ul { list-style: none; margin: 0; padding: 0; }
+.cs-flow li { margin: 0; padding: 0; min-width: 0; }
+/* Type: everything in the table is 14/20. Heads, step labels and Afters are
+   medium text-1; Befores are regular text-2. */
+.cs-flow p {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  color: var(--color-text-1);
+}
+.cs-flow-heads,
+.cs-flow .cs-flow-steps,
+.cs-flow .cs-flow-step {
+  display: grid;
+  grid-template-columns: var(--cols);
+  column-gap: var(--col-gap);
+  align-items: start;
+}
+.cs-flow-heads { margin-bottom: var(--space-2); }
+.cs-flow-heads p { padding-inline: var(--cell-px); }
+.cs-flow-heads p:first-child { grid-column: 2; }
+.cs-flow .cs-flow-steps { row-gap: var(--space-3); }
+.cs-flow .cs-flow-step { grid-column: 1 / -1; }
+.cs-flow p.cs-flow-label { padding-block: var(--cell-py); }
+.cs-flow .cs-flow-lines {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.cs-flow .cs-flow-line {
+  display: grid;
+  grid-template-columns: var(--pair);
+  column-gap: var(--col-gap);
+  /* Both chips take the row's height, whichever side wraps. */
+  align-items: stretch;
+}
+.cs-flow p.cs-flow-text { padding: var(--cell-py) var(--cell-px); border-radius: var(--radius-card); }
+.cs-flow p.cs-flow-after { background: var(--color-hero-tint); }
+.cs-flow p.cs-flow-before {
+  justify-self: start;
+  background: var(--color-warm-bg);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  color: var(--color-text-2);
+}
+html[data-theme="dark"] .cs-flow p.cs-flow-before { background: #3A3125; }
+html[data-theme="dark"] .cs-flow p.cs-flow-after { background: #223449; }
+/* Off-platform chips: dashed and unfilled, with an external-link glyph. The
+   padding gives back the 1px border so size and text position match the others. */
+.cs-flow p.cs-flow-text.cs-flow-before.cs-flow-off {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--color-text-3) 75%, transparent);
+  padding: calc(var(--cell-py) - 1px) calc(var(--cell-px) - 1px);
+}
+.cs-flow-off-tail { white-space: nowrap; }
+.cs-flow-off-icon {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-left: var(--space-05);
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Sits 4px under the step label. */
+.cs-flow p.cs-flow-tag {
+  margin-top: calc(var(--space-05) - var(--cell-py));
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-3);
+}
+/* Stat: 8px under the table (like the Research stat cards); text starts on the
+   table's step column (same 32px inset). Line + source grouped tighter. */
+.cs-flow-stat {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.cs-flow-stat-num {
+  margin: 0;
+  font-family: var(--font-sans-medium);
+  font-size: var(--fs-stat);
+  font-weight: 500;
+  line-height: var(--type-title-lh, 1);
+  letter-spacing: var(--type-tracking-title, -0.5px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-1);
+}
+.cs-flow-stat-line {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: var(--ls-body);
+  color: var(--color-text-1);
+  max-width: var(--measure);
+}
+.cs-flow-stat-source {
+  margin: var(--space-05) 0 0;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-3);
+}
+/* Beat the DS "p { text-wrap: wrap }" rule so two-line chips break evenly. */
+html[data-ds="1"] .cs-flow p.cs-flow-text,
+html[data-ds="1"] .cs-flow p.cs-flow-tag { text-wrap: balance; }
+/* Tablet and narrow desktop lanes: a slimmer rail and a wider Before column
+   keep every chip on one line. */
+@container cs-flow (max-width: 799px) {
+  .cs-flow {
+    --rail: 104px;
+    --pair: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+}
+/* Below 768px: step label above its chips; Before/After stay side by side. */
+@media (max-width: 767px) {
+  .cs-flow {
+    --pair: minmax(0, 1fr) minmax(0, 1fr);
+    --cols: var(--pair);
+    --col-gap: var(--space-1);
+    --cell-px: var(--space-1);
+    padding: var(--space-2) var(--space-15);
+  }
+  .cs-flow-heads { margin-bottom: var(--space-15); }
+  .cs-flow-heads p:first-child { grid-column: 1; }
+  .cs-flow .cs-flow-steps { row-gap: var(--space-2); }
+  .cs-flow .cs-flow-step { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-05); }
+  .cs-flow p.cs-flow-label { padding: 0 var(--cell-px); }
+  .cs-flow p.cs-flow-tag { margin-top: 0; padding-inline: var(--cell-px); }
+  .cs-flow .cs-flow-lines { grid-column: 1; }
+  /* Text inset = table padding + cell padding, so stat text lines up with the table text. */
+  .cs-flow-stat { padding: var(--space-2) calc(var(--space-15) + var(--space-1)); }
+}
+/* Very narrow lanes (small phones): tighter sides and gutter so the longest
+   chip still breaks into two lines, not three. */
+@container cs-flow (max-width: 311px) {
+  .cs-flow {
+    --col-gap: var(--space-05);
+    padding-inline: var(--space-1);
+  }
+}
+
+/* ── BruinLease review agent pipeline (Decision 2) ── */
+/* sources -> agent -> "On the listing", stacked at every width. Same panel
+   and type as the Before/After table; blue = BruinLease. */
+.cs-rap {
+  /* One wire recipe for every connector; the agent panel only swaps the ground. */
+  --rap-s: 1.5px;
+  --rap-wire-ink: color-mix(in srgb, var(--color-text-3) 45%, var(--color-surface-1));
+  /* One column grid for the source tiles and the agent's nodes. */
+  --rap-cols: repeat(3, minmax(0, 1fr));
+  --rap-col-gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  background: var(--color-surface-1);
+  border-radius: var(--radius-control);
+  min-width: 0;
+}
+.cs-rap ul,
+.cs-rap ol { list-style: none; margin: 0; padding: 0; }
+.cs-rap li { margin: 0; padding: 0; min-width: 0; }
+.cs-rap p { margin: 0; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+.cs-rap p.cs-rap-title { font-family: var(--font-sans-medium); font-weight: 500; color: var(--color-text-1); }
+.cs-rap p.cs-rap-label { margin-bottom: var(--space-15); color: var(--color-text-3); text-align: center; }
+.cs-rap .cs-rap-sources,
+.cs-rap .cs-rap-flow {
+  display: grid;
+  grid-template-columns: var(--rap-cols);
+  gap: var(--rap-col-gap);
+}
+.cs-rap .cs-rap-source {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  background: var(--color-warm-bg);
+  border-radius: var(--radius-card);
+}
+/* Sources = where reviews are scattered today: the table's warm pain fill
+   ("Hunt for reviews elsewhere"), with its dark override. */
+html[data-theme="dark"] .cs-rap .cs-rap-source { background: #3A3125; }
+/* Bruinwalk is the campus-native source: the same warm fill, one step stronger. */
+.cs-rap .cs-rap-source--campus { background: color-mix(in srgb, var(--color-warm-bg) 90%, #A87A30); }
+html[data-theme="dark"] .cs-rap .cs-rap-source--campus { background: #4A3D29; }
+/* Logos share a baseline: size = viewBox height x --rap-u, offset from Yelp's top. */
+.cs-rap-logo {
+  --rap-u: 0.7px;
+  --yelp-ink: #000000;
+  --reddit-ink: #222222;
+  --bruinwalk-ink: #2774AE;
+  display: flex;
+  align-items: flex-start;
+  height: calc(32.7 * var(--rap-u));
+}
+html[data-theme="dark"] .cs-rap-logo {
+  --yelp-ink: var(--color-text-primary);
+  --reddit-ink: var(--color-text-primary);
+  /* Bruinwalk blue lifted toward text-1 so it reads on dark; same hue, same shapes. */
+  --bruinwalk-ink: color-mix(in srgb, #2774AE 60%, var(--color-text-1));
+}
+.cs-rap-logo svg { display: block; width: auto; max-width: none; }
+.cs-source-yelp { height: calc(32.7 * var(--rap-u)); }
+.cs-source-bruinwalk { height: calc(21.5 * var(--rap-u)); margin-top: calc(6.9 * var(--rap-u)); }
+.cs-source-reddit { height: calc(23.8 * var(--rap-u)); margin-top: calc(4.7 * var(--rap-u)); }
+.cs-source-yelp .cs-source-ink { fill: var(--yelp-ink); }
+.cs-source-reddit .cs-source-ink { fill: var(--reddit-ink); }
+.cs-source-bruinwalk path { fill: var(--bruinwalk-ink); }
+/* Connectors: flat orthogonal hairlines (straight runs + quarter-circle outer
+   elbows), one radius, one stroke, one colour; no arrowheads. CSS borders, not a
+   stretched SVG, so corners stay circular at every width. Each link fills the gap
+   between two nodes exactly, so lines start and end flush on the node edges.
+   --rap-x = centre of the first source column (3 columns, 2 gaps). */
+.cs-rap-link {
+  --rap-r: var(--space-15);
+  --rap-x: calc((100% - 2 * var(--rap-col-gap)) / 6);
+  position: relative;
+  height: var(--space-4);
+}
+.cs-rap-link--merge { height: var(--space-5); }
+.cs-rap-wire {
+  position: absolute;
+  border: 0 solid var(--rap-wire-ink);
+}
+/* Trunk: one unbroken straight line from the middle source into the agent. */
+.cs-rap-wire--trunk { left: calc(50% - var(--rap-s) / 2); top: 0; bottom: 0; border-left-width: var(--rap-s); }
+/* Outer elbows: drop from the source centre, turn toward the middle at half height
+   and run straight into the trunk (square T join: no inner curves, so no cusp).
+   The run stops on the trunk's centreline; the overlap is the same opaque colour. */
+.cs-rap-wire--out-l,
+.cs-rap-wire--out-r { top: 0; height: calc(50% + var(--rap-s) / 2); border-bottom-width: var(--rap-s); }
+.cs-rap-wire--out-l {
+  left: calc(var(--rap-x) - var(--rap-s) / 2);
+  right: 50%;
+  border-left-width: var(--rap-s);
+  border-bottom-left-radius: calc(var(--rap-r) + var(--rap-s) / 2);
+}
+.cs-rap-wire--out-r {
+  right: calc(var(--rap-x) - var(--rap-s) / 2);
+  left: 50%;
+  border-right-width: var(--rap-s);
+  border-bottom-right-radius: calc(var(--rap-r) + var(--rap-s) / 2);
+}
+/* Fills as in the Before/After table: blue = BruinLease (agent, endpoint). */
+/* The panel reaches past the tile row by exactly its own side padding, so its
+   contents sit on the tile grid and still have room inside the blue. */
+.cs-rap-agent {
+  --rap-panel: var(--color-hero-tint);
+  --rap-pad: var(--space-15);
+  margin-inline: calc(-1 * var(--rap-pad));
+  padding: var(--rap-pad);
+  border-radius: var(--radius-card);
+  background: var(--rap-panel);
+  text-align: center;
+}
+html[data-theme="dark"] .cs-rap-agent { --rap-panel: #223449; }
+/* Small panel label, centred like the "Apartment reviews" line above the tiles. */
+.cs-rap .cs-rap-agent p.cs-rap-title {
+  font-size: var(--type-xs);
+  line-height: var(--type-xs-lh);
+  color: var(--color-text-2);
+  text-align: center;
+}
+/* The agent's flow: three nodes, one under each source tile, joined by straight
+   wires that fill each column gap exactly. */
+.cs-rap .cs-rap-flow { margin-top: var(--space-1); }
+.cs-rap .cs-rap-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-card);
+  font-family: var(--font-sans-medium);
+  font-weight: 500;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-text-1);
+}
+/* Dark: surface-2 is a grey close to the panel, so lift the blue instead. */
+html[data-theme="dark"] .cs-rap .cs-rap-node { background: color-mix(in srgb, var(--color-text-1) 12%, transparent); }
+.cs-rap .cs-rap-node + .cs-rap-node::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: calc(50% - var(--rap-s) / 2);
+  width: var(--rap-col-gap);
+  border-top: var(--rap-s) solid color-mix(in srgb, var(--color-text-3) 45%, var(--rap-panel));
+}
+/* Endpoint: a small tag centred under the trunk, in the table's After fill. */
+.cs-rap-end { display: flex; justify-content: center; }
+.cs-rap-end p.cs-rap-title {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-hero-tint);
+  border-radius: var(--radius-card);
+}
+html[data-theme="dark"] .cs-rap-end p.cs-rap-title { background: #223449; }
+/* Beat the DS "p { text-wrap: wrap }" rule so short lines break evenly. */
+html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
+@media (max-width: 767px) {
+  .cs-rap { padding: var(--space-15); }
+  .cs-rap-logo { --rap-u: 0.56px; }
+  /* Stacked nodes have no columns to match, so the panel stays as wide as the tiles. */
+  .cs-rap-agent { margin-inline: 0; }
+}
+/* Below 768 the flow stacks, joined by short straight vertical wires. */
+@media (max-width: 767px) {
+  .cs-rap .cs-rap-flow { --rap-gap: var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--rap-gap); }
+  .cs-rap .cs-rap-node { padding-inline: var(--space-2); white-space: nowrap; }
+  .cs-rap .cs-rap-node + .cs-rap-node::before {
+    right: auto;
+    top: auto;
+    bottom: 100%;
+    left: calc(50% - var(--rap-s) / 2);
+    width: 0;
+    height: var(--rap-gap);
+    border-top: 0;
+    border-left: var(--rap-s) solid color-mix(in srgb, var(--color-text-3) 45%, var(--rap-panel));
+  }
+}
+/* Smallest phones: trim node padding so the longest label fits on one line. */
+@media (max-width: 339px) {
+  .cs-rap .cs-rap-node { padding-inline: var(--space-1); }
+}
+
+/* ── BruinLease audit fixes (.bl-case = /ucla-sublease only) ── */
+/* Desktop: phone demos up to 320px wide (PhoneMockup's 344px box draws 280px). */
+@media (min-width: 1024px) {
+  .bl-case .pm-d2-wrap,
+  .bl-case .pm-d4-wrap,
+  .bl-case .pm-solution-wrap { --pm-box-max: calc(320px * 344 / 280); }
+}
+/* D4 "After" phone card: the same blue as the table's After chips, no border. */
+.bl-case .cs-d4-after { --cs-after-fill: var(--color-hero-tint); }
+html[data-theme="dark"] .bl-case .cs-d4-after { --cs-after-fill: #223449; }
+/* Hero runs the full content column (no 80vh cap). */
+@media (min-width: 1200px) {
+  .bl-case .cs-hero-media-wrap > .cs-hero-media-frame { max-width: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  /* Meta is a 2x2: Role, Timeline / Team, Scope. */
+  .bl-case .cs-meta-grid .cs-meta-wide { grid-column: auto; }
+  /* D1 comparison columns: a real gutter before the next column's icons. */
+  .bl-case .cs-d1-comp-col { padding-right: var(--space-4) !important; }
+}
+/* The embedded BruinLease UI is always its light theme (native controls included). */
+.bl-case .cs-quarter-picker { color-scheme: light; }
+/* The open calendar hangs over the next section; keep it on top at every width. */
+.bl-case #decision-3:has([role="dialog"]) { position: relative; z-index: 2; }
+/* 44px day buttons are wider than the panel's seven columns and push Saturday off it. */
+.bl-case .cs-quarter-picker .qfm-cal-day { min-width: 0; min-height: 0; }
+
+/* ─── BruinLease type system (Dec 10): JOOLA's case-study type on /ucla-sublease, scoped to .bl-cs ───
+   page.tsx reuses JOOLA's global classes (.jv-beats, .jv-skim, .jv-detail, .jf-head, .jf-step, .jf-verdict).
+   This block only adds what a class can't carry: the .jo-cs H2 measure, JOOLA's text-to-frame gap and
+   frame caption (.jf-head/.jf-verdict values) on the shared CaseStudyFigure, and the caption gap under the D4 phones. */
+.bl-cs h2 { max-width: 24em; text-wrap: balance; }
+html[data-ds="1"] .bl-cs .cs-figure { margin-top: var(--jf-text-gap); }
+html[data-ds="1"] .bl-cs .cs-figcaption { margin: 18px 0 0; font-size: var(--type-base); line-height: var(--type-base-lh); color: var(--color-text-secondary); }
+html[data-ds="1"] .bl-cs .cs-before-after { gap: 0 !important; }
+@media (max-width: 767px) {
+  html[data-ds="1"] .bl-cs .cs-figcaption { margin-top: 14px; }
+}
+
+/* ─── BruinLease JOOLA layout (Dec 11): section rhythm, scoped to .bl-cs ───
+   Desktop section gap 96px, the value JOOLA's .jo-cs uses at >=1200px. Phones keep the shared value. */
+@media (min-width: 1200px) {
+  .bl-cs { --section-gap: var(--space-8); }
+}

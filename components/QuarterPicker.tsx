@@ -12,8 +12,10 @@ import {
 import InteractiveBadge from "@/components/InteractiveBadge";
 
 // ── Design tokens ─────────────────────────────────────────────────────────
+// BruinLease (tidum41/ucsubla) light tokens; the embedded app stays light in both site themes.
 const C = {
     uclaBlue: "#2d68c4",
+    onBlue: "#ffffff",
     blueBg: "rgba(45,104,196,0.1)",
     darkSlate: "#0f172a",
     slateGray: "#64748b",
@@ -23,6 +25,13 @@ const C = {
     white: "#ffffff",
     font: "var(--font-sans)",
 }
+
+// Phones (<600px): the picker fills the content column. It is laid out 296px wide
+// so its 12/14px type renders at 12px or more, scales up to 1.15x on wider
+// phones, then the layout widens.
+const DESKTOP_LAYOUT_W = 393
+const PHONE_LAYOUT_W = 296
+const PHONE_MAX_SCALE = 1.15
 
 const QUARTERS = [
     { value: "spring", label: "Spring 2026", moveIn: "2026-03-25", moveOut: "2026-06-12" },
@@ -113,11 +122,10 @@ function CalendarIcon({ active = false }: { active?: boolean }) {
             height="18"
             viewBox="0 0 24 24"
             fill="none"
-            stroke={active ? C.uclaBlue : C.lightSlate}
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            style={{ flexShrink: 0, transition: "stroke 0.15s ease", pointerEvents: "none" }}
+            style={{ stroke: active ? C.uclaBlue : C.lightSlate, flexShrink: 0, transition: "stroke 0.15s ease", pointerEvents: "none" }}
             aria-hidden="true"
         >
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -315,6 +323,8 @@ function DateCalendar({
                 userSelect: "none",
             }}
         >
+            {/* Phone sheets can be wider than a calendar needs; keep the grid a calendar's size, centred. */}
+            <div style={{ maxWidth: 320, marginInline: "auto" }}>
             <div
                 style={{
                     display: "flex",
@@ -403,7 +413,7 @@ function DateCalendar({
                                     border: isToday && !isSelected ? `1px solid ${C.uclaBlue}` : "1px solid transparent",
                                     borderRadius: 8,
                                     background: isSelected ? C.uclaBlue : "transparent",
-                                    color: isSelected ? C.white : C.darkSlate,
+                                    color: isSelected ? C.onBlue : C.darkSlate,
                                     fontSize: 13,
                                     fontWeight: isSelected || isToday ? 500 : 400,
                                     fontFamily: C.font,
@@ -422,6 +432,7 @@ function DateCalendar({
                     )
                 })}
             </div>
+            </div>
         </div>
     )
 }
@@ -434,6 +445,7 @@ function DateCard({
     onToggle,
     triggerRef,
     controlsId,
+    compact,
 }: {
     date: string | null
     label: string
@@ -442,13 +454,14 @@ function DateCard({
     onToggle: () => void
     triggerRef: (el: HTMLButtonElement | null) => void
     controlsId: string
+    compact: boolean
 }) {
     const hitSize = scale > 0 ? 44 / scale : 44
 
     const card: CSSProperties = {
         background: C.white,
         borderRadius: 8,
-        padding: "12px 16px",
+        padding: compact ? "12px" : "12px 16px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -510,6 +523,8 @@ export default function QuarterPicker({
     const calendarWrapRef = useRef<HTMLDivElement>(null)
     const [scale, setScale] = useState(1)
     const [offsetX, setOffsetX] = useState(0)
+    const [layoutW, setLayoutW] = useState(DESKTOP_LAYOUT_W)
+    const [isPhone, setIsPhone] = useState(false)
     const [naturalHeight, setNaturalHeight] = useState(0)
     const [openField, setOpenField] = useState<"in" | "out" | null>(null)
     // Floating popover geometry in unscaled inner coordinates
@@ -522,12 +537,16 @@ export default function QuarterPicker({
         if (!el) return
         const ro = new ResizeObserver(([entry]) => {
             const w = entry.contentRect.width
-            // Desktop keeps the compact ~0.46 width; mobile matches the phone
-            // mockup frame width used elsewhere on the case study (~77%).
-            const factor = w <= 520 ? 0.77 : 0.46
-            const s = (w / 393) * factor
+            const phone = window.matchMedia("(max-width: 599px)").matches
+            // From 600px up the picker keeps its compact ~0.46 width.
+            const s = phone
+                ? Math.min(w / PHONE_LAYOUT_W, PHONE_MAX_SCALE)
+                : (w / DESKTOP_LAYOUT_W) * (w <= 520 ? 0.77 : 0.46)
+            const lw = phone ? w / s : DESKTOP_LAYOUT_W
+            setIsPhone(phone)
+            setLayoutW(lw)
             setScale(s)
-            setOffsetX((w - 393 * s) / 2)
+            setOffsetX((w - lw * s) / 2)
         })
         ro.observe(el)
         return () => ro.disconnect()
@@ -568,11 +587,15 @@ export default function QuarterPicker({
             // Convert screen coords → unscaled inner coords (parent is scaled).
             const s = scale > 0 ? scale : 1
             const gap = 8
-            const pad = 20
+            // Phones: the sheet spans the whole picker card (= the content column), so
+            // no page text shows beside it. Wider screens keep the compact popover.
+            const pad = isPhone ? 0 : 20
             const maxWidth = inner.clientWidth - pad * 2
             // Compact panel: at least the field width, up to content width.
             const fieldWidth = triggerRect.width / s
-            const width = Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
+            const width = isPhone
+                ? maxWidth
+                : Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
             const triggerLeft = (triggerRect.left - innerRect.left) / s
             const triggerRight = (triggerRect.right - innerRect.left) / s
             // Prefer aligning to the active field; right-align for Move Out so
@@ -584,7 +607,7 @@ export default function QuarterPicker({
         }
 
         place()
-    }, [openField, scale])
+    }, [openField, scale, layoutW, isPhone])
 
     // Focusing a day inside the scaled tree can scroll an overflow shell.
     // Keep scroll locked at 0 when the shell is clipping (calendar closed).
@@ -694,13 +717,14 @@ export default function QuarterPicker({
                 <div
                     ref={innerRef}
                     style={{
-                        width: 393,
+                        width: layoutW,
                         transformOrigin: "top left",
                         transform: `translateX(${offsetX}px) scale(${scale})`,
                         background: C.background,
                         // Scale-compensated radius so corners read as ~8px after scaling
-                        borderRadius: scale > 0 ? Math.round(8 / scale) : 8,
-                        padding: "24px 20px",
+                        borderRadius: scale > 0 ? (isPhone ? 8 / scale : Math.round(8 / scale)) : 8,
+                        // phones: same 16/12 inset as the before/after table
+                        padding: isPhone ? "16px 12px" : "24px 20px",
                         boxSizing: "border-box",
                         display: "flex",
                         flexDirection: "column",
@@ -723,6 +747,7 @@ export default function QuarterPicker({
                             onToggle={() => setOpenField((f) => (f === "in" ? null : "in"))}
                             triggerRef={(el) => { moveInBtnRef.current = el }}
                             controlsId={calendarPanelId}
+                            compact={isPhone}
                         />
                         <DateCard
                             date={moveOut}
@@ -732,6 +757,7 @@ export default function QuarterPicker({
                             onToggle={() => setOpenField((f) => (f === "out" ? null : "out"))}
                             triggerRef={(el) => { moveOutBtnRef.current = el }}
                             controlsId={calendarPanelId}
+                            compact={isPhone}
                         />
                     </div>
 

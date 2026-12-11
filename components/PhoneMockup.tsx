@@ -93,7 +93,8 @@ export default function PhoneMockup({
     const el = containerRef.current;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
-      setContainerWidth(Math.min(entry.contentRect.width, REF_W));
+      // The element's CSS max-width does the capping.
+      setContainerWidth(entry.contentRect.width);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -179,7 +180,8 @@ export default function PhoneMockup({
         width: "100%",
         margin: "0 auto",
         ...(showFrame ? {} : style),
-        maxWidth: REF_W,
+        // 344px box = 280px phone. A page can raise the cap with --pm-box-max.
+        maxWidth: `var(--pm-box-max, ${REF_W}px)`,
         height: intrinsicHeight,
         opacity: 1,
       }}
