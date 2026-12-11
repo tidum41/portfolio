@@ -341,3 +341,4 @@ Defaults: specific headings and copy, section order details, figure choices and 
 - 2026-12-11 | Mudit picked hover A (warm row, chip darkens one shade with it) as default; B and C kept behind ?hover= for reference.
 - 2026-12-11 | Mudit: the lane-label underline goes back to square ends ('the unrounded underlines were better'). Supersedes the round caps in the Dec 10 line; the rest of that line stands.
 - 2026-12-11 | Mudit picked loop A as the default reset for looping demos; B and the old fade are kept behind ?loop=.
+- 2026-12-11 | Mudit: loop A is the default reset on every Dialogue route (/dialogue, /dialogue/flows, /dialogue/short).

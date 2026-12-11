@@ -488,3 +488,11 @@
 .dlg-flow__stage .dlg-motion-frame__panel { transition: opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
 .dlg-flow__stage .dlg-motion-frame__panel[data-dip="out"] { opacity: 0; transition-duration: 200ms; }
 @media (prefers-reduced-motion: reduce) { .dlg-flow__stage .dlg-motion-frame__panel { transition: none; } }
+
+/* Round 1211 loop reset, every Dialogue route (moved from short.css). Default = loop A (Mudit, Dec 11). ?loop=fade brings back the old reset, the panel dipping through the well. Neither option blanks the panel: the header, composer and play control stay put.
+   a: the thread slides up and out, then the start thread slides in from below. b: the thread cuts in place. Both hold the start frame 600ms. */
+.dlg-flow[data-loop]:not([data-loop="fade"]) .dlg-flow__stage .dlg-motion-frame__panel[data-dip] { opacity: 1; }
+.dlg-flow[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel .dlg-stage__body { transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1), opacity 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-flow[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel[data-dip="out"] .dlg-stage__body { transform: translateY(-32px); opacity: 0; transition-duration: 240ms; }
+.dlg-flow[data-loop="a"] .dlg-flow__stage .dlg-motion-frame__panel[data-dip="in"] .dlg-stage__body { transform: translateY(32px); opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .dlg-flow[data-loop] .dlg-flow__stage .dlg-motion-frame__panel .dlg-stage__body { transition: none; } }

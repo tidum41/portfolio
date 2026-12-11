@@ -23,12 +23,17 @@ const LOOP_END_HOLD_MS = 2400;   // the end frame (on /short, the beat poster) s
 const DIP_OUT_MS = 200;          // exit faster than enter
 const DIP_IN_MS = 300;           // matches the recording's 300 ms enter
 const LOOP_START_HOLD_MS = 1200; // the start frame sits still, no cursor, before the first action
-/* /dialogue/short only: data-loop="a" is the default on the .dlg-short root; ?loop=b|fade switches it. a slides the thread up and out of the panel and the start thread in
-   from below, b cuts the thread in place, and neither fades the panel. fade (and no attribute, on every other route) = the dip above. */
+/* Round 1211 loop reset (Mudit, Dec 11): loop A is the default on every Dialogue route. a slides the thread up and out of the panel
+   and the start thread in from below; b cuts the thread in place; neither fades the panel. ?loop=fade brings back the old panel dip.
+   The value goes on each .dlg-flow as data-loop, which flows.css styles. */
+const loopChoice = (): "a" | "b" | "fade" => {
+  if (typeof window === "undefined") return "a";
+  const v = new URLSearchParams(window.location.search).get("loop");
+  return v === "b" || v === "fade" ? v : "a";
+};
 const loopVariant = (): "a" | "b" | null => {
-  if (typeof document === "undefined") return null;
-  const v = document.querySelector(".dlg-short")?.getAttribute("data-loop");
-  return v === "a" || v === "b" ? v : null;
+  const v = loopChoice();
+  return v === "fade" ? null : v;
 };
 
 const CLICKABLE_SEL =
@@ -95,6 +100,8 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
   const [offMarkReady, setOffMarkReady] = useState(false);
   const [offPositions, setOffPositions] = useState<OffMarkPos[]>([]);
   const [dip, setDip] = useState<"out" | "in" | null>(null);
+  const [loopAttr, setLoopAttr] = useState<"a" | "b" | "fade">("a");
+  useEffect(() => { setLoopAttr(loopChoice()); }, []);
   const loopStartRef = useRef(false);
   // True while a looped-to start frame is still holding, before step 1 has run (so Play after Pause starts at step 1).
   const startHoldRef = useRef(false);
@@ -718,7 +725,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
   const atEnd = stepIndex >= last;
 
   return (
-    <section className={bare ? "dlg-flow dlg-flow--bare" : "dlg-flow"} data-flow-id={flow.id} aria-label={flow.title}>
+    <section className={bare ? "dlg-flow dlg-flow--bare" : "dlg-flow"} data-loop={loopAttr} data-flow-id={flow.id} aria-label={flow.title}>
       <div className="dlg-flow__main">
         <div className="dlg-flow__stage-col">
           <div className="dlg-flow__viewport">
