@@ -23,6 +23,13 @@ const LOOP_END_HOLD_MS = 2400;   // the end frame (on /short, the beat poster) s
 const DIP_OUT_MS = 200;          // exit faster than enter
 const DIP_IN_MS = 300;           // matches the recording's 300 ms enter
 const LOOP_START_HOLD_MS = 1200; // the start frame sits still, no cursor, before the first action
+/* /dialogue/short only: ?loop=a|b sets data-loop on the .dlg-short root. a slides the thread up and out of the panel and the start thread in
+   from below, b cuts the thread in place, and neither fades the panel. No attribute (every other route, and the default) = the dip above. */
+const loopVariant = (): "a" | "b" | null => {
+  if (typeof document === "undefined") return null;
+  const v = document.querySelector(".dlg-short")?.getAttribute("data-loop");
+  return v === "a" || v === "b" ? v : null;
+};
 
 const CLICKABLE_SEL =
   'button, [role="button"], a, .dlg-live__bar, .dp-clip-quote, .dlg-depth__opt, .dlg-suggest, .dlg-live__send, .dlg-count-link, .dp-source-pill';
@@ -87,7 +94,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
   const [playing, setPlaying] = useState(false);
   const [offMarkReady, setOffMarkReady] = useState(false);
   const [offPositions, setOffPositions] = useState<OffMarkPos[]>([]);
-  const [dip, setDip] = useState<"out" | null>(null);
+  const [dip, setDip] = useState<"out" | "in" | null>(null);
   const loopStartRef = useRef(false);
   // True while a looped-to start frame is still holding, before step 1 has run (so Play after Pause starts at step 1).
   const startHoldRef = useRef(false);
@@ -526,11 +533,13 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
       if (loop && continuous && !instant && playingRef.current && sessionRef.current === session && !prefersReducedMotion()) {
         await sleep(LOOP_END_HOLD_MS, session, false); // cancellable: Pause cancels it via holdCancelRef
         if (sessionRef.current !== session || !playingRef.current) { setPlaying(false); return; }
-        hideCursor(); clearInteractiveAttrs(); setDip("out");
-        await sleep(DIP_OUT_MS, session, false);
+        const lv = loopVariant();
+        hideCursor(); clearInteractiveAttrs(); if (lv !== "b") setDip("out");
+        await sleep(lv === "a" ? 240 : lv === "b" ? 0 : DIP_OUT_MS, session, false);
         if (sessionRef.current !== session || !playingRef.current) { setDip(null); setPlaying(false); return; }
         loopStartRef.current = true;
         setStepIndex(0); setOffMarkReady(false); setOffPositions([]);
+        if (lv === "a") setDip("in"); // the start thread waits below the panel, then slides in
         setMountKey((k) => k + 1); // the existing Replay path: remounts the stage at the start frame
         return; // playing stays true through the reset
       }
@@ -583,7 +592,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
         startHoldRef.current = false;
         setPlaying(true);
         void executeFrom(0, true, session, false);
-      }, fromLoop ? DIP_IN_MS + LOOP_START_HOLD_MS : 60);
+      }, fromLoop ? DIP_IN_MS + (loopVariant() ? 600 : LOOP_START_HOLD_MS) : 60);
       return () => {
         cancelAnimationFrame(raf);
         window.clearTimeout(startTimer);

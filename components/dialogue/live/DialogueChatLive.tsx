@@ -455,7 +455,24 @@ export function FridayDepth() {
   const [open, setOpen] = useState<"friday" | "unsure" | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  // In a fixed-height panel an opened side can end under the composer. Scroll the thread just enough to show it, never past its row.
+  useEffect(() => {
+    const sc = wrap.current?.closest<HTMLElement>(".dp-study-chat__scroll");
+    const row = wrap.current?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    const sample = wrap.current?.querySelector<HTMLElement>(".dp-side-sample");
+    if (!open || !sc || !row || !sample) return;
+    const composer = sc.parentElement?.querySelector<HTMLElement>(".dp-study-chat__composer");
+    const viewTop = sc.getBoundingClientRect().top;
+    const viewBottom = composer ? composer.getBoundingClientRect().top : sc.getBoundingClientRect().bottom;
+    const over = sample.getBoundingClientRect().bottom - (viewBottom - 16);
+    if (over <= 0) return;
+    const room = row.getBoundingClientRect().top - viewTop - 8;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sc.scrollBy({ top: Math.max(0, Math.min(over, room)), behavior: reduced ? "auto" : "smooth" });
+  }, [open]);
   return (
+    <div ref={wrap} style={{ display: "contents" }}>
     <ShortDepthEntry
       total={FRIDAY_TOTAL}
       segments={[
@@ -466,6 +483,7 @@ export function FridayDepth() {
       onOpenChange={(id) => { setOpen(id as "friday" | "unsure" | null); setPlaying(null); setMore(false); }}
       renderSample={(id) => <LiveSideSample headless side={id as "friday" | "unsure"} playing={playing} onPlay={setPlaying} more={more} onMore={() => setMore(true)} />}
     />
+    </div>
   );
 }
 
@@ -505,6 +523,15 @@ export function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse
               data-target={`quote-${q.participant.toLowerCase()}`}
               data-playing={on ? "" : undefined}
               onClick={() => onPlay(on ? null : q.participant)}
+              {...(headless
+                ? {
+                    tabIndex: 0,
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlay(on ? null : q.participant); }
+                    },
+                  }
+                : {})}
             >
               <p className="dp-clip-quote__who">
                 <WaveformIcon className="dp-clip-quote__icon" />

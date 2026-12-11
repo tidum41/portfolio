@@ -3,21 +3,30 @@
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 
-const OPTIONS = ["a", "b", "c"];
+const HOVER = ["b", "c"];
+const LOOP = ["a", "b"];
 
-/** `?hover=a|b|c` sets data-qhover on the .dlg-short root, which turns on one quote-row hover option in short.css.
-    Any other value, or none, renders nothing and leaves the page as it is. */
+/** Hover option A is the default (data-qhover="a" is on the .dlg-short root in DialogueShortContent). `?hover=b|c` swaps in the other
+    two quote-row hover options from short.css for reference. `?loop=a|b` sets data-loop on the root, which picks one of two loop
+    resets for the flow player (short.css, and loopVariant in DialogueFlow). Any other value, or none, leaves the defaults. */
 export default function ShortHoverSwitch() {
-  const value = useSearchParams().get("hover");
-  const option = value && OPTIONS.includes(value) ? value : null;
+  const params = useSearchParams();
+  const hoverValue = params.get("hover");
+  const loopValue = params.get("loop");
+  const hover = hoverValue && HOVER.includes(hoverValue) ? hoverValue : null;
+  const loop = loopValue && LOOP.includes(loopValue) ? loopValue : null;
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const root = ref.current?.closest(".dlg-short");
-    if (!option || !root) return;
-    root.setAttribute("data-qhover", option);
-    return () => root.removeAttribute("data-qhover");
-  }, [option]);
+    if (!root) return;
+    if (hover) root.setAttribute("data-qhover", hover);
+    if (loop) root.setAttribute("data-loop", loop);
+    return () => {
+      root.setAttribute("data-qhover", "a");
+      root.removeAttribute("data-loop");
+    };
+  }, [hover, loop]);
 
-  return option ? <span ref={ref} hidden /> : null;
+  return hover || loop ? <span ref={ref} hidden /> : null;
 }

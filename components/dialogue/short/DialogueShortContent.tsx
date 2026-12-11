@@ -82,7 +82,7 @@ function Caption({ children, className }: { children: React.ReactNode; className
 export default function DialogueShortContent() {
   return (
     <ShortFlowProvider>
-      <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" style={{ fontFamily: "var(--font-sans)" }}>
+      <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" data-qhover="a" style={{ fontFamily: "var(--font-sans)" }}>
         <div className="cs-layout">
           <aside className="cs-aside">
             <CaseStudyTOC items={[]} backHref="/" />
