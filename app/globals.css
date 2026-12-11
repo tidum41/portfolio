@@ -4114,3 +4114,55 @@ html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
 @media (max-width: 339px) {
   .cs-rap .cs-rap-node { padding-inline: var(--space-1); }
 }
+
+/* ── BruinLease audit fixes (.bl-case = /ucla-sublease only) ── */
+/* Desktop: phone demos up to 320px wide (PhoneMockup's 344px box draws 280px). */
+@media (min-width: 1024px) {
+  .bl-case .pm-d2-wrap,
+  .bl-case .pm-d4-wrap,
+  .bl-case .pm-solution-wrap { --pm-box-max: calc(320px * 344 / 280); }
+}
+/* D4 "After" phone card: the same blue as the table's After chips, no border. */
+.bl-case .cs-d4-after { --cs-after-fill: var(--color-hero-tint); }
+html[data-theme="dark"] .bl-case .cs-d4-after { --cs-after-fill: #223449; }
+/* Hero runs the full content column (no 80vh cap). */
+@media (min-width: 1200px) {
+  .bl-case .cs-hero-media-wrap > .cs-hero-media-frame { max-width: 100%; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  /* Meta is a 2x2: Role, Timeline / Team, Scope. */
+  .bl-case .cs-meta-grid .cs-meta-wide { grid-column: auto; }
+  /* D1 comparison columns: a real gutter before the next column's icons. */
+  .bl-case .cs-d1-comp-col { padding-right: var(--space-4) !important; }
+}
+/* Dark: the D1 cards are light screenshots (grey baked in), so each sits inset
+   on the dark surface instead of butting into one light strip. */
+html[data-theme="dark"] .bl-case .cs-d1-card-img {
+  background: var(--color-surface-1) !important;
+  padding: var(--space-2);
+}
+html[data-theme="dark"] .bl-case .cs-d1-card-img img { border-radius: var(--radius-card); }
+@media (min-width: 768px) {
+  html[data-theme="dark"] .bl-case .cs-d1-column:first-child .cs-d1-card-img { border-radius: var(--radius-control) 0 0 var(--radius-control) !important; }
+  html[data-theme="dark"] .bl-case .cs-d1-column:last-child .cs-d1-card-img { border-radius: 0 var(--radius-control) var(--radius-control) 0 !important; }
+}
+@media (max-width: 767px) {
+  html[data-theme="dark"] .bl-case .cs-d1-card-img { border-radius: var(--radius-control) !important; }
+}
+/* Dark date picker: the table's surfaces and text tokens. */
+html[data-theme="dark"] .bl-case .cs-quarter-picker {
+  --qfm-bg: var(--color-surface-1);
+  --qfm-surface: var(--color-surface-2);
+  --qfm-text: var(--color-text-1);
+  --qfm-text-2: var(--color-text-2);
+  --qfm-text-3: var(--color-text-3);
+  --qfm-border: var(--color-border-strong);
+  --qfm-accent: var(--color-link);
+  --qfm-accent-bg: color-mix(in srgb, var(--color-link) 16%, transparent);
+}
+@media (max-width: 599px) {
+  /* The open calendar hangs over the next section; keep it on top. */
+  .bl-case #decision-3:has([role="dialog"]) { position: relative; z-index: 2; }
+  /* 44px day buttons are wider than a phone's seven columns and push Saturday off the panel. */
+  .bl-case .cs-quarter-picker .qfm-cal-day { min-width: 0; min-height: 0; }
+}

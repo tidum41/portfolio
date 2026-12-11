@@ -240,7 +240,10 @@ function CompRow({ type, text }: { type: string; text: string }) {
       {type === "right"   && <CheckIcon />}
       {type === "wrong"   && <XIcon />}
       {type === "neutral" && <NeutralIcon />}
-      <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-sm)", color: "var(--color-text-secondary)", margin: 0 }}>{text}</p>
+      <p style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-sm)", color: "var(--color-text-secondary)", margin: 0 }}>
+        {/* hyphenated words ("fast-scanning") never split across lines */}
+        {text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} style={{ whiteSpace: "nowrap" }}>{part}</span> : part))}
+      </p>
     </div>
   );
 }
@@ -384,7 +387,7 @@ export default function BruinLeasePage() {
   if (lcp) preload(lcp, { as: "image" });
 
   return (
-    <div style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="bl-case" style={{ fontFamily: "var(--font-sans)" }}>
       {process.env.NODE_ENV === "development" && (
         <>
           <DevNavigator />
@@ -450,7 +453,14 @@ async function BruinLeaseContent() {
   const d1CardLabels    = (cs.d1CardLabels  ?? FB.d1CardLabels)  as string[];
   const d1Insights      = (cs.d1Insights    ?? FB.d1Insights)    as string[];
   const painPoints      = (cs.painPoints    ?? FB.painPoints)    as string[];
-  const reflectionItems = (cs.reflectionItems ?? FB.reflectionItems);
+  // Branch-only: drop the "40 UCLA students" sentence. It is the whole body of its item, so the
+  // emptied item (heading "Usability tests changed the dates") goes too. Remove it in Sanity at merge.
+  const reflectionItems = (cs.reflectionItems ?? FB.reflectionItems)
+    .map((item) => ({
+      ...item,
+      body: item.body.replace("Usability tests with 40 UCLA students led me to replace raw sublet dates on listing cards with academic quarter chips, so students could see each sublet's quarters without checking the academic calendar by hand.", "").trim(),
+    }))
+    .filter((item) => item.body);
 
   return (
     <>
@@ -610,13 +620,13 @@ async function BruinLeaseContent() {
                     </div>
                   )}
                   {cs.decision1Video && (
-                    <div className="pm-d4-wrap cs-before-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                    <div className="pm-d4-wrap cs-before-after cs-d4-after" style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                       <PhoneMockup
                         videoSrc={cs.decision1Video}
                         showFrame
                         instanceKey="d4-after"
                         {...pp(cs.d3AfterPhonePos)}
-                        style={{ background: `var(--ds-after-tint, ${COLOR_RIGHT_HEX}18)`, border: `2px solid ${COLOR_RIGHT}` }}
+                        style={{ background: "var(--cs-after-fill)", border: "2px solid transparent" }}
                       />
                       <p style={{ fontSize: "var(--fs-caption)", lineHeight: "var(--type-sm-lh, var(--lh-body))", color: COLOR_RIGHT, textAlign: "center", margin: 0, fontWeight: 500 }}>After</p>
                     </div>
