@@ -40,7 +40,7 @@ async function pixelChecks(p, where) {
     const px = (v) => parseFloat(v) || 0;
     const vis = (e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
     // Padding symmetry on notes, rows and buttons.
-    for (const sel of [".dp-low-signal", ".dp-next-study", ".dlg-querying", ".dp-clip-quote", ".dp-chart-viz-card", ".dlg-suggest"]) {
+    for (const sel of [".dp-low-signal", ".dp-next-study", ".dp-querying", ".dp-clip-quote", ".dp-chart-viz-card", ".dlg-suggest"]) {
       document.querySelectorAll(sel).forEach((e, i) => { if (!vis(e)) return; const c = getComputedStyle(e);
         out.push({ k: "pad", id: `${sel}#${i}`, ok: Math.abs(px(c.paddingLeft) - px(c.paddingRight)) <= 1 && Math.abs(px(c.paddingTop) - px(c.paddingBottom)) <= 1, v: `${c.paddingTop} ${c.paddingRight} ${c.paddingBottom} ${c.paddingLeft}` }); });
     }

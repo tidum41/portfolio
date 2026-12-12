@@ -1,0 +1,6 @@
+{"source":"https://github.com/ful1e5/apple_cursor @ fe044a42b4e9cea16ea762d2ed9004f6d7b35543 (svg/left_ptr.svg, svg/hand2.svg)",
+ "license":"GPL-3.0 (repo LICENSE); artwork is a redraw of Apple's macOS cursors",
+ "renderSizeCssPx":32,
+ "arrow":{"viewBox":256,"hotspotInViewBox":[80,38],"hotspotCssPx":[10,4.75]},
+ "hand":{"viewBox":257,"hotspotInViewBox":[92,53],"hotspotCssPx":[11.46,6.6]},
+ "note":"Hotspots are the x11 hotspots from configs/x.build.toml, defined for the same canvas. Arrow colours: fill #000000, outline #FFFFFF (render.json macOS set). Drop shadow is the file's own SVG filter (dx -3, dy 7, blur 7.5, 30% black) in viewBox units."}

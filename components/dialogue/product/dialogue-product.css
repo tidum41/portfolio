@@ -137,8 +137,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: var(--dp-radius-chip);
+  padding: 1px 7.5px 1px 8.5px;
+  border-radius: var(--dp-radius-badge);
   background: var(--dp-warm);
   border: 1px solid transparent;
   font-size: var(--text-small-size);
@@ -405,6 +405,7 @@
   font-weight: 500;
   color: var(--dp-ink);
 }
+.dp-source-pill__name:has(+ .dp-source-pill__time)::after { content: ","; }
 
 .dp-source-pill__time {
   font-weight: 400;
@@ -526,8 +527,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 2px 8px;
-  border-radius: var(--dp-radius-chip);
+  padding: 1px 7.5px 1px 8.5px;
+  border-radius: var(--dp-radius-badge);
   background: var(--dp-warm);
   border: 1px solid transparent;
   font-size: var(--text-small-size);
@@ -2955,6 +2956,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   font-weight: 500;
   color: var(--dp-muted);
 }
+/* Round 1211 (Mudit): a comma after the name, as the Before quote writes it ("Ana, 04:10"). */
+.dp-clip-quote__name:has(+ .dp-clip-quote__time)::after { content: ","; }
 
 .dp-clip-quote__time {
   font-weight: 400;
@@ -3305,6 +3308,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   font-weight: 500;
   color: var(--dp-muted);
 }
+/* Round 1211 (Mudit): a comma after the name, as the Before quote writes it ("Ana, 04:10"). */
+.dp-clip-quote__name:has(+ .dp-clip-quote__time)::after { content: ","; }
 
 .dp-clip-quote__time {
   font-weight: 400;
@@ -3647,22 +3652,15 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-rel { position: relative; }
 .dlg-composer-wrap { position: relative; margin-top: auto; }
 .dp-study-chat__composer-text { margin: 0; color: var(--dp-ink); }
-.dlg-querying {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0;
-  padding: 8px 16px;
-  border: 1px solid var(--dp-border);
-  border-radius: var(--dp-radius-control);
-  color: var(--dp-muted);
-  font-size: var(--text-body-size);
-  line-height: 20px;
-  align-self: flex-start;
-}
+/* Round 1211: Dialogue's final querying row. Full column width, stadium, 40px tall; mono label, sans count, inline. */
+.dp-querying { display: flex; align-items: center; gap: 8px; width: 100%; margin: 8px 0; padding: 9px 16px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-pill); color: var(--dp-muted); font-size: var(--text-body-size); line-height: var(--text-meta-leading); }
+.dp-querying__icon { width: 16px; height: 16px; flex-shrink: 0; }
+.dp-querying__label { font-family: var(--dp-font-mono); }
+.dp-querying__chev { width: 12px; height: 12px; flex-shrink: 0; margin: 0 4px; transform: rotate(-90deg); }
+.dp-querying__count { font-family: var(--dp-font-family); }
+.dp-querying__spin { width: 16px; height: 16px; margin-left: auto; animation: dlg-spin 1000ms linear infinite; }
 .dlg-enter { animation: dlg-enter 300ms ease both; }
 @keyframes dlg-enter { from { opacity: 0.5; } to { opacity: 1; } }
-.dlg-querying__spin { animation: dlg-spin 1000ms linear infinite; }
 @keyframes dlg-spin { to { transform: rotate(360deg); } }
 .dlg-land { animation: dlg-land 140ms cubic-bezier(0.33, 1, 0.68, 1) both; }
 @keyframes dlg-land { from { transform: translateY(24px); } to { transform: none; } }
@@ -3685,7 +3683,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   100% { opacity: 1; transform: scale(0.92); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dlg-enter, .dlg-land, .dlg-querying__spin, .dlg-tap-cue--on { animation: none; }
+  .dlg-enter, .dlg-land, .dp-querying__spin, .dlg-tap-cue--on { animation: none; }
 }
 .dlg-empty { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
 .dlg-empty__lead { margin: 0 0 4px; font-size: var(--text-body-size); line-height: 20px; color: var(--dp-ink); }
@@ -3699,7 +3697,6 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
   line-height: 20px;
   color: var(--dp-muted);
 }
-.dlg-querying { font-family: var(--dp-font-mono); }
 
 .dlg-scroll .dp-study-chat__scroll { overflow: hidden; }
 .dlg-scroll .dp-study-chat__body { transition: transform 133ms ease-out; }
@@ -3729,10 +3726,6 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dp-study-chat__scroll { overflow-y: auto; scrollbar-width: none; }
 .dlg-live .dp-study-chat__scroll::-webkit-scrollbar { display: none; }
 .dlg-analyzing { margin: 0; color: var(--dp-muted); font-size: var(--text-body-size); }
-.dlg-live .dlg-querying { display: flex; align-items: center; gap: 8px; }
-.dlg-querying__label { font-family: var(--dp-font-mono); }
-.dlg-querying__count { margin-left: auto; }
-.dlg-querying .dlg-spin { margin-left: auto; }
 .dlg-live .dlg-suggest { text-align: left; background: transparent; cursor: pointer; font-family: inherit; }
 .dlg-live .dlg-suggest:disabled { cursor: default; }
 .dlg-live__bar { position: relative; }
@@ -3847,7 +3840,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live__sample .dp-clip-quotes { padding-bottom: 4px; }
 /* Bare panel for the case study: no header, subtitle or composer; the thread sits at the bottom like a chat. */
 .dlg-live.dlg-live--bare .dp-study-chat__body { padding-top: var(--dp-chat-pad); }
-.dlg-live .dp-user-bubble p { text-wrap: balance; }
+.dlg-live .dp-user-bubble p { text-wrap: wrap; }
 .dlg-live .dp-prose-stack p, .dlg-live .dp-chart-viz-card p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .dp-animate-in { animation: none; } }
 
@@ -3860,8 +3853,12 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Count sample: head carries the collapse; +73 more is a real button around the source pill. */
 .dlg-live .dp-side-sample__head { display: flex; align-items: center; gap: 4px; }
 .dlg-live .dp-side-sample__head { align-items: flex-start; }
-.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 10px 4px 0 0; }
-.dlg-sample-head__text { min-width: 0; padding-top: 2px; }
+.dlg-live .dp-side-sample__head .dlg-sample-key { flex: 0 0 auto; margin: 8px 4px 0 0; }
+.dlg-sample-head__text { min-width: 0; padding-top: 0; }
+/* 1209c item 4: the head is one line, swatch, lane label, count. */
+.dlg-live .dp-side-sample__head { align-items: center; }
+.dlg-live .dp-side-sample__head .dlg-hero-head { flex: 1; }
+.dlg-live .dp-side-sample__head .dlg-hero-head .dlg-sample-key { margin: 0; }
 .dlg-nowrap { white-space: nowrap; }
 .dlg-more { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--dp-radius-control); }
 .dlg-more:hover .dp-source-pill { background: var(--dp-warm); color: var(--dp-ink); }
@@ -3920,12 +3917,11 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 @keyframes dlg-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes dlg-exit { from { opacity: 1; } to { opacity: 0; } }
 /* Opacity crossfades use a symmetric ease so no single frame carries most of a large luma change. */
-.dlg-stage .dp-clip-quote { transition: background-color 300ms cubic-bezier(0.2, 0, 0, 1), border-color 300ms cubic-bezier(0.2, 0, 0, 1); }
 @keyframes dlg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .dlg-rise { animation: dlg-rise 240ms cubic-bezier(0.2, 0, 0, 1) both; }
 @keyframes dlg-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .dlg-fill .dp-chart-stack__bar { animation: dlg-fill 600ms cubic-bezier(0.2, 0, 0, 1) 200ms both; }
-.dlg-stage .dlg-clip-collapse { opacity: 0; transition: opacity 200ms ease; }
+.dlg-stage .dlg-clip-collapse { opacity: 0; transition: opacity 200ms var(--ease-out), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-stage .dlg-clip-collapse[data-shown] { opacity: 1; }
 /* P14 item 2: player edges line up with the quote text (quote pad is 12px; cancel any full-bleed). */
 .dlg-stage .dlg-live__clip { padding-top: 8px; margin: 0; }
@@ -3952,8 +3948,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dialogue-rachel-frame .phone-mockup-play-btn, .cs-hero-media-frame .dlg-demo .phone-mockup-play-btn { background: var(--dlg-play-bg); box-shadow: 0 0 0 1px var(--dlg-figure-hairline); }
 /* The constraint: one line under the problem heading, quieter than body copy. */
 .dlg-constraint { margin: 0 0 16px; max-width: 640px; color: var(--color-text-secondary); font-size: var(--text-meta-size); line-height: var(--text-meta-leading); }
-/* Variant B: levels add up, so every level up to the current one keeps the active chip; the current one is also set in medium weight. Hover is the sidebar row hover. */
-.dlg-depth--inline .dlg-depth__opt[aria-current="true"] { font-weight: var(--dp-weight-medium); }
+/* Variant B: levels add up, so every level up to the current one keeps the active chip. Hover is the sidebar row hover. */
 .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):hover { background: var(--dp-warm); color: var(--dp-ink); }
 .dlg-depth--inline .dlg-depth__opt[aria-current="true"] { cursor: default; }
 
@@ -3963,8 +3958,9 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-stage--picker .dp-study-chat__composer { padding-top: 16px; }
 .dlg-stage--picker .dlg-stage__body { padding-bottom: 0; }
 .dlg-live .dp-study-chat__minimize { margin: -8px -8px 0 0; }
-/* P13: DM Sans sits high in a 16px line; shift the label 1px down so caps and x-height centre optically in the 20px chip. */
-.dlg-live .dp-study-chat__beta { padding: 3px 8px 1px; }
+/* Round 1211: the P13 1px drop over-corrected (caps sat 0.75px low at 4x). Symmetric padding centres DM Sans caps within 0.25px; the 8.5/7.5 inline split centres "Beta" ink (B's side bearing is narrower than a's). */
+/* Round 1211: the real header sets title and subtitle caps 30px apart (was 2px gap, 21px apart). */
+.dlg-live .dp-study-chat__head-text { gap: 12px; }
 
 /* ===== P15 (Mudit fixes 1 to 17, audit fixes 1 to 22) ===== */
 /* Items 1, 2, 7: one shared well; the panel lifts off it by Dialogue's chat shadow alone, and nothing inside carries its own tint. */
@@ -4017,10 +4013,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Item 11: the share shows on hover, muted after the row label; the count column never moves. */
 /* Round 18: a row that carries a share swaps its count for it on hover; both sit in one grid cell, so the column never moves. */
 .dp-chart-bars__value:has(.dp-chart-bars__v-share) { display: inline-grid; justify-items: end; }
-.dp-chart-bars__value > span { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dp-chart-bars__value > span { grid-area: 1 / 1; transition: none; }
 .dp-chart-bars__v-share { opacity: 0; }
-.dp-chart-bars__row:hover .dp-chart-bars__v-share { opacity: 1; }
-.dp-chart-bars__row:hover .dp-chart-bars__v-count { opacity: 0; }
 @media (max-width: 600px) {
   .dlg-templates { padding: 24px 16px; }
   .dlg-templates__stage { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
@@ -4072,9 +4066,6 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dp-qplayer__time { font-feature-settings: "tnum" 1; flex: 0 0 auto; min-width: 5ch; }
 .dp-qplayer__time[data-annotate-part="player-time-current"] { text-align: right; }
 
-/* P16 round 4 (Mudit): the early-signal flag gets its warm surface back, so it reads as a flag before it is read. */
-.dlg-thin .dp-low-signal { padding: var(--dp-flag-pad, 10px 12px); border-radius: var(--dp-radius-chip); background: var(--dp-warn-bg); color: var(--dp-warn-fg); }
-.dlg-thin .dp-low-signal__icon { color: var(--dp-warn-fg); }
 /* The follow-ups sit under a labelled group: the label leads with a small mark, and each chip states its answer count. */
 .dlg-thin__label { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--dp-ink); font-weight: 500; }
 
@@ -4139,9 +4130,10 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* 4) Depth picker, variation B: Dialogue's tab row. Borderless, 36 tall, warm active fill, single select. */
 .dlg-depth { height: 36px; box-sizing: border-box; padding: 2px; gap: 4px; border: 0; border-radius: var(--ds-radius); background: transparent; margin-bottom: 8px; }
 .dlg-depth--inline { margin: 8px 0 0; }
+.dlg-depth--inline.dlg-depth--top { margin: 0 0 var(--space-1); }
 .dlg-depth .dlg-depth__opt { height: 32px; padding: 0 12px; border-radius: var(--dp-radius-chip); font-size: var(--ds-text-sm); line-height: 20px; font-weight: 400; color: var(--dp-muted); }
 .dlg-depth .dlg-depth__opt[aria-pressed="true"], .dlg-depth .dlg-depth__opt[aria-checked="true"],
-.dlg-depth .dlg-depth__opt[aria-pressed="true"]:hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:hover { background: var(--dp-nav-active-bg); color: var(--dp-ink); font-weight: 500; }
+.dlg-depth .dlg-depth__opt[aria-pressed="true"]:hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:hover { background: var(--dp-nav-active-bg); color: var(--dp-ink); font-weight: 400; }
 
 /* 1) Thin flag, variation A: warm surface, 40 tall. Follow-up chips full width, 36 tall, count in a fixed 64px lane. */
 .dlg-thin .dp-low-signal { align-items: center; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border-radius: var(--dp-radius-chip); background: var(--dp-warm); color: var(--dp-muted); }
@@ -4150,11 +4142,9 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-thin .dp-clips-link { font-size: var(--ds-text-sm); line-height: 20px; font-weight: 500; color: var(--dp-ink); text-decoration: underline; }
 .dlg-thin__label { gap: 8px; font-size: var(--ds-text-sm); line-height: 20px; }
 .dlg-thin__chips { align-items: stretch; }
-.dlg-live .dlg-suggest.dlg-thin__chip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 8px 6px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); }
+.dlg-live .dlg-suggest.dlg-thin__chip { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; box-sizing: border-box; padding: 6px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); }
 .dlg-thin__chip-plus { flex: 0 0 16px; width: 16px; height: 16px; color: var(--dp-muted); }
 .dlg-thin__chip-q { flex: 1 1 auto; min-width: 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-ink); }
-/* The count is a small chip of its own, a fixed 40px lane so both rows end on the same edge. */
-.dlg-thin__chip-n { flex: 0 0 40px; width: 40px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 24px; border-radius: var(--dp-radius-chip); background: var(--dp-warm); font-size: var(--ds-text-xs); line-height: 16px; font-weight: 500; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
 
 /* 2) Charts, variation A: 16 padding, 24px bar with a 2px seam, two tabular legend lanes, 120px label lane. */
 .dlg-live .dp-chart-viz-card, .dlg-templates__panel .dp-chart-viz-card { padding: 16px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-control); background: var(--dp-surface); }
@@ -4184,8 +4174,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
    tap target appears without moving a pixel. The lane's -8px margin keeps the length on the row's right padding. */
 .dlg-dur { margin: -4px -8px -4px auto; flex: 0 0 68px; width: 68px; height: 24px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 8px; border-radius: var(--dp-radius-chip); background: transparent; font-size: var(--ds-text-xs); line-height: 16px; color: var(--ds-stone-500); font-variant-numeric: tabular-nums; transition: background-color 300ms cubic-bezier(0.4, 0, 0.2, 1), color 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 300ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-dur[data-open] { opacity: 0; }
-.dlg-dur .dlg-play-clip__icon { flex: 0 0 12px; width: 12px; height: 12px; opacity: 0; transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1); }
-.dlg-dur[data-play] { background: var(--dp-warm); color: var(--dp-ink); font-weight: 500; }
+.dlg-dur .dlg-play-clip__icon { flex: 0 0 12px; width: 12px; height: 12px; opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-dur[data-play] { background: transparent; color: var(--dp-muted); }
 .dlg-dur[data-play] .dlg-play-clip__icon { opacity: 1; }
 .dp-time-d { display: inline-flex; justify-content: center; width: 0.64em; }
 .dlg-live .dp-sources { margin-top: 8px; }
@@ -4201,12 +4191,12 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* P16 round 5: the spec's 12x16 rows and 36px pills no longer fit the square stage, so the stage drops the "+N more"
    pill; the count line already says how many are shown. */
 .dlg-stage .dlg-stage__sample .dp-sources { display: none; }
-.dlg-stage .dp-clip-quote { transition: background-color 520ms cubic-bezier(0.4, 0, 0.2, 1), border-color 520ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-stage .dp-clip-quote { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 
 /* Levels A/B takes: the pair's one cherry focal is the kept mark beside the figure, so the recordings carry no cherry. */
 .dlg-stage[data-neutral], .dlg-match__panel[data-neutral], .dlg-edge__panel[data-neutral] {
-  --dp-brand: color-mix(in srgb, var(--ds-stone-900) 82%, var(--ds-white));
-  --dp-chart-focal: color-mix(in srgb, var(--ds-stone-900) 82%, var(--ds-white));
+  --dp-brand: var(--dp-chart-neutral-focal);
+  --dp-chart-focal: var(--dp-chart-neutral-focal);
   /* Keep Round 11 neutral panels monochrome after ramp B: mid/soft would otherwise stay pink. */
   --dp-chart-mid: var(--dp-muted-light);
   --dp-chart-soft: var(--dp-faint);
@@ -4220,8 +4210,13 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Round 9, updated 10 Nov 2026 for ramp B: the 225 is the focal segment (cherry). The 75
    and other ranks 2-3 use mid. Ranks 4+ use soft. Swatches follow data-tone so they match
    the segment they name. */
-.dialogue-product-root .dp-chart-stack__seg:not([data-focal]):not([data-tone="soft"]),
-.dlg-live .dp-chart-stack__seg:not([data-focal]):not([data-tone="soft"]) { background: var(--dp-chart-mid); }
+.dialogue-product-root .dp-chart-stack__seg:not([data-focal]):not([data-tone="soft"]):not([data-tone="neutral"]),
+.dlg-live .dp-chart-stack__seg:not([data-focal]):not([data-tone="soft"]):not([data-tone="neutral"]) { background: var(--dp-chart-mid); }
+/* Consult r1 (F31): the remainder of a two-segment count split is Dialogue stone in every figure, as in the hero. */
+.dialogue-product-root .dp-chart-stack__seg[data-tone="neutral"],
+.dialogue-product-root .dp-chart-stack__swatch[data-tone="neutral"],
+.dlg-live .dp-chart-stack__seg[data-tone="neutral"],
+.dlg-live .dp-chart-stack__swatch[data-tone="neutral"] { background: var(--dp-border-strong); }
 .dialogue-product-root .dp-chart-stack__seg[data-tone="soft"],
 .dlg-live .dp-chart-stack__seg[data-tone="soft"] { background: var(--dp-chart-soft); }
 .dlg-reason .dialogue-lib__mark[data-kind="pro"] { color: var(--color-text-secondary); }
@@ -4247,7 +4242,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
    so its bar rows put the label and value on one line with the track under them (the phone layout, at every width). */
 .dlg-match__pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .dlg-match__half { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.dlg-match__tag { margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-tertiary); }
+.dlg-match__tag { margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--dp-muted); }
 .dlg-match__tag[data-kept] { color: var(--color-text-primary); }
 .dlg-templates__panel.dlg-mini .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 4px; }
 .dlg-templates__panel.dlg-mini .dp-chart-bars__row > .dp-chart-bars__label { grid-area: label; width: auto; white-space: normal; }
@@ -4294,23 +4289,61 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* The legend names the open group in ink; no weight change, so no width change. */
 .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label,
 .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label { color: var(--dp-ink); }
-/* Legend swatch: its bottom sits on the text baseline and its height is the 12px cap height (8px), so it lines up with the digits. */
-.dp-chart-stack__lane { align-items: baseline; gap: 8px; }
+/* Round 1210 (Mudit, Dec 10): the open side's lane label carries an ink underline, on every /dialogue route.
+   One 2px line with square ends (Dec 11; it had 1px round caps on Dec 10), drawn by ::after so the ends can round (a native text-decoration cannot).
+   top: 100% is the bottom of the label's content box, which in DM Sans 12px is exactly baseline + 4px: the 05ab272b
+   position, clear of every descender by ~1px. The line paints under the glyphs (isolate + z-index -1), and a 1px
+   halo in the card's own fill knocks a glyph-shaped gap out of it wherever a descender reaches it (fallback font,
+   a future label), so it skips ink and never cuts a letter. Colour and opacity only, so the swap never moves a pixel. */
+.dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label {
+  --ul-knockout: var(--dp-surface);
+  position: relative;
+  isolation: isolate;
+  text-shadow: 1px 0 var(--ul-knockout), -1px 0 var(--ul-knockout), 0 1px var(--ul-knockout), 1px 1px var(--ul-knockout), -1px 1px var(--ul-knockout);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 2px;
+  /* Dec 11 (Mudit): square ends again; the round caps from Dec 10 are gone, everything else stays. */
+  background: var(--dp-ink);
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: -1;
+  pointer-events: none;
+}
+.dialogue-case-study-root .dlg-live__bar[data-side="friday"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-label::after,
+.dialogue-case-study-root .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane:not([data-focal]) .dp-chart-stack__lane-label::after { opacity: 1; }
+/* The line hangs 2px below the 16px lane line. A grow wrapper that holds the bar would clip it, so it gets room to
+   paint, cancelled by an equal negative margin: no change to layout. */
+.dialogue-case-study-root .dlg-grow--gap > .dlg-grow__inner:has(> .dlg-live__bar) { padding-bottom: 8px; margin-bottom: -8px; }
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label,
+  .dialogue-case-study-root .dlg-live__bar .dp-chart-stack__lane-label::after { transition: none; }
+}
+/* Legend swatch: optical vertical center on single-line labels. Two-segment inline bars omit redundant swatches (keep on 3+ stacked rows and homepage thumbnail). */
+.dp-chart-stack__lane { align-items: center; gap: 8px; }
 .dp-chart-stack__lane .dp-chart-stack__swatch { width: 8px; height: 8px; }
+.dlg-live .dp-chart-stack__lanes:not([data-rows]) .dp-chart-stack__swatch { display: none; }
+.dlg-thumb .dlg-live .dp-chart-stack__lanes .dp-chart-stack__swatch { display: inline-block; }
 /* Rows in a take behave like product rows: hover tints and inks the edge, press darkens, the play chip follows. */
 .dlg-stage .dp-clip-quote { cursor: pointer; }
 .dlg-stage .dp-clip-quote--selected { cursor: default; }
 .dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):hover { border-color: var(--dp-ink); background: var(--dp-warm); }
 .dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):active { border-color: var(--dp-ink); background: var(--dp-nav-active-bg); }
-.dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play] { background: var(--dp-nav-active-bg); }
-.dlg-stage .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); }
-.dlg-dur { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):hover .dlg-dur[data-play],
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):focus-visible .dlg-dur[data-play] { background: var(--dp-nav-active-bg); color: var(--dp-ink); }
+.dlg-live .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); }
+.dlg-dur { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 /* Tabs and the depth picker: the press rule has to beat the not-pressed hover rule above it. */
-.dlg-depth .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):not(:disabled):active { background: var(--dp-nav-active-bg); color: var(--dp-ink); transform: scale(0.97); }
-.dlg-depth .dlg-depth__opt:not(:disabled) { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-depth .dlg-depth__opt:not([aria-pressed="true"]):not([aria-checked="true"]):not(:disabled):active { background: var(--dp-nav-active-bg); color: var(--dp-ink); }
+.dlg-depth .dlg-depth__opt:not(:disabled) { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-depth .dlg-depth__opt[aria-pressed="true"]:not(:disabled):hover, .dlg-depth .dlg-depth__opt[aria-checked="true"]:not(:disabled):hover { background: var(--dp-nav-active-bg); }
-/* The selected tab keeps its fill on hover (P14: no hover change on a selected chip) and only gives on press. */
-.dlg-depth .dlg-depth__opt[aria-pressed="true"]:not(:disabled):active, .dlg-depth .dlg-depth__opt[aria-checked="true"]:not(:disabled):active { transform: scale(0.97); }
+/* The selected tab keeps its fill on hover (P14: no hover change on a selected chip) and does not respond to press. */
 /* Player controls: the bar buttons take hover and press like the product's. */
 .dlg-stage .dp-qplayer__btn { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); border-radius: var(--dp-radius-chip); }
 .dlg-stage .dp-qplayer__btn:hover { background: color-mix(in srgb, var(--ds-white) 18%, transparent); }
@@ -4367,13 +4400,15 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__seg[data-index][data-focal] { background: var(--ds-stone-300); }
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__swatch[data-index][data-focal],
 .dlg-live .dlg-live__bar[data-side="friday"] .dp-chart-stack__swatch[data-index]:not([data-focal]) { background: var(--ds-stone-300); }
+/* Dimmed 225 count steps down to neutral muted text when the 75 side is open (zero layout shift). */
+.dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__lane[data-focal] .dp-chart-stack__lane-value { color: var(--dp-muted); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--friday:hover) .dp-chart-stack__seg[data-index][data-focal] { background: color-mix(in srgb, var(--dp-chart-focal) 85%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--unsure:hover) .dp-chart-stack__seg[data-index]:not([data-focal]) { background: color-mix(in srgb, var(--dp-chart-muted) 80%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--friday:active) .dp-chart-stack__seg[data-index][data-focal] { background: color-mix(in srgb, var(--dp-chart-focal) 70%, var(--dp-ink)); }
 .dlg-live .dlg-live__bar[data-side]:has(.dlg-live__side--unsure:active) .dp-chart-stack__seg[data-index]:not([data-focal]) { background: color-mix(in srgb, var(--dp-chart-muted) 65%, var(--dp-ink)); }
 /* The open group's quotes line names it with the same swatch the legend uses; the head line is the one tie to the rows. */
 .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-chart-focal); }
-.dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-chart-muted); }
+.dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-border-strong); }
 /* 10 Nov 2026, ramp B: 1px #632145 outline on the open or hovered segment only. */
 .dlg-live .dlg-live__bar[data-side="friday"] .dp-chart-stack__seg[data-focal],
 .dlg-live .dlg-live__bar[data-side="unsure"] .dp-chart-stack__seg:not([data-focal]),
@@ -4398,15 +4433,13 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 /* Round 18: the thin card's info icon carries the reason in the existing tooltip chip. */
 .dlg-info { position: relative; display: inline-flex; flex: 0 0 auto; padding: 12px 12px 12px 16px; margin: -12px -12px -12px -16px; border-radius: var(--dp-radius-chip); outline: none; cursor: default; }
 .dlg-info:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 0; }
-.dlg-info .dlg-info__tip { left: calc(100% - 4px); top: 50%; bottom: auto; transform: translateY(-50%); width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-info .dlg-info__tip { left: calc(100% - 13px); top: 50%; bottom: auto; transform: translateY(-50%); width: max-content; max-width: 264px; white-space: normal; z-index: 3; opacity: 0; visibility: hidden; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-info:hover .dlg-info__tip, .dlg-info:focus-visible .dlg-info__tip { opacity: 1; visibility: visible; }
 
 /* Round 18: hovering a stacked bar switches its legend from counts to shares. Both live in one grid cell, so the lane never changes width. */
 .dp-chart-stack__lane-value { display: inline-grid; justify-items: end; }
-.dp-chart-stack__lane-value > span { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dp-chart-stack__lane-value > span { grid-area: 1 / 1; transition: none; }
 .dp-chart-stack__lane-share { opacity: 0; }
-.dp-chart-stack:hover .dp-chart-stack__lane-share, .dlg-live__bar:hover .dp-chart-stack__lane-share { opacity: 1; }
-.dp-chart-stack:hover .dp-chart-stack__lane-count, .dlg-live__bar:hover .dp-chart-stack__lane-count { opacity: 0; }
 
 /* Round 18: the data viz figure breathes. Its spacing comes from the page scale (--space-*, 8/16/24/32/48): 48 between the
    question and its chart rows, 32 above and below each row, 16 between a chart and its line. */
@@ -4416,6 +4449,8 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-templates--pairs .dlg-match__why { gap: var(--space-1); }
 .dlg-templates--pairs .dlg-match__chart { gap: var(--space-2); }
 .dlg-templates--pairs .dlg-templates__panel { gap: var(--space-2); }
+/* Sprint 3: with no header, the first row needs no rule or top padding above it. */
+.dlg-templates--pairs[data-header="off"] .dlg-match:first-child { border-top: 0; padding-top: 0; }
 @media (max-width: 600px) {
   .dlg-templates--pairs { padding: var(--space-3) var(--space-2); }
   .dlg-templates--pairs .dlg-match { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); padding: var(--space-3) 0; }
@@ -4423,3 +4458,290 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 
 /* Round 19: the constraint line moves under the problem figure, so it needs air below the caption. */
 .cs-caption + .dlg-constraint { margin-top: var(--space-3); }
+
+/* ===== Consult r1 ===== */
+/* Frozen stage frames on the page (DialogueDemoStill live): no entrance, no transition, so a capture is never mid-animation. */
+.dlg-stage--still, .dlg-stage--still * { animation: none !important; transition: none !important; }
+.dlg-stage--still .dlg-stage__body { overflow: visible; }
+.dlg-live-still:not([data-measured]) { min-height: 320px; }
+.dlg-qgroups { max-width: 448px; margin-inline: auto; }
+.dlg-live-still { position: relative; width: 100%; line-height: normal; overflow: hidden; }
+.dlg-live-still__inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.dlg-live-still__panel { box-sizing: border-box; }
+/* Problem "before": the shipped answer anatomy as plain text. The black bar is the shipped quote style we depict, and it stays inside .dlg-before. */
+.dlg-before__h { margin: 0; font-weight: var(--dp-weight-medium); color: var(--dp-ink); }
+.dlg-before__rest { display: flex; flex-direction: column; gap: 12px; }
+.dlg-before__raw { margin: 0; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--dp-font-mono); font-size: var(--ds-text-xs); line-height: 20px; color: var(--dp-muted); }
+.dlg-before__quote { margin: 0; padding: 0 0 0 12px; border-left: 3px solid var(--dp-ink); color: var(--dp-ink); }
+.dlg-before__who { color: var(--dp-muted); white-space: nowrap; }
+/* Clip open in place: the transcript sits under the player at the panel's width. Ana's row is the one active (warm) row. */
+.dlg-live__transcript { padding: 12px 0 0; line-height: normal; }
+.dlg-live__transcript .dp-synced-transcript__head { margin-bottom: 8px; }
+.dlg-live__transcript .dp-synced-transcript__row { gap: 12px; padding: 8px; margin-bottom: 0; }
+.dlg-live__transcript .dp-synced-transcript__avatar { width: 32px; height: 32px; }
+.dlg-live__transcript .dp-synced-transcript__scroll { display: none; }
+/* The +223 list: head pinned, rows scroll. */
+.dlg-more-list { display: flex; flex-direction: column; gap: 8px; }
+.dlg-more-list__head { flex: 0 0 auto; padding-bottom: 8px; border-bottom: 1px solid var(--dp-border); }
+.dlg-more-list__rows { max-height: 276px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
+.dlg-more-list__rows:focus-visible { outline: 2px solid var(--dp-ink); outline-offset: 2px; }
+.dlg-more-list__rest { margin: 0; padding: 4px 4px 8px; color: var(--dp-muted); }
+.dlg-stage .dlg-stage__sample[data-more] .dlg-more-list__rows { display: flex; }
+/* Grouped quote list: a swatch, the group name and its count; the 75 swatch is stone, the 225 swatch is the one cherry. */
+.dlg-qgroup { display: flex; flex-direction: column; gap: 8px; }
+.dlg-qgroup + .dlg-qgroup { margin-top: 12px; }
+.dlg-qgroup[data-group="unsure"] .dlg-sample-key { background: var(--dp-border-strong); } /* same token as the count card's Unsure legend (data-tone="neutral") */
+.dlg-qgroup[data-group="friday"] .dlg-sample-key { background: var(--dp-chart-focal); }
+
+
+/* consult-r1 fix-r1 visual follow-up */
+/* hideHeader shells have no title hairline, so the 48px body offset (hairline to first message) does not apply. */
+.dp-study-chat.dp-study-chat--no-head:not(.dp-study-chat--hero) .dp-study-chat__body {
+  padding-top: 16px; /* same top pad as .dlg-live stills and hero body */
+}
+
+/* The "N quotes shown" row is the collapse control: pointer and the same warm hover as the chevron. */
+.dlg-live .dp-side-sample__head {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--dp-radius-control);
+}
+.dlg-live .dp-side-sample__head:hover {
+  background: transparent;
+}
+/* Sprint 6 (OQ 89): the collapse row's press, the same token as the other live controls' press. */
+.dlg-live .dp-side-sample__head:active {
+  background: transparent;
+}
+.dlg-live .dp-side-sample__head:focus-visible {
+  outline: 2px solid var(--dp-brand);
+  outline-offset: 2px;
+}
+.dlg-live .dp-side-sample__head .dlg-clip-collapse { flex: 0 0 24px; background: transparent; cursor: inherit; }
+/* 1209c item 7: a head with nothing to collapse is not a control. */
+.dlg-live div.dp-side-sample__head { cursor: default; }
+.dlg-live .dp-side-sample__head:hover .dlg-clip-collapse, .dlg-live .dp-side-sample__head:focus-visible .dlg-clip-collapse { background: var(--dp-warm); }
+.dlg-live .dp-side-sample__head:active .dlg-clip-collapse { background: var(--dp-nav-active-bg); }
+
+/* Depth r2, variant D: the delivery-date interaction trial. Tokens only. */
+.dlg-trial { width: 100%; max-width: 423px; margin-inline: auto; }
+.dlg-trial__panel { border: 1px solid var(--dp-border); border-radius: var(--dp-radius); background: var(--dp-surface); overflow: hidden; }
+.dlg-trial__body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.dlg-trial__line { margin: 0; color: var(--dp-ink); }
+.dlg-trial__point { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--dp-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; border-radius: var(--dp-radius-chip); transition: background-color 150ms ease; } /* real click trigger: dotted ink, cherry stays on the 225 bar */
+.dlg-trial__point:hover { background: var(--dp-warm); }
+.dlg-trial__point[aria-expanded="true"] { text-decoration-style: solid; }
+.dlg-trial__point:disabled { cursor: default; }
+.dlg-trial__point:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+.dlg-trial__open .dlg-grow__inner, div.dlg-trial__open:not(.dlg-grow) { display: flex; flex-direction: column; gap: 12px; }
+.dlg-trial__more { margin: 0; color: var(--dp-muted); font-size: var(--text-meta-size); }
+.dlg-trial--stepped { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 423px)); gap: 32px; justify-content: center; align-items: start; }
+.dlg-trial__step { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.dlg-trial__step-label { color: var(--dp-muted); font-size: var(--text-meta-size); }
+@media (max-width: 600px) { .dlg-trial--stepped { grid-template-columns: minmax(0, 1fr); } }
+
+/* Depth r4: the stacked bar's legend holds at any segment count and width. Two lanes share one line while they fit and
+   wrap to one lane per line when they do not, so a label never breaks mid-name beside its neighbour; a label wraps only
+   when it is wider than the card on its own. Three or more segments always list one row per segment with the count at
+   the right edge, the rows the homepage card already uses. */
+.dp-chart-stack__lanes { flex-wrap: wrap; row-gap: 4px; }
+.dp-chart-stack__lane { flex: 0 1 auto; min-width: 0; }
+.dp-chart-stack__lanes[data-rows] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 4px; }
+.dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane { display: flex; width: 100%; }
+.dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-label { flex: 1 1 auto; min-width: 0; }
+.dp-chart-stack__lanes[data-rows] .dp-chart-stack__lane-value { margin-left: auto; }
+
+/* Rebuild2 D2-a (CRITIQUE-2): :4115 (3 classes) beat the rows grid at :4347 (2 classes) inside MatchPanel, so row labels wrapped
+   at 156px. This restores the rows grid: the label takes the width beside the value, and the bar sits under both. */
+.dialogue-case-study .dlg-templates__panel.dlg-match__panel .dlg-answer--rows .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* Rebuild2 D3-a (CRITIQUE-2): at 1024px and up the well is 640px, and every recording plays at 640 / 535. Live product figures
+   in the same sections match it: the kept trial, the Counts versions, the By group pair, the rows frame and thin A (.dlg-thin-miss). The "+N more"
+   still matches through LiveStill's maxScale. The version tags inside a zoomed figure undo the zoom, so they keep caption size.
+   The trial gets vertical air near the recordings' gutter (frame pad 20 + 32 x 1.196 = 58px, against 67px). */
+@media (min-width: 1024px) {
+  .dialogue-case-study .dlg-trial[data-mode="live"],
+  .dialogue-case-study .dlg-thin-miss { zoom: var(--dlg-recording-scale); }
+  .dialogue-case-study .dlg-thin-miss .dlg-match__tag { zoom: var(--dlg-recording-unscale); }
+  .dialogue-case-study .dlg-trial[data-mode="live"] { padding-block: var(--space-4); }
+}
+/* Rebuild2 round 2: on the page the trial panel lifts off its well with Dialogue's chat shadow, like every recorded panel
+   (TASTE hard rule: UI is separated from the background by its drop shadow; recorded panels use .dlg-stage.dp-study-chat, :3971).
+   The /dev labs keep their border. */
+.dialogue-case-study .dlg-trial .dlg-trial__panel { border-color: transparent; box-shadow: var(--shadow-chat); }
+
+/* ===== D3 clip stage & player fixes (F1, F2, F3, F4, F5, F13, F15) ===== */
+button.dp-qplayer__btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dp-qplayer__btn:focus-visible {
+  outline: 2px solid var(--dp-card);
+  outline-offset: 1px;
+}
+button.dp-qplayer__btn:hover {
+  background: color-mix(in srgb, var(--dp-card) 18%, transparent);
+}
+button.dp-qplayer__btn:active {
+  background: color-mix(in srgb, var(--dp-card) 32%, transparent);
+}
+.dp-qplayer__time {
+  white-space: nowrap;
+}
+.dlg-live .dp-qplayer__time {
+  flex: 0 0 42px;
+  width: 42px;
+  min-width: 42px;
+}
+@container (max-width: 390px) {
+  .dp-qplayer__btn[data-annotate-part="player-fullscreen"] {
+    display: none;
+  }
+}
+@container (max-width: 360px) {
+  .dp-qplayer__btn[data-annotate-part="player-speed"] {
+    display: none;
+  }
+  .dp-qplayer__time-controls {
+    padding: 0 2px;
+    gap: 6px;
+  }
+}
+@container (max-width: 300px) {
+  .dp-qplayer__time-controls {
+    justify-content: center;
+  }
+  .dp-qplayer__time[data-annotate-part="player-time-current"] {
+    text-align: center;
+  }
+}
+
+.dlg-count-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--dp-ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  border-radius: var(--dp-radius-chip);
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dlg-count-link:hover {
+  background: var(--dp-warm);
+}
+.dlg-count-link:active {
+  background: var(--dp-nav-active-bg);
+}
+.dlg-count-link[aria-expanded="true"] {
+  text-decoration-style: solid;
+}
+.dlg-count-link:focus-visible {
+  outline: 2px solid var(--dp-brand);
+  outline-offset: 2px;
+}
+
+.dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body {
+  padding-top: 0;
+}
+[data-mobile] .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body {
+  padding-bottom: 84px;
+}
+.dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body > * {
+  flex-shrink: 0;
+}
+.dlg-clip-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--dp-surface);
+  margin-inline: calc(var(--dp-chat-pad) * -1);
+  padding: 16px var(--dp-chat-pad);
+  border-bottom: 1px solid transparent;
+  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dlg-clip-sticky[data-pinned] {
+  border-bottom-color: var(--dp-border);
+}
+.dlg-live .dlg-clip-sticky__card {
+  padding: 16px;
+  border: 1px solid var(--dp-border);
+  border-radius: var(--dp-radius-control);
+  background: var(--dp-surface);
+}
+.dlg-live .dlg-clip-sticky__card .dp-chart-viz-card__inner {
+  gap: 12px;
+}
+.dlg-live .dlg-clip-sticky__card .dp-chart-title {
+  line-height: var(--text-header-leading);
+}
+.dlg-live__bar[data-hide-lanes] .dp-chart-stack__lanes {
+  display: none;
+}
+.dlg-clip-sticky__head {
+  font-size: var(--text-body-size);
+  line-height: var(--text-body-leading);
+}
+.dlg-clip-sticky__head .dlg-sample-key {
+  border-radius: var(--dp-radius-bar);
+}
+.dlg-clip-sticky__head[data-side="friday"] .dlg-sample-key {
+  background: var(--dp-chart-focal);
+}
+.dlg-clip-sticky__head[data-side="unsure"] .dlg-sample-key {
+  background: var(--dp-border-strong);
+}
+.dlg-clip-sticky + .dlg-stage__item {
+  margin-top: 16px;
+}
+
+.dlg-stage--clip .dlg-clip-sample {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.dlg-stage--clip .dlg-clip-sample .dp-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.dlg-stage .dlg-clip-sample .dp-source-pill {
+  font-family: inherit;
+  background: var(--dp-surface);
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dlg-stage .dlg-clip-sample button.dp-source-pill {
+  cursor: pointer;
+}
+.dlg-stage .dlg-clip-sample button.dp-source-pill:not(.dp-source-pill--selected):hover {
+  border-color: var(--dp-ink);
+  background: var(--dp-warm);
+}
+.dlg-stage .dlg-clip-sample button.dp-source-pill:not(.dp-source-pill--selected):active {
+  border-color: var(--dp-ink);
+  background: var(--dp-nav-active-bg);
+}
+.dlg-stage .dlg-clip-sample button.dp-source-pill:focus-visible {
+  outline: 2px solid var(--dp-brand);
+  outline-offset: 2px;
+}
+.dlg-stage .dlg-clip-sample .dp-source-pill--selected {
+  background: var(--dp-nav-active-bg);
+  border-color: var(--dp-ink);
+  color: var(--dp-ink);
+}

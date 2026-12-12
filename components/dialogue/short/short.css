@@ -1,0 +1,247 @@
+/* The flow's own frame sits inside the 640 well, centered, with no second surface or border. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well { display: flex; justify-content: center; align-items: flex-start; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare { width: auto; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__main { display: block; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__viewport { justify-content: center; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage { background: transparent; box-shadow: none; border-radius: 0; }
+/* Let the play button anchor to the well (8px from its top right, TASTE Oct 28), not to the 535 stage. */
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage-wrap { position: static; }
+/* The poster's panel lands where the live panel will (top gutter 24 for hero and clip), so the swap moves nothing.
+   !important because the live still sets margin: 0 inline. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-demo { width: 100%; margin-top: var(--poster-shift, 0px) !important; }
+/* The well adds no padding of its own (the stage carries its gutters). Its pad fills the well for poster and flow
+   alike, so the swap between them registers no layout shift. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well > .dialogue-rachel-frame__pad { padding: 0; width: 100%; }
+/* Well and poster panel sizes come from CSS, so the first paint is already final (no load shift). Live panel heights: stageBox panelH, and 552 for clip (DialogueFlow.tsx:63). */
+:is(.dlg-short, .dlg-live-scope) [data-short-slot] { container-type: inline-size; }
+/* The hero's two posters: the answer below 535px, the empty chat (the flow's first frame) from 535px. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still { display: contents; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
+@container (min-width: 535px) {
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: contents; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: none; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --well-h: 611px; --poster-shift: -32px; --panel-h: 563px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side,
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
+  /* /dialogue only: stageBox heights (stages.ts EXTRA_H): picker 539, toggles 615, thin 535, each with a 56px top gutter. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --well-h: 539px; --poster-shift: 0px; --panel-h: 427px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --well-h: 615px; --poster-shift: 0px; --panel-h: 503px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --well-h: 535px; --poster-shift: 0px; --panel-h: 423px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { height: var(--well-h); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+}
+/* Reduced motion never mounts the hero flow, so the empty chat would be all those readers get: show the answer instead,
+   in the same box (the beat still takes the same well, panel height and shift). */
+@media (prefers-reduced-motion: reduce) {
+  @container (min-width: 535px) {
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: contents; }
+  }
+}
+/* Phones see only posters. Each poster's height is set before hydration, so nothing below it moves (390 CLS).
+   --still-h: the poster's measured height at a 320px panel; --still-k = --still-h / 320, for slots narrower than 320. */
+@container (max-width: 534.98px) {
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --still-h: 752px; --still-k: 2.35; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --still-h: 470px; --still-k: 1.4688; }
+  /* every is cut to 396 (not its 544 content height) so the body scrolls 218 and the count leaves the view, as the caption
+     says: the count card's bottom meets the body top, as at 1440, and Mei's player stays whole below "Unsure 75". */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --still-h: 396px; --still-k: 1.2375; --panel-h: 396px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --still-h: 761.25px; --still-k: 2.3789; }
+  /* /dialogue only: natural heights of the picker, toggles and thin posters at a 320px panel. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --still-h: 290px; --still-k: 0.90625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --still-h: 562px; --still-k: 1.75625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --still-h: 440px; --still-k: 1.375; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still { height: min(var(--still-h), calc(100cqw * var(--still-k))) !important; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every.dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+}
+/* The takeaway claim is followed by a body here, so it keeps the 16px h2-to-body gap every section uses. */
+.dlg-short.dialogue-case-study .cs-takeaway__claim { margin-bottom: 16px; }
+/* Beat posters: the body clips and scrolls like the live stage (DialogueMotionStage scrolls it to the beat). The clip
+   body matches the live one (dialogue-product.css .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body). */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body { overflow: hidden; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body > * { flex-shrink: 0; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-stage__body { padding-top: 0; }
+/* The typed question keeps the placeholder's line height, so the composer holds y432 h134 while it is typed (was 138). */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage .dp-study-chat__composer-text { line-height: var(--text-meta-leading); }
+/* The flow stage restyles three things at rest (flows.css: no ring on the open segment, series-colored sample key, 16px
+   under the pinned count). The beat poster takes the same three, so it matches the frame its flow stops on. */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-clip-sample { gap: 16px; }
+/* Desktop, before hydration: the poster is not yet measured, so center it at full height (the 112px is the stage's two
+   56px gutters) and the first paint is the final one. Not on narrow slots: the server renders the wide layout there, and
+   re-laying it out early counts as layout shift. */
+@container (min-width: 535px) {
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { --still-pad: 112px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) { height: calc(var(--panel-h) + var(--still-pad)); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) .dlg-live-still__inner { right: 0; margin-inline: auto; }
+}
+/* Round 1211 C: the Before panel moves left so four notes fit in a 157px gutter, two lines or fewer each (TASTE sprint 4
+   fixes). The still centres its 535px stage (423 panel, 56 gutters) by transform, so the still takes the stage's width and
+   moves 32 left, which puts the panel 24 from the well's edge. Desktop only; phones keep the centred panel and no notes. */
+@media (min-width: 680px) { .dlg-short .dlg-short-before .dlg-live-still { width: calc(423px + 2 * 56px); margin-left: -32px; } }
+/* Notes use P15's muted ink (violet is not approved, OQ 79). The doubled attribute outranks the violet default in s2-options.css. */
+.dlg-short.dialogue-case-study[data-s4][data-s4] { --dlg-annot-ink: var(--color-text-secondary); }
+/* A two-line note centres on its anchor, with the leader at its middle. */
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note { transform: translateY(-50%); }
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note__leader { top: 50%; }
+.dlg-short .dlg-short-cap--phone { display: none; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-cap--wide { display: none; }
+  .dlg-short .dlg-short-cap--phone { display: block; }
+}
+/* Round 1211 D2: a question, then the ruled-out card and the kept card side by side, hairline between rows. */
+.dlg-short .dlg-short-pair { display: flex; flex-direction: column; gap: 16px; }
+.dlg-short .dlg-short-pair + .dlg-short-pair { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--color-border-subtle); }
+/* The pair borrows /dialogue's thin-miss and counts classes, then takes the whole 640 as two columns, 48 apart, at 1:1. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss { max-width: none; margin: 0; zoom: 1; }
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss .dlg-match__tag { zoom: 1; }
+.dlg-short .dlg-short-pair .dlg-counts-x { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; }
+.dlg-short .dlg-short-pair .dlg-chart-sheet { margin: 0; }
+/* Every card fills its own column: the product panel's padding would inset the kept cards from the ruled-out ones. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-templates__panel { padding: 0; }
+/* why.css maps the series back to ramp B inside any .dlg-chart-sheet without its own data-pal. The preference card takes the page's palette. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-chart-sheet .dialogue-product-root { --dp-series-1: inherit; --dp-series-2: inherit; --dp-series-3: inherit; --dp-series-outline: inherit; --dp-series-select: inherit; }
+@media (max-width: 600px) { .dlg-short .dlg-short-pair .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+/* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-share { opacity: 0; }
+/* Round 1211 D1: the live Study chat in its well. Fit height, so an opened side grows the panel downward only. */
+.dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-lanes__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+@media (max-width: 600px) { .dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+/* The depth entry (C1 lane rows). The card is warm, as in the Paper frames, with a hairline under the sentence. */
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) { background: var(--dp-bg); }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-viz-card__inner { gap: 12px; }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-title { padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-depth-entry__seg { padding: 0; border: 0; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+/* 6px of extra reach above the bar and below it. */
+.dlg-short .dlg-depth-entry__seg::before { content: ""; position: absolute; inset: -6px 0; }
+.dlg-short .dlg-depth-entry .dlg-depth-entry__seg:is(:hover, [data-hover], [data-press], [aria-expanded="true"]) { box-shadow: none; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+.dlg-short .dlg-depth-entry__seg:focus-visible { outline: none; }
+/* The rows read as a plain legend at rest; they bleed 8px so their text lines up with the bar. */
+.dlg-short .dlg-depth-entry__rows { display: flex; flex-direction: column; gap: 2px; margin: 8px -8px 0; }
+.dlg-short .dlg-depth-entry__row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 0; border-radius: var(--dp-radius-chip); background: transparent; font-family: inherit; font-size: var(--ds-text-xs); line-height: 16px; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry__row[data-press] { background: var(--dp-nav-active-bg); }
+/* A light focus treatment: the row's own fill, the chevron and a hairline. */
+.dlg-short .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
+.dlg-short .dlg-depth-entry__swatch { width: 8px; height: 8px; flex: 0 0 8px; border-radius: var(--ds-radius-xs); }
+.dlg-short .dlg-depth-entry__label { flex: 1; min-width: 0; color: var(--dp-muted); }
+.dlg-short .dlg-depth-entry__count { font-weight: 600; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
+/* The chevron's slot is always there, so nothing moves when it appears. */
+.dlg-short .dlg-depth-entry__chev { display: inline-flex; flex: 0 0 12px; width: 12px; height: 12px; color: var(--dp-ink); opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__chev svg { width: 12px; height: 12px; }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { opacity: 1; }
+.dlg-short .dlg-depth-entry__sample { margin: 6px 8px 8px; }
+/* Phones and touch: 44px rows, and a faint chevron that is always there. */
+@media (hover: none), (max-width: 600px) {
+  .dlg-short .dlg-depth-entry__row { height: 44px; }
+  .dlg-short .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+  .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
+}
+@media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }
+/* Round 1211 E: the ask demo. A fixed panel (448 x 600, or the full slot x 560 when narrow), so the page never moves as
+   answers arrive; only the thread inside scrolls. */
+.dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-ask__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+.dlg-short .dlg-short-ask .dp-study-chat { height: 600px; }
+@container (max-width: 534.98px) { .dlg-short .dlg-short-ask .dp-study-chat { height: 560px; } }
+@media (max-width: 600px) { .dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+.dlg-short .dlg-short-ask .dp-querying { white-space: nowrap; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-ask .dp-querying { gap: 4px; padding-inline: 12px; font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying :is(.dp-querying__label, .dp-querying__count) { font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying__chev { margin: 0; }
+}
+.dlg-short .dlg-ask__input { display: block; width: 100%; padding: 0; border: 0; resize: none; background: transparent; outline: none; font-family: inherit; font-size: var(--text-body-size); line-height: var(--text-meta-leading); }
+.dlg-short .dlg-ask__input::placeholder { color: var(--dp-muted); }
+.dlg-short .dlg-ask__send { padding: 0; border: 0; cursor: pointer; }
+.dlg-short .dlg-ask__send:not(:disabled) { opacity: 1; }
+.dlg-short .dlg-ask__send:disabled { cursor: default; }
+.dlg-short .dlg-ask__send:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+.dlg-short .dlg-ask__none { margin: 0; color: var(--dp-ink); }
+.dlg-short .dlg-ask__flag { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dlg-short .dlg-ask__flag > .dp-chart-viz-card { align-self: stretch; }
+.dlg-short .dlg-ask__label { margin: 8px 0 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-muted); }
+.dlg-short.dialogue-case-study .dlg-ask__ranked { background: transparent; }
+/* Ranked rows put the label and count on one line with the track under them, so no label is cut off in the panel. */
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 4px; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__label { grid-area: label; width: auto; white-space: normal; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__track { grid-area: track; }
+.dlg-short .dlg-ask__ranked .dp-chart-bars__row > span:last-child { grid-area: value; }
+/* Phones: the demo takes the Paper 390 frames' 20px panel padding, so the querying row stays on one line. */
+@media (max-width: 600px) { .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 20px; } }
+@media (max-width: 374.98px) {
+  .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 8px; }
+  .dlg-short .dlg-short-ask .dlg-live .dp-querying { padding-inline: 8px; }
+}
+/* Round 1211 hover options for the quote rows and play chip, off unless ?hover=a|b|c sets data-qhover (ShortHoverSwitch).
+   The colour tokens sit on the row, not the root: --dp-* is defined inside the product root, below .dlg-short. */
+/* Option A, tonal. */
+.dlg-short[data-qhover="a"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-chip: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); --qh-chip-press: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-warm)); --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { transition: background-color var(--qh-t), color var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--qh-chip); color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-nav-active-bg); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--qh-chip-press); color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+/* Option B, raised pill. */
+.dlg-short[data-qhover="b"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { box-shadow: inset 0 0 0 1px transparent; transition: background-color var(--qh-t), color var(--qh-t), box-shadow var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-border); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-nav-active-bg); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+/* Option C, edge-led. */
+.dlg-short[data-qhover="c"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-chip-press: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { transition: background-color var(--qh-t), color var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-surface); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--dp-warm); color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--qh-chip-press); color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+
+/* Round 1211: Before, the design decisions and the interactive demo read as three parts. A part heading is a hairline and one label;
+   each decision after the first is set apart by a hairline and space. */
+.dlg-short .dlg-short-part { margin: var(--space-5) 0 var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--dlg-guide-rule); }
+.dlg-short .dlg-short-part__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-22); line-height: 30px; color: var(--color-text-primary); }
+.dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-6); border-top: 1px solid var(--dlg-guide-rule); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-part { margin: var(--space-3) 0 var(--space-4); }
+  .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
+}

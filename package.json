@@ -18,6 +18,8 @@
     "check:annotate": "node scripts/check-annotate.mjs",
     "check:dialogue-tokens": "node scripts/check-dialogue-tokens.mjs",
     "check:dialogue-system": "node scripts/check-dialogue-system.mjs",
+    "check:dialogue-s2": "node scripts/check-dialogue-s2.mjs",
+    "check:dialogue-sprints": "node scripts/check-dialogue-s2.mjs",
     "check:thumbnail-card": "node scripts/check-thumbnail-card.mjs",
     "check:dialogue-depth": "node scripts/check-dialogue-depth.mjs",
     "audit:dialogue-ui": "node scripts/audit-dialogue-ui.mjs",

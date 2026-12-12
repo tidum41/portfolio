@@ -1,16 +1,19 @@
 "use client";
 
-import type React from "react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar";
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
-import { QUOTE_LIST, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
+import { QUOTE_LIST, QUOTE_LIST_FRIDAY, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
-import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, WaveformIcon } from "@/components/dialogue/product/icons";
+import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
+import QueryingIndicator from "@/components/dialogue/product/QueryingIndicator";
+import { FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
+import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
+import type { Routed } from "@/lib/dialogue/short/routeQuestion";
 
 /*
  * Round P10: an interactive recreation of Dialogue's study chat, driven by real state
@@ -38,7 +41,7 @@ export const LIVE_TIMING = {
 /**
  * Demo timing for the case-study recordings (`quick`): the real ~65 s server wait carries no
  * design decision, so the wait collapses to one beat of "Analyzing interviews" and the answer
- * streams. Querying participants (and its "300 queried" count) is skipped.
+ * streams. Querying participants (and its "N queried" count) is skipped.
  */
 export const QUICK_TIMING = { analyzingMs: 450, firstTextMs: 150 } as const;
 
@@ -54,7 +57,18 @@ const FINDING =
 
 /** Depth levels, shallow to deep: insight, chart, the people behind a side, the source clip. */
 export const LEVELS = ["Insight", "Chart", "People"] as const;
-type Variant = "base" | "picker" | "toggles" | "before" | "every";
+type Variant = "base" | "picker" | "toggles" | "before" | "every" | "ask";
+/** variant="ask" (/dialogue/short): a free-question chat. The caller routes each question and draws its answer; the
+ *  sequence and timing stay LIVE_TIMING, the same as every other variant. */
+export type AskDemo = {
+  prompts: readonly string[];
+  route: (q: string, by: "chip" | "keyword") => Routed;
+  /** The text that streams before the answer card mounts. */
+  sentence: (answer: Routed) => string;
+  renderAnswer: (answer: Routed, o: { text: string; done: boolean; busy: boolean; ask: (q: string) => void }) => ReactNode;
+  onAsk?: (answer: Routed) => void;
+  onReset?: () => void;
+};
 /** The old answer (Dialogue today): one fluent paragraph, streamed. */
 const BEFORE_TEXT = PARAGRAPH_ANSWER_WALL.join("\n");
 const BEFORE_QUESTION = QUESTION;
@@ -77,7 +91,12 @@ export default function DialogueChatLive({
   quick = false,
   initialSide = false,
   initialMore = false,
+  depth,
+  askDemo,
 }: {
+  askDemo?: AskDemo;
+  /** /dialogue/short: the answer's depth entry is the lane rows (ShortDepthEntry) instead of the bar's side buttons. */
+  depth?: "lanes";
   /** Static frames: open the side sample (and its +73 page) on first paint. */
   initialSide?: boolean;
   initialMore?: boolean;
@@ -91,7 +110,7 @@ export default function DialogueChatLive({
 }) {
   const [stage, setStage] = useState<Stage>(startAnswered ? "answered" : "idle");
   const [len, setLen] = useState(startAnswered ? (variant === "before" ? BEFORE_TEXT : FINDING).length : 0);
-  const [sideOpen, setSideOpen] = useState(initialSide);
+  const [sideOpen, setSideOpen] = useState<"friday" | "unsure" | false>(initialSide ? "unsure" : false);
   const [moreOpen, setMoreOpen] = useState(initialMore);
   const [playing, setPlaying] = useState<string | null>(null);
   const clipOpen = playing !== null;
@@ -103,9 +122,14 @@ export default function DialogueChatLive({
   const showChart = chartOpen || QUESTION_IS_HOW_MUCH;
   const openTo = (lvl: number) => {
     if (lvl >= 1) setChartOpen(true);
-    if (lvl >= 2) setSideOpen(true);
+    if (lvl >= 2) setSideOpen("unsure");
     if (lvl >= 3) setClipOpen(true);
   };
+  const [depthKey, setDepthKey] = useState(0); // lanes: a new key closes the open side
+  const [turns, setTurns] = useState<{ q: string; answer: Routed }[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const inFlight = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const raf = useRef(0);
@@ -131,11 +155,11 @@ export default function DialogueChatLive({
     };
     raf.current = requestAnimationFrame(step);
   }, []);
-  useLayoutEffect(() => { scrollToBottom(); }, [stage, len, sideOpen, playing, scrollToBottom]);
+  useLayoutEffect(() => { scrollToBottom(); }, [stage, len, sideOpen, playing, turns.length, scrollToBottom]);
 
-  const ask = () => {
-    if (stage !== "idle") return;
-    later(LIVE_TIMING.swapMs, () => setStage("analyzing"));
+  /** One question's sequence: swap, querying, then the text in bursts (or whole), then the card. */
+  const play = (text: string, onDone: () => void, onSwap?: () => void, whole = false) => {
+    later(LIVE_TIMING.swapMs, () => { onSwap?.(); setStage("analyzing"); });
     let at: number;
     if (quick) {
       at = LIVE_TIMING.swapMs + QUICK_TIMING.analyzingMs + QUICK_TIMING.firstTextMs;
@@ -148,29 +172,56 @@ export default function DialogueChatLive({
     let n = 0;
     let i = 0;
     later(at, () => setStage("streaming"));
-    while (n < answerText.length) {
-      n = Math.min(answerText.length, n + BURSTS[i++ % BURSTS.length]);
+    while (n < text.length) {
+      n = whole ? text.length : Math.min(text.length, n + BURSTS[i++ % BURSTS.length]);
       const v = n;
       later(at, () => setLen(v));
       at += LIVE_TIMING.burstGapMs + (i % 3) * 8; // ~137 chars/s overall
     }
     later(at + 120, () => {
       setStage("answered");
-      if (variant === "picker") openTo(pick);
-      // First try (Levels): every level opens with the answer, the clip included.
-      if (variant === "every") { setChartOpen(true); setSideOpen(true); setPlaying(QUOTE_LIST[0].participant); }
+      onDone();
     });
   };
 
+  const ask = () => {
+    if (stage !== "idle") return;
+    play(answerText, () => {
+      if (variant === "picker") openTo(pick);
+      // First try (Levels): every level opens with the answer, the clip included.
+      if (variant === "every") { setChartOpen(true); setSideOpen("unsure"); setPlaying(QUOTE_LIST[0].participant); }
+    });
+  };
+
+  const askQuestion = (q: string, by: "chip" | "keyword") => {
+    const text = q.trim();
+    if (!askDemo || !text || inFlight.current) return;
+    inFlight.current = true;
+    const answer = askDemo.route(text, by);
+    askDemo.onAsk?.(answer);
+    setSending(true);
+    // A chip fills the composer until the bubble takes the words; typed text clears on send.
+    setDraft(by === "chip" ? text : "");
+    play(
+      askDemo.sentence(answer),
+      () => { inFlight.current = false; setSending(false); },
+      () => { setDraft(""); setLen(0); setTurns((t) => [...t, { q: text, answer }]); },
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  };
+
   const reset = () => {
+    // The lanes figure rests on its answer, so minimize only closes the open side.
+    if (depth === "lanes") { setDepthKey((k) => k + 1); if (scrollRef.current) scrollRef.current.scrollTop = 0; return; }
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    setStage("idle"); setLen(0); setSideOpen(false); setPlaying(null); setChartOpen(variant === "base");
+    if (variant === "ask") { inFlight.current = false; setTurns([]); setDraft(""); setSending(false); askDemo?.onReset?.(); }
+    setStage("idle"); setLen(0); setSideOpen(false); setMoreOpen(false); setPlaying(null); setChartOpen(variant === "base");
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   };
 
-  const busy = stage !== "idle" && stage !== "answered";
-  const asked = stage !== "idle";
+  const busy = sending || (stage !== "idle" && stage !== "answered");
+  const asked = variant === "ask" ? turns.length > 0 : stage !== "idle";
 
   return (
     <div
@@ -189,17 +240,42 @@ export default function DialogueChatLive({
               <p className="dp-study-chat__title">{asked ? dialogueCopy.assistantTitle : "New chat"}</p>
               <span className="dp-study-chat__beta">{dialogueCopy.betaLabel}</span>
             </div>
+            <p className="dp-study-chat__sub">{dialogueCopy.studySubtitle}</p>
           </div>
           <button type="button" className="dp-study-chat__minimize dlg-live__reset" onClick={reset} aria-label="Reset demo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <path d="M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
+            <MinusIcon />
           </button>
         </div>
       </div> : null}
 
       <div className="dp-study-chat__scroll" ref={scrollRef}>
         <div className="dp-study-chat__body">
+          {variant === "ask" && askDemo ? (
+            !asked ? (
+              <div className="dlg-empty">
+                <p className="dlg-empty__lead">Ask questions across all 300 interviews.</p>
+                {askDemo.prompts.map((q) => (
+                  <button key={q} type="button" className="dlg-suggest" disabled={busy} onClick={() => askQuestion(q, "chip")}>+ {q}</button>
+                ))}
+              </div>
+            ) : (
+              turns.map((t, i) => {
+                const now = i === turns.length - 1 ? stage : "answered";
+                const full = askDemo.sentence(t.answer);
+                return (
+                  <Fragment key={i}>
+                    <UserMessageBubble>{t.q}</UserMessageBubble>
+                    {now === "analyzing" ? <Analyzing /> : (
+                      <QueryingIndicator count={FRIDAY_TOTAL} pending={now === "querying"} className={now === "querying" ? "animate-in fade-in-50 duration-300" : undefined} />
+                    )}
+                    {now === "streaming" || now === "answered"
+                      ? askDemo.renderAnswer(t.answer, { text: i === turns.length - 1 ? full.slice(0, len) : full, done: now === "answered", busy, ask: (q) => askQuestion(q, "chip") })
+                      : null}
+                  </Fragment>
+                );
+              })
+            )
+          ) : <>
           {!asked ? (
             <div className="dlg-empty">
               {chrome ? <p className="dlg-empty__lead">Ask questions across all 300 interviews.</p> : null}
@@ -216,24 +292,10 @@ export default function DialogueChatLive({
             <UserMessageBubble>{variant === "before" ? BEFORE_QUESTION : QUESTION}</UserMessageBubble>
           )}
 
-          {stage === "analyzing" ? (
-            <p className="dlg-analyzing">
-              Analyzing interviews
-              <span className="dlg-ellipsis dlg-ellipsis--1">.</span>
-              <span className="dlg-ellipsis dlg-ellipsis--2">.</span>
-              <span className="dlg-ellipsis dlg-ellipsis--3">.</span>
-            </p>
-          ) : null}
+          {stage === "analyzing" ? <Analyzing /> : null}
 
           {!quick && stage !== "idle" && stage !== "analyzing" ? (
-            <div className={stage === "querying" ? "dlg-querying animate-in fade-in-50 duration-300" : "dlg-querying"}>
-              <span className="dlg-querying__label">Querying participants</span>
-              {stage === "querying" ? (
-                <LoaderArcIcon className="dlg-spin" />
-              ) : (
-                <span className="dlg-querying__count">300 queried</span>
-              )}
-            </div>
+            <QueryingIndicator count={FRIDAY_TOTAL} pending={stage === "querying"} className={stage === "querying" ? "animate-in fade-in-50 duration-300" : undefined} />
           ) : null}
 
           {variant === "before" && (stage === "streaming" || stage === "answered") ? (
@@ -245,23 +307,34 @@ export default function DialogueChatLive({
 
           {variant !== "before" && (stage === "streaming" || stage === "answered") ? (
             <ChartVizCard title={FINDING.slice(0, len)}>
-              {stage === "answered" && showChart ? (
+              {stage === "answered" && depth === "lanes" ? (
+                <FridayDepth key={depthKey} />
+              ) : stage === "answered" && showChart ? (
                 <>
-                <div className="dlg-live__bar">
+                <div className="dlg-live__bar" data-side={sideOpen || undefined}>
                   <ChartStackedBar
                     total={300}
                     segments={[
                       { label: "Read it as this Friday", value: 225, display: "225 of 300", focal: true },
-                      { label: "Unsure", value: 75, display: "75 of 300" },
+                      { label: "Unsure", value: 75, display: "75 of 300", remainder: true },
                     ]}
+                  />
+                  <button
+                    type="button"
+                    className="dlg-live__side dlg-live__side--friday"
+                    data-target="side-friday"
+                    data-copy-status="proposal"
+                    aria-label="Open Read it as this Friday, 225 of 300"
+                    aria-expanded={sideOpen === "friday"}
+                    onClick={() => { setSideOpen((cur) => (cur === "friday" ? false : "friday")); setPlaying(null); setMoreOpen(false); }}
                   />
                   <button
                     type="button"
                     className="dlg-live__side dlg-live__side--unsure"
                     data-target="side"
                     aria-label="Open the 75 unsure"
-                    aria-expanded={sideOpen}
-                    onClick={() => setSideOpen(true)}
+                    aria-expanded={sideOpen === "unsure"}
+                    onClick={() => { setSideOpen((cur) => (cur === "unsure" ? false : "unsure")); setPlaying(null); setMoreOpen(false); }}
                   />
                 </div>
                 </>
@@ -273,7 +346,7 @@ export default function DialogueChatLive({
           {variant === "toggles" && stage === "answered" ? (
             <div className="dlg-depth dlg-depth--inline" role="group" aria-label="Answer depth">
               {LEVELS.map((l, i) => {
-                const on = i === 0 || (i === 1 && showChart) || (i === 2 && sideOpen);
+                const on = i === 0 || (i === 1 && showChart) || (i === 2 && Boolean(sideOpen));
                 return (
                   <button
                     key={l}
@@ -281,7 +354,7 @@ export default function DialogueChatLive({
                     className="dlg-depth__opt"
                     aria-pressed={on}
                     data-target={i === 2 ? "people" : `level-${i}`}
-                    onClick={() => { if (i === 2) setSideOpen(!sideOpen); }}
+                    onClick={() => { if (i === 2) { setSideOpen((cur) => (cur ? false : "unsure")); setPlaying(null); setMoreOpen(false); } }}
                   >
                     {l}
                   </button>
@@ -294,7 +367,7 @@ export default function DialogueChatLive({
             <div
               className="dlg-live__sample"
             >
-              <LiveSideSample total={75} playing={playing} onPlay={setPlaying} more={moreOpen} onMore={() => setMoreOpen(true)} onCollapse={() => { setSideOpen(false); setPlaying(null); setMoreOpen(false); }} />
+              <LiveSideSample side={sideOpen} playing={playing} onPlay={setPlaying} more={moreOpen} onMore={() => setMoreOpen(true)} onCollapse={() => { setSideOpen(false); setPlaying(null); setMoreOpen(false); }} />
             </div>
           ) : null}
 
@@ -313,6 +386,7 @@ export default function DialogueChatLive({
               ) : null}
             </div>
           ) : null}
+          </>}
         </div>
       </div>
 
@@ -335,13 +409,80 @@ export default function DialogueChatLive({
             ))}
           </div>
         ) : null}
+        {variant === "ask" ? (
+          <div className="dp-study-chat__composer-box">
+            <textarea
+              className="dp-study-chat__composer-text dlg-ask__input"
+              rows={2}
+              maxLength={200}
+              placeholder={dialogueCopy.composerPlaceholder}
+              aria-label={dialogueCopy.composerPlaceholder}
+              value={draft}
+              disabled={busy}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); askQuestion(draft, "keyword"); } }}
+            />
+            <button type="button" className="dp-study-chat__composer-send dlg-ask__send" aria-label="Send" disabled={busy || !draft.trim()} data-busy={busy ? "" : undefined} onClick={() => askQuestion(draft, "keyword")}>
+              {busy ? <LoaderArcIcon className="dlg-spin" /> : <ArrowUpIcon />}
+            </button>
+          </div>
+        ) : (
         <div className="dp-study-chat__composer-box">
           <p className="dp-study-chat__composer-placeholder">{dialogueCopy.composerPlaceholder}</p>
           <span className="dp-study-chat__composer-send dlg-live__send" aria-hidden>
             {busy ? <LoaderArcIcon className="dlg-spin" /> : <ArrowUpIcon />}
           </span>
         </div>
+        )}
       </div> : null}
+    </div>
+  );
+}
+
+function Analyzing() {
+  return (
+    <p className="dlg-analyzing">
+      Analyzing interviews
+      <span className="dlg-ellipsis dlg-ellipsis--1">.</span>
+      <span className="dlg-ellipsis dlg-ellipsis--2">.</span>
+      <span className="dlg-ellipsis dlg-ellipsis--3">.</span>
+    </p>
+  );
+}
+
+/** The Friday split with its depth entry: closed when it lands, one side open at a time, quotes under their own row. */
+export function FridayDepth() {
+  const [open, setOpen] = useState<"friday" | "unsure" | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  // In a fixed-height panel an opened side can end under the composer. Scroll the thread just enough to show it, never past its row.
+  useEffect(() => {
+    const sc = wrap.current?.closest<HTMLElement>(".dp-study-chat__scroll");
+    const row = wrap.current?.querySelector<HTMLElement>('[aria-expanded="true"]');
+    const sample = wrap.current?.querySelector<HTMLElement>(".dp-side-sample");
+    if (!open || !sc || !row || !sample) return;
+    const composer = sc.parentElement?.querySelector<HTMLElement>(".dp-study-chat__composer");
+    const viewTop = sc.getBoundingClientRect().top;
+    const viewBottom = composer ? composer.getBoundingClientRect().top : sc.getBoundingClientRect().bottom;
+    const over = sample.getBoundingClientRect().bottom - (viewBottom - 16);
+    if (over <= 0) return;
+    const room = row.getBoundingClientRect().top - viewTop - 8;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sc.scrollBy({ top: Math.max(0, Math.min(over, room)), behavior: reduced ? "auto" : "smooth" });
+  }, [open]);
+  return (
+    <div ref={wrap} style={{ display: "contents" }}>
+    <ShortDepthEntry
+      total={FRIDAY_TOTAL}
+      segments={[
+        { id: "friday", label: FRIDAY_SIDES.friday.label, value: FRIDAY_SIDES.friday.count, focal: true },
+        { id: "unsure", label: FRIDAY_SIDES.unsure.label, value: FRIDAY_SIDES.unsure.count, remainder: true },
+      ]}
+      openId={open}
+      onOpenChange={(id) => { setOpen(id as "friday" | "unsure" | null); setPlaying(null); setMore(false); }}
+      renderSample={(id) => <LiveSideSample headless side={id as "friday" | "unsure"} playing={playing} onPlay={setPlaying} more={more} onMore={() => setMore(true)} />}
+    />
     </div>
   );
 }
@@ -349,29 +490,32 @@ export default function DialogueChatLive({
 /**
  * One side of the count, sampled (SideSample's markup), with the clip player attached to the row
  * that is playing. Selection only: tap a quote to open its player (one at a time); tap again to
- * close. The outer sample keeps the one chevron. P14 item 2.
+ * close. Canonical Hearthside mock data only (MOCK-DATA.md §4c).
  */
-/** Illustrative rows behind +73 more, for the static "more" frame. */
-const MORE_QUOTES = [
-  { participant: "Ada", time: "11:04\u201311:15", quote: "Is that this week or next?" },
-  { participant: "Luis", time: "22:40\u201322:52", quote: "I looked for an actual date and didn't see one." },
-  { participant: "Tess", time: "05:18\u201305:29", quote: "Friday felt like a guess, so I waited." },
-];
-
-function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { total: number; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse: () => void }) {
-  const rows = more ? [...QUOTE_LIST, ...MORE_QUOTES] : QUOTE_LIST;
+export function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse, headless = false }: { side: "friday" | "unsure"; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse?: () => void; /** No "N read it as ..., 2 shown" header or collapse button: the row above already says it and closes it. */ headless?: boolean }) {
+  const rows = side === "friday" ? QUOTE_LIST_FRIDAY : QUOTE_LIST;
+  const total = side === "friday" ? 225 : 75;
+  const sideLabel = side === "friday" ? "read it as this Friday" : "unsure";
   const shown = rows.length;
   return (
     <div className="dp-side-sample" data-annotate-part="side-sample">
-      <p className="dp-side-sample__head dp-text-body">
-        <span className="dp-summary__emph">{total}</span> unsure, {shown} shown
-        <button type="button" className="dlg-clip-collapse" data-target="side-collapse" aria-label="Collapse the 75 unsure" onClick={onCollapse}>
+      {headless ? null : <p className="dp-side-sample__head dp-text-body">
+        <span className="dp-summary__emph">{total}</span> {sideLabel}, {shown} shown
+        <button
+          type="button"
+          className="dlg-clip-collapse"
+          data-target="side-collapse"
+          data-copy-status={side === "friday" ? "proposal" : undefined}
+          aria-label={side === "friday" ? "Collapse the 225 who read it as this Friday" : "Collapse the 75 unsure"}
+          onClick={onCollapse}
+        >
           <ChevronUpIcon />
         </button>
-      </p>
+      </p>}
       <div className="dp-clip-quotes">
         {rows.map((q) => {
           const on = playing === q.participant;
+          const [start, end] = q.time.split(/[\u2013-]/);
           return (
             <div
               key={q.participant}
@@ -379,6 +523,15 @@ function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { 
               data-target={`quote-${q.participant.toLowerCase()}`}
               data-playing={on ? "" : undefined}
               onClick={() => onPlay(on ? null : q.participant)}
+              {...(headless
+                ? {
+                    tabIndex: 0,
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlay(on ? null : q.participant); }
+                    },
+                  }
+                : {})}
             >
               <p className="dp-clip-quote__who">
                 <WaveformIcon className="dp-clip-quote__icon" />
@@ -387,8 +540,8 @@ function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { 
               </p>
               <p className="dp-clip-quote__text">{q.quote}</p>
               {on ? (
-                <div className="dlg-live__clip" style={clipRange(q.time)}>
-                  <DialogueInterviewPlayer current={q.time.split(/[\u2013-]/)[0]} />
+                <div className="dlg-live__clip" data-who={q.participant.toLowerCase()}>
+                  <DialogueInterviewPlayer start={start} current={start} total={end} playing={on} participant={q.participant} />
                 </div>
               ) : null}
             </div>
@@ -406,12 +559,4 @@ function LiveSideSample({ total, playing, onPlay, more, onMore, onCollapse }: { 
       </div>
     </div>
   );
-}
-
-/** Marks the quote's span on the player's scrubber (the 42:10 interview), e.g. 18:27 to 18:49. */
-function clipRange(time: string): React.CSSProperties {
-  const sec = (t: string) => t.split(":").reduce((a, n) => a * 60 + Number(n), 0);
-  const [a, z] = time.split(/[\u2013-]/).map(sec);
-  const total = sec("42:10");
-  return { ["--clip-a" as string]: `${(a / total) * 100}%`, ["--clip-w" as string]: `${((z - a) / total) * 100}%` } as React.CSSProperties;
 }

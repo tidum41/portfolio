@@ -100,6 +100,7 @@ export default function Footer() {
                   unstyled
                   className="footer-link"
                   style={{ ...linkStyle, color: "var(--color-text-primary)" }}
+                  ariaLabel={`${item.label}: copy address to clipboard`}
                 >
                   {item.label}
                 </CopyEmail>

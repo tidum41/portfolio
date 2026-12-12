@@ -1,0 +1,18 @@
+/* Dev sheet layout for /dev/dialogue-charts. Chart colors come from styles/dialogue-chart-palettes.css. */
+.dlg-chart-page { box-sizing: border-box; width: 100%; max-width: 672px; min-height: 100vh; margin: 0 auto; padding: 48px 16px 80px; color: var(--color-text-primary); font-family: var(--font-sans); }
+.dlg-chart-page__title { margin: 0 0 8px; font-size: var(--dlg-fs-16); line-height: 24px; font-weight: 500; }
+.dlg-chart-page__sub { margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); color: var(--color-text-secondary); }
+.dlg-chart-sheet { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; min-width: 0; }
+.dlg-chart-sheet__set { margin: 16px 0 0; font-size: var(--dlg-fs-16); line-height: 24px; font-weight: 500; }
+.dlg-chart-sheet__grid { display: flex; flex-direction: column; gap: 32px; }
+.dlg-chart-sheet__item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dlg-chart-sheet__name { margin: 0; font-size: var(--text-meta-size); line-height: var(--text-meta-leading); font-weight: 500; }
+/* Picker panels give bar labels a fixed lane with an ellipsis. On the sheet every label wraps, so none is cut off. */
+.dlg-chart-sheet .dlg-templates__side .dp-chart-bars__label { white-space: normal; overflow: visible; text-overflow: clip; }
+/* On a phone the label and count share a line and the track runs under them, as the rows layout does. */
+@media (max-width: 600px) {
+  .dlg-chart-sheet .dlg-templates__side .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 4px; }
+  .dlg-chart-sheet .dlg-templates__side .dp-chart-bars__label { grid-area: label; width: auto; }
+  .dlg-chart-sheet .dlg-templates__side .dp-chart-bars__track { grid-area: track; }
+  .dlg-chart-sheet .dlg-templates__side .dp-chart-bars__row > .dp-chart-bars__value { grid-area: value; }
+}

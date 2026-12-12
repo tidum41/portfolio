@@ -586,6 +586,11 @@ html[data-theme="dark"] .project-card::before {
   --dlg-dark-ink: #f4f2ef;
   --dlg-dark-muted: #a8a49e;
   --figure-well-dialogue: #eceae4; /* G5 warm well: the white card and its shadow read at 1x */
+  /* Sprint 2 annotation ink candidates (?s2=ink-a|b|c), light values. 13px notes need 4.5:1 on #eceae4 and white:
+     violet 6.05 / 7.28, copper 5.65 / 6.80, muted 6.35 / 7.64 (sprints/S2-BUILD-SPEC.md section 1). */
+  --dlg-annot-ink-violet: #5b4a99;
+  --dlg-annot-ink-copper: #8a4a26;
+  --dlg-annot-ink-muted: #57534d;
   --dlg-caption-ink-light: #6b6b6b;
   --work-focus-recede: 0.35;
   --work-focus-in: 120ms;
@@ -2268,11 +2273,14 @@ agentation-toolbar,
   --dp-figure-surface-system: var(--figure-well);
   --dp-figure-surface-problem: var(--figure-well);
   --dp-figure-surface-solution: var(--figure-well);
-  /* One gap between sections — no stacked pb + margin voids. */
-  --dialogue-section-gap: 48px;
+  /* One gap between sections. Sprint 3: 96px (64px at 600px and under), over TASTE's 64px+ floor above every heading. */
+  --dialogue-section-gap: var(--space-8);
   --section-gap: var(--dialogue-section-gap);
   --section-pb: 0px;
   --dlg-guide-rule: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+}
+@media (max-width: 600px) {
+  .dialogue-case-study { --dialogue-section-gap: var(--space-6); }
 }
 .dialogue-case-study .cs-meta-name {
   display: block;
@@ -3291,6 +3299,10 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] {
   --figure-well-dialogue: #1b1e21;
+  /* Sprint 2 annotation ink, dark values: 4.5:1+ on #1b1e21 (violet 7.69, copper 7.94, muted 6.75). */
+  --dlg-annot-ink-violet: #b4a8e3;
+  --dlg-annot-ink-copper: #e0a684;
+  --dlg-annot-ink-muted: #a8a49e;
 }
 /* Round L: Dialogue figure frames carry no inset border box. */
 .dialogue-case-study .dialogue-rachel-frame,
@@ -3422,24 +3434,13 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .dialogue-case-study .cs-status-line {
   color: var(--dlg-dark-muted);
 }
-.dialogue-case-study .cs-hero-body {
-  font-size: var(--dlg-fs-16);
-  line-height: 1.6;
-  color: var(--color-text-primary);
-  max-width: 640px;
-  margin: 0 0 16px;
-}
 .dialogue-case-study .cs-takeaway {
   border-top: 1px solid var(--color-border-subtle);
   margin-top: 96px;
   padding-top: 32px;
 }
-.dialogue-case-study .cs-takeaway__text {
-  font-size: var(--dlg-fs-16);
-  line-height: 1.6;
-  max-width: 640px;
-  margin: 0 0 16px;
-}
+/* Rebuild2 S6-a: the spine line is the takeaway section's claim (h2 scale). */
+.dialogue-case-study .cs-takeaway__claim { margin: 0; }
 @media (max-width: 600px) {
   .dialogue-case-study .cs-claim-h2 {
     font-size: var(--dlg-fs-22);
@@ -3456,10 +3457,10 @@ html[data-theme="dark"] .dialogue-case-study .cs-caption .dialogue-caption__sent
   color: var(--dlg-dark-muted);
 }
 
-/* Round P4: the Dialogue open runs tighter so the Problem heading clears
-   the fold at 1440 by 900; other case studies keep the shared rhythm. */
+/* Sprint 3: the open ends with the section gap, like every section. The P4 fold rule had already lapsed: the hero take
+   fills the 1440 fold (shots-sprints/s2/default-fold-1440-light.png). */
 .dialogue-case-study .cs-hero-header {
-  margin-bottom: 24px;
+  margin-bottom: var(--dialogue-section-gap);
 }
 .dialogue-case-study .cs-caption {
   margin-top: 16px;
@@ -3477,6 +3478,30 @@ html[data-theme="dark"] .dialogue-case-study .cs-caption .dialogue-caption__sent
   margin: 0 0 8px;
   color: var(--caption-ink);
   font-size: var(--dlg-fs-13);
+}
+/* Sprint 3 (NEEDS MUDIT OK, shown only with ?s3=rule-a|b): numbered rule heads inside a section, the JOOLA beat step.
+   Sans medium at --fs-lg, between the Georgia h2 and body; the number sits in caption ink. */
+.dialogue-case-study .cs-rule-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  max-width: 640px;
+  margin: var(--space-5) 0 var(--space-2);
+  font-family: var(--font-sans-medium);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-lg);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.dialogue-case-study .cs-rule-head__num {
+  color: var(--caption-ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .dialogue-case-study .cs-rule-head__num {
+  color: var(--dlg-dark-muted);
+}
+@media (max-width: 600px) {
+  .dialogue-case-study .cs-rule-head { margin-top: var(--space-4); }
 }
 /* Round P8: chosen-first Levels. The ruled-out pair needs no badge row, so it spans two
    subgrid rows and the empty band under the chosen caption closes. */

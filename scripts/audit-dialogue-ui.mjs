@@ -57,7 +57,11 @@ async function geometry(page) {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       // Anything that draws a gap without changing a box: inset shadows (the old seam), borders, outlines' offsets.
-      const draw = [cs.boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+|color\([^)]*\)/gi, "").trim(), cs.borderLeftWidth, cs.borderTopWidth, cs.marginLeft, cs.marginTop, cs.gap].join("|");
+      // Sprint 6 (OQ 89): the 1px inset ring on an open or hovered bar segment is the approved selection mark. It sits inside
+      // the segment's own box and draws no gap, so it is paint, not a shift. Any other shadow change still fails.
+      const shadow = cs.boxShadow.replace(/rgba?\([^)]*\)|#[0-9a-f]+|color\([^)]*\)/gi, "").trim();
+      const ring = el.classList?.contains("dp-chart-stack__seg") && shadow === "0px 0px 0px 1px inset";
+      const draw = [ring ? "none" : shadow, cs.borderLeftWidth, cs.borderTopWidth, cs.marginLeft, cs.marginTop, cs.gap].join("|");
       out[`${i}:${(el.className?.baseVal ?? el.className ?? el.tagName).toString().slice(0, 48)}`] = [r.left - c.left, r.top - c.top, r.width, r.height].map((v) => Math.round(v * 100) / 100).concat([draw]);
     });
     return out;

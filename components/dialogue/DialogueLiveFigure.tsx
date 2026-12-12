@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   DIALOGUE_FIGURE_ASPECT,
-  DIALOGUE_TRIO_CANONICAL_FRAME,
   type DialogueFigureTier,
 } from "@/lib/caseStudies/dialogueFigureTiers";
 import { dialogueExportFrame, dialogueExportSrc } from "@/lib/caseStudies/dialogueExportFrames";

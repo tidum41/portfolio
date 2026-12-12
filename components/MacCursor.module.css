@@ -1,0 +1,29 @@
+/* Real macOS cursor art (public/cursors, apple_cursor by ful1e5, GPL-3.0; see public/cursors/README.md and hotspots.json).
+   The hotspot sits at this box's (0, 0), so the parent only translates to the target point.
+   The art is drawn at 32px (the files' own size, true macOS 1x), the same as the home card. */
+.root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transition: transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.img {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Hotspots from apple_cursor configs/x.build.toml: arrow (80, 38) of 256, hand (92, 53) of 257. */
+.arrow { left: -10px; top: -4.75px; }
+.hand { left: -11.46px; top: -6.6px; display: none; }
+
+:global([data-mode="pointer"]) > .root .arrow { display: none; }
+:global([data-mode="pointer"]) > .root .hand { display: block; }
+:global(.is-down) > .root { transform: scale(0.9); }
