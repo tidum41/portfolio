@@ -3708,21 +3708,50 @@ html[data-theme="dark"] { --ann-accent: #38BDF8; }
 /* t513: the leader's room under the card is exactly its label: run 14px off the card (page_checks) + the label's 9.6px below
    the run = 23.6 canvas px, so the caption keeps the one 18px (14px phone) gap below the label, as every other caption has
    below its card (was 26px + 0/8px: 4px desktop, 10px phone). */
-.jf-wrap--lead-up { margin-bottom: 23.6px; }
+.jf-wrap--lead-up { margin-bottom: calc(23.6px * var(--jf-ann-s)); } /* t532: the label zone grows with the label (--jf-ann-s, figure-zoom.css) */
 /* t513: the label above the card starts on the same --jf-card-pad line as every other figure's top edge (was 44px: 12px low). */
-.jf-wrap--lead-down { margin-top: 32px; }
+.jf-wrap--lead-down { margin-top: calc(32px * var(--jf-ann-s)); }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
-.jf-leader__mark { position: absolute; overflow: visible; }
+.jf-leader__mark { position: absolute; overflow: visible; transform: scale(var(--jf-ann-s)); } /* t532: about the tip (transform-origin set inline) */
 /* t380u: rose that lands on the white product card uses the deeper same-hue #8E0F60 in both themes (8.8:1 on white). */
+.jf-leader__tail { transform: translateY(calc(var(--ld-mdrop, 0px) - var(--ld-dy))); }
+.jf-leader--down .jf-leader__tail { transform: translateY(var(--ld-dy)); }
+.jf-leader__stem { height: max(0px, calc(var(--ld-h0) - var(--ld-dy) + var(--ld-mdrop, 0px))); }
+.jf-leader--down .jf-leader__stem { y: calc(var(--ld-y0) + var(--ld-dy)); }
 .jf-leader__oncard { position: absolute; inset: 0; overflow: hidden; color: var(--ann-on-light); }
-.jf-leader__label { position: absolute; white-space: nowrap; font-family: var(--font-sans-medium); font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: 0; }
+.jf-leader__label { position: absolute; font-family: var(--font-sans-medium); font-size: calc(15px * var(--jf-ann-s)); font-weight: 500; line-height: calc(21px * var(--jf-ann-s)); letter-spacing: 0; }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
-.jf-leader--wrap.jf-leader--left .jf-leader__label { text-align: right; }
-.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: 52px; }
+.jf-leader--left .jf-leader__label { text-align: right; }
+/* t532: a label that would pass the card edge at the larger phone size wraps inside the room it has (the canvas, not past it). */
+.jf-leader__label { width: max-content; max-width: calc(100% - var(--ld-x) - 23.2px * var(--jf-ann-s)); white-space: normal; text-wrap: balance; }
+.jf-leader--left .jf-leader__label { max-width: calc(var(--ld-x) - 23.2px * var(--jf-ann-s)); }
+/* t532: a leader marked flipNarrow mirrors to the left of its tip in a column under 640px (the mark scaleX(-1) about the tip is the flip geometry). */
+@container (max-width: 640px) {
+  .jf-leader--nflip .jf-leader__mark { transform: scale(calc(-1 * var(--jf-ann-s)), var(--jf-ann-s)); }
+  .jf-leader--nflip .jf-leader__label { left: auto !important; right: calc(100% - var(--ld-x) + 23.2px * var(--jf-ann-s)); text-align: right;
+    max-width: calc(var(--ld-x) - 23.2px * var(--jf-ann-s)); }
+}
+/* t532: narrowDrop: under a 430px column the mirrored label would meet its neighbour on the run's line, so it sits one line lower: the label by 21 * s
+   canvas px, and its run and stem by 21 mark px (the mark is scaled by s), so the arrow still leaves its own label. */
+@container (max-width: 430px) {
+  .jf-leader--ndrop { --ld-drop: calc(21px * var(--jf-ann-s)); --ld-mdrop: 21px; }
+}
+/* t532: narrowX: under a 292px column the tip moves left (Frame.tsx) so the label stays on one line inside the card's width. */
+@container (max-width: 291px) {
+  .jf-leader--nx { --ld-nx: var(--ld-xn); }
+  .jf-leader--nx .jf-leader__label { white-space: nowrap; max-width: none; }
+}
+/* Under 262px it cannot: two lines, the last on the run, and the zone above the card grows by that line. */
+@container (max-width: 261px) {
+  .jf-leader--nx .jf-leader__label { white-space: normal; max-width: calc(100% - var(--ld-x) - 23.2px * var(--jf-ann-s)); margin-top: calc(-21px * var(--jf-ann-s)); }
+  .jf-wrap--lead-down:has(.jf-leader--nx) { margin-top: calc(53px * var(--jf-ann-s)); }
+}
+.jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: calc(52px * var(--jf-ann-s)); }
 /* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. */
-/* t529: card top = side pad at every width. The 32px label zone is inside the scaled canvas (k = W/814 under 814), so the frame's top pad is pad - 32k;
+/* t532: the zone is 32 * --jf-ann-s canvas px, rendered 32 * max(k, 0.8) = max(32k, 25.6px), so the pad is pad - max(32k, 25.6px) (min of the two subtractions); the frame cannot read --jf-ann-s (it is set on the canvas inside it).
+   t529: card top = side pad at every width. The 32px label zone is inside the scaled canvas (k = W/814 under 814), so the frame's top pad was pad - 32k;
    the frame's own % padding resolves against its parent (W + 2 pad), so 100% - 2 pad is W. Floor 6px keeps the phone label off the figure edge. */
-.jf-frame:has(.jf-wrap--lead-down) { padding-top: max(6px, calc(var(--jf-card-pad) - 32px), calc(var(--jf-card-pad) - (100% - 2 * var(--jf-card-pad)) * 0.0393)); }
+.jf-frame:has(.jf-wrap--lead-down) { padding-top: max(6px, min(calc(var(--jf-card-pad) - 25.6px), calc(var(--jf-card-pad) - (100% - 2 * var(--jf-card-pad)) * 0.0393))); }
 @media (min-width: 768px) { .jf-frame:has(.jf-wrap--lead-down .jf-leader--wrap) { padding-top: 0; } }
 
 .jv-beat__detail { margin-top: var(--jf-text-gap); }

@@ -78,11 +78,11 @@ export default function UploadDecisions() {
           cells={[
             {
               step: "Before", line: "Before, a typo can pass through without notice.", shot: SHOT.impV2,
-              d: { crop: [32, 306, 1456, 328.65] /* t513: card now 814 wide; bottom 29.35 units under the tip keeps the run 14px off the card */, ann: { kind: "leader", ...QTY_V2, dir: "up", label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
+              d: { crop: [32, 306, 1456, 328.65] /* t513: card now 814 wide; bottom 29.35 units under the tip keeps the run 14px off the card */, ann: { kind: "leader", ...QTY_V2, dir: "up", flipNarrow: true, label: "Unusual for this buyer", veil: [[48, 398, 1424, 160]] } },
             },
             {
               step: "Final", final: true, line: "Flagging potential risks.", shot: SHOT.impLive,
-              d: { crop: [30, 516, 1456, 804], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
+              d: { crop: [30, 516, 1456, 804], ann: { kind: "leader", ...SENTENCE, narrowX: 210 /* t532: still in the sentence, on "Pro V" */, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
             },
           ]}
         />
