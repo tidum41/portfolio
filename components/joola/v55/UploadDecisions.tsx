@@ -82,7 +82,7 @@ export default function UploadDecisions() {
             },
             {
               step: "Final", final: true, line: "Flagging potential risks.", shot: SHOT.impLive,
-              d: { crop: [30, 516, 1456, 804], ann: { kind: "leader", ...SENTENCE, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
+              d: { crop: [30, 516, 1456, 804], ann: { kind: "leader", ...SENTENCE, narrowX: 210 /* t532: still in the sentence, on "Pro V" */, dir: "down", label: "Buyer reviews against account history" } }, /* t521 S3: banner through the footer; no veil (the rows are what moves) */
             },
           ]}
         />

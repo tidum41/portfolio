@@ -79,9 +79,10 @@
   color: var(--jd-accent-ink);
 }
 
-/* t521: Decision 3 Before / Final, stacked with the same gap as Upload's split pairs. */
-.jrp-split {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jf-pair-gap);
+/* t532: under a 265px column (viewports below 360) the 12px callouts collide on the rail, so they list under the card. */
+@container (max-width: 264px) {
+  .jrp-stage { grid-template-columns: minmax(0, 1fr); row-gap: calc(16px * var(--jf-ann-s)); }
+  .jrp-rail { display: flex; flex-direction: column; gap: calc(8px * var(--jf-ann-s)); }
+  .jrp-callout { position: static; transform: none; }
+  .jrp-callout__tick { margin-left: 0; }
 }
