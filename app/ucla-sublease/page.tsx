@@ -290,7 +290,7 @@ const FB = {
   heroBg:        "#C6DDF2",
   heroMuxId:     "gEJdc76IbGz8NzGfdRM7v00biDmwgACII24guyZ01tbVU",
   metadata: [
-    { _key: "m1", label: "Role", values: ["Product designer and frontend"] },
+    { _key: "m1", label: "Role", values: ["Product designer"] },
     { _key: "m2", label: "Timeline", values: ["5 weeks"] },
     {
       _key: "m3",
@@ -441,6 +441,12 @@ export default function BruinLeasePage() {
   );
 }
 
+const AUDIT_SHOTS = [
+  { src: "/images/bruinlease/audit-facebook.webp", width: 639, alt: "Facebook sublease post: price, dates and amenities in one paragraph", caption: "Details buried in one paragraph" },
+  { src: "/images/bruinlease/audit-uloop.webp", width: 629, alt: "ULoop sublease listing: structured fields, no move-in dates", caption: "Structured fields, no move-in dates" },
+  { src: "/images/bruinlease/audit-reddit.webp", width: 652, alt: "Reddit r/uclahousing sublease post: details in bullets, rent in the last one", caption: "Rent buried in last bullet" },
+];
+
 async function BruinLeaseContent() {
   const raw = await getCaseStudy("ucla-sublease").catch(() => ({ slug: "ucla-sublease" }));
 
@@ -510,28 +516,19 @@ async function BruinLeaseContent() {
               <H2>{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
-              {cs.problemImage
-                ? (
+              <div className="bl-audit-grid">
+                {AUDIT_SHOTS.map((shot) => (
                   <CaseStudyFigure
-                    src={cs.problemImage}
-                    alt="Fragmented subleasing platforms"
-                    caption={cs.problemImageCaption}
-                    fill
-                    aspectRatio="16/7"
-                    sizes={CASE_STUDY_MEDIA_SIZES}
+                    key={shot.src}
+                    src={shot.src}
+                    alt={shot.alt}
+                    caption={shot.caption}
+                    width={shot.width}
+                    height={922}
+                    sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1199px) 250px, 470px"
                   />
-                )
-                : (
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "16/7",
-                      background: "var(--color-placeholder)",
-                      borderRadius: "var(--radius-control)",
-                      margin: "24px 0 8px",
-                    }}
-                  />
-                )}
+                ))}
+              </div>
 
               {/* JOOLA Problem beats: .jv-beats (48px below media, 32px on phones), 28px apart. */}
               <div className="jv-beats" style={{ gap: 28 }}>
