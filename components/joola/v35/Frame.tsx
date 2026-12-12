@@ -27,10 +27,10 @@ export type GroundMark = { readonly x: number; readonly text: string };
  * flip: the run and label go left of x instead of right (mirrored).
  * wrap: the label breaks onto two lines with its last line on the run.
  * flipNarrow (t532): below a 640px column the labels grow (--jf-ann-s), so this leader mirrors to the left of x (a right-hand label would
- * leave the canvas). narrowMax: a CSS length capping that mirrored label's width (calc over --jf-ann-s) so it wraps clear of a neighbour.
+ * leave the canvas). narrowDrop: in that narrow mirror the label also sits one line below its run, so it clears a neighbouring label on the run's line.
  * rise: extra straight stem in CSS px, for a target higher inside the card, so the run and label still sit on the ground.
  */
-export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly flipNarrow?: boolean; readonly narrowMax?: string; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly flipNarrow?: boolean; readonly narrowDrop?: boolean; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 /** specimen (t513): a narrow, portrait UI (the rep panel) shown at its own 1x width, centred; every other card fills the figure. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[]; readonly specimen?: boolean };
@@ -73,10 +73,10 @@ export function AnnLeader({ ann, crop, cardW }: { ann: Ann; crop: Rect; cardW: n
   /* E: canvas px from the tip to the card edge it leaves (bottom edge when up, top edge when down). The card does not scale, so the
      run is kept Q = far - E off the card, scaled: the tail sits E (s - 1) / s nearer the tip in the mark's own units (--ld-dy). */
   const E = +((((up ? cy + ch - ann.tipY : ann.tipY - cy) / cw) * cardW)).toFixed(2);
-  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch), "--ld-dy": `calc(${E}px * (var(--jf-ann-s) - 1) / var(--jf-ann-s))`, "--ld-y0": `${stemY0}px`, "--ld-h0": `${stemH0}px`, ...(ann.narrowMax ? { "--ld-nmw": ann.narrowMax } : {}) } as CSSProperties;
+  const vars = { "--ld-x": pct(ann.x - cx, cw), "--ld-t": pct(ann.tipY - cy, ch), "--ld-dy": `calc(${E}px * (var(--jf-ann-s) - 1) / var(--jf-ann-s))`, "--ld-y0": `${stemY0}px`, "--ld-h0": `${stemH0}px` } as CSSProperties;
   /* t532: everything about the tip scales by --jf-ann-s (figure-zoom.css), so a label reads at least 12px at phone width.
      The label is centred on the run, which sits far * s - d * E (s - 1) from the tip. */
-  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? LABEL_LH : 0)).toFixed(2)}px * var(--jf-ann-s) - ${d * E}px * (var(--jf-ann-s) - 1))`;
+  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? LABEL_LH : 0)).toFixed(2)}px * var(--jf-ann-s) - ${d * E}px * (var(--jf-ann-s) - 1) + var(--ld-drop, 0px))`;
   const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` } : { left: `calc(var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` };
   const tipOrigin = `${-bx}px ${+(apex - by).toFixed(2)}px`;
   /* t380u: the part of the mark that lands on the white product card is drawn again in the deeper on-card rose (#8E0F60),
@@ -93,7 +93,7 @@ export function AnnLeader({ ann, crop, cardW }: { ann: Ann; crop: Rect; cardW: n
     </svg>
   );
   return (
-    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.flipNarrow && !ann.flip ? " jf-leader--nflip" : ""}`} style={vars} aria-hidden="true">
+    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.flipNarrow && !ann.flip ? " jf-leader--nflip" : ""}${ann.flipNarrow && ann.narrowDrop && !ann.flip ? " jf-leader--ndrop" : ""}`} style={vars} aria-hidden="true">
       {mark("jf-leader__mark", true)}
       <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>
       <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>

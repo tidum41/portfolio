@@ -42,7 +42,7 @@
 .jaf-card--lead {
   margin-bottom: calc(24px * var(--jf-ann-s)); /* t532: grows with the labels */
 }
-/* t532: under about 360px the mirrored "Default email marked" label wraps to a second line, so the room under the card takes it. */
+/* t532: under 360px "Default email marked" sits one line below "Save for next time" (its mirrored label would meet it), so the room under the card is two lines. */
 @container (max-width: 360px) {
   .jaf-card--lead { margin-bottom: calc(45px * var(--jf-ann-s)); }
 }

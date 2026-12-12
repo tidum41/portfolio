@@ -3729,7 +3729,11 @@ html[data-theme="dark"] { --ann-accent: #38BDF8; }
 @container (max-width: 640px) {
   .jf-leader--nflip .jf-leader__mark { transform: scale(calc(-1 * var(--jf-ann-s)), var(--jf-ann-s)); }
   .jf-leader--nflip .jf-leader__label { left: auto !important; right: calc(100% - var(--ld-x) + 23.2px * var(--jf-ann-s)); text-align: right;
-    max-width: min(calc(var(--ld-x) - 23.2px * var(--jf-ann-s)), max(var(--ld-nmw, 9999px), 0px)); }
+    max-width: calc(var(--ld-x) - 23.2px * var(--jf-ann-s)); }
+}
+/* t532: narrowDrop: under a 360px column the mirrored label would meet its neighbour on the run's line (s >= 1.8), so it sits one line (21 * s) under its run. */
+@container (max-width: 360px) {
+  .jf-leader--ndrop { --ld-drop: calc(21px * var(--jf-ann-s)); }
 }
 .jf-wrap--lead-down:has(.jf-leader--wrap) { margin-top: calc(52px * var(--jf-ann-s)); }
 /* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. */
