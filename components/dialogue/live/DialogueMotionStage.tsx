@@ -303,7 +303,7 @@ export default function DialogueMotionStage({
   // so the loop never fades the UI. Clip opens from the counts end state: 225 open, Ana first.
   const startAnswered = demo === "side" || demo === "toggles" || demo === "clip" || demo === "every";
   const [typed, setTyped] = useState("");
-  const [sent, setSent] = useState((frozen && demo === "before") || (beat && demo === "hero"));
+  const [sent, setSent] = useState((frozen && demo === "before") || (beat && (demo === "hero" || demo === "picker")));
   const [analyzing, setAnalyzing] = useState(false);
   const [answered, setAnswered] = useState(startAnswered || (beat && demo === "hero"));
   const [side, setSide] = useState<SideWhich>(beat && (demo === "side" || demo === "every") ? "unsure" : demo === "side" || (frozen && demo === "clip") ? "friday" : false);
@@ -317,14 +317,14 @@ export default function DialogueMotionStage({
   const [lines, setLines] = useState(frozen ? 999 : 0);
   const [mark, setMark] = useState(frozen);
   // P14 item 5: picker defaults to Insight (0), matching the decided default answer (count + insight).
-  const [pick, setPick] = useState(0);
-  const [level, setLevel] = useState(0);
+  const [pick, setPick] = useState(beat && demo === "picker" ? 1 : 0); // /dialogue poster: Chart picked, question sent
+  const [level, setLevel] = useState(beat && demo === "toggles" ? 2 : 0); // /dialogue poster: People open
   const [note, setNote] = useState<Note>(null);
   const [thinAsk, setThinAsk] = useState(false);
   const [thinAnalyzing, setThinAnalyzing] = useState(false);
   const [thinAnswer, setThinAnswer] = useState(false);
   const [ana, setAna] = useState(beat && demo === "hero");
-  const [thinShown, setThinShown] = useState(false);
+  const [thinShown, setThinShown] = useState(beat && demo === "thin"); // /dialogue poster: the flag and follow-ups
   const [clearH, setClearH] = useState(0);
   const [frameEl, setFrameEl] = useState<HTMLElement | null>(null);
   useEffect(() => { const id = requestAnimationFrame(() => setFrameEl(document.getElementById("frame"))); return () => cancelAnimationFrame(id); }, []);

@@ -13,6 +13,9 @@ import StaticFigure from "@/components/dialogue/StaticFigure";
 import DeliveryDateTrial from "@/components/dialogue/live/DeliveryDateTrial";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import DialogueDemoVideo, { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
+import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
+import "@/components/dialogue/flows/flows.css";
+import "@/components/dialogue/short/short.css";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
 import { parseChartPalette, type ChartPalette } from "@/components/dialogue/product/chart/chartPalette";
 import { WhyFigure } from "@/app/dev/dialogue-charts/why";
@@ -243,11 +246,9 @@ function DataVizPreview() {
           </div>
           <div>
             <LevelReasoning letter="B" label="Kept: a flag in place of the chart" reasoning={THIN_FLAG} />
-            <DialogueRachelFrame tone="system">
-              <StaticFigure figure="thin-followups">
-                <DialogueDemoVideo src="/dialogue/motion/live-thin.mp4" poster="/dialogue/motion/live-thin.jpg" label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
-              </StaticFigure>
-            </DialogueRachelFrame>
+            <StaticFigure figure="thin-followups">
+              <ShortFlowSlot id="thin" full label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
+            </StaticFigure>
           </div>
         </div>
       </figure>
@@ -268,7 +269,8 @@ export function DialogueCaseStudyContent({
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
-    <div className="dialogue-case-study" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <ShortFlowProvider>
+    <div className="dialogue-case-study dlg-live-scope" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />
@@ -291,17 +293,19 @@ export function DialogueCaseStudyContent({
           >
             <div className="cs-hero-media-frame">
               <figure className="cs-figure dialogue-live-block">
-                <DialogueRachelFrame tone="solution">
-                  <StaticFigure figure="hero">
-                    {/* Sprint 5 (NEEDS MUDIT OK, ?s5=hero-b only): the hero held on counts, poster = first frame = last frame.
+                {/* Sprint 5 (NEEDS MUDIT OK, ?s5=hero-b only): the hero held on counts, poster = first frame = last frame.
                         Falls back to today's take until Part B has recorded it (HERO_HELD_READY). Label is a proposal (S5-BUILD-SPEC §7). */}
-                    {s2.s5.hero === "b" && HERO_HELD_READY ? (
+                {s2.s5.hero === "b" && HERO_HELD_READY ? (
+                  <DialogueRachelFrame tone="solution">
+                    <StaticFigure figure="hero">
                       <DialogueDemoVideo key="hero-held" src="/dialogue/motion/live-hero-held.mp4" poster="/dialogue/motion/live-hero-held.jpg" label="The answer holds on 225 of 300 shoppers with Ana's quote under it. Then the question is asked again, and tapping 225 brings her quote back." />
-                    ) : (
-                      <DialogueDemoVideo src="/dialogue/motion/live-hero-ask.mp4" poster="/dialogue/motion/live-hero-ask.jpg" label="The question is typed and sent, the count arrives, and tapping 225 names that group in a header, with a chip for each person and Ana's quote under them" />
-                    )}
+                    </StaticFigure>
+                  </DialogueRachelFrame>
+                ) : (
+                  <StaticFigure figure="hero">
+                    <ShortFlowSlot id="hero" full label="The question is typed and sent, the count arrives, and tapping 225 names that group in a header, with a chip for each person and Ana's quote under them" />
                   </StaticFigure>
-                </DialogueRachelFrame>
+                )}
               </figure>
             </div>
             <Caption><Proposal>The answer: 225 of 300 shoppers.</Proposal> Tapping the 225 names that group in a header, with a chip for each person and Ana&rsquo;s quote under them. Recorded from my live code recreation. Illustrative data.</Caption>
@@ -345,11 +349,9 @@ export function DialogueCaseStudyContent({
               </CaseStudyBody>
               <figure className="cs-figure dialogue-live-block">
                 <p className="dlg-demo-pair__label dialogue-caption__label">First try: every level, every time</p>
-                <DialogueRachelFrame tone="problem">
-                  <StaticFigure figure="levels-every">
-                    <DialogueDemoVideo src="/dialogue/motion/variant-every-full.mp4" poster="/dialogue/motion/variant-every-full.jpg" label="Tapping the 75 opens its people. Tapping Mei opens her clip, and the player pushes the count out of view until the chevron folds it back." />
-                  </StaticFigure>
-                </DialogueRachelFrame>
+                <StaticFigure figure="levels-every">
+                  <ShortFlowSlot id="every" full label="Tapping the 75 opens its people. Tapping Mei opens her clip, and the player pushes the count out of view until the chevron folds it back." />
+                </StaticFigure>
               </figure>
               <Caption>My first try opened each level below the last. By the time Mei&rsquo;s clip plays, the count it explains has scrolled out of view. Illustrative data.</Caption>
               <CaseStudyBody>
@@ -359,15 +361,11 @@ export function DialogueCaseStudyContent({
                 <div className="dlg-demo-pair">
                   <div>
                     <LevelReasoning letter="A" label="Explored: pick a depth before asking" reasoning={LEVELS_EXPLORED} />
-                    <DialogueRachelFrame tone="problem">
-                      <DialogueDemoVideo src="/dialogue/motion/variant-picker-full.mp4" poster="/dialogue/motion/variant-picker-full.jpg" label="A depth picker by the composer. Picking Chart, typing the question and sending it returns the count with its bar." />
-                    </DialogueRachelFrame>
+                    <ShortFlowSlot id="picker" full label="A depth picker by the composer. Picking Chart, typing the question and sending it returns the count with its bar." />
                   </div>
                   <div>
                     <LevelReasoning letter="B" label="Explored: toggles inside the answer" reasoning={LEVELS_TOGGLES} />
-                    <DialogueRachelFrame tone="solution">
-                      <DialogueDemoVideo src="/dialogue/motion/variant-toggles-full.mp4" poster="/dialogue/motion/variant-toggles-full.jpg" label="The answer opens at the insight. Chart and People each add one level under it, and every quote already carries its play button." />
-                    </DialogueRachelFrame>
+                    <ShortFlowSlot id="toggles" full label="The answer opens at the insight. Chart and People each add one level under it, and every quote already carries its play button." />
                   </div>
                 </div>
               </figure>
@@ -401,17 +399,19 @@ export function DialogueCaseStudyContent({
                   </div>
                   <div>
                     <p className="dlg-demo-pair__label dialogue-caption__label">Shipped: one bar with two sides</p>
-                    <DialogueRachelFrame tone="solution">
-                      <StaticFigure figure="counts-open">
-                        {/* Sprint 6 (NEEDS MUDIT OK, ?s6=side-b only): the Counts take held on counts, poster = first frame = last frame on the 75 open (Round 14), the
+                    {/* Sprint 6 (NEEDS MUDIT OK, ?s6=side-b only): the Counts take held on counts, poster = first frame = last frame on the 75 open (Round 14), the
                             pointer beside text between taps. Falls back to today's take until Part B has recorded it (SIDE_HELD_READY). Label is a proposal (S6-BUILD-SPEC §10). */}
-                        {s2.s6.side === "b" && SIDE_HELD_READY ? (
+                    {s2.s6.side === "b" && SIDE_HELD_READY ? (
+                      <DialogueRachelFrame tone="solution">
+                        <StaticFigure figure="counts-open">
                           <DialogueDemoVideo key="side-held" src="/dialogue/motion/live-side-held.mp4" poster="/dialogue/motion/live-side-held.jpg" label="The answer rests on 225 and 75 with two quotes from the unsure 75 open. Tapping 225 swaps in two who read it as this Friday, and tapping 75 swaps the unsure back." copyStatus="proposal" />
-                        ) : (
-                          <DialogueDemoVideo src="/dialogue/motion/live-side.mp4" poster="/dialogue/motion/live-side.jpg" label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
-                        )}
+                        </StaticFigure>
+                      </DialogueRachelFrame>
+                    ) : (
+                      <StaticFigure figure="counts-open">
+                        <ShortFlowSlot id="side" full label="Tapping 75 swaps the 225 shoppers for the 75 unsure, and tapping 225 swaps them back" />
                       </StaticFigure>
-                    </DialogueRachelFrame>
+                    )}
                   </div>
                 </div>
               </figure>
@@ -494,11 +494,9 @@ export function DialogueCaseStudyContent({
                       </div>
                       <div>
                         <LevelReasoning letter="B" label="Kept: a flag in place of the chart" reasoning={THIN_FLAG} />
-                        <DialogueRachelFrame tone="system">
-                          <StaticFigure figure="thin-followups">
-                            <DialogueDemoVideo src="/dialogue/motion/live-thin.mp4" poster="/dialogue/motion/live-thin.jpg" label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
-                          </StaticFigure>
-                        </DialogueRachelFrame>
+                        <StaticFigure figure="thin-followups">
+                          <ShortFlowSlot id="thin" full label="A thin answer flags its early signal and offers follow-up questions; tapping one answers it with a count" />
+                        </StaticFigure>
                       </div>
                     </div>
                   </figure>
@@ -550,5 +548,6 @@ export function DialogueCaseStudyContent({
         </div>
       </div>
     </div>
+    </ShortFlowProvider>
   );
 }

@@ -121,7 +121,7 @@ function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; sti
           {/* Rebuild2 round 3 (CRITIQUE-3): the key remounts the stage when the phone layout flips, so MoreList pins its rows box at the
               width it shows. Without it, the 320px still clipped the "+N more" line (TASTE P16 round 3). */}
           <div key={phone ? "phone" : "wide"} className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: panelW }}>
-            <DialogueMotionStage demo={demo} still={still} />
+            <DialogueMotionStage demo={demo} still={still} tabsTop={still === "beat" && demo === "toggles"} />
           </div>
         </div>
       </div>

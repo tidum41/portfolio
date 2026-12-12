@@ -31,8 +31,8 @@
 //   proposal-wrap  each sprint 3 proposal renders inside <Proposal> (data-copy-status, no visible prefix)
 //   figure-notes   FigureNotes renders only behind ?s4 (s2.s4.ann), each note is 6 words or fewer and a proposal, and no
 //                  pin, dot, badge, ring, box or tag rule exists for figure notes (JOOLA CANON §4)
-//   hero-held      the held hero take renders only behind ?s5=hero-b and HERO_HELD_READY, and today's take stays the default
-//   side-held      the held Counts take renders only behind ?s6=side-b and SIDE_HELD_READY, and today's take stays the default
+//   hero-held      the held hero take renders only behind ?s5=hero-b and HERO_HELD_READY, and the live hero flow (Dec 11, was today's take) stays the default
+//   side-held      the held Counts take renders only behind ?s6=side-b and SIDE_HELD_READY, and the live Counts flow (Dec 11, was today's take) stays the default
 //                  and the held Counts take's recorder opens on the 75 open (Round 14)
 //   og-card        /dialogue sets its own share image (1200 x 630) and the file exists
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -248,14 +248,14 @@ if (existsSync(join(ROOT, PAGE))) {
     report("components/dialogue/s2-options.css", 0, "figure-notes", "no pins, dots, badges, rings, boxes or tags on figure notes");
   // Sprint 5 (program-1207/sprints/S5-BUILD-SPEC.md).
   const heldUses = (mainSrc.match(/live-hero-held\.mp4/g) || []).length;
-  const heldGated = /s2\.s5\.hero === "b" && HERO_HELD_READY \? \(\s*<DialogueDemoVideo key="hero-held" src="\/dialogue\/motion\/live-hero-held\.mp4"/.test(mainSrc);
+  const heldGated = /s2\.s5\.hero === "b" && HERO_HELD_READY \? \(\s*<DialogueRachelFrame tone="solution">\s*<StaticFigure figure="hero">\s*<DialogueDemoVideo key="hero-held" src="\/dialogue\/motion\/live-hero-held\.mp4"/.test(mainSrc);
   if (heldUses !== 1 || !heldGated) report(PAGE, 0, "hero-held", `the held hero must render once, only behind ?s5=hero-b and HERO_HELD_READY (${heldUses} uses)`);
-  if (!/\) : \(\s*<DialogueDemoVideo src="\/dialogue\/motion\/live-hero-ask\.mp4"/.test(mainSrc)) report(PAGE, 0, "hero-held", "today's hero take must stay the default branch");
+  if (!/\) : \(\s*<StaticFigure figure="hero">\s*<ShortFlowSlot id="hero" full/.test(mainSrc)) report(PAGE, 0, "hero-held", "today's hero take must stay the default branch");
   // Sprint 6 (program-1207/sprints/S6-BUILD-SPEC.md).
   const sideUses = (mainSrc.match(/live-side-held\.mp4/g) || []).length;
-  const sideGated = /s2\.s6\.side === "b" && SIDE_HELD_READY \? \(\s*<DialogueDemoVideo key="side-held" src="\/dialogue\/motion\/live-side-held\.mp4"/.test(mainSrc);
+  const sideGated = /s2\.s6\.side === "b" && SIDE_HELD_READY \? \(\s*<DialogueRachelFrame tone="solution">\s*<StaticFigure figure="counts-open">\s*<DialogueDemoVideo key="side-held" src="\/dialogue\/motion\/live-side-held\.mp4"/.test(mainSrc);
   if (sideUses !== 1 || !sideGated) report(PAGE, 0, "side-held", `the held Counts take must render once, only behind ?s6=side-b and SIDE_HELD_READY (${sideUses} uses)`);
-  if (!/\) : \(\s*<DialogueDemoVideo src="\/dialogue\/motion\/live-side\.mp4"/.test(mainSrc)) report(PAGE, 0, "side-held", "today's Counts take must stay the default branch");
+  if (!/\) : \(\s*<StaticFigure figure="counts-open">\s*<ShortFlowSlot id="side" full/.test(mainSrc)) report(PAGE, 0, "side-held", "today's Counts take must stay the default branch");
   // Sprint 6 fix (S6-FIX-SPEC F1, Round 14): the held Counts take opens on the 75, the side the hero does not show.
   const recSrc = readFileSync(new URL("./record-dialogue-motion.mjs", import.meta.url), "utf8");
   if (!/if \(demo === "sidehold"\) \{[^\n]*api\('side\("unsure"\)'\)/.test(recSrc)) report("scripts/record-dialogue-motion.mjs", 0, "side-held", "the held Counts take must open on the 75 open (Round 14)");

@@ -1,74 +1,82 @@
 /* The flow's own frame sits inside the 640 well, centered, with no second surface or border. */
-.dlg-short .dlg-short-well { display: flex; justify-content: center; align-items: flex-start; }
-.dlg-short .dlg-flow--bare { width: auto; }
-.dlg-short .dlg-flow--bare .dlg-flow__main { display: block; }
-.dlg-short .dlg-flow--bare .dlg-flow__viewport { justify-content: center; }
-.dlg-short .dlg-flow--bare .dlg-flow__stage { background: transparent; box-shadow: none; border-radius: 0; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well { display: flex; justify-content: center; align-items: flex-start; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare { width: auto; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__main { display: block; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__viewport { justify-content: center; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage { background: transparent; box-shadow: none; border-radius: 0; }
 /* Let the play button anchor to the well (8px from its top right, TASTE Oct 28), not to the 535 stage. */
-.dlg-short .dlg-flow--bare .dlg-flow__stage-wrap { position: static; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage-wrap { position: static; }
 /* The poster's panel lands where the live panel will (top gutter 24 for hero and clip), so the swap moves nothing.
    !important because the live still sets margin: 0 inline. */
-.dlg-short .dlg-short-well--poster .dlg-demo { width: 100%; margin-top: var(--poster-shift, 0px) !important; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-demo { width: 100%; margin-top: var(--poster-shift, 0px) !important; }
 /* The well adds no padding of its own (the stage carries its gutters). Its pad fills the well for poster and flow
    alike, so the swap between them registers no layout shift. */
-.dlg-short .dlg-short-well > .dialogue-rachel-frame__pad { padding: 0; width: 100%; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well > .dialogue-rachel-frame__pad { padding: 0; width: 100%; }
 /* Well and poster panel sizes come from CSS, so the first paint is already final (no load shift). Live panel heights: stageBox panelH, and 552 for clip (DialogueFlow.tsx:63). */
-.dlg-short [data-short-slot] { container-type: inline-size; }
+:is(.dlg-short, .dlg-live-scope) [data-short-slot] { container-type: inline-size; }
 /* The hero's two posters: the answer below 535px, the empty chat (the flow's first frame) from 535px. */
-.dlg-short .dlg-short-still { display: contents; }
-.dlg-short .dlg-short-still--wide { display: none; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still { display: contents; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
 @container (min-width: 535px) {
-  .dlg-short .dlg-short-still--wide { display: contents; }
-  .dlg-short .dlg-short-still--narrow { display: none; }
-  .dlg-short .dlg-short-well--hero { --well-h: 611px; --poster-shift: -32px; --panel-h: 563px; }
-  .dlg-short .dlg-short-well--side,
-  .dlg-short .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
-  .dlg-short .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
-  .dlg-short .dlg-short-well { height: var(--well-h); }
-  .dlg-short .dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: contents; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: none; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --well-h: 611px; --poster-shift: -32px; --panel-h: 563px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side,
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
+  /* /dialogue only: stageBox heights (stages.ts EXTRA_H): picker 539, toggles 615, thin 535, each with a 56px top gutter. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --well-h: 539px; --poster-shift: 0px; --panel-h: 427px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --well-h: 615px; --poster-shift: 0px; --panel-h: 503px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --well-h: 535px; --poster-shift: 0px; --panel-h: 423px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { height: var(--well-h); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
 }
 /* Reduced motion never mounts the hero flow, so the empty chat would be all those readers get: show the answer instead,
    in the same box (the beat still takes the same well, panel height and shift). */
 @media (prefers-reduced-motion: reduce) {
   @container (min-width: 535px) {
-    .dlg-short .dlg-short-still--wide { display: none; }
-    .dlg-short .dlg-short-still--narrow { display: contents; }
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: contents; }
   }
 }
 /* Phones see only posters. Each poster's height is set before hydration, so nothing below it moves (390 CLS).
    --still-h: the poster's measured height at a 320px panel; --still-k = --still-h / 320, for slots narrower than 320. */
 @container (max-width: 534.98px) {
-  .dlg-short .dlg-short-well--hero { --still-h: 752px; --still-k: 2.35; }
-  .dlg-short .dlg-short-well--side { --still-h: 470px; --still-k: 1.4688; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --still-h: 752px; --still-k: 2.35; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --still-h: 470px; --still-k: 1.4688; }
   /* every is cut to 396 (not its 544 content height) so the body scrolls 218 and the count leaves the view, as the caption
      says: the count card's bottom meets the body top, as at 1440, and Mei's player stays whole below "Unsure 75". */
-  .dlg-short .dlg-short-well--every { --still-h: 396px; --still-k: 1.2375; --panel-h: 396px; }
-  .dlg-short .dlg-short-well--clip { --still-h: 761.25px; --still-k: 2.3789; }
-  .dlg-short .dlg-short-well--poster .dlg-live-still { height: min(var(--still-h), calc(100cqw * var(--still-k))) !important; }
-  .dlg-short .dlg-short-well--every.dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --still-h: 396px; --still-k: 1.2375; --panel-h: 396px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --still-h: 761.25px; --still-k: 2.3789; }
+  /* /dialogue only: natural heights of the picker, toggles and thin posters at a 320px panel. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --still-h: 290px; --still-k: 0.90625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --still-h: 562px; --still-k: 1.75625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --still-h: 440px; --still-k: 1.375; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still { height: min(var(--still-h), calc(100cqw * var(--still-k))) !important; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every.dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
 }
 /* The takeaway claim is followed by a body here, so it keeps the 16px h2-to-body gap every section uses. */
 .dlg-short.dialogue-case-study .cs-takeaway__claim { margin-bottom: 16px; }
 /* Beat posters: the body clips and scrolls like the live stage (DialogueMotionStage scrolls it to the beat). The clip
    body matches the live one (dialogue-product.css .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body). */
-.dlg-short .dlg-stage--beat .dlg-stage__body { overflow: hidden; }
-.dlg-short .dlg-stage--beat .dlg-stage__body > * { flex-shrink: 0; }
-.dlg-short .dlg-stage--clip.dlg-stage--beat .dlg-stage__body { padding-top: 0; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body { overflow: hidden; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body > * { flex-shrink: 0; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-stage__body { padding-top: 0; }
 /* The typed question keeps the placeholder's line height, so the composer holds y432 h134 while it is typed (was 138). */
-.dlg-short .dlg-stage .dp-study-chat__composer-text { line-height: var(--text-meta-leading); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage .dp-study-chat__composer-text { line-height: var(--text-meta-leading); }
 /* The flow stage restyles three things at rest (flows.css: no ring on the open segment, series-colored sample key, 16px
    under the pinned count). The beat poster takes the same three, so it matches the frame its flow stops on. */
-.dlg-short .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
-.dlg-short .dlg-stage--beat .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
-.dlg-short .dlg-stage--beat .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
-.dlg-short .dlg-stage--clip.dlg-stage--beat .dlg-clip-sample { gap: 16px; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-clip-sample { gap: 16px; }
 /* Desktop, before hydration: the poster is not yet measured, so center it at full height (the 112px is the stage's two
    56px gutters) and the first paint is the final one. Not on narrow slots: the server renders the wide layout there, and
    re-laying it out early counts as layout shift. */
 @container (min-width: 535px) {
-  .dlg-short .dlg-short-well { --still-pad: 112px; }
-  .dlg-short .dlg-short-well--poster .dlg-live-still:not([data-measured]) { height: calc(var(--panel-h) + var(--still-pad)); }
-  .dlg-short .dlg-short-well--poster .dlg-live-still:not([data-measured]) .dlg-live-still__inner { right: 0; margin-inline: auto; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { --still-pad: 112px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) { height: calc(var(--panel-h) + var(--still-pad)); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) .dlg-live-still__inner { right: 0; margin-inline: auto; }
 }
 /* Round 1211 C: the Before panel moves left so four notes fit in a 157px gutter, two lines or fewer each (TASTE sprint 4
    fixes). The still centres its 535px stage (423 panel, 56 gutters) by transform, so the still takes the stage's width and

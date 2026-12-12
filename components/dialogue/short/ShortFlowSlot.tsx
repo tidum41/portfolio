@@ -8,10 +8,10 @@ import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVide
 import { STAGE_GUTTER, STAGE_PANEL_W, STAGES } from "@/components/dialogue/motion/stages";
 
 /**
- * /dialogue/short: runs one flow at a time and shows its live still otherwise. DialogueMotionStage publishes its driver on
+ * /dialogue and /dialogue/short: run one flow at a time and shows its live still otherwise. DialogueMotionStage publishes its driver on
  * the one global window.__dlg, so at most one DialogueFlow is mounted, and it mounts after every still on the page.
  */
-type SlotId = "hero" | "side" | "clip" | "every";
+type SlotId = "hero" | "side" | "clip" | "every" | "picker" | "toggles" | "thin";
 /* "demo" is the ask-the-study chat. It competes for the stage like a slot, and no flow has its id, so none plays while it wins. */
 type StageId = FlowId | "demo";
 
@@ -21,6 +21,9 @@ const POSTER_SRC: Record<SlotId, string> = {
   side: "/dialogue/motion/live-side.jpg",
   clip: "/dialogue/motion/live-clip.jpg",
   every: "/dialogue/motion/variant-every-full.jpg",
+  picker: "/dialogue/motion/variant-picker-full.jpg",
+  toggles: "/dialogue/motion/variant-toggles-full.jpg",
+  thin: "/dialogue/motion/live-thin.jpg",
 };
 // /dialogue/short stops each flow on its beat, so its last frame is its poster (TASTE Round 14: no two end frames alike).
 const END_AT: Partial<Record<SlotId, number>> = { side: 1, every: 1, clip: 2 };
@@ -102,7 +105,8 @@ export function useShortFlowRegister() {
   return useContext(ShortFlowContext).register;
 }
 
-export function ShortFlowSlot({ id, label }: { id: SlotId; label: string }) {
+/** full: /dialogue plays each flow to its last step, as its recorded take did. /dialogue/short stops it on its beat (END_AT). */
+export function ShortFlowSlot({ id, label, full = false }: { id: SlotId; label: string; full?: boolean }) {
   const { armedId, register } = useContext(ShortFlowContext);
   const ref = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState<boolean | null>(null);
@@ -135,7 +139,7 @@ export function ShortFlowSlot({ id, label }: { id: SlotId; label: string }) {
     <div ref={ref} data-short-slot={id}>
       {live ? (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id}`}>
-          <DialogueFlow id={id} bare endAt={END_AT[id]} />
+          <DialogueFlow id={id} bare endAt={full ? undefined : END_AT[id]} />
         </DialogueRachelFrame>
       ) : (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id} dlg-short-well--poster`}>
