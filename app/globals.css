@@ -3713,12 +3713,10 @@ html[data-theme="dark"] { --ann-accent: #38BDF8; }
 .jf-wrap--lead-down { margin-top: calc(32px * var(--jf-ann-s)); }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
 .jf-leader__mark { position: absolute; overflow: visible; transform: scale(var(--jf-ann-s)); } /* t532: about the tip (transform-origin set inline) */
-/* t380u: rose that lands on the white product card uses the deeper same-hue #8E0F60 in both themes (8.8:1 on white). */
 .jf-leader__tail { transform: translateY(calc(var(--ld-mdrop, 0px) - var(--ld-dy))); }
 .jf-leader--down .jf-leader__tail { transform: translateY(var(--ld-dy)); }
 .jf-leader__stem { height: max(0px, calc(var(--ld-h0) - var(--ld-dy) + var(--ld-mdrop, 0px))); }
 .jf-leader--down .jf-leader__stem { y: calc(var(--ld-y0) + var(--ld-dy)); }
-.jf-leader__oncard { position: absolute; inset: 0; overflow: hidden; color: var(--ann-on-light); }
 .jf-leader__label { position: absolute; font-family: var(--font-sans-medium); font-size: calc(15px * var(--jf-ann-s)); font-weight: 500; line-height: calc(21px * var(--jf-ann-s)); letter-spacing: 0; }
 .jf-leader--wrap .jf-leader__label { white-space: normal; width: 11em; }
 .jf-leader--left .jf-leader__label { text-align: right; }

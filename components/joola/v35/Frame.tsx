@@ -81,23 +81,18 @@ export function AnnLeader({ ann, crop, cardW }: { ann: Ann; crop: Rect; cardW: n
   const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? LABEL_LH : 0)).toFixed(2)}px * var(--jf-ann-s) - ${d * E}px * (var(--jf-ann-s) - 1) + var(--ld-drop, 0px))`;
   const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` } : { left: `calc(var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` };
   const tipOrigin = `${-bx}px ${+(apex - by).toFixed(2)}px`;
-  /* t380u: the part of the mark that lands on the white product card is drawn again in the deeper on-card rose (#8E0F60),
-     clipped to the card box. Same path, same geometry; only the colour changes where it crosses onto the card. */
-  /* t532: the svg box stays at its 1x placement; the CSS transform (.jf-leader__mark) scales it about the tip, the same on the on-card copy. */
-  const mark = (cls: string, data: boolean) => (
-    <svg className={cls} {...(data ? { "data-annot": "mark", "data-lead": "curve-chevron" } : {})} width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
-      style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)`, transformOrigin: tipOrigin }}>
-      <rect className="jf-leader__stem" x={-HW} y={stemY0} width={2 * HW} height={stemH0} fill="currentColor" stroke="none" />
-      <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-        <path className="jf-leader__path jf-leader__tail" d={tail} />
-        <path className="jf-leader__chevron" d={chev} />
-      </g>
-    </svg>
-  );
+  /* t532: the svg box stays at its 1x placement; the CSS transform (.jf-leader__mark) scales it about the tip. */
   return (
     <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.flipNarrow && !ann.flip ? " jf-leader--nflip" : ""}${ann.flipNarrow && ann.narrowDrop && !ann.flip ? " jf-leader--ndrop" : ""}${nx ? " jf-leader--nx" : ""}`} style={vars} aria-hidden="true">
-      {mark("jf-leader__mark", true)}
-      <div className="jf-leader__oncard">{mark("jf-leader__mark jf-leader__mark--oncard", false)}</div>
+      {/* t540: drawn once in one colour, on the ground and on the card alike (a second on-card colour read as a cut arrow). */}
+      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
+        style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)`, transformOrigin: tipOrigin }}>
+        <rect className="jf-leader__stem" x={-HW} y={stemY0} width={2 * HW} height={stemH0} fill="currentColor" stroke="none" />
+        <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          <path className="jf-leader__path jf-leader__tail" d={tail} />
+          <path className="jf-leader__chevron" d={chev} />
+        </g>
+      </svg>
       <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
     </div>
   );
