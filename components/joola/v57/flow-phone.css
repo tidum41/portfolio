@@ -42,9 +42,9 @@
 @media (max-width: 359px) {
   .jg-pp { grid-template-columns: 24px 12px minmax(0, 1fr) 8px min-content 8px; }
 }
-/* Under about 344px "Fills the order form" and "Retypes every line" wrap to two lines: give every step 8px more room so a wrapped sub does not touch the next title (arrows stretch with the row). */
-@media (max-width: 343px) {
-  .jg-pp__row { min-height: 72px; }
+/* Under 360px the loop label no longer owns a column: it sits right-aligned over the Email row's empty right side (width 0 column, label overflows to its left), so every sub keeps the full text width and wraps no more than at 390. */
+@media (max-width: 359px) {
+  .jg-pp { grid-template-columns: 24px 12px minmax(0, 1fr) 8px 0 8px; }
 }
 
 /* Research: [trunk 12] 8 [glyph 24] 16 [text]. One trunk from row 1's glyph into the sink. */
