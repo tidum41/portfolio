@@ -27,6 +27,8 @@ export type FigureDetail = {
   src: string;
   width: number;
   height: number;
+  /** The phone image is the whole figure rearranged, so the lightbox opens it instead of `src`. */
+  zoomSelf?: boolean;
 };
 
 const PHONE_QUERY = "(max-width: 767px)";
@@ -59,6 +61,7 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
 
   const [open, setOpen] = useState(false);
   const [previewSrc, setPreviewSrc] = useState<string | undefined>();
+  const [lightboxSrc, setLightboxSrc] = useState(src);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const blurProps =
     placeholder === "blur" ? { placeholder: "blur" as const, blurDataURL: CASE_STUDY_BLUR_DATA_URL } : {};
@@ -89,7 +92,8 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
     </div>
   );
 
-  const warmLightbox = () => preloadLightboxImage(src);
+  const zoomSrc = () => (detail?.zoomSelf && window.matchMedia(PHONE_QUERY).matches ? detail.src : src);
+  const warmLightbox = () => preloadLightboxImage(zoomSrc());
 
   const inner = zoomable ? (
     <button
@@ -101,9 +105,11 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       onFocus={warmLightbox}
       onClick={(e) => {
         // On phones a detail figure shows a different crop, so it cannot stand in for `src`.
-        const cropped = detail && window.matchMedia(PHONE_QUERY).matches;
+        const cropped = detail && !detail.zoomSelf && window.matchMedia(PHONE_QUERY).matches;
+        const target = zoomSrc();
         const nextPreview = cropped ? undefined : e.currentTarget.querySelector("img")?.currentSrc || undefined;
         const commit = () => {
+          setLightboxSrc(target);
           setPreviewSrc(nextPreview);
           setOpen(true);
         };
@@ -129,7 +135,7 @@ export default function CaseStudyFigure(props: Fixed | Fill) {
       {inner}
       {caption ? <figcaption className="cs-figcaption">{caption}</figcaption> : null}
       {zoomable && (
-        <CaseStudyLightbox src={src} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} previewSrc={previewSrc} />
+        <CaseStudyLightbox src={lightboxSrc} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={triggerRef} previewSrc={previewSrc} />
       )}
     </figure>
   );

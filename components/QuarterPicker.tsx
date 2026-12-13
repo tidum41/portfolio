@@ -13,12 +13,11 @@ import InteractiveBadge from "@/components/InteractiveBadge";
 // App tokens, quarter data and chip.
 import { C, QUARTERS, quarterChipStyle } from "@/components/quarterChip";
 
-// Phones (<600px): the picker fills the content column. It is laid out 296px wide
-// so its 12/14px type renders at 12px or more, scales up to 1.15x on wider
-// phones, then the layout widens.
-const DESKTOP_LAYOUT_W = 393
-const PHONE_LAYOUT_W = 296
-const PHONE_MAX_SCALE = 1.15
+// The picker is laid out as it sits on an iPhone screen (393px wide) and scaled
+// down to its column, which globals.css sizes like the case study's phone demos.
+const LAYOUT_W = 393
+// Below this scale (phones, tablets) the open calendar spans the whole card.
+const SHEET_SCALE = 0.75
 
 const QUARTER_DATES: Record<string, { moveIn: string; moveOut: string }> = {
     spring: { moveIn: "2026-03-25", moveOut: "2026-06-12" },
@@ -39,6 +38,14 @@ function injectPickerStyles() {
             outline: none;
             box-shadow: 0 0 0 2px rgba(45,104,196,0.25), 0 1px 2px rgba(0,0,0,0.05);
         }
+        .qfm-date-card::after,
+        .qfm-quarter-chip::after {
+            content: "";
+            position: absolute;
+            inset: -12px -4px;
+        }
+        /* Half the 16px row gap each way, so neighbouring rows never overlap. */
+        .qfm-quarter-chip::after { inset: -8px -4px; }
         .qfm-quarter-chip:focus-visible {
             outline: 2px solid #2d68c4;
             outline-offset: 2px;
@@ -304,7 +311,7 @@ function DateCalendar({
             }}
         >
             {/* Phone sheets can be wider than a calendar needs; keep the grid a calendar's size, centred. */}
-            <div style={{ maxWidth: 320, marginInline: "auto" }}>
+            <div style={{ maxWidth: 344, marginInline: "auto" }}>
             <div
                 style={{
                     display: "flex",
@@ -420,35 +427,28 @@ function DateCalendar({
 function DateCard({
     date,
     label,
-    scale,
     open,
     onToggle,
     triggerRef,
     controlsId,
-    compact,
 }: {
     date: string | null
     label: string
-    scale: number
     open: boolean
     onToggle: () => void
     triggerRef: (el: HTMLButtonElement | null) => void
     controlsId: string
-    compact: boolean
 }) {
-    const hitSize = scale > 0 ? 44 / scale : 44
-
     const card: CSSProperties = {
         background: C.white,
         borderRadius: 8,
-        padding: compact ? "12px" : "12px 16px",
+        padding: "12px 16px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
         boxShadow: open
             ? `0 0 0 2px rgba(45,104,196,0.25), 0 1px 2px rgba(0,0,0,0.05)`
             : "0 1px 2px rgba(0,0,0,0.05)",
-        minHeight: hitSize,
         width: "100%",
         boxSizing: "border-box",
         position: "relative",
@@ -502,9 +502,6 @@ export default function QuarterPicker({
     const moveOutBtnRef = useRef<HTMLButtonElement | null>(null)
     const calendarWrapRef = useRef<HTMLDivElement>(null)
     const [scale, setScale] = useState(1)
-    const [offsetX, setOffsetX] = useState(0)
-    const [layoutW, setLayoutW] = useState(DESKTOP_LAYOUT_W)
-    const [isPhone, setIsPhone] = useState(false)
     const [naturalHeight, setNaturalHeight] = useState(0)
     const [openField, setOpenField] = useState<"in" | "out" | null>(null)
     // Floating popover geometry in unscaled inner coordinates
@@ -516,26 +513,13 @@ export default function QuarterPicker({
         const el = containerRef.current
         if (!el) return
         const ro = new ResizeObserver(([entry]) => {
-            const w = entry.contentRect.width
-            const phone = window.matchMedia("(max-width: 599px)").matches
-            // From 600px up the picker keeps its compact ~0.46 width.
-            const s = phone
-                ? Math.min(w / PHONE_LAYOUT_W, PHONE_MAX_SCALE)
-                : (w / DESKTOP_LAYOUT_W) * (w <= 520 ? 0.77 : 0.46)
-            const lw = phone ? w / s : DESKTOP_LAYOUT_W
-            setIsPhone(phone)
-            setLayoutW(lw)
-            setScale(s)
-            setOffsetX((w - lw * s) / 2)
+            setScale(Math.min(entry.contentRect.width / LAYOUT_W, 1))
         })
         ro.observe(el)
         return () => ro.disconnect()
     }, [])
 
-    // Outer clip height = unscaled inner height × scale. Chip hit-targets use
-    // minHeight: 44/scale, so when scale settles the inner layout grows —
-    // remeasure after every scale change or the overflow shell clips
-    // the bottom corners (missing border-radius).
+    // Outer clip height = unscaled inner height × scale.
     // Calendar is position:absolute, so open/close must not change height.
     useEffect(() => {
         const el = innerRef.current
@@ -567,13 +551,14 @@ export default function QuarterPicker({
             // Convert screen coords → unscaled inner coords (parent is scaled).
             const s = scale > 0 ? scale : 1
             const gap = 8
-            // Phones: the sheet spans the whole picker card (= the content column), so
-            // no page text shows beside it. Wider screens keep the compact popover.
-            const pad = isPhone ? 0 : 20
+            // Small scales: the sheet spans the whole picker card so its day cells
+            // stay as large as possible. Desktop keeps the compact popover.
+            const sheet = s < SHEET_SCALE
+            const pad = sheet ? 0 : 20
             const maxWidth = inner.clientWidth - pad * 2
             // Compact panel: at least the field width, up to content width.
             const fieldWidth = triggerRect.width / s
-            const width = isPhone
+            const width = sheet
                 ? maxWidth
                 : Math.min(maxWidth, Math.max(fieldWidth, Math.min(300, maxWidth)))
             const triggerLeft = (triggerRect.left - innerRect.left) / s
@@ -587,7 +572,7 @@ export default function QuarterPicker({
         }
 
         place()
-    }, [openField, scale, layoutW, isPhone])
+    }, [openField, scale])
 
     // Focusing a day inside the scaled tree can scroll an overflow shell.
     // Keep scroll locked at 0 when the shell is clipping (calendar closed).
@@ -697,14 +682,13 @@ export default function QuarterPicker({
                 <div
                     ref={innerRef}
                     style={{
-                        width: layoutW,
+                        width: LAYOUT_W,
                         transformOrigin: "top left",
-                        transform: `translateX(${offsetX}px) scale(${scale})`,
+                        transform: `scale(${scale})`,
                         background: C.background,
                         // Scale-compensated radius so corners read as ~8px after scaling
-                        borderRadius: scale > 0 ? (isPhone ? 8 / scale : Math.round(8 / scale)) : 8,
-                        // phones: same 16/12 inset as the before/after table
-                        padding: isPhone ? "16px 12px" : "24px 20px",
+                        borderRadius: scale > 0 ? 8 / scale : 8,
+                        padding: "24px 20px",
                         boxSizing: "border-box",
                         display: "flex",
                         flexDirection: "column",
@@ -722,22 +706,18 @@ export default function QuarterPicker({
                         <DateCard
                             date={moveIn}
                             label="Move In date"
-                            scale={scale}
                             open={openField === "in"}
                             onToggle={() => setOpenField((f) => (f === "in" ? null : "in"))}
                             triggerRef={(el) => { moveInBtnRef.current = el }}
                             controlsId={calendarPanelId}
-                            compact={isPhone}
                         />
                         <DateCard
                             date={moveOut}
                             label="Move Out date"
-                            scale={scale}
                             open={openField === "out"}
                             onToggle={() => setOpenField((f) => (f === "out" ? null : "out"))}
                             triggerRef={(el) => { moveOutBtnRef.current = el }}
                             controlsId={calendarPanelId}
-                            compact={isPhone}
                         />
                     </div>
 
@@ -766,19 +746,10 @@ export default function QuarterPicker({
                         </div>
                     )}
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px 8px" }}>
                         {QUARTERS.map((q) => {
                             const isSelected = selected.includes(q.value)
                             const chip = quarterChipStyle(isSelected)
-                            // The visible pill above stays exactly the size it's always
-                            // been — this outer button carries the real click/focus
-                            // target, inflated by 1/scale so its on-screen size clears
-                            // the 44px minimum regardless of how compressed the whole
-                            // widget currently is (see the ancestor transform:scale()
-                            // in QuarterPicker below). Since the ambient scale applies
-                            // to this whole subtree uniformly, the inner pill still
-                            // renders at its original, unchanged on-screen size.
-                            const hitSize = scale > 0 ? 44 / scale : 44
                             return (
                                 <button
                                     key={q.value}
@@ -791,8 +762,7 @@ export default function QuarterPicker({
                                         border: "none",
                                         padding: 0,
                                         cursor: "pointer",
-                                        minWidth: hitSize,
-                                        minHeight: hitSize,
+                                        position: "relative",
                                         display: "inline-flex",
                                         alignItems: "center",
                                         justifyContent: "center",

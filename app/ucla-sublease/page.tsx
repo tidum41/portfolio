@@ -627,15 +627,15 @@ async function BruinLeaseContent() {
               <H2>{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
 
-              {/* Registrar page screenshot (crop) -> one arrow -> the picker. Phones get the two years stacked. */}
+              {/* Registrar rows (quarter begin/end only) -> one arrow -> the picker. 2x2, one column on phones. */}
               <div className="bl-cal">
                 <CaseStudyFigure
-                  src="/images/bruinlease/registrar-calendar.webp"
+                  src="/images/bruinlease/registrar-calendar-compact.webp"
                   alt="UCLA registrar academic calendar, Spring 2026 to Winter 2027, with quarter start and end dates highlighted"
-                  width={1800}
-                  height={1262}
+                  width={1876}
+                  height={506}
                   sizes="(max-width: 1199px) 100vw, 900px"
-                  detail={{ src: "/images/bruinlease/registrar-calendar-stacked.webp", width: 1080, height: 2620 }}
+                  detail={{ src: "/images/bruinlease/registrar-calendar-compact-phone.webp", width: 1062, height: 1434, zoomSelf: true }}
                 />
                 <svg className="bl-cal-arrow" viewBox="0 0 16 40" width="16" height="40" fill="none" aria-hidden="true">
                   <path d="M8 1V39M2 33L8 39L14 33" />

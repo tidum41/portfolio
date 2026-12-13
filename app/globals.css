@@ -4227,7 +4227,21 @@ html[data-ds="1"] .bl-cs .bl-cal .cs-figure { margin-bottom: 0; }
   pointer-events: none;
 }
 .bl-cs .bl-cal-arrow { display: block; margin: var(--jf-text-gap) auto 0; stroke: color-mix(in srgb, var(--color-text-3) 45%, var(--color-surface-1)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-/* The stacked (phone) crop is tall: cap it on large phones and small tablets. */
+/* One-column (phone) crop: cap its height on large phones and small tablets. */
 @media (max-width: 767px) {
-  .bl-cs .bl-cal .cs-figure { max-width: 480px; margin-inline: auto; }
+  .bl-cs .bl-cal .cs-figure { max-width: 390px; margin-inline: auto; }
 }
+/* Picker = a scaled phone screen, as wide as the phone demos draw their phone:
+   (wrap width - 32px card padding) x 280/344, capped at 280px, 320px on desktop. */
+.bl-case .cs-quarter-picker { max-width: min(280px, calc((100% - 32px) * 280 / 344)); margin-inline: auto; }
+@media (min-width: 600px) and (max-width: 767px) {
+  .bl-case .cs-quarter-picker { max-width: min(280px, calc((66.666% - 32px) * 280 / 344)); }
+}
+@media (min-width: 768px) {
+  .bl-case .cs-quarter-picker { max-width: min(280px, calc((50% - 32px) * 280 / 344)); }
+}
+@media (min-width: 1024px) {
+  .bl-case .cs-quarter-picker { max-width: min(320px, calc((50% - 32px) * 280 / 344)); }
+}
+/* The open calendar is narrower than the caption under it; hide the caption so its ends do not show at the sides. */
+.bl-case #decision-3:has(.cs-quarter-picker [role="dialog"]) .jf-verdict { visibility: hidden; }
