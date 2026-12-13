@@ -1,10 +1,16 @@
-/* t505 (note 1): Research stall points. Three causes in one card, one FlowArrow, one accent Node. Same diagram parts as the Problem flow; all px for the 846 desktop layout. Heights pinned because Chrome zoom keeps borders at 1 device px on phone. */
-.jd-stalls-flow { isolation: isolate; display: flex; align-items: center; width: 846px; gap: 48px; }
-.jd-stalls-flow__causes { position: relative; flex: 0 0 532px; --fa-gap: 48px; }
-.jd-stalls-flow__card { height: 168px; padding: 0; border: 1px solid var(--jd-line); border-radius: 8px; background: var(--jd-node); }
-.jd-stalls-flow__row { box-sizing: border-box; height: 48px; margin: 0; padding: 14px 20px; font-family: var(--font-sans); font-size: var(--type-sm); font-weight: 400; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
-.jd-stalls-flow__row + .jd-stalls-flow__row { height: 49px; border-top: 1px solid var(--jd-line); }
-.jd-stalls-flow__row:last-child { height: 69px; } /* two lines */
-.jd-stalls-flow__sink { flex: 0 0 266px; display: grid; }
-/* Title only, so it centres in the Problem flow's 72px node height. */
-.jd-stalls-flow__sink > .jd-node { display: flex; flex-direction: column; justify-content: center; min-height: 72px; }
+/*
+ * t536 A2: Research stall points, 846 desktop canvas (glyph and type roles: v81/glyph-flow.css). Three rows flush left, one bracket
+ * into one long arrow, the sink flush right, so the frame pads are equal on all four sides without measuring at runtime.
+ */
+.jg-rd { isolation: isolate; display: grid; width: 846px; height: 136px; grid-template-columns: max-content 56px minmax(0, 1fr) 32px max-content; align-items: start; }
+.jg-rd__rows { display: flex; flex-direction: column; row-gap: 20px; }
+.jg-rd__row { display: flex; align-items: flex-start; column-gap: 16px; height: 32px; }
+.jg-rd__row > p { margin-top: 5px; } /* first line centred on the glyph */
+/* 56px from the widest issue's right edge: stubs start 20 in, turn at 44, join at 56. */
+.jg-rd__bracket { position: relative; height: 136px; }
+.jg-rd__bracket > .fa-s { left: 0; top: 0; }
+/* The one arrow, stretched: tip 4px before the sink glyph. */
+.jg-rd__feed { position: relative; height: 136px; }
+.jg-rd__feed > .fa--x { left: 0; top: 68px; width: calc(100% - 4px); }
+.jg-rd > .jg-glyph { margin-top: 52px; }
+.jg-canvas.jg-rd > p.jg-rd__label { margin: 58px 0 0 12px; }

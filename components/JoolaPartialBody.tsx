@@ -130,10 +130,10 @@ export default function JoolaPartialBody() {
             label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and payment processing issues needed email."
             loop="Email back‑and‑forth"
             steps={[
-              { title: "Buyer", sub: "Fills the order form" },
-              { title: "Email", sub: "Goes to a rep" },
-              { title: "Rep", sub: "Retypes every line", accent: true },
-              { title: "NetSuite", sub: "Order entered" },
+              { title: "Buyer", sub: "Fills the order form", glyph: "form" },
+              { title: "Email", sub: "Goes to a rep", glyph: "mail" },
+              { title: "Rep", sub: "Retypes every line", glyph: "keyboard", accent: true },
+              { title: "NetSuite", sub: "Order entered", glyph: "database" },
             ]}
           />
         </div>
@@ -153,9 +153,9 @@ export default function JoolaPartialBody() {
           <div className="jv-beats" style={{ marginTop: 32 }}>
             <Beat skim="Shopify B2B was unreliable, so buyers emailed their own order form.">
               <StallPoints
-                label="Where emailed orders got stuck, from the sales team: payment processing and credit issues, out of stock quantities or missing product updates, and no way for admin to approve backorders, so orders were split in two for a future date, all handled through email back-and-forth."
+                label="Where emailed orders got stuck, from the sales team: payment and credit issues, stock out of date, and backorders that couldn’t be approved, so orders were split, all handled through email back-and-forth."
                 channel="Email back‑and‑forth"
-                items={[{ title: "Payment processing and credit issues" }, { title: "Out of stock quantities or missing product updates" }, { title: "No way for admin to approve backorders, had to split into two orders for a future date" }]}
+                items={[{ title: "Payment and credit issues", glyph: "card" }, { title: "Stock out of date", glyph: "box" }, { title: "Backorders couldn’t be approved, so orders were split", glyph: "split" }]}
               />
             </Beat>
           </div>
