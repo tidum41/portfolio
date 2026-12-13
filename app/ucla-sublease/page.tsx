@@ -13,6 +13,8 @@ import CaseStudyPager from "@/components/CaseStudyPager";
 import ProcessFlowDiagram from "@/components/ProcessFlowDiagram";
 import ReviewAgentPipeline from "@/components/ReviewAgentPipeline";
 import PhoneNudge from "@/components/PhoneNudge";
+import PainTiles from "@/components/PainTiles";
+import QuarterCalendarDiagram from "@/components/QuarterCalendarDiagram";
 import { getCaseStudy } from "@/lib/sanity/queries";
 import type { CompRow as CompRowData, TocItem, PhonePos } from "@/lib/sanity/queries";
 import { CASE_STUDY_LCP } from "@/lib/caseStudyNav";
@@ -145,6 +147,12 @@ function Stat({ value, label }: { value: string; label: string }) {
           {value}
         </p>
       </div>
+      {/* Proportion bar: decorative, the number above is the text. */}
+      {value.endsWith("%") && (
+        <span className="bl-stat-bar" aria-hidden="true">
+          <span style={{ width: value }} />
+        </span>
+      )}
       <p style={{
         fontSize: "var(--fs-body)",
         lineHeight: "var(--lh-body)",
@@ -192,13 +200,10 @@ function splitLead(text: string): [string, string | null] {
 function PainPoint({ text }: { text: string }) {
   const [lead, rest] = splitLead(text);
   return (
-    <div style={{ display: "flex", gap: 12, alignItems: "flex-start", maxWidth: "var(--measure, none)" }}>
-      <span style={{ display: "flex", flexShrink: 0, paddingTop: 2 }}><XIcon /></span>
-      <div style={{ minWidth: 0 }}>
-        <p className="jv-skim">{lead}</p>
-        {rest ? <p className="jv-detail">{rest}</p> : null}
-      </div>
-    </div>
+    <>
+      <p className="jv-skim">{lead}</p>
+      {rest ? <p className="jv-detail">{rest}</p> : null}
+    </>
   );
 }
 
@@ -212,7 +217,7 @@ function sanityImgDims(url?: string): { width: number; height: number } | null {
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-function CardBox({ src, alt, label, position }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right" }) {
+function CardBox({ src, alt, label, position, markers }: { src?: string; alt: string; label: string; position?: "left" | "middle" | "right"; markers?: ReadonlyArray<readonly [number, number]> }) {
   const radius = position === "left"
     ? "var(--radius-card) 0 0 var(--radius-card)"
     : position === "right"
@@ -224,22 +229,28 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {src
           ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={src}
-              alt={alt}
-              width={dims?.width}
-              height={dims?.height}
-              loading="lazy"
-              decoding="async"
-              style={{
-                width: "100%",
-                height: "auto",
-                display: "block",
-                objectFit: "cover",
-                ...(dims ? { aspectRatio: `${dims.width} / ${dims.height}` } : null),
-              }}
-            />
+            // Wrapper gives the markers the image's own box, so % positions scale with it.
+            <div style={{ position: "relative", width: "100%" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={alt}
+                width={dims?.width}
+                height={dims?.height}
+                loading="lazy"
+                decoding="async"
+                style={{
+                  width: "100%",
+                  height: "auto",
+                  display: "block",
+                  objectFit: "cover",
+                  ...(dims ? { aspectRatio: `${dims.width} / ${dims.height}` } : null),
+                }}
+              />
+              {markers?.map(([x, y], i) => (
+                <span key={i} className="bl-dot bl-dot--on-image" style={{ left: `${x}%`, top: `${y}%` }} aria-hidden="true">{i + 1}</span>
+              ))}
+            </div>
           )
           : <div style={{ width: "100%", height: 160, background: "var(--color-border-subtle)" }} />
         }
@@ -264,6 +275,70 @@ function CompRow({ type, text }: { type: string; text: string }) {
         {text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} style={{ whiteSpace: "nowrap" }}>{part}</span> : part))}
       </p>
     </div>
+  );
+}
+
+// Listing cards: numbered points on the card images. Set false to bring back the
+// full CompRow lines and drop the markers.
+const D1_NUMBERED = true;
+// [x, y] in % of each 848x884 card image, in row order (initial, expanded, final).
+const D1_MARKERS = [
+  [[4, 37.6], [17.5, 50], [36, 58.6]],
+  [[4, 8], [90, 71.7], [50, 31.7]],
+  [[29, 14.3], [75, 70.7], [48.5, 75.6]],
+] as const;
+// Cut-only short forms of the comparison lines, matched on the Sanity text.
+const D1_SHORT: Record<string, string> = {
+  "Compact format for fast-scanning": "Compact",
+  "Thumbnail too small for preview": "Small thumbnail",
+  "More listings, less intentional scan": "Less intentional scan",
+  "Larger card provides hierarchy": "Larger card hierarchy",
+  "Preview image visible + carousel": "Preview + carousel",
+  "Refined hierarchy with price separate": "Price separate",
+  "Location on one line": "Location, one line",
+  "Verified student indicator": "Verified student",
+};
+
+function PointRow({ n, type, text }: { n: number; type: string; text: string }) {
+  return (
+    <li className="bl-point">
+      <span className="bl-dot">{n}</span>
+      <span className="bl-point-status">
+        {type === "right"   && <CheckIcon />}
+        {type === "wrong"   && <XIcon />}
+        {type === "neutral" && <NeutralIcon />}
+      </span>
+      <span>{D1_SHORT[text] ?? text}</span>
+    </li>
+  );
+}
+
+// Research stats: cut-only labels, matched by value after the Sanity merge.
+const STAT_LABEL_CUTS: Record<string, string> = {
+  "75%": "rated subleasing highly stressful",
+  "83%": "said trust and clear information were top priorities",
+  "70%": "reached out on at least 3 platforms",
+};
+
+// Decision 2: who showed reviews on the listing itself (marketplace audit).
+function ReviewCheckRow() {
+  return (
+    <figure className="bl-checkrow">
+      <p className="bl-checkrow-title">Reviews on the listing</p>
+      <ul>
+        {["Facebook", "ULoop", "Reddit", "BruinLease"].map((name) => {
+          const has = name === "BruinLease";
+          return (
+            <li key={name} className={has ? "is-ours" : undefined}>
+              <span className="bl-checkrow-name">{name}</span>
+              <span role="img" aria-label={has ? "yes" : "no"} style={{ display: "flex" }}>
+                {has ? <CheckIcon /> : <NeutralIcon />}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </figure>
   );
 }
 
@@ -464,8 +539,9 @@ async function BruinLeaseContent() {
     solutionPhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
-  // Decision 2 names the same review sources as the Before/After chip (Yelp, Bruinwalk, Reddit).
-  cs.d2Body = cs.d2Body.replace("apartment reviews from Bruinwalk and Reddit", "apartment reviews from Yelp, Bruinwalk and Reddit");
+  // The pipeline below shows the three sources, so the sentence drops them (cut only;
+  // matches the Sanity text with or without "Yelp,").
+  cs.d2Body = cs.d2Body.replace(/ from (?:Yelp, )?Bruinwalk and Reddit, sources UCLA students already relied on(?=,)/, "");
   // Branch-only trim (Mudit 12:58 PM): drop the last sentence of Decision 2. Sanity still has it; remove it there at merge.
   cs.d2Body = cs.d2Body.replace(" Seekers are able to see those reviews without navigating lengthy forums.", "").replace(" Seekers are able to see real reviews without navigating lengthy forums.", "");
 
@@ -494,7 +570,7 @@ async function BruinLeaseContent() {
   );
   // ── End preview-only text cuts ──
 
-  const stats           = (cs.stats         ?? FB.stats);
+  const stats           = (cs.stats         ?? FB.stats).map((stat) => ({ ...stat, label: STAT_LABEL_CUTS[stat.value] ?? stat.label }));
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
   const d1CompCol2      = (cs.d1CompCol2    ?? FB.d1CompCol2)    as CompRowData[];
   const d1CompCol3      = (cs.d1CompCol3    ?? FB.d1CompCol3)    as CompRowData[];
@@ -530,10 +606,7 @@ async function BruinLeaseContent() {
                 ))}
               </div>
 
-              {/* JOOLA Problem beats: .jv-beats (48px below media, 32px on phones), 28px apart. */}
-              <div className="jv-beats" style={{ gap: 28 }}>
-                {painPoints.map((text, i) => <PainPoint key={i} text={text} />)}
-              </div>
+              <PainTiles items={painPoints.map((text, i) => <PainPoint key={i} text={text} />)} mark={<XIcon />} />
             </Section>
 
             {/* ── Research ─────────────────────────────────────────────── */}
@@ -580,11 +653,17 @@ async function BruinLeaseContent() {
                   { src: cs.decision1CardInitial,   alt: "Initial card",   label: d1CardLabels[0] ?? "initial",   position: "left" as const,   col: d1CompCol1 },
                   { src: cs.decision1CardCondensed, alt: "Condensed card", label: d1CardLabels[1] ?? "condensed", position: "middle" as const, col: d1CompCol2 },
                   { src: cs.decision1CardFinal,     alt: "Final card",     label: d1CardLabels[2] ?? "final",     position: "right" as const,  col: d1CompCol3 },
-                ].map(({ src, alt, label, position, col }) => (
+                ].map(({ src, alt, label, position, col }, c) => (
                   <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
-                    <CardBox src={src} alt={alt} label={label} position={position} />
+                    <CardBox src={src} alt={alt} label={label} position={position} markers={D1_NUMBERED ? D1_MARKERS[c].slice(0, col.length) : undefined} />
                     <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
-                      {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
+                      {D1_NUMBERED ? (
+                        <ol className="bl-points">
+                          {col.map((row, i) => <PointRow key={row._key} n={i + 1} type={row.type} text={row.text} />)}
+                        </ol>
+                      ) : (
+                        col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)
+                      )}
                     </div>
                   </div>
                 ))}
@@ -614,6 +693,7 @@ async function BruinLeaseContent() {
               <SectionLabel>{SECTION_LABELS["decision-2"]}</SectionLabel>
               <H2>{cs.d2Heading}</H2>
               <Body>{cs.d2Body}</Body>
+              <ReviewCheckRow />
               <ReviewAgentPipeline />
               {cs.ueTestingVideo && (
                 <div style={{ display: "flex", justifyContent: "center", margin: "32px 0" }}>
@@ -636,6 +716,8 @@ async function BruinLeaseContent() {
               <SectionLabel>{SECTION_LABELS["decision-3"]}</SectionLabel>
               <H2>{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
+
+              <QuarterCalendarDiagram />
 
               <div className="cs-quarter-picker" style={{ marginTop: "var(--jf-text-gap)" }}><QuarterPicker /></div>
               {/* JOOLA frame caption: .jf-head + .jf-verdict (16/26, secondary), centred under the centred picker. */}

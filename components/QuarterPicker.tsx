@@ -10,21 +10,8 @@ import {
     KeyboardEvent,
 } from "react";
 import InteractiveBadge from "@/components/InteractiveBadge";
-
-// ── Design tokens ─────────────────────────────────────────────────────────
-// BruinLease (tidum41/ucsubla) light tokens; the embedded app stays light in both site themes.
-const C = {
-    uclaBlue: "#2d68c4",
-    onBlue: "#ffffff",
-    blueBg: "rgba(45,104,196,0.1)",
-    darkSlate: "#0f172a",
-    slateGray: "#64748b",
-    lightSlate: "#94a3b8",
-    border: "#E2E8F0",
-    background: "#efefef",
-    white: "#ffffff",
-    font: "var(--font-sans)",
-}
+// App tokens, quarter data and chip: shared with QuarterCalendarDiagram.
+import { C, QUARTERS, quarterChipStyle } from "@/components/quarterChip";
 
 // Phones (<600px): the picker fills the content column. It is laid out 296px wide
 // so its 12/14px type renders at 12px or more, scales up to 1.15x on wider
@@ -32,13 +19,6 @@ const C = {
 const DESKTOP_LAYOUT_W = 393
 const PHONE_LAYOUT_W = 296
 const PHONE_MAX_SCALE = 1.15
-
-const QUARTERS = [
-    { value: "spring", label: "Spring 2026", moveIn: "2026-03-25", moveOut: "2026-06-12" },
-    { value: "summer", label: "Summer 2026", moveIn: "2026-06-22", moveOut: "2026-09-11" },
-    { value: "fall",   label: "Fall 2026",   moveIn: "2026-09-21", moveOut: "2026-12-11" },
-    { value: "winter", label: "Winter 2027", moveIn: "2027-01-04", moveOut: "2027-03-19" },
-]
 
 const QUARTER_DATES: Record<string, { moveIn: string; moveOut: string }> = {
     spring: { moveIn: "2026-03-25", moveOut: "2026-06-12" },
@@ -789,19 +769,7 @@ export default function QuarterPicker({
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                         {QUARTERS.map((q) => {
                             const isSelected = selected.includes(q.value)
-                            const chip: CSSProperties = {
-                                padding: "8px 16px",
-                                borderRadius: 9999,
-                                border: isSelected ? `1px solid ${C.uclaBlue}` : `1px solid ${C.border}`,
-                                background: isSelected ? C.blueBg : C.white,
-                                color: isSelected ? C.uclaBlue : C.slateGray,
-                                fontWeight: 400,
-                                fontSize: 14,
-                                fontFamily: C.font,
-                                lineHeight: "20px",
-                                whiteSpace: "nowrap",
-                                userSelect: "none",
-                            }
+                            const chip = quarterChipStyle(isSelected)
                             // The visible pill above stays exactly the size it's always
                             // been — this outer button carries the real click/focus
                             // target, inflated by 1/scale so its on-screen size clears
