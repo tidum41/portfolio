@@ -32,6 +32,7 @@ export default function DevDialRoot() {
   const openDials = silkDial || (
     pathname.startsWith("/dev") &&
     !pathname.startsWith("/dev/card-lab") &&
+    !pathname.startsWith("/dev/dialogue-card") &&
     !pathname.startsWith("/dev/nav-morph"));
   return <DialRoot key={String(silkDial)} defaultOpen={openDials} />;
 }
