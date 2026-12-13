@@ -7,7 +7,7 @@ export type DiagramHead = { step?: string; final?: boolean; verdict?: string };
 
 /** v35: every diagram sits on the shared frame (.jf-frame), with an optional step label and verdict (v38: no pill or icon). */
 /* zoom (t462u): the diagram's desktop width. It then scales as one image at narrower widths and opens in the lightbox. */
-export function DiagramPanel({ label, className, head, zoom, children }: { label: string; className?: string; head?: DiagramHead; zoom?: number; children: ReactNode }) {
+export function DiagramPanel({ label, className, head, zoom, phone, children }: { label: string; className?: string; head?: DiagramHead; zoom?: number; phone?: ReactNode; children: ReactNode }) {
   const body = (
     <div aria-hidden="true">
       {head ? (
@@ -19,12 +19,14 @@ export function DiagramPanel({ label, className, head, zoom, children }: { label
       {children}
     </div>
   );
-  const cls = `jd-panel jf-frame jf-frame--diagram${head ? " jf-frame--head" : ""} ${className ?? ""}`;
+  const cls = `jd-panel jf-frame jf-frame--diagram${head ? " jf-frame--head" : ""}${phone ? " jd-panel--rwd" : ""} ${className ?? ""}`;
   return zoom ? (
     <figure className={cls}>
       <FigureZoom width={zoom} name={label}>
         <div role="img" aria-label={label}>{body}</div>
       </FigureZoom>
+      {/* t535u: native phone body (< 768, flow-phone.css). Exactly one of the two bodies is rendered (display:none on the other), so one role=img at any width. */}
+      {phone ? <div className="jd-rwd" role="img" aria-label={label}><div aria-hidden="true">{phone}</div></div> : null}
     </figure>
   ) : (
     <figure className={cls} role="img" aria-label={label}>{body}</figure>

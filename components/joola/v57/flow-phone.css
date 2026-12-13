@@ -1,0 +1,29 @@
+/* t535u (Mudit): the two non-UI diagrams get a native phone layout under 768px; the zoomed 846px desktop canvas is untouched at 768 and up.
+   One figure, two bodies (DiagramPanel `phone`): display:none on the unused one keeps one role=img in the accessibility tree. */
+.jd-rwd { display: none; }
+@media (max-width: 767px) {
+  .jf-frame.jd-panel--rwd { padding: var(--jf-card-pad); } /* 16 on every side: top pad = side pad (align-audit) */
+  .jd-panel--rwd > .jf-fit { display: none; }
+  .jd-rwd { display: block; }
+}
+/* Problem flow: four nodes stacked 32px apart on the shared down FlowArrow; the return loop runs in a 26px gutter right of the nodes
+   (16px stubs on the node mid-lines, r8 corners, chevron into Buyer); its label sits beside it on Email's row, two lines (min-content).
+   Capped at 480 and centred from a 561px viewport so the nodes do not stretch into bars. */
+.jd-pf { isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) min-content; column-gap: 26px; row-gap: 32px; --fa-gap: 32px; }
+.jd-pf__step { grid-column: 1; position: relative; display: grid; }
+.jd-pf__step > .jd-node { display: flex; flex-direction: column; justify-content: center; min-height: 68px; }
+.jd-pf .jd-node__sub { display: block; }
+.jd-pf__label { grid-column: 2; grid-row: 2; align-self: center; }
+.jd-pf .jd-pf__lp-in { left: 100%; top: 50%; }
+.jd-pf .jd-pf__lp-out { left: 100%; top: calc(50% - 16px); }
+.jd-pf .jd-pf__lp-a { left: calc(100% + 11px); top: calc(50% + 16px); width: 10px; height: calc(50% - 16px + 32px); }
+.jd-pf .jd-pf__lp-b { left: calc(100% + 11px); top: 0; width: 10px; height: calc(100% + 32px); }
+.jd-pf .jd-pf__lp-c { left: calc(100% + 11px); top: 0; width: 10px; height: calc(50% - 16px); }
+/* Research stall points: the three-row card, one down FlowArrow, the accent node; full width up to the same 480 cap. */
+.jd-sf { isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; display: grid; row-gap: 32px; }
+.jd-sf__causes { position: relative; --fa-gap: 32px; }
+.jd-node.jd-sf__card { padding: 0; }
+.jd-sf__row { margin: 0; padding: 12px 16px; font-family: var(--font-sans); font-size: var(--type-sm); font-weight: 400; line-height: var(--type-sm-lh); color: var(--color-text-primary); }
+.jd-sf__row + .jd-sf__row { border-top: 1px solid var(--jd-line); }
+/* Beat html[data-ds="1"] p:not(.hero-sub):not(.archive-intro) { text-wrap: wrap } (0,3,2), so a wrapped sub or row breaks evenly at 320 ("Fills the / order form"). */
+html[data-ds="1"] .jd-rwd .jd-pf p.jd-node__sub, html[data-ds="1"] .jd-rwd .jd-sf p.jd-sf__row { text-wrap: balance; }
