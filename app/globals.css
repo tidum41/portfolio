@@ -4231,11 +4231,14 @@ html[data-ds="1"] .bl-cs .bl-cal .cs-figure { margin-bottom: 0; }
 @media (max-width: 767px) {
   .bl-cs .bl-cal .cs-figure { max-width: 390px; margin-inline: auto; }
 }
-/* Picker = a scaled phone screen, as wide as the phone demos draw their phone:
+/* Picker = a scaled phone screen. Under 768px it is wide enough to read (its 14px text draws at about 12px);
+   from 768px it is as wide as the phone demos draw their phone:
    (wrap width - 32px card padding) x 280/344, capped at 280px, 320px on desktop. */
-.bl-case .cs-quarter-picker { max-width: min(280px, calc((100% - 32px) * 280 / 344)); margin-inline: auto; }
-@media (min-width: 600px) and (max-width: 767px) {
-  .bl-case .cs-quarter-picker { max-width: min(280px, calc((66.666% - 32px) * 280 / 344)); }
+.bl-case .cs-quarter-picker { max-width: 342px; margin-inline: auto; }
+@media (max-width: 767px) {
+  /* Phones: the badge shrinks with the picker, and the open calendar still covers the whole card. */
+  .bl-case .cs-quarter-picker .interactive-badge { zoom: 0.87; }
+  .bl-case .cs-quarter-picker div:has(> [role="dialog"]) { left: 0 !important; width: 100% !important; }
 }
 @media (min-width: 768px) {
   .bl-case .cs-quarter-picker { max-width: min(280px, calc((50% - 32px) * 280 / 344)); }
