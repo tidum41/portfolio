@@ -49,3 +49,23 @@ export function FlowCorner({ kind, chev, className }: { kind: keyof typeof CORNE
     </svg>
   );
 }
+
+/*
+ * t535: 16x16 r8 corners for a loop that leaves and enters nodes from the side (phone Problem flow); the vertical run is at x = 16.
+ * right-up: out of the source node's right edge (2px clear), right, then up. up-left: down into the corner, then left into the target,
+ * with the open chevron, tip 3px clear of the node (t462).
+ */
+export function FlowCornerSide({ kind, className }: { kind: "right-up" | "up-left"; className?: string }) {
+  return (
+    <svg className={`fa-s${className ? ` ${className}` : ""}`} width={16} height={16} aria-hidden="true" focusable="false">
+      {kind === "right-up" ? (
+        <path d="M2 16 H8 A8 8 0 0 0 16 8 V0" />
+      ) : (
+        <>
+          <path d="M16 16 V8 A8 8 0 0 0 8 0 H3" />
+          <path d="M7.5 -4.5 L3 0 L7.5 4.5" />
+        </>
+      )}
+    </svg>
+  );
+}

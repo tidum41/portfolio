@@ -1,0 +1,71 @@
+/* t535u (Mudit): the two non-UI diagrams get a native phone layout under 768px; the zoomed 846px desktop canvas is untouched at 768 and up.
+   One figure, two bodies (DiagramPanel `phone`): display:none on the unused one keeps one role=img in the accessibility tree. */
+.jd-rwd { display: none; }
+@media (max-width: 767px) {
+  .jf-frame.jd-panel--rwd { padding: var(--jf-card-pad); } /* 16 on every side: top pad = side pad (align-audit) */
+  .jd-panel--rwd > .jf-fit { display: none; }
+  .jd-rwd { display: block; }
+}
+/*
+ * t536 A2 phone bodies: glyphs stand on the ground beside their words, native px, 16 frame pad. Capped at 480 and centred from a 561px
+ * viewport (t535). Type roles and colours: v81/glyph-flow.css.
+ */
+.jd-rwd .jg-glyph { width: 24px; height: 24px; }
+.jg-pp p.jg-sub, .jg-pp p.jg-pp__loop { font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+.jg-rp p.jg-issue { font-size: 15px; line-height: 22px; }
+
+/* Problem flow: [glyph 24] 16 [text] 12 [label] 8. The return wire runs on the content's right edge. Every step is a subgrid row
+   64px tall (glyph bottom to next glyph top = 40, also when a sub wraps). */
+.jg-pp { isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding: 2px 5px 0 0; display: grid; grid-template-columns: 24px 16px minmax(0, 1fr) 12px min-content 8px; --fa-gap: 40px; }
+.jg-pp__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: start; min-height: 64px; }
+.jg-pp__row:last-child { min-height: 0; }
+.jg-pp__row > .jg-glyph { grid-column: 1; grid-row: 1; margin-top: -2px; } /* centred on the title line */
+.jg-pp__text { grid-column: 3; grid-row: 1; }
+.jg-pp p.jg-pp__loop { grid-column: 5; grid-row: 1; align-self: center; justify-self: end; width: min-content; text-align: right; }
+/* Down arrows at x 12, from 6 under the glyph to 6 above the next one. */
+.jg-pp__next { position: absolute; left: 12px; top: 28px; bottom: 8px; width: 0; }
+.jg-pp__next > .fa--y { left: 0; top: 0; height: 100%; }
+/* The return loop, one piece per row, from the text column's right edge to the content edge. Title mid = row top + 10. */
+.jg-pp__lp { position: absolute; grid-column: 4 / 7; top: 0; right: 0; bottom: 0; left: 0; }
+.jg-pp__stub { position: absolute; right: 8px; top: 5px; height: 10px; }
+.jg-pp__stub > .fa--free { left: 0; top: 0; width: 100%; height: 10px; }
+.jg-pp__stub--in { left: 9px; }
+.jg-pp__stub--out { left: 6px; }
+.jg-pp__chev { left: 9px; top: 10px; }
+.jg-pp__turn-in { right: 0; top: 10px; }
+.jg-pp__turn-out { right: 0; top: 0; }
+.jg-pp__rise { position: absolute; right: -5px; bottom: 0; width: 10px; }
+.jg-pp__rise > .fa--free { left: 0; top: 0; width: 10px; height: 100%; }
+.jg-pp__rise--in { top: 18px; }
+.jg-pp__rise--through { top: 0; }
+/* Narrowest phones: give the text column 8px more so "Order entered" stays on one line. */
+@media (max-width: 359px) {
+  .jg-pp { grid-template-columns: 24px 12px minmax(0, 1fr) 8px min-content 8px; }
+}
+/* Under 360px the loop label no longer owns a column: it sits right-aligned over the Email row's empty right side (width 0 column, label overflows to its left), so every sub keeps the full text width and wraps no more than at 390. */
+@media (max-width: 359px) {
+  .jg-pp { grid-template-columns: 24px 12px minmax(0, 1fr) 8px 0 8px; }
+}
+
+/* Research: [trunk 12] 8 [glyph 24] 16 [text]. One trunk from row 1's glyph into the sink. */
+.jg-rp { position: relative; isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding-top: 1px; display: grid; grid-template-columns: 12px 8px 24px 16px minmax(0, 1fr); row-gap: 24px; }
+.jg-rp__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.jg-rp__row > .jg-glyph { grid-column: 3; margin-top: -1px; } /* centred on the first 22px line */
+.jg-rp__row > p { grid-column: 5; justify-self: start; }
+.jg-rp__row--sink { align-items: center; }
+.jg-rp__row--sink > .jg-glyph { margin-top: 0; }
+/* Trunk, upper piece (rows 1-3): stub from 4px left of row 1's glyph (mid = 11 below the row top), r8 down to x 0, on through the gap. */
+.jg-rp__trunk { position: absolute; grid-column: 1 / 3; grid-row: 1 / 4; top: 0; right: 0; bottom: 0; left: 0; }
+.jg-rp__trunk > .fa-s { left: 0; top: 11px; }
+.jg-rp__trunk > span { position: absolute; left: -5px; top: 19px; bottom: -24px; width: 10px; }
+.jg-rp__trunk > span > .fa--free { left: 0; top: 0; width: 10px; height: 100%; }
+/* Lower piece (sink row): down, r8, chevron tip 4px left of the sink glyph. */
+.jg-rp__foot { position: absolute; grid-column: 1 / 3; grid-row: 4; top: 0; right: 0; bottom: 0; left: 0; }
+.jg-rp__foot > span { position: absolute; left: -5px; top: 0; height: calc(50% - 8px); width: 10px; }
+.jg-rp__foot > span > .fa--free { left: 0; top: 0; width: 10px; height: 100%; }
+.jg-rp__foot > .fa-s { left: 0; top: calc(50% - 8px); }
+
+/* Beat html[data-ds="1"] p:not(.hero-sub):not(.archive-intro) { text-wrap: wrap } (0,3,2), so wrapped lines break evenly. */
+html[data-ds="1"] .jd-rwd .jg-pp p.jg-sub, html[data-ds="1"] .jd-rwd .jg-pp p.jg-pp__loop,
+html[data-ds="1"] .jd-rwd .jg-rp p.jg-issue, html[data-ds="1"] .jd-rwd .jg-rp p.jg-title { text-wrap: balance; }
+html[data-ds="1"] .jd-rwd .jg-pp p.jg-title { white-space: nowrap; }

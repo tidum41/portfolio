@@ -1,0 +1,30 @@
+/*
+ * t536 A2: the glyph diagrams. Shared glyph and type roles, then the Problem flow's 846 desktop canvas (Research: v69/research.css,
+ * phone bodies: v57/flow-phone.css). Coordinates are canvas px; FigureZoom scales them. These rules must not depend on .jd-panel:
+ * the lightbox renders the canvas outside the figure.
+ */
+.jg-glyph { display: block; flex: none; width: 32px; height: 32px; color: var(--color-text-secondary); }
+.jg-glyph--accent { color: var(--jd-accent); }
+.jg-canvas p, .jg-pp p, .jg-rp p { margin: 0; font-family: var(--font-sans); font-weight: 400; }
+.jg-canvas p { font-size: 15px; line-height: 22px; white-space: nowrap; }
+.jg-canvas p.jg-title, .jg-pp p.jg-title, .jg-rp p.jg-title { font-family: var(--font-sans-medium); font-size: var(--type-chrome); font-weight: 500; line-height: var(--type-chrome-lh); color: var(--color-text-primary); }
+.jg-canvas p.jg-sub, .jg-pp p.jg-sub, .jg-pp p.jg-pp__loop { color: var(--color-text-secondary); }
+.jg-canvas p.jg-strong, .jg-pp p.jg-strong { font-family: var(--font-sans-medium); font-weight: 500; color: var(--color-text-primary); }
+.jg-canvas p.jg-issue, .jg-rp p.jg-issue { color: var(--color-text-primary); }
+/* Beat html[data-ds="1"] p:not(.hero-sub):not(.archive-intro) { text-wrap: wrap } (0,3,2): text-wrap also resets white-space: nowrap. */
+html[data-ds="1"] .jg-canvas.jg-canvas.jg-canvas p { white-space: nowrap; }
+
+/* ── Problem flow, desktop ── */
+.jg-pd { position: relative; isolation: isolate; width: 846px; height: 133px; }
+/* Each step is as wide as its widest line and centred on its column (`left` comes from ProblemFlow.tsx). */
+.jg-pd__step { position: absolute; top: 0; width: max-content; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+.jg-pd__step > .jg-glyph { margin-bottom: 16px; }
+/* 64px arrows at y 16, centred between two columns. */
+.jg-pd__link { position: absolute; top: 16px; width: 64px; height: 0; }
+.jg-pd__link > .fa--x { left: 0; top: 0; width: 100%; }
+/* Return loop: up-leg into the first step, down-leg out of the accent step, and the run at y 122 broken 12px clear of its label. */
+.jg-pd__up, .jg-pd__down { top: 98px; }
+.jg-pd__run { position: absolute; top: 111px; height: 22px; display: flex; align-items: center; }
+.jg-pd__run > p { margin: 0 12px; }
+.jg-pd__wire { position: relative; flex: 1 1 0; height: 10px; }
+.jg-pd__wire > .fa--free { left: 0; top: 0; width: 100%; height: 10px; }

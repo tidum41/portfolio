@@ -40,7 +40,11 @@
 /* t513: exactly the labels' room (24 canvas px), so the caption keeps the shared 18px (14px phone) gap below them
    (was 26px + an 8px gap: the caption sat 10px under the labels). */
 .jaf-card--lead {
-  margin-bottom: 24px;
+  margin-bottom: calc(24px * var(--jf-ann-s)); /* t532: grows with the labels */
+}
+/* t532: under 430px "Default email marked" sits one line below "Save for next time" (its mirrored label would meet it), so the room under the card is two lines. */
+@container (max-width: 430px) {
+  .jaf-card--lead { margin-bottom: calc(45px * var(--jf-ann-s)); }
 }
 
 .jaf-card__clip {

@@ -1,13 +1,20 @@
 /* t462u: desktop proportions at every width. .jf-fit measures the column; --jf-k is column / desktop width (a plain number,
    registered so it resolves once against .jf-fit), and the canvas keeps its desktop layout under CSS zoom. */
 @property --jf-k { syntax: "<number>"; inherits: true; initial-value: 1; }
+/* t532: annotation scale. Labels and marks are drawn in canvas px, so under zoom they shrink with k; --jf-ann-s grows them
+   back to a 12px floor (15px label at k = 1, s = 1; 12 / (15 k) below k = 0.8). A plain number so calc() can multiply lengths by it. */
+@property --jf-ann-s { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 .jf-fit { position: relative; container-type: inline-size; box-sizing: border-box; width: min(100%, var(--jf-fit-w)); margin: 0 auto; }
 /* First paint only; FigureZoom then writes the measured --jf-k. The outer calc() is for WebKit bug 263000. */
 .jf-fit__scale { --jf-k: calc(min(1, tan(atan2(100cqw, var(--jf-fit-w))))); overflow-x: clip; }
 .jf-fit__canvas { box-sizing: border-box; width: var(--jf-fit-w); display: flow-root; zoom: var(--jf-k); -webkit-text-size-adjust: none; text-size-adjust: none;
   /* The desktop frame tokens, whatever the viewport. */
-  --jf-ui-radius: 8px; }
+  --jf-ui-radius: 8px;
+  --jf-ann-s: max(1, calc(12 / (15 * var(--jf-k)))); }
+
+/* t532: the dashed annotation outlines (Frame.tsx, UploadD1Figure, rep panel zones) grow with the labels: stroke 1.5 and dash 4 3 times --jf-ann-s. */
+.jf-fit__canvas svg rect[stroke-dasharray] { stroke-width: calc(1.5px * var(--jf-ann-s)); stroke-dasharray: calc(4px * var(--jf-ann-s)) calc(3px * var(--jf-ann-s)); }
 
 /* Set by FigureZoom where zoom does not size the canvas; it also sets the scale box's height. */
 .jf-fit[data-jf-fit="transform"] > .jf-fit__scale > .jf-fit__canvas { zoom: 1; transform: scale(var(--jf-k)); transform-origin: 0 0; }

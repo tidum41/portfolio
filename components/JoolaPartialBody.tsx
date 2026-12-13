@@ -35,8 +35,6 @@ const SHOT = {
   afFinalD: { src: "/images/joola/v65/af-final-d-3x.webp", w: 1628, h: 696, scale: 1.5, alt: "Final Review screen fields autofilled from the imported sheet. Ship to stays the truncated Distribution center default, Customer PO DSG-31807, Requested ship date Nov 24, 2026, and Cancel date Dec 12, 2026 are tagged Autofilled from import. Send confirmation to marks orders@dickssportinggoods.com as Autofilled from import alongside Default account emails and a Save to account checkbox." },
   /* t521u f3: Sports Basement replaced by Big 5 Sporting Goods (neutral initials mark, no logo), recaptured from the prototype. */
   panel: { src: "/images/joola/v80/panel-big5-3x.webp", w: 888, h: 1221, scale: 1.5, alt: "Rep decision panel for Big 5 Sporting Goods. Over the limit by $7,800.00, the credit bar, Last 9 invoices on time, needed by Nov 23 for a holiday promo, outside credit policy, 4 lines and 336 units, an internal reason, order type, then Reject and Approve." },
-  /* t521: Decision 3 Before = Mudit's deck #44 frame A, rendered from the prototype (rppanel=loose). h set from the capture. */
-  panelBefore: { src: "/images/joola/v80/panel-before-big5-3x.webp", w: 888, h: 1350, scale: 1.5, alt: "Earlier rep decision panel for Big 5 Sporting Goods. The credit bar, payments, needed-by date and policy sit together in a grey box, a help line explains what Approve and Reject do, then 4 lines and 336 units, the reason, order type, and Reject and Approve." },
 } satisfies Record<string, Shot>;
 
 function Section({ id, children, noReveal = false, iter = false }: { id: string; children: ReactNode; noReveal?: boolean; iter?: boolean }) {
@@ -132,10 +130,10 @@ export default function JoolaPartialBody() {
             label="Old order flow. The buyer fills the order form and emails it to a rep, who retypes every line into NetSuite. It took 2 to 3 days, and stock and payment processing issues needed email."
             loop="Email back‑and‑forth"
             steps={[
-              { title: "Buyer", sub: "Fills the order form" },
-              { title: "Email", sub: "Goes to a rep" },
-              { title: "Rep", sub: "Retypes every line", accent: true },
-              { title: "NetSuite", sub: "Order entered" },
+              { title: "Buyer", sub: "Fills the order form", glyph: "form" },
+              { title: "Email", sub: "Goes to a rep", glyph: "mail" },
+              { title: "Rep", sub: "Retypes every line", glyph: "keyboard", accent: true },
+              { title: "NetSuite", sub: "Order entered", glyph: "database" },
             ]}
           />
         </div>
@@ -155,9 +153,9 @@ export default function JoolaPartialBody() {
           <div className="jv-beats" style={{ marginTop: 32 }}>
             <Beat skim="Shopify B2B was unreliable, so buyers emailed their own order form.">
               <StallPoints
-                label="Where emailed orders got stuck, from the sales team: payment processing and credit issues, out of stock quantities or missing product updates, and no way for admin to approve backorders, so orders were split in two for a future date, all handled through email back-and-forth."
+                label="Where emailed orders got stuck, from the sales team: payment and credit issues, stock out of date, and backorders that couldn’t be approved, so orders were split, all handled through email back-and-forth."
                 channel="Email back‑and‑forth"
-                items={[{ title: "Payment processing and credit issues" }, { title: "Out of stock quantities or missing product updates" }, { title: "No way for admin to approve backorders, had to split into two orders for a future date" }]}
+                items={[{ title: "Payment and credit issues", glyph: "card" }, { title: "Stock out of date", glyph: "box" }, { title: "Backorders couldn’t be approved, so orders were split", glyph: "split" }]}
               />
             </Beat>
           </div>
@@ -199,9 +197,9 @@ export default function JoolaPartialBody() {
         <Section id="rep" iter>
           <SectionLabel>Decision 3: Approval</SectionLabel>
           <H2 id="rep">{`Reps step in only when an order needs a decision.`}</H2>
-          <div className="jv-body-frame jrp-split">
-            <RepPanelFigure shot={SHOT.panelBefore} d={{ crop: [0, 0, 888, 1350] }} zones={[]} kicker="Before" name="Rep decision panel, earlier version" />
-            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} kicker="Final" final />
+          {/* t532: one annotated panel. The unannotated "Before" twin was removed; dup-figures.mjs (premerge) guards against repeats. */}
+          <div className="jv-body-frame">
+            <RepPanelFigure shot={SHOT.panel} d={{ crop: [0, 0, 888, 1220] }} />
           </div>
         </Section>
       </ProgressiveChunk>
