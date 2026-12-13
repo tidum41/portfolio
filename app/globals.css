@@ -4196,3 +4196,14 @@ html[data-ds="1"] .bl-cs .cs-before-after { gap: 0 !important; }
   .bl-case .cs-d1-column:not(:first-child) .cs-d1-card-img { box-shadow: -1px 0 0 #d9d9d9; }
   .bl-case .cs-d1-column:not(:first-child):not(:last-child) .cs-d1-card-img { box-shadow: 1px 0 0 #d9d9d9, -1px 0 0 #d9d9d9; }
 }
+
+/* ─── BruinLease audit shots (Dec 12): one hairline on all three, so the dark shots keep an edge on the dark page and ULoop on the light one ─── */
+.bl-cs .bl-audit-grid .cs-figure-media { position: relative; }
+.bl-cs .bl-audit-grid .cs-figure-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: inherit;
+  pointer-events: none;
+}

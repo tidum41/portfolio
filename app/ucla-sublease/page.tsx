@@ -442,9 +442,9 @@ export default function BruinLeasePage() {
 }
 
 const AUDIT_SHOTS = [
-  { src: "/images/bruinlease/audit-facebook.webp", width: 639, alt: "Facebook sublease post: price, dates and amenities in one paragraph", caption: "Details buried in one paragraph" },
-  { src: "/images/bruinlease/audit-uloop.webp", width: 629, alt: "ULoop sublease listing: structured fields, no move-in dates", caption: "Structured fields, no move-in dates" },
-  { src: "/images/bruinlease/audit-reddit.webp", width: 652, alt: "Reddit r/uclahousing sublease post: details in bullets, rent in the last one", caption: "Rent buried in last bullet" },
+  { src: "/images/bruinlease/audit-facebook-marked.webp", width: 639, height: 893, alt: "Facebook sublease post: price and dates, highlighted, sit inside one long paragraph", caption: "Buried in one paragraph" },
+  { src: "/images/bruinlease/audit-uloop-marked.webp", width: 629, height: 879, alt: "ULoop sublease listing: structured fields, with a dashed empty slot where move-in dates would be", caption: "No move-in dates" },
+  { src: "/images/bruinlease/audit-reddit-marked.webp", width: 652, height: 911, alt: "Reddit r/uclahousing sublease post: details in bullets, rent, highlighted, in the last one", caption: "Rent in last bullet" },
 ];
 
 async function BruinLeaseContent() {
@@ -524,7 +524,7 @@ async function BruinLeaseContent() {
                     alt={shot.alt}
                     caption={shot.caption}
                     width={shot.width}
-                    height={922}
+                    height={shot.height}
                     sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1199px) 250px, 470px"
                   />
                 ))}
