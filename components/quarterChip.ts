@@ -1,8 +1,8 @@
 /**
- * BruinLease (tidum41/ucsubla) quarter data and quarter chip, shared by the
- * QuarterPicker demo and the calendar diagram. Values mirror the app's
+ * BruinLease (tidum41/ucsubla) quarter data and quarter chip, used by the
+ * QuarterPicker demo. Values mirror the app's
  * FilterModal QUARTER_DATES and ChipGroup `pill` chip. Light theme only.
- * Not a client module, so server components can read these values.
+ * Not a client module, so server components could read these values.
  */
 import type { CSSProperties } from "react";
 

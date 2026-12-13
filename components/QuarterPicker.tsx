@@ -10,7 +10,7 @@ import {
     KeyboardEvent,
 } from "react";
 import InteractiveBadge from "@/components/InteractiveBadge";
-// App tokens, quarter data and chip: shared with QuarterCalendarDiagram.
+// App tokens, quarter data and chip.
 import { C, QUARTERS, quarterChipStyle } from "@/components/quarterChip";
 
 // Phones (<600px): the picker fills the content column. It is laid out 296px wide
