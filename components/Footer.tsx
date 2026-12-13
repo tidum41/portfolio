@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import CopyEmail from "@/components/CopyEmail";
+import FooterTypingTest from "@/components/FooterTypingTest";
 import { FOOTER_LINKS } from "@/lib/site";
 
 const isDev = process.env.NODE_ENV === "development";
@@ -15,7 +17,13 @@ const linkStyle = {
   textDecoration: "none" as const,
 };
 
-function FooterShell({ children }: { children?: React.ReactNode }) {
+function FooterShell({
+  above,
+  children,
+}: {
+  above?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <footer className="intro-hide">
       <style>{`
@@ -41,6 +49,7 @@ function FooterShell({ children }: { children?: React.ReactNode }) {
         /* One row at every width: name left, links right. */
       `}</style>
       <div style={{ maxWidth: "var(--site-max-w)", margin: "0 auto" }}>
+        {above}
         <div className="footer-inner">{children}</div>
       </div>
     </footer>
@@ -52,6 +61,8 @@ export default function Footer() {
   // before React hydrates — defer link rendering in dev so server/client DOM
   // match. Production keeps full SSR for SEO/crawlers.
   const [mounted, setMounted] = useState(!isDev);
+  const pathname = usePathname();
+  const isHome = pathname === "/";
 
   useEffect(() => {
     if (isDev) setMounted(true);
@@ -62,7 +73,7 @@ export default function Footer() {
   }
 
   return (
-    <FooterShell>
+    <FooterShell above={isHome ? <FooterTypingTest /> : null}>
       <Link
         href="/"
         className="footer-link"
