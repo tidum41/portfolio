@@ -16,7 +16,7 @@
 
 /* Problem flow: [glyph 24] 16 [text] 12 [label] 8. The return wire runs on the content's right edge. Every step is a subgrid row
    64px tall (glyph bottom to next glyph top = 40, also when a sub wraps). */
-.jg-pp { isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding-top: 2px; display: grid; grid-template-columns: 24px 16px minmax(0, 1fr) 12px min-content 8px; --fa-gap: 40px; }
+.jg-pp { isolation: isolate; box-sizing: border-box; width: 100%; max-width: 480px; margin: 0 auto; padding: 2px 5px 0 0; display: grid; grid-template-columns: 24px 16px minmax(0, 1fr) 12px min-content 8px; --fa-gap: 40px; }
 .jg-pp__row { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-content: start; min-height: 64px; }
 .jg-pp__row:last-child { min-height: 0; }
 .jg-pp__row > .jg-glyph { grid-column: 1; grid-row: 1; margin-top: -2px; } /* centred on the title line */
