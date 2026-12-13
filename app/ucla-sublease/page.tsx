@@ -197,7 +197,8 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
     : position === "right"
     ? "0 var(--radius-card) var(--radius-card) 0"
     : "0";
-  const dims = sanityImgDims(src);
+  // Local card art has no size in its file name; it is 848x884, the same as the Sanity originals.
+  const dims = sanityImgDims(src) ?? { width: 848, height: 884 };
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -462,6 +463,11 @@ async function BruinLeaseContent() {
     solutionPhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
+  // Preview-only: listing-card art with the baked-in dates moved inside Summer 2026 (Jun 22 – Sep 11),
+  // so the app's quarter filter would show them. Upload to Sanity and remove at merge (SANITY-EDITS-264.md).
+  cs.decision1CardInitial = "/images/bruinlease/d1-card-initial-summer.webp";
+  cs.decision1CardCondensed = "/images/bruinlease/d1-card-condensed-summer.webp";
+  cs.decision1CardFinal = "/images/bruinlease/d1-card-final-summer.webp";
   // The pipeline below shows the three sources, so the sentence drops them (cut only;
   // matches the Sanity text with or without "Yelp,").
   cs.d2Body = cs.d2Body.replace(/ from (?:Yelp, )?Bruinwalk and Reddit, sources UCLA students already relied on(?=,)/, "");
