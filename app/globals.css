@@ -4177,3 +4177,74 @@ html[data-ds="1"] .bl-cs .cs-before-after { gap: 0 !important; }
 @media (min-width: 1200px) {
   .bl-cs { --section-gap: var(--space-8); }
 }
+
+/* ─── BruinLease audit split + listing-card seams (Dec 11), scoped to .bl-cs / .bl-case ─── */
+.bl-cs .bl-audit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: start;
+  margin-top: var(--jf-text-gap, var(--space-3));
+}
+.bl-cs .bl-audit-grid .cs-figure { margin: 0; }
+@media (max-width: 767px) {
+  .bl-cs .bl-audit-grid { grid-template-columns: 1fr; gap: var(--space-4); }
+}
+@media (min-width: 768px) {
+  /* Seams sit between the card images only (not the comparison text): each image box bleeds 1px of the image edge grey into its neighbour. */
+  .bl-case .cs-d1-column:not(:last-child) .cs-d1-card-img { box-shadow: 1px 0 0 #d9d9d9; }
+  .bl-case .cs-d1-column:not(:first-child) .cs-d1-card-img { box-shadow: -1px 0 0 #d9d9d9; }
+  .bl-case .cs-d1-column:not(:first-child):not(:last-child) .cs-d1-card-img { box-shadow: 1px 0 0 #d9d9d9, -1px 0 0 #d9d9d9; }
+}
+
+/* ─── BruinLease audit shots (Dec 12): one hairline on all three, so the dark shots keep an edge on the dark page and ULoop on the light one ─── */
+.bl-cs .bl-audit-grid .cs-figure-media { position: relative; }
+.bl-cs .bl-audit-grid .cs-figure-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ── BruinLease diagrams, round 2 (.bl-cs = /ucla-sublease only) ── */
+
+/* Problem: platform name over each audit shot. */
+.bl-cs .bl-audit-col { min-width: 0; }
+.bl-cs .bl-audit-col p.bl-audit-name { margin: 0 0 8px; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--type-base); line-height: var(--type-base-lh); color: var(--color-text-1); }
+html[data-ds="1"] .bl-cs .bl-audit-col .cs-figure { margin-top: 0; }
+
+/* Quarter filter: registrar screenshot (audit hairline) -> one arrow -> picker. */
+html[data-ds="1"] .bl-cs .bl-cal .cs-figure { margin-bottom: 0; }
+.bl-cs .bl-cal .cs-figure-media { position: relative; overflow: hidden; background: #ffffff; }
+.bl-cs .bl-cal .cs-figure-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.bl-cs .bl-cal-arrow { display: block; margin: var(--jf-text-gap) auto 0; stroke: color-mix(in srgb, var(--color-text-3) 45%, var(--color-surface-1)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* One-column (phone) crop: cap its height on large phones and small tablets. */
+@media (max-width: 767px) {
+  .bl-cs .bl-cal .cs-figure { max-width: 390px; margin-inline: auto; }
+}
+/* Picker = a scaled phone screen. Under 768px it is wide enough to read (its 14px text draws at about 12px);
+   from 768px it is as wide as the phone demos draw their phone:
+   (wrap width - 32px card padding) x 280/344, capped at 280px, 320px on desktop. */
+.bl-case .cs-quarter-picker { max-width: 342px; margin-inline: auto; }
+@media (max-width: 767px) {
+  /* Phones: the badge shrinks with the picker, and the open calendar still covers the whole card. */
+  .bl-case .cs-quarter-picker .interactive-badge { zoom: 0.87; }
+  .bl-case .cs-quarter-picker div:has(> [role="dialog"]) { left: 0 !important; width: 100% !important; }
+}
+@media (min-width: 768px) {
+  .bl-case .cs-quarter-picker { max-width: min(280px, calc((50% - 32px) * 280 / 344)); }
+}
+@media (min-width: 1024px) {
+  .bl-case .cs-quarter-picker { max-width: min(320px, calc((50% - 32px) * 280 / 344)); }
+}
+/* The open calendar is narrower than the caption under it; hide the caption so its ends do not show at the sides. */
+.bl-case #decision-3:has(.cs-quarter-picker [role="dialog"]) .jf-verdict { visibility: hidden; }

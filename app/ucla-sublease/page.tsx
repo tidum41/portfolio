@@ -181,27 +181,6 @@ function NeutralIcon() {
   );
 }
 
-// JOOLA beat shape (Problem Goal/Challenge): the point's opening sentence is the
-// skim line (.jv-skim), the rest is the detail (.jv-detail). Same words, split
-// only at the first sentence end; text without one renders whole as the skim.
-function splitLead(text: string): [string, string | null] {
-  const m = text.match(/^(.{3,80}?[.!?])\s+([\s\S]+)$/);
-  return m ? [m[1], m[2]] : [text, null];
-}
-
-function PainPoint({ text }: { text: string }) {
-  const [lead, rest] = splitLead(text);
-  return (
-    <div style={{ display: "flex", gap: 12, alignItems: "flex-start", maxWidth: "var(--measure, none)" }}>
-      <span style={{ display: "flex", flexShrink: 0, paddingTop: 2 }}><XIcon /></span>
-      <div style={{ minWidth: 0 }}>
-        <p className="jv-skim">{lead}</p>
-        {rest ? <p className="jv-detail">{rest}</p> : null}
-      </div>
-    </div>
-  );
-}
-
 /** Sanity CDN asset URLs embed intrinsic pixel dimensions (`-<w>x<h>.<ext>`). */
 function sanityImgDims(url?: string): { width: number; height: number } | null {
   if (!url) return null;
@@ -218,7 +197,8 @@ function CardBox({ src, alt, label, position }: { src?: string; alt: string; lab
     : position === "right"
     ? "0 var(--radius-card) var(--radius-card) 0"
     : "0";
-  const dims = sanityImgDims(src);
+  // Local card art has no size in its file name; it is 848x884, the same as the Sanity originals.
+  const dims = sanityImgDims(src) ?? { width: 848, height: 884 };
   return (
     <div style={{ display: "flex", flexDirection: "column" }}>
       <div className="cs-d1-card-img" style={{ background: "var(--color-placeholder)", borderRadius: radius, overflow: "hidden", minHeight: 160, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -267,6 +247,25 @@ function CompRow({ type, text }: { type: string; text: string }) {
   );
 }
 
+// Listing cards: cut-only short forms of the comparison lines, matched on the Sanity text.
+const D1_SHORT: Record<string, string> = {
+  "Compact format for fast-scanning": "Compact",
+  "Thumbnail too small for preview": "Small thumbnail",
+  "More listings, less intentional scan": "Less intentional scan",
+  "Larger card provides hierarchy": "Larger card hierarchy",
+  "Preview image visible + carousel": "Preview + carousel",
+  "Refined hierarchy with price separate": "Price separate",
+  "Location on one line": "Location, one line",
+  "Verified student indicator": "Verified student",
+};
+
+// Research stats: cut-only labels, matched by value after the Sanity merge.
+const STAT_LABEL_CUTS: Record<string, string> = {
+  "75%": "rated subleasing highly stressful",
+  "83%": "said trust and clear information were top priorities",
+  "70%": "reached out on at least 3 platforms",
+};
+
 // ── Static fallbacks ──────────────────────────────────────────────────────────
 
 // One list for the eyebrow above each section AND the TOC rail (as JOOLA does), so they can't drift.
@@ -290,7 +289,7 @@ const FB = {
   heroBg:        "#C6DDF2",
   heroMuxId:     "gEJdc76IbGz8NzGfdRM7v00biDmwgACII24guyZ01tbVU",
   metadata: [
-    { _key: "m1", label: "Role", values: ["Product designer and frontend"] },
+    { _key: "m1", label: "Role", values: ["Product designer"] },
     { _key: "m2", label: "Timeline", values: ["5 weeks"] },
     {
       _key: "m3",
@@ -441,6 +440,12 @@ export default function BruinLeasePage() {
   );
 }
 
+const AUDIT_SHOTS = [
+  { platform: "Facebook", src: "/images/bruinlease/audit-facebook-marked2.webp", width: 639, height: 893, alt: "Facebook sublease post: price and dates, highlighted, sit inside one long paragraph", caption: "Buried in one paragraph" },
+  { platform: "ULoop", src: "/images/bruinlease/audit-uloop-marked2.webp", width: 629, height: 879, alt: "ULoop sublease listing: structured fields, with a dashed empty slot where move-in dates would be", caption: "No move-in dates" },
+  { platform: "Reddit", src: "/images/bruinlease/audit-reddit-marked2.webp", width: 652, height: 911, alt: "Reddit r/uclahousing sublease post: details in bullets, rent, highlighted, in the last one", caption: "Rent in last bullet" },
+];
+
 async function BruinLeaseContent() {
   const raw = await getCaseStudy("ucla-sublease").catch(() => ({ slug: "ucla-sublease" }));
 
@@ -458,8 +463,14 @@ async function BruinLeaseContent() {
     solutionPhonePos:       undefined as import("@/lib/sanity/queries").PhonePos | undefined,
     ...Object.fromEntries(Object.entries(raw).filter(([, v]) => v != null && (Array.isArray(v) ? v.length > 0 : v !== ""))),
   };
-  // Decision 2 names the same review sources as the Before/After chip (Yelp, Bruinwalk, Reddit).
-  cs.d2Body = cs.d2Body.replace("apartment reviews from Bruinwalk and Reddit", "apartment reviews from Yelp, Bruinwalk and Reddit");
+  // Preview-only: listing-card art with the baked-in dates moved inside Summer 2026 (Jun 22 – Sep 11),
+  // so the app's quarter filter would show them. Upload to Sanity and remove at merge (SANITY-EDITS-264.md).
+  cs.decision1CardInitial = "/images/bruinlease/d1-card-initial-summer.webp";
+  cs.decision1CardCondensed = "/images/bruinlease/d1-card-condensed-summer.webp";
+  cs.decision1CardFinal = "/images/bruinlease/d1-card-final-summer.webp";
+  // The pipeline below shows the three sources, so the sentence drops them (cut only;
+  // matches the Sanity text with or without "Yelp,").
+  cs.d2Body = cs.d2Body.replace(/ from (?:Yelp, )?Bruinwalk and Reddit, sources UCLA students already relied on(?=,)/, "");
   // Branch-only trim (Mudit 12:58 PM): drop the last sentence of Decision 2. Sanity still has it; remove it there at merge.
   cs.d2Body = cs.d2Body.replace(" Seekers are able to see those reviews without navigating lengthy forums.", "").replace(" Seekers are able to see real reviews without navigating lengthy forums.", "");
 
@@ -467,11 +478,6 @@ async function BruinLeaseContent() {
   // Overrides the Sanity copy on this branch only; live Sanity is untouched.
   // Remove this block once the same edits are made in Sanity (see SANITY-EDITS.md).
   cs.problemBody = "Entering my third year, I needed summer housing for my first time outside a dorm. 2 weeks of Reddit threads, Facebook groups, and texting friends-of-friends, I found something.";
-  cs.painPoints = [
-    "No standardized apartment info.",
-    "Platform switching is common.",
-    "Trust is always a concern.",
-  ];
   cs.researchHeading = "We surveyed 60 UCLA students, then conducted 12 interviews with seekers and renters.";
   cs.researchBodyPre = ""; // cut: the paragraph above the stats
   cs.researchCallout = "Seekers lacked confidence in listings. Listers had no idea why people weren't responding.";
@@ -488,13 +494,12 @@ async function BruinLeaseContent() {
   );
   // ── End preview-only text cuts ──
 
-  const stats           = (cs.stats         ?? FB.stats);
+  const stats           = (cs.stats         ?? FB.stats).map((stat) => ({ ...stat, label: STAT_LABEL_CUTS[stat.value] ?? stat.label }));
   const d1CompCol1      = (cs.d1CompCol1    ?? FB.d1CompCol1)    as CompRowData[];
   const d1CompCol2      = (cs.d1CompCol2    ?? FB.d1CompCol2)    as CompRowData[];
   const d1CompCol3      = (cs.d1CompCol3    ?? FB.d1CompCol3)    as CompRowData[];
   const d1CardLabels    = (cs.d1CardLabels  ?? FB.d1CardLabels)  as string[];
   const d1Insights      = (cs.d1Insights    ?? FB.d1Insights)    as string[];
-  const painPoints      = (cs.painPoints    ?? FB.painPoints)    as string[];
   // Branch-only: drop the "40 UCLA students" sentence. It is the whole body of its item, so the
   // emptied item (heading "Usability tests changed the dates") goes too. Remove it in Sanity at merge.
   const reflectionItems = (cs.reflectionItems ?? FB.reflectionItems)
@@ -510,32 +515,20 @@ async function BruinLeaseContent() {
               <H2>{cs.problemHeading}</H2>
               <Body>{cs.problemBody}</Body>
 
-              {cs.problemImage
-                ? (
-                  <CaseStudyFigure
-                    src={cs.problemImage}
-                    alt="Fragmented subleasing platforms"
-                    caption={cs.problemImageCaption}
-                    fill
-                    aspectRatio="16/7"
-                    sizes={CASE_STUDY_MEDIA_SIZES}
-                  />
-                )
-                : (
-                  <div
-                    style={{
-                      width: "100%",
-                      aspectRatio: "16/7",
-                      background: "var(--color-placeholder)",
-                      borderRadius: "var(--radius-control)",
-                      margin: "24px 0 8px",
-                    }}
-                  />
-                )}
-
-              {/* JOOLA Problem beats: .jv-beats (48px below media, 32px on phones), 28px apart. */}
-              <div className="jv-beats" style={{ gap: 28 }}>
-                {painPoints.map((text, i) => <PainPoint key={i} text={text} />)}
+              <div className="bl-audit-grid">
+                {AUDIT_SHOTS.map((shot) => (
+                  <div key={shot.src} className="bl-audit-col">
+                    <p className="bl-audit-name">{shot.platform}</p>
+                    <CaseStudyFigure
+                      src={shot.src}
+                      alt={shot.alt}
+                      caption={shot.caption}
+                      width={shot.width}
+                      height={shot.height}
+                      sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1199px) 250px, 470px"
+                    />
+                  </div>
+                ))}
               </div>
             </Section>
 
@@ -587,7 +580,7 @@ async function BruinLeaseContent() {
                   <div key={label} className="cs-d1-column" style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0 }}>
                     <CardBox src={src} alt={alt} label={label} position={position} />
                     <div className="cs-d1-comp-col" style={{ display: "flex", flexDirection: "column", gap: 8, paddingRight: 12 }}>
-                      {col.map((row) => <CompRow key={row._key} type={row.type} text={row.text} />)}
+                      {col.map((row) => <CompRow key={row._key} type={row.type} text={D1_SHORT[row.text] ?? row.text} />)}
                     </div>
                   </div>
                 ))}
@@ -639,6 +632,21 @@ async function BruinLeaseContent() {
               <SectionLabel>{SECTION_LABELS["decision-3"]}</SectionLabel>
               <H2>{cs.d3Heading}</H2>
               <Body>{cs.d3Body}</Body>
+
+              {/* Registrar rows (quarter begin/end only) -> one arrow -> the picker. 2x2, one column on phones. */}
+              <div className="bl-cal">
+                <CaseStudyFigure
+                  src="/images/bruinlease/registrar-calendar-compact.webp"
+                  alt="UCLA registrar academic calendar, Spring 2026 to Winter 2027, with quarter start and end dates highlighted"
+                  width={1876}
+                  height={506}
+                  sizes="(max-width: 1199px) 100vw, 900px"
+                  detail={{ src: "/images/bruinlease/registrar-calendar-compact-phone.webp", width: 1062, height: 1434, zoomSelf: true }}
+                />
+                <svg className="bl-cal-arrow" viewBox="0 0 16 40" width="16" height="40" fill="none" aria-hidden="true">
+                  <path d="M8 1V39M2 33L8 39L14 33" />
+                </svg>
+              </div>
 
               <div className="cs-quarter-picker" style={{ marginTop: "var(--jf-text-gap)" }}><QuarterPicker /></div>
               {/* JOOLA frame caption: .jf-head + .jf-verdict (16/26, secondary), centred under the centred picker. */}
