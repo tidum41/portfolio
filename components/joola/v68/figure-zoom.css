@@ -2,7 +2,8 @@
    registered so it resolves once against .jf-fit), and the canvas keeps its desktop layout under CSS zoom. */
 @property --jf-k { syntax: "<number>"; inherits: true; initial-value: 1; }
 /* t532: annotation scale. Labels and marks are drawn in canvas px, so under zoom they shrink with k; --jf-ann-s grows them
-   back to a 12px floor (15px label at k = 1, s = 1; 12 / (15 k) below k = 0.8). A plain number so calc() can multiply lengths by it. */
+   back to a 12px floor (s = 12 / (15 k) below k = 0.8). Used by the dashed outlines and the rep panel; leaders no longer use it
+   (t545: they are drawn unscaled, v68/AnnLayer.tsx). A plain number so calc() can multiply lengths by it. */
 @property --jf-ann-s { syntax: "<number>"; inherits: true; initial-value: 1; }
 
 .jf-fit { position: relative; container-type: inline-size; box-sizing: border-box; width: min(100%, var(--jf-fit-w)); margin: 0 auto; }

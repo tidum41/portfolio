@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent, type ReactNode, type RefObject } from "react";
+import AnnLayer from "./AnnLayer";
 import "./figure-zoom.css";
 
 type LiveLightboxProps = {
@@ -188,6 +189,7 @@ function ZoomedFit({ fitW, pad, children }: { fitW: number; pad: number; childre
       <div className="jf-fit__scale">
         <div className="jf-fit__canvas" style={{ padding: pad }}>{children}</div>
       </div>
+      <AnnLayer fitRef={root} />
     </div>
   );
 }
@@ -232,8 +234,12 @@ export default function FigureZoom({
     /* The canvas height keeps the visual's own margins (leader room); the visual's width sets the scale. */
     const c = canvas.current?.getBoundingClientRect();
     const v = (frame ? canvas.current?.firstElementChild : canvas.current)?.getBoundingClientRect();
-    if (!c || !v || !c.height || !v.width) return;
-    const height = (width * c.height) / v.width;
+    const box = root.current;
+    if (!c || !v || !box || !c.height || !v.width) return;
+    /* t545: the leader room is .jf-fit padding (real px), no longer canvas margin. */
+    const pads = getComputedStyle(box);
+    const lead = ((parseFloat(pads.paddingTop) + parseFloat(pads.paddingBottom)) * (frame ?? width)) / (box.clientWidth || 1);
+    const height = (width * c.height) / v.width + lead;
     const nextZoom = { ratio: (width + 2 * pad) / (height + 2 * pad), byPointer: e.detail > 0 };
     if (!resolvedLiveLightbox) {
       void ensureLiveLightbox().then((Comp) => setLightboxComp(() => Comp));
@@ -263,6 +269,7 @@ export default function FigureZoom({
       <div className="jf-fit__scale">
         <div ref={canvas} className="jf-fit__canvas">{children}</div>
       </div>
+      {fluid ? null : <AnnLayer fitRef={root} />}
       <button
         ref={trigger}
         type="button"

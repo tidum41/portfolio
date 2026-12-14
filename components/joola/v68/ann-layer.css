@@ -1,0 +1,19 @@
+/* t545: the unscaled annotation overlay (AnnLayer.tsx). Geometry is measured and drawn in real CSS px; nothing here scales. */
+
+/* The target point inside the scaled canvas: placed, never painted. */
+.jf-ann-t { position: absolute; width: 0; height: 0; pointer-events: none; }
+
+.jf-ann-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; text-align: left; -webkit-text-size-adjust: none; text-size-adjust: none; }
+.jf-ann-layer:not([data-ready]) { visibility: hidden; }
+.jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
+.jf-leader__mark { position: absolute; left: 0; top: 0; max-width: none; overflow: visible; }
+.jf-leader__label, .jf-ann-ruler { position: absolute; display: block; width: max-content; margin: 0; font-family: var(--font-sans-medium); font-weight: 500; letter-spacing: 0; text-wrap: balance; }
+/* Measures a label before it is placed. */
+.jf-ann-ruler { left: 0; top: 0; visibility: hidden; }
+
+/* The leaders' room: under the card exactly the label (run 14px off the card), over it the run and label. AnnLayer writes the
+   measured values; the fallbacks are the desktop ones, so the server render does not shift on desktop. */
+.jf-fit:has(> .jf-fit__scale .jf-ann-t[data-ann-dir="up"]) { padding-bottom: var(--jf-lead-b, 23.6px); }
+.jf-fit:has(> .jf-fit__scale .jf-ann-t[data-ann-dir="down"]) { padding-top: var(--jf-lead-t, 32px); }
+/* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. 6px floor on phones. */
+.jf-frame:has(.jf-ann-t[data-ann-dir="down"]) { padding-top: max(6px, calc(var(--jf-card-pad) - var(--jf-lead-t, 32px))); }
