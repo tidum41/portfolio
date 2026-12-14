@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
+import { AnnTarget } from "@/components/joola/v68/AnnLayer";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 
 /*
@@ -25,13 +26,10 @@ export type GroundMark = { readonly x: number; readonly text: string };
  * open chevron whose ink stops 5px short of the target. Nothing outlines or covers the UI. All shot values are the shot's 2x px.
  * x: target centre; tipY: the y the arrow points at (figures' baseline when dir is up, banner top when dir is down).
  * flip: the run and label go left of x instead of right (mirrored).
- * wrap: the label breaks onto two lines with its last line on the run.
- * flipNarrow (t532): below a 640px column the labels grow (--jf-ann-s), so this leader mirrors to the left of x (a right-hand label would
- * leave the canvas). narrowDrop: in that narrow mirror the label also sits one line below its run, so it clears a neighbouring label on the run's line.
- * narrowX (t532): under a 292px column the tip moves here (shot px), so a long label stays on one line; under 262px it takes two lines above the card.
- * rise: extra straight stem in CSS px, for a target higher inside the card, so the run and label still sit on the ground.
+ * The geometry is measured and drawn in real CSS px outside the scaled canvas (v68/AnnLayer.tsx, t545); side and wrapping
+ * follow the room the label has.
  */
-export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly wrap?: boolean; readonly flipNarrow?: boolean; readonly narrowDrop?: boolean; readonly narrowX?: number; readonly rise?: number; readonly label: string; readonly veil?: readonly Rect[] };
+export type Ann = { readonly kind: "leader"; readonly x: number; readonly tipY: number; readonly dir: "up" | "down"; readonly flip?: boolean; readonly label: string; readonly veil?: readonly Rect[] };
 /** One way to show the shot: an optional crop (zoom), an optional ground mark (legacy) and an optional annotation. */
 /** specimen (t513): a narrow, portrait UI (the rep panel) shown at its own 1x width, centred; every other card fills the figure. */
 export type View = { readonly crop?: Rect; readonly mark?: GroundMark; readonly ann?: Ann; readonly veil?: readonly Rect[]; readonly outline?: readonly { readonly r: Rect }[]; readonly specimen?: boolean };
@@ -46,74 +44,22 @@ function annBox(r: Rect, crop: Rect): CSSProperties {
   return { left: pct(x - cx, cw), top: pct(y - cy, ch), width: pct(w, cw), height: pct(h, ch) };
 }
 
-/*
- * v56 (Mudit t378u): the restored H1b leader as ONE continuous path at fixed CSS px (ported from v54/port/CurvedLeader.tsx).
- * Only the tip is placed from the crop (x and tipY in shot px); the stem, the r8 quarter curve, the 18px run, the 4.5px
- * open chevron arms at 45 degrees and the label offset never scale with the crop, so the stem cannot stretch.
- * up: tip to run 25.41px (plus rise). down: 18.75px. Stroke 1.5, round caps and joins. Ink lands 5px short of the target.
- */
-const HW = 0.75, RUN = 18, R = 8, ARM = 4.5, LABEL_DY = 10.91, LABEL_X = 23.2, LABEL_LH = 21;
-export function AnnLeader({ ann, crop, cardW }: { ann: Ann; crop: Rect; cardW: number }) {
-  const [cx, cy, cw, ch] = crop;
-  const up = ann.dir === "up";
-  const d = up ? 1 : -1;
-  const S = (up ? 25.41 : 18.75) + (ann.rise ?? 0);
-  const sx = ann.flip ? -1 : 1;
-  const o = d * 5;
-  const far = o + d * S, apex = o + d * HW;
-  const X = (v: number) => v * sx;
-  const sweep = (d > 0) === (sx > 0) ? 1 : 0;
-  /* t532: the stem is a rect so its length can follow --jf-ann-s; the tail (run + curve) is its own group. */
-  const tail = `M${X(RUN)},${far} L${X(R)},${far} A8,8 0 0 ${sweep} 0,${far - d * R}`;
-  const stemEnd = far - d * R;
-  const stemY0 = Math.min(apex, stemEnd), stemH0 = Math.abs(apex - stemEnd);
-  const chev = up ? `M-4.5,${apex + 4.5} L0,${apex} L4.5,${apex + 4.5}` : `M-4.5,${apex - 4.5} L0,${apex} L4.5,${apex - 4.5}`;
-  const pad = 4;
-  const bx = Math.min(-ARM, X(RUN)) - pad, bw = RUN + ARM + 2 * pad;
-  const by = Math.min(o, far) - pad, bh = S + 2 * pad;
-  /* E: canvas px from the tip to the card edge it leaves (bottom edge when up, top edge when down). The card does not scale, so the
-     run is kept Q = far - E off the card, scaled: the tail sits E (s - 1) / s nearer the tip in the mark's own units (--ld-dy). */
-  const E = +((((up ? cy + ch - ann.tipY : ann.tipY - cy) / cw) * cardW)).toFixed(2);
-  const nx = ann.narrowX === undefined ? undefined : pct(ann.narrowX - cx, cw);
-  const vars = { "--ld-x": nx ? `var(--ld-nx, ${pct(ann.x - cx, cw)})` : pct(ann.x - cx, cw), "--ld-xn": nx, "--ld-t": pct(ann.tipY - cy, ch), "--ld-dy": `calc(${E}px * (var(--jf-ann-s) - 1) / var(--jf-ann-s))`, "--ld-y0": `${stemY0}px`, "--ld-h0": `${stemH0}px` } as CSSProperties;
-  /* t532: everything about the tip scales by --jf-ann-s (figure-zoom.css), so a label reads at least 12px at phone width.
-     The label is centred on the run, which sits far * s - d * E (s - 1) from the tip. */
-  const labelTop = `calc(var(--ld-t) + ${+(far - LABEL_DY - (ann.wrap && !up ? LABEL_LH : 0)).toFixed(2)}px * var(--jf-ann-s) - ${d * E}px * (var(--jf-ann-s) - 1) + var(--ld-drop, 0px))`;
-  const labelPos: CSSProperties = ann.flip ? { right: `calc(100% - var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` } : { left: `calc(var(--ld-x) + ${LABEL_X}px * var(--jf-ann-s))` };
-  const tipOrigin = `${-bx}px ${+(apex - by).toFixed(2)}px`;
-  /* t532: the svg box stays at its 1x placement; the CSS transform (.jf-leader__mark) scales it about the tip. */
-  return (
-    <div className={`jf-leader jf-leader--${ann.dir} jf-leader--${ann.flip ? "left" : "right"}${ann.wrap ? " jf-leader--wrap" : ""}${ann.flipNarrow && !ann.flip ? " jf-leader--nflip" : ""}${ann.flipNarrow && ann.narrowDrop && !ann.flip ? " jf-leader--ndrop" : ""}${nx ? " jf-leader--nx" : ""}`} style={vars} aria-hidden="true">
-      {/* t540: drawn once in one colour, on the ground and on the card alike (a second on-card colour read as a cut arrow). */}
-      <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={bw} height={bh} viewBox={`${bx} ${by} ${bw} ${bh}`}
-        style={{ left: `calc(var(--ld-x) + ${bx}px)`, top: `calc(var(--ld-t) + ${by}px)`, transformOrigin: tipOrigin }}>
-        <rect className="jf-leader__stem" x={-HW} y={stemY0} width={2 * HW} height={stemH0} fill="currentColor" stroke="none" />
-        <g fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          <path className="jf-leader__path jf-leader__tail" d={tail} />
-          <path className="jf-leader__chevron" d={chev} />
-        </g>
-      </svg>
-      <span className="jf-leader__label" data-annot="label" style={{ top: labelTop, ...labelPos }}>{ann.label}</span>
-    </div>
-  );
-}
-
 /* The widest visual in the 910px desktop column (910 minus the 48px card pads). Wider captures scale to it. */
 export const DESKTOP_W = 814;
 
 /*
  * t505 (notes 5, 6): the ONE dashed annotation outline, used by every figure. Its corner is the frame card's radius,
  * ANN_OUTLINE_R CSS px at the figure's desktop width, and it scales with the figure below that (as the card radius does).
- * x, y, w, h and viewW are the host svg's viewBox units; cssW is that svg's rendered width on desktop, in CSS px.
+ * t545: inside the scaled canvas an outline is only an unpainted box, placed as % of its host (x, y, w, h in `view` units);
+ * v68/AnnLayer.tsx draws the dashed rect over it in real CSS px (a dash set inside CSS zoom turns into dots in WebKit).
  */
 export const ANN_OUTLINE_R = 8;
 export type AnnOutlineRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly data?: Readonly<Record<`data-${string}`, string>> };
-export function AnnOutlineRects({ rects, viewW, cssW }: { rects: readonly AnnOutlineRect[]; viewW: number; cssW: number }) {
-  const r = +((ANN_OUTLINE_R * viewW) / cssW).toFixed(3);
+export function AnnOutlineTargets({ rects, view }: { rects: readonly AnnOutlineRect[]; view: Rect }) {
   return (
     <>
       {rects.map((o, i) => (
-        <rect key={i} {...o.data} x={o.x} y={o.y} width={o.w} height={o.h} rx={r} ry={r} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+        <span key={i} {...o.data} className="jf-ann-o" data-ann-card-rel="" data-r={ANN_OUTLINE_R} aria-hidden="true" style={annBox([o.x, o.y, o.w, o.h], view)} />
       ))}
     </>
   );
@@ -143,8 +89,8 @@ function Window({ shot, view, uiW, className = "", eager }: { shot: Shot; view: 
   const crop: Rect = view.crop ?? [0, 0, shot.w, shot.h];
   const [cx, cy, cw, ch] = crop;
   return (
-    <div className={`jf-wrap${className}${view.mark ? " jf-wrap--mark" : ""}${view.ann ? ` jf-wrap--lead-${view.ann.dir}` : ""}`} style={{ "--ui-w": `${uiW}px` } as CSSProperties}>
-      <div className="jf-ui jf-frame__ui jf-frame__card" data-align={view.specimen ? "specimen" : undefined} style={{ aspectRatio: `${cw} / ${ch}` }}>
+    <div className={`jf-wrap${className}${view.mark ? " jf-wrap--mark" : ""}`} style={{ "--ui-w": `${uiW}px` } as CSSProperties}>
+      <div className="jf-ui jf-frame__ui jf-frame__card" data-align={view.specimen ? "specimen" : undefined} data-ann-card={view.ann ? "" : undefined} style={{ aspectRatio: `${cw} / ${ch}` }}>
         <Image
           src={shot.src}
           alt={shot.alt}
@@ -155,15 +101,10 @@ function Window({ shot, view, uiW, className = "", eager }: { shot: Shot; view: 
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
-        {view.outline?.length ? (
-          <svg className="jf-outline" aria-hidden="true" focusable="false" viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
-            {/* The svg sits inside the card's 1px edge. */}
-            <AnnOutlineRects viewW={cw} cssW={uiW - 2} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} />
-          </svg>
-        ) : null}
+        {view.outline?.length ? <AnnOutlineTargets view={crop} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} /> : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
       </div>
-      {view.ann ? <AnnLeader ann={view.ann} crop={crop} cardW={uiW} /> : null}
+      {view.ann ? <AnnTarget ann={view.ann} crop={crop} /> : null}
       {view.mark ? (
         <span className="jf-mark" style={{ left: pct(view.mark.x - cx, cw) }} aria-hidden="true">
           {view.mark.text}
