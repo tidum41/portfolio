@@ -1,11 +1,9 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { AnnOutlineRects, FigureCaption, type Ann, type AnnOutlineRect } from "@/components/joola/v35/Frame";
+import { AnnOutlineTargets, FigureCaption, type Ann, type AnnOutlineRect } from "@/components/joola/v35/Frame";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import { AnnTarget } from "@/components/joola/v68/AnnLayer";
 import "./autofill.css";
-
-type OutlineKind = "fields" | "emails";
 
 type OutlineSpec = AnnOutlineRect;
 
@@ -53,8 +51,6 @@ const BEFORE_D: CardSpec = {
 /* A leader from under the card (t452u-#22, t462u): the locked curve, with its run and label 14px below the card on the
    ground. x and tipY are card view units; the stem rises through blank card white only, and its ink stops 5px short. */
 const FINAL_W = 814, FINAL_H = 348;
-/* A card's desktop CSS width inside its 1px edge: the image, and the svg of outlines over it. */
-const innerPx = (viewW: number) => (viewW * BLOCK_W) / BASE - 2;
 const fromBelow = (x: number, tipY: number, label: string): Ann => ({ kind: "leader", x, tipY, dir: "up", label });
 
 const FINAL_D: CardSpec = {
@@ -71,31 +67,7 @@ const FINAL_D: CardSpec = {
   ],
 };
 
-function Outline({
-  viewW,
-  viewH,
-  rects,
-  kind,
-}: {
-  viewW: number;
-  viewH: number;
-  rects: readonly OutlineSpec[];
-  kind: OutlineKind;
-}) {
-  if (rects.length === 0) return null;
-  return (
-    <svg
-      className={`jaf-outline jaf-st-${kind}`}
-      data-af-outline={kind}
-      aria-hidden="true"
-      focusable="false"
-      viewBox={`0 0 ${viewW} ${viewH}`}
-      fill="none"
-    >
-      <AnnOutlineRects rects={rects} viewW={viewW} cssW={innerPx(viewW)} />
-    </svg>
-  );
-}
+const outlines = (rects: readonly OutlineSpec[], kind: "fields" | "emails") => rects.map((r) => ({ ...r, data: { "data-af-outline": kind } }));
 
 function CardView({ spec, alt }: { spec: CardSpec; alt: string }) {
   return (
@@ -111,8 +83,8 @@ function CardView({ spec, alt }: { spec: CardSpec; alt: string }) {
           style={spec.srcViewW ? { width: `${(spec.srcViewW / spec.viewW) * 100}%`, maxWidth: "none" } : undefined}
         />
       </div>
-      <Outline viewW={spec.viewW} viewH={spec.viewH} rects={spec.fields} kind="fields" />
-      <Outline viewW={spec.viewW} viewH={spec.viewH} rects={spec.emails} kind="emails" />
+      <AnnOutlineTargets view={[0, 0, spec.viewW, spec.viewH]} rects={outlines(spec.fields, "fields")} />
+      <AnnOutlineTargets view={[0, 0, spec.viewW, spec.viewH]} rects={outlines(spec.emails, "emails")} />
       {spec.leaders.map((a, i) => <AnnTarget key={i} ann={a} crop={[0, 0, spec.viewW, spec.viewH]} />)}
     </div>
   );

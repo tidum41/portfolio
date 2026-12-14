@@ -52,16 +52,21 @@ type FitEntry = {
   fitW: number;
   cap: number;
   lastRootW: number;
+  /* t545: how the figure is scaled, and the root width when that was decided. Decided again only when the width changes. */
+  mode: "zoom" | "transform" | null;
+  modeW: number;
 };
 
 /* Batch all FigureZoom scale passes into a read-first rAF pass:
+   0. Root width unchanged since the mode was decided: keep it (transform only updates k and the height in place). Testing
+      zoom again here would drop and re-add the fallback on every ResizeObserver tick, a flip on every frame in WebKit.
    1. Read root + canvas widths once. If CSS `tan(atan2(100cqw, --jf-fit-w))` + `zoom`
       already sized the canvas within 1.5px, skip all DOM writes and avoid forcing a
       second full-document style/layout pass.
    2. Only when CSS zoom missed (or inside a zoomed lightbox) write `--jf-k` and run the
       verify/transform fallback on the next animation frame so two layouts never stack. */
 const pendingFits = new Set<FitEntry>();
-const pendingVerify = new Map<FitEntry, { outer: number; k: number }>();
+const pendingVerify = new Map<FitEntry, { outer: number; k: number; box: number }>();
 let fitBatchRaf = 0;
 let verifyBatchRaf = 0;
 
@@ -72,10 +77,13 @@ function flushVerifyBatch() {
   if (items.length === 0) return;
 
   const fallbacks: Array<{ entry: FitEntry; height: number }> = [];
-  for (const [entry, { outer, k }] of items) {
+  for (const [entry, { outer, k, box }] of items) {
     const { root, canvas, fitW } = entry;
     if (!root.isConnected || root.classList.contains("jf-fit--fluid")) continue;
+    entry.modeW = box;
+    entry.mode = "zoom";
     if (Math.abs(canvas.getBoundingClientRect().width / outer - fitW * k) <= 1.5) continue;
+    entry.mode = "transform";
     fallbacks.push({ entry, height: canvas.offsetHeight * k });
   }
 
@@ -92,7 +100,8 @@ function flushFitBatch() {
   if (entries.length === 0) return;
 
   // Phase 1: layout reads only
-  const needsWrite: Array<{ entry: FitEntry; outer: number; k: number }> = [];
+  const needsWrite: Array<{ entry: FitEntry; outer: number; k: number; box: number }> = [];
+  const inPlace: Array<{ entry: FitEntry; k: number; height: number }> = [];
   for (const entry of entries) {
     const { root, canvas, fitW, cap } = entry;
     if (!root.isConnected || root.classList.contains("jf-fit--fluid")) continue;
@@ -104,24 +113,37 @@ function flushFitBatch() {
       ? box / (parseFloat(getComputedStyle(root).width) || box)
       : 1;
     const k = Math.min(cap, box / outer / fitW);
+    if (entry.mode && Math.abs(box - entry.modeW) < 0.5) {
+      /* The transformed canvas may have grown: the scale box's height is set by hand. */
+      if (entry.mode === "transform") inPlace.push({ entry, k, height: canvas.offsetHeight * k });
+      continue;
+    }
     const canvasW = canvas.getBoundingClientRect().width;
     // Fast path: CSS `zoom: var(--jf-k)` already produced the exact visual width.
     if (!root.hasAttribute("data-jf-fit") && Math.abs(canvasW / outer - fitW * k) <= 1.5) {
+      entry.mode = "zoom";
+      entry.modeW = box;
       continue;
     }
-    needsWrite.push({ entry, outer, k });
+    needsWrite.push({ entry, outer, k, box });
   }
-  if (needsWrite.length === 0) return;
 
-  // Phase 2: writes only (apply measured --jf-k for entries that missed CSS zoom)
-  for (const { entry, outer, k } of needsWrite) {
+  // Phase 2: writes only (keep a decided transform up to date, then apply measured --jf-k for entries that missed CSS zoom)
+  for (const { entry, k, height } of inPlace) {
+    const { scale } = entry;
+    if (!(Math.abs(parseFloat(scale.style.getPropertyValue("--jf-k")) - k) < 1e-4)) scale.style.setProperty("--jf-k", String(k), "important");
+    if (!(Math.abs(parseFloat(scale.style.height) - height) < 0.05)) scale.style.height = `${height}px`;
+  }
+  for (const { entry, outer, k, box } of needsWrite) {
     const { root, scale } = entry;
     /* Test zoom afresh each time, so leave any earlier fallback first. */
     if (root.hasAttribute("data-jf-fit")) root.removeAttribute("data-jf-fit");
     if (scale.style.height) scale.style.removeProperty("height");
     /* "important": the measured value outranks any stylesheet value. */
     scale.style.setProperty("--jf-k", String(k), "important");
-    pendingVerify.set(entry, { outer, k });
+    /* Undecided until the verify frame. */
+    entry.mode = null;
+    pendingVerify.set(entry, { outer, k, box });
   }
 
   // Phase 3+4: verify on the next frame so we never force a second layout in the same task.
@@ -145,7 +167,7 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
     const canvas = scale?.querySelector<HTMLElement>(":scope > .jf-fit__canvas");
     /* A fluid figure is not zoomed inline. */
     if (!root || !scale || !canvas || root.classList.contains("jf-fit--fluid")) return;
-    const entry: FitEntry = { root, scale, canvas, fitW, cap, lastRootW: -1 };
+    const entry: FitEntry = { root, scale, canvas, fitW, cap, lastRootW: -1, mode: null, modeW: -1 };
     /* CSS computes --jf-k on first paint; batch the verification pass off the
        hydration task so 9+ figures on /joola share a single read frame. */
     scheduleFitEntry(entry);
@@ -163,7 +185,8 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, fitW: number, cap: n
         rootEntry &&
         entry.lastRootW > 0 &&
         Math.abs(rootEntry.contentRect.width - entry.lastRootW) < 0.5 &&
-        !root.hasAttribute("data-jf-fit")
+        /* In transform mode a canvas resize still has to reach the height. */
+        !(entry.mode === "transform" && obsEntries.some((e) => e.target === canvas))
       ) {
         return;
       }

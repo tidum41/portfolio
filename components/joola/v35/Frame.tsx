@@ -50,16 +50,16 @@ export const DESKTOP_W = 814;
 /*
  * t505 (notes 5, 6): the ONE dashed annotation outline, used by every figure. Its corner is the frame card's radius,
  * ANN_OUTLINE_R CSS px at the figure's desktop width, and it scales with the figure below that (as the card radius does).
- * x, y, w, h and viewW are the host svg's viewBox units; cssW is that svg's rendered width on desktop, in CSS px.
+ * t545: inside the scaled canvas an outline is only an unpainted box, placed as % of its host (x, y, w, h in `view` units);
+ * v68/AnnLayer.tsx draws the dashed rect over it in real CSS px (a dash set inside CSS zoom turns into dots in WebKit).
  */
 export const ANN_OUTLINE_R = 8;
 export type AnnOutlineRect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly data?: Readonly<Record<`data-${string}`, string>> };
-export function AnnOutlineRects({ rects, viewW, cssW }: { rects: readonly AnnOutlineRect[]; viewW: number; cssW: number }) {
-  const r = +((ANN_OUTLINE_R * viewW) / cssW).toFixed(3);
+export function AnnOutlineTargets({ rects, view }: { rects: readonly AnnOutlineRect[]; view: Rect }) {
   return (
     <>
       {rects.map((o, i) => (
-        <rect key={i} {...o.data} x={o.x} y={o.y} width={o.w} height={o.h} rx={r} ry={r} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" vectorEffect="non-scaling-stroke" />
+        <span key={i} {...o.data} className="jf-ann-o" data-ann-card-rel="" data-r={ANN_OUTLINE_R} aria-hidden="true" style={annBox([o.x, o.y, o.w, o.h], view)} />
       ))}
     </>
   );
@@ -101,12 +101,7 @@ function Window({ shot, view, uiW, className = "", eager }: { shot: Shot; view: 
           style={{ width: pct(shot.w, cw), height: "auto", maxWidth: "none", marginLeft: pct(-cx, cw), marginTop: pct(-cy, cw) }}
         />
         {view.ann?.veil?.map((r, i) => <span key={i} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
-        {view.outline?.length ? (
-          <svg className="jf-outline" aria-hidden="true" focusable="false" viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "visible" }}>
-            {/* The svg sits inside the card's 1px edge. */}
-            <AnnOutlineRects viewW={cw} cssW={uiW - 2} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} />
-          </svg>
-        ) : null}
+        {view.outline?.length ? <AnnOutlineTargets view={crop} rects={view.outline.map(({ r: [x, y, w, h] }) => ({ x, y, w, h }))} /> : null}
         {view.veil?.map((r, i) => <span key={`v${i}`} className="jf-veil" style={annBox(r, crop)} aria-hidden="true" />)}
       </div>
       {view.ann ? <AnnTarget ann={view.ann} crop={crop} /> : null}

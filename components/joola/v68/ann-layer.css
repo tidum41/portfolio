@@ -2,9 +2,12 @@
 
 /* The target point inside the scaled canvas: placed, never painted. */
 .jf-ann-t { position: absolute; width: 0; height: 0; pointer-events: none; }
+/* The box of a dashed outline, likewise placed and never painted. */
+.jf-ann-o { position: absolute; pointer-events: none; }
 
 .jf-ann-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: visible; text-align: left; -webkit-text-size-adjust: none; text-size-adjust: none; }
 .jf-ann-layer:not([data-ready]) { visibility: hidden; }
+.jf-ann-outlines { position: absolute; left: 0; top: 0; max-width: none; overflow: visible; }
 .jf-leader { position: absolute; inset: 0; pointer-events: none; color: var(--ann-accent); }
 .jf-leader__mark { position: absolute; left: 0; top: 0; max-width: none; overflow: visible; }
 .jf-leader__label, .jf-ann-ruler { position: absolute; display: block; width: max-content; margin: 0; font-family: var(--font-sans-medium); font-weight: 500; letter-spacing: 0; text-wrap: balance; }

@@ -5,10 +5,12 @@ import type { Ann, Rect } from "@/components/joola/v35/Frame";
 import "./ann-layer.css";
 
 /*
- * t545: annotation leaders, measured and drawn in real CSS px outside the scaled figure.
- * Inside the zoomed (or transformed) canvas a figure only marks the target point (AnnTarget) and its card (data-ann-card).
+ * t545: annotation leaders and dashed outlines, measured and drawn in real CSS px outside the scaled figure.
+ * Inside the zoomed (or transformed) canvas a figure only marks the target point (AnnTarget) and its card (data-ann-card),
+ * and the box of each outline (.jf-ann-o, Frame.tsx AnnOutlineTargets).
  * AnnLayer, an unscaled sibling of .jf-fit__scale, reads those rects and draws each leader as ONE path (run, r8 quarter,
- * stem, apex, then the two chevron arms), so no engine's zoom rounding can open a seam. Nothing here scales with the figure.
+ * stem, apex, then the two chevron arms), so no engine's zoom rounding can open a seam. Only the outline corner radius scales
+ * with the figure (as the card radius does); strokes, dashes and leaders do not.
  */
 
 /* Real CSS px. The ink stops GAP short of the target (apex = GAP + half the stroke). */
@@ -32,7 +34,8 @@ type Leader = {
   readonly apex: number;
   readonly pos: CSSProperties;
 };
-type Drawing = { readonly w: number; readonly h: number; readonly leaders: readonly Leader[] };
+type Outline = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly r: number };
+type Drawing = { readonly w: number; readonly h: number; readonly leaders: readonly Leader[]; readonly outlines: readonly Outline[] };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const num = (n: number) => +n.toFixed(2);
@@ -79,6 +82,11 @@ function measure(layer: HTMLElement, root: HTMLElement, ruler: HTMLElement): Mea
   const lh = num((fs * 21) / 15);
   ruler.style.fontSize = `${fs}px`;
   ruler.style.lineHeight = `${lh}px`;
+
+  const outlines = Array.from(canvas.querySelectorAll<HTMLElement>(".jf-ann-o")).map((el): Outline => {
+    const b = el.getBoundingClientRect();
+    return { x: num(X(b.left)), y: num(Y(b.top)), w: num((b.width * inner) / ox), h: num((b.height * inner) / oy), r: num(Number(el.dataset.r) * k) };
+  }).filter((o) => o.w > 0 && o.h > 0);
 
   const items = Array.from(canvas.querySelectorAll<HTMLElement>(".jf-ann-t")).map((t) => {
     const data = JSON.parse(t.dataset.ann ?? "{}") as TargetData;
@@ -140,7 +148,7 @@ function measure(layer: HTMLElement, root: HTMLElement, ruler: HTMLElement): Mea
     };
     return { dir: it.data.dir, side: it.side, label: it.data.label, d: pathD(it.tx, it.apex, runY, it.side === "right" ? 1 : -1, it.v), tx: num(it.tx), ty: num(it.ty), apex: num(it.apex), pos };
   });
-  return { drawing: { w: num(layerW), h: num(layerH), leaders }, roomT: roomT === null ? null : num(roomT), roomB: roomB === null ? null : num(roomB) };
+  return { drawing: { w: num(layerW), h: num(layerH), leaders, outlines }, roomT: roomT === null ? null : num(roomT), roomB: roomB === null ? null : num(roomB) };
 }
 
 /* Equal within the noise: same strings, numbers within EPS. */
@@ -172,7 +180,7 @@ export default function AnnLayer({ fitRef }: { fitRef: RefObject<HTMLDivElement 
     /* In a layout effect the parent's ref is not attached yet; the DOM parent is the same node. */
     const root = fitRef.current ?? (layer?.parentElement as HTMLDivElement | null);
     const canvas = root?.querySelector<HTMLElement>(":scope > .jf-fit__scale > .jf-fit__canvas");
-    if (!layer || !ruler || !root || !canvas || !canvas.querySelector(".jf-ann-t")) return;
+    if (!layer || !ruler || !root || !canvas || !canvas.querySelector(".jf-ann-t, .jf-ann-o")) return;
     const frame = root.classList.contains("jf-fit--zoomed") ? null : root.closest<HTMLElement>(".jf-frame");
     const written: Record<string, number> = {};
     /* The label room, as .jf-fit padding (and the frame's top pad, t529). True when something moved. */
@@ -211,6 +219,13 @@ export default function AnnLayer({ fitRef }: { fitRef: RefObject<HTMLDivElement 
   return (
     <div ref={layerRef} className="jf-ann-layer" data-ready={drawing ? "" : undefined} aria-hidden="true">
       <span ref={rulerRef} className="jf-ann-ruler" />
+      {drawing?.outlines.length ? (
+        <svg className="jf-ann-outlines" width={drawing.w} height={drawing.h} focusable="false">
+          {drawing.outlines.map((o, i) => (
+            <rect key={i} className="jf-ann-outline" x={o.x} y={o.y} width={o.w} height={o.h} rx={o.r} ry={o.r} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" />
+          ))}
+        </svg>
+      ) : null}
       {drawing?.leaders.map((l, i) => (
         <div key={i} className={`jf-leader jf-leader--${l.dir} jf-leader--${l.side}`} data-tx={l.tx} data-ty={l.ty} data-apex={l.apex}>
           <svg className="jf-leader__mark" data-annot="mark" data-lead="curve-chevron" width={drawing.w} height={drawing.h} focusable="false">

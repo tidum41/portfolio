@@ -33,16 +33,6 @@
   height: auto;
 }
 
-.jrp-outlines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  display: block;
-}
-
 .jrp-rail {
   position: relative;
   margin: 0;

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import { AnnOutlineRects, FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
+import { AnnOutlineTargets, FigureCaption, type Rect, type Shot } from "@/components/joola/v35/Frame";
 import { fileW, fileH } from "@/components/joola/v65/shot";
 import FigureZoom from "@/components/joola/v68/FigureZoom";
 import "./rep-panel.css";
@@ -42,9 +42,6 @@ const ZONES: readonly Zone[] = [
   },
 ];
 
-/* The card's desktop width (rep-panel.css); its svg sits inside the 1px edge. */
-const CARD_W = 444;
-
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const zoneCenter = (z: Zone, viewH: number) => `${(((z.y + z.h / 2) / viewH) * 100).toFixed(2)}%`;
 
@@ -69,16 +66,7 @@ function Card({ shot, crop, zones }: { shot: Shot; crop: Rect; zones: readonly Z
           }}
         />
       </div>
-      <svg
-        className="jrp-outlines"
-        data-rep-outlines="true"
-        aria-hidden="true"
-        focusable="false"
-        viewBox={`0 0 ${viewW} ${viewH}`}
-        fill="none"
-      >
-        <AnnOutlineRects viewW={viewW} cssW={CARD_W - 2} rects={zones.map((z) => ({ x: z.x, y: z.y, w: z.w, h: z.h, data: { "data-rep-outline": z.id } }))} />
-      </svg>
+      <AnnOutlineTargets view={[0, 0, viewW, viewH]} rects={zones.map((z) => ({ x: z.x, y: z.y, w: z.w, h: z.h, data: { "data-rep-outline": z.id } }))} />
     </div>
   );
 }
