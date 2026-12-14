@@ -38,3 +38,12 @@
    No layer promotion for live markup: the browser re-rasters after a pinch, so text and captures stay sharp. */
 .cs-lightbox-pan.jf-live { display: flex; align-items: center; justify-content: center; container-type: size; will-change: auto; }
 .jf-live__media { flex: none; width: min(1200px, 100cqw, calc(100cqh * var(--jf-live-ar, 1.6))); overflow: hidden; border-radius: var(--radius-control); background: var(--jf-ground); pointer-events: none; }
+
+/* t542u: no transitions inside a fitted figure under reduced motion. The global reduce rule (globals.css) gives every element
+   a 0.01ms transition on `all`, so each value FigureZoom writes (--jf-k, the scale box height, data-jf-fit) and the registered
+   --jf-k / --jf-ann-s start a transition. WebKit can leave those running at their start value: the canvas keeps the wrong
+   scale while --jf-ann-s still enlarges the marks, so leaders and outlines draw oversized and are cut. Nothing in a figure
+   animates when motion is reduced (the live leader fade is already off there). */
+@media (prefers-reduced-motion: reduce) {
+  .jf-fit, .jf-fit *, .jf-fit *::before, .jf-fit *::after { transition: none !important; }
+}
