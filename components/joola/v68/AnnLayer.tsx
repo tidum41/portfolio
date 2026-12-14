@@ -10,13 +10,15 @@ import "./ann-layer.css";
  * and the box of each outline (.jf-ann-o, Frame.tsx AnnOutlineTargets).
  * AnnLayer, an unscaled sibling of .jf-fit__scale, reads those rects and draws each leader as ONE path (run, r8 quarter,
  * stem, apex, then the two chevron arms), so no engine's zoom rounding can open a seam. Only the outline corner radius scales
- * with the figure (as the card radius does); strokes, dashes and leaders do not.
+ * with the figure (as the card radius does); strokes, dashes and leaders do not. t549 (pt549u): under figure scale 0.6 (phones) outlines are 1px with 3/2.5 dashes; desktop 1.5px with 4/3.
  */
 
 /* Real CSS px. The ink stops GAP short of the target (apex = GAP + half the stroke). */
 const HW = 0.75, GAP = 5, ARM = 4.5, R = 8, RUN = 18, OFF = 14, LABEL_X = 23.2, LABEL_DY = 10.91;
 /* A down leader's locked stem, apex to run (v54 L1b): its tip sits on the card's top edge, so 14px off the card alone would leave no stem. */
 const DOWN_STEM = 18;
+/* t549: with the label at its 12px floor (phones) the stem is 13.5 (R8 arc + 5.5 straight; arms stay ~2px clear), so the zone above the card stays within the pre-t545 pad. */
+const DOWN_STEM_PHONE = 13.5;
 /* Two labels on one line need this much ground between them. */
 const GUTTER = 8;
 /* Changes under this are measuring noise; ignoring them keeps ResizeObserver from looping. */
@@ -35,7 +37,7 @@ type Leader = {
   readonly pos: CSSProperties;
 };
 type Outline = { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly r: number };
-type Drawing = { readonly w: number; readonly h: number; readonly leaders: readonly Leader[]; readonly outlines: readonly Outline[] };
+type Drawing = { readonly w: number; readonly h: number; readonly thin: boolean; readonly leaders: readonly Leader[]; readonly outlines: readonly Outline[] };
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 const num = (n: number) => +n.toFixed(2);
@@ -96,7 +98,7 @@ function measure(layer: HTMLElement, root: HTMLElement, ruler: HTMLElement): Mea
     const up = data.dir === "up";
     const v = up ? 1 : -1;
     const apex = ty + v * (GAP + HW);
-    const runY = up ? cardBottom + OFF : Math.min(cardTop - OFF, apex - DOWN_STEM);
+    const runY = up ? cardBottom + OFF : Math.min(cardTop - OFF, apex - (fs <= 12 ? DOWN_STEM_PHONE : DOWN_STEM));
 
     /* Placement: the preferred side; mirror if only the other side holds the label on one line; else wrap on the roomier side. */
     ruler.textContent = data.label;
@@ -148,7 +150,7 @@ function measure(layer: HTMLElement, root: HTMLElement, ruler: HTMLElement): Mea
     };
     return { dir: it.data.dir, side: it.side, label: it.data.label, d: pathD(it.tx, it.apex, runY, it.side === "right" ? 1 : -1, it.v), tx: num(it.tx), ty: num(it.ty), apex: num(it.apex), pos };
   });
-  return { drawing: { w: num(layerW), h: num(layerH), leaders, outlines }, roomT: roomT === null ? null : num(roomT), roomB: roomB === null ? null : num(roomB) };
+  return { drawing: { w: num(layerW), h: num(layerH), thin: k < 0.6, leaders, outlines }, roomT: roomT === null ? null : num(roomT), roomB: roomB === null ? null : num(roomB) };
 }
 
 /* Equal within the noise: same strings, numbers within EPS. */
@@ -222,7 +224,7 @@ export default function AnnLayer({ fitRef }: { fitRef: RefObject<HTMLDivElement 
       {drawing?.outlines.length ? (
         <svg className="jf-ann-outlines" width={drawing.w} height={drawing.h} focusable="false">
           {drawing.outlines.map((o, i) => (
-            <rect key={i} className="jf-ann-outline" x={o.x} y={o.y} width={o.w} height={o.h} rx={o.r} ry={o.r} fill="none" stroke="var(--ann-on-light)" strokeWidth={1.5} strokeDasharray="4 3" strokeLinecap="butt" />
+            <rect key={i} className="jf-ann-outline" x={o.x} y={o.y} width={o.w} height={o.h} rx={o.r} ry={o.r} fill="none" stroke="var(--ann-on-light)" strokeWidth={drawing.thin ? 1 : 1.5} strokeDasharray={drawing.thin ? "3 2.5" : "4 3"} strokeLinecap="butt" />
           ))}
         </svg>
       ) : null}

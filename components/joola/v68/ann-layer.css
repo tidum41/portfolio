@@ -18,5 +18,5 @@
    measured values; the fallbacks are the desktop ones, so the server render does not shift on desktop. */
 .jf-fit:has(> .jf-fit__scale .jf-ann-t[data-ann-dir="up"]) { padding-bottom: var(--jf-lead-b, 23.6px); }
 .jf-fit:has(> .jf-fit__scale .jf-ann-t[data-ann-dir="down"]) { padding-top: var(--jf-lead-t, 32px); }
-/* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. 6px floor on phones. */
-.jf-frame:has(.jf-ann-t[data-ann-dir="down"]) { padding-top: max(6px, calc(var(--jf-card-pad) - var(--jf-lead-t, 32px))); }
+/* t529 (note 3): the label zone above a card lives inside the figure pad: card top inset = side inset. t549: 4px floor on phones (the label's line box already holds 2.4px of half-leading, so its text sits ~6px clear; 4 = align-audit's minimum). */
+.jf-frame:has(.jf-ann-t[data-ann-dir="down"]) { padding-top: max(4px, calc(var(--jf-card-pad) - var(--jf-lead-t, 32px))); }
