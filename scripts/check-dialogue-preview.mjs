@@ -8,6 +8,7 @@
  * (a) Real-click Close test at scrollY 0, 1440 / 1024 / 601, /dialogue and /ucla-sublease.
  * (c) Open-lightbox sweep, dark close clicks, no-trigger assert at 600 and 390.
  * (b) Whole-page WCAG AA text sweep of /dialogue, light and dark, 1440 and 390.
+ * (d) Hover and press audit (TASTE T:80, 0.35 of 255 threshold), ten items on /dialogue, /dialogue/short and /dialogue/flows.
  */
 import { chromium } from "playwright";
 
@@ -346,6 +347,75 @@ async function heroOverlapChecks(browser) {
   }
 }
 
+
+/* (d) Hover and press audit (TASTE T:80, r1213 part 3). Real mouse at 1440, light, motion on: every clickable's box changes by
+   at least 0.35 of 255 on average (mean absolute channel difference) from rest to hover and from hover to press. A selected tab
+   keeps its fill on hover (P14) and is exempt there. Rows that are not actions on this page (the by-group chart) must instead
+   have no tab stop, no pointer and no change. */
+const HOVER_THRESH = 0.35;
+async function meanDiff(page, a, b) {
+  return page.evaluate(async ([a, b]) => {
+    const load = (s) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = "data:image/png;base64," + s; });
+    const [x, y] = await Promise.all([load(a), load(b)]);
+    const w = Math.min(x.width, y.width), h = Math.min(x.height, y.height);
+    const get = (i) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.drawImage(i, 0, 0); return g.getImageData(0, 0, w, h).data; };
+    const p = get(x), q = get(y); let s = 0, n = 0;
+    for (let i = 0; i < p.length; i += 4) { s += Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); n += 3; }
+    return s / n;
+  }, [a.toString("base64"), b.toString("base64")]);
+}
+const HOVER_ITEMS = [
+  { n: 1, name: "Open accordion row (Unsure 75)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return r; }, clickable: true },
+  { n: 2, name: "Open accordion bar segment (Unsure)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return p.locator('#depth-entry .dlg-depth-entry__seg[data-side-id="unsure"]'); } },
+  { n: 3, name: "+73 more pill", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth-entry .dlg-more").first(); await m.waitFor(); return m.locator(".dp-source-pill"); } },
+  { n: 3.1, name: "+223 more pill", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="friday"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth-entry .dlg-more").first(); await m.waitFor(); return m.locator(".dp-source-pill"); } },
+  { n: 4, name: "#ask Send (enabled)", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("How do shoppers read it"); await p.waitForTimeout(300); return p.locator("#ask .dlg-ask__send"); } },
+  { n: 5, name: "#ask quotes answer card", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("What did shoppers say"); await p.keyboard.press("Enter"); const q = p.locator("#ask .dp-clip-quote").first(); await q.waitFor({ timeout: 20000 }); await p.waitForTimeout(800); return q; } },
+  { n: 6, name: "Non-accordion live bar (#levels, hover side underline)", route: "/dialogue", setup: async (p) => { const s = p.locator("#levels .dlg-live__side--friday").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); return { hoverEl: s, box: p.locator("#levels .dlg-live__bar").first() }; } },
+  { n: 7, name: "Underlined claim (.dlg-trial__point)", route: "/dialogue", setup: async (p) => { const s = p.locator("#levels .dlg-trial__point").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); return s; } },
+  { n: 8, name: "DenominatorReveal row (#data-viz)", route: "/dialogue/short", setup: async (p) => { const s = p.locator("#data-viz .dlg-dx-denom__row").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(1500); return s; }, staticExpected: true },
+  { n: 9, name: "Flows active Pause button", route: "/dialogue/flows", setup: async (p) => { const s = p.locator('[data-flow-control="pause"]').first(); await s.waitFor({ timeout: 15000 }); await s.scrollIntoViewIfNeeded(); return s; } },
+  { n: 10, name: "Flows active sidebar tab", route: "/dialogue/flows", setup: async (p) => p.locator('.dlg-flows-nav__btn[aria-current="true"]').first(), hoverExempt: true },
+];
+
+
+async function hoverAudit(browser) {
+  for (const it of HOVER_ITEMS) {
+    const label = `hover audit item ${it.n} ${it.name}`;
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      await ctx.addInitScript(() => { try { localStorage.setItem("theme", "light"); } catch {} });
+      const p = await ctx.newPage();
+      await p.goto(withAuth(it.route), { waitUntil: "networkidle" });
+      await p.evaluate(() => document.fonts.ready);
+      const got = await it.setup(p);
+      const target = got.hoverEl || got, box = got.box || got;
+      await target.scrollIntoViewIfNeeded();
+      await p.mouse.move(1, 1); await p.waitForTimeout(400);
+      const shot = async () => { const bb = await box.boundingBox(); return p.screenshot({ clip: { x: bb.x, y: bb.y, width: bb.width, height: bb.height } }); };
+      const rest = await shot();
+      const tb = await target.boundingBox();
+      await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 4 }); await p.waitForTimeout(400);
+      const hov = await shot();
+      const cursor = await target.evaluate((e) => getComputedStyle(e).cursor);
+      await p.mouse.down(); await p.waitForTimeout(400);
+      const prs = await shot();
+      await p.mouse.up();
+      const hv = await meanDiff(p, rest, hov), pr = await meanDiff(p, hov, prs);
+      if (it.staticExpected) {
+        const stops = await p.locator("#data-viz .dlg-dx-denom__row[tabindex]").count();
+        log(hv < HOVER_THRESH && pr < HOVER_THRESH && stops === 0 && cursor !== "pointer", `${label}: static (hover ${hv.toFixed(2)}, press ${pr.toFixed(2)}, ${stops} tab stops, cursor ${cursor})`);
+      } else {
+        log(it.hoverExempt || hv >= HOVER_THRESH, `${label}: hover ${hv.toFixed(2)}${it.hoverExempt ? " (exempt, selected tab)" : ""} >= ${HOVER_THRESH}`);
+        log(pr >= HOVER_THRESH, `${label}: press ${pr.toFixed(2)} >= ${HOVER_THRESH}`);
+      }
+    } catch (e) {
+      log(false, `${label}: ${e.message.split("\n")[0]}`);
+    }
+    await ctx.close();
+  }
+}
+
 const browser = await chromium.launch();
 console.log(`check-dialogue-preview ${origin}`);
 await closeTests(browser);
@@ -354,6 +424,7 @@ await lightboxSweeps(browser);
 await noTriggerChecks(browser);
 await ownerChecks(browser);
 await heroOverlapChecks(browser);
+await hoverAudit(browser);
 await browser.close();
 console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASSED");
 process.exit(failures.length ? 1 : 0);

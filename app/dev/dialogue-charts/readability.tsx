@@ -13,13 +13,8 @@ import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import type { ChartBarDatum } from "@/components/dialogue/product/chart/chartSpec";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 
-/** MOCK-DATA 4h, All row. Each of the 300 picks one badge. Colour follows the badge: A series 1, B series 2, C series 3. */
-export const PREFERENCE = [
-  { id: "A", label: "‘Arrives by Friday’", count: 118 },
-  { id: "B", label: "‘Free delivery over $50’", count: 72 },
-  { id: "C", label: "‘Free returns for 30 days’", count: 110 },
-] as const;
-export const PREF_SORTED = ["A", "C", "B"]; // 118, 110, 72
+import { PREFERENCE, PREF_SORTED } from "@/components/dialogue/depth/hearthside";
+export { PREFERENCE, PREF_SORTED };
 export const PREF_TEST = ["A", "B", "C"];
 const LONG_LABEL = 28; // characters. Any longer label puts the chart in the label-above layout.
 /** Recommended readability option per template (READABILITY.md §4). WhyFigure uses these unless ?opt overrides one. */
@@ -51,8 +46,8 @@ type Option = Reasons & {
 const RANKED_TITLE = "What shoppers asked for after checkout, top five";
 const SPLIT_TITLE = "225 of 300 shoppers read ‘Arrives by Friday’ as this Friday.";
 const GROUP_TITLE = "Read ‘Arrives by Friday’ as this Friday, by group";
-const PREF_TITLE = "The badge that most changed confidence to add to cart";
-const PREF_NOTE = "Each shopper picked one badge, so the counts add up to 300.";
+import { PREF_TITLE, PREF_NOTE } from "@/components/dialogue/depth/hearthside";
+export { PREF_TITLE, PREF_NOTE };
 
 const rankedRows: ChartBarDatum[] = TOP_ASKS.map((r, i) => ({ label: r.label, value: r.value, display: `${r.value} of ${FRIDAY_TOTAL}`, pct: pctOf(r.value, FRIDAY_TOTAL), focal: i === 0 }));
 const splitSegments = FRIDAY_ROWS.map((r) => ({ label: r.label, value: r.count, display: `${r.count} of ${FRIDAY_TOTAL}`, focal: r.focal, remainder: !r.focal }));
@@ -60,7 +55,7 @@ const groupRows: ChartBarDatum[] = SEGMENTS.map((r) => ({ label: r.label, value:
 
 const prefIn = (order: readonly string[]) => order.map((id) => PREFERENCE.find((p) => p.id === id)!);
 export const prefSegments = () => prefIn(PREF_TEST).map((p) => ({ label: p.label, value: p.count, display: `${p.count} of ${FRIDAY_TOTAL}` }));
-const prefRows = (order: readonly string[]): ChartBarDatum[] =>
+export const prefRows = (order: readonly string[]): ChartBarDatum[] =>
   prefIn(order).map((p) => ({ label: p.label, value: p.count, display: `${p.count} of ${FRIDAY_TOTAL}`, pct: pctOf(p.count, FRIDAY_TOTAL) }));
 
 const labelsOf = (rows: readonly { label: string }[]) => rows.map((r) => r.label);

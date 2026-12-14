@@ -95,7 +95,7 @@ export default function DialogueDemoVideo({ src, poster, label, ratio, copyStatu
 /** Consult r1: a frozen final frame of the live stage, scaled to the well. Real components, no recording, nothing mid-animation.
  *  Rebuild2 D1-a: phones lay the panel out as the phone takes do (the 320px card, no gutter), so product text matches the -m
  *  recordings (TASTE P16 round 3). Rebuild2 D3-a: at 1024px and up, maxScale lets the still match the recordings' scale. */
-function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; still: StageStill; label: string; maxScale?: number }) {
+function LiveStill({ demo, still, label, maxScale = 1, depth }: { demo: MotionDemo; still: StageStill; label: string; maxScale?: number; depth?: "lanes" }) {
   const wrap = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const phone = usePhone();
@@ -121,7 +121,7 @@ function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; sti
           {/* Rebuild2 round 3 (CRITIQUE-3): the key remounts the stage when the phone layout flips, so MoreList pins its rows box at the
               width it shows. Without it, the 320px still clipped the "+N more" line (TASTE P16 round 3). */}
           <div key={phone ? "phone" : "wide"} className="dialogue-product-root dp-chat-panel-typography dlg-motion-frame__panel dlg-live-still__panel" style={{ width: panelW }}>
-            <DialogueMotionStage demo={demo} still={still} tabsTop={still === "beat" && demo === "toggles"} />
+            <DialogueMotionStage demo={demo} still={still} tabsTop={still === "beat" && demo === "toggles"} depth={depth} />
           </div>
         </div>
       </div>
@@ -131,7 +131,7 @@ function LiveStill({ demo, still, label, maxScale = 1 }: { demo: MotionDemo; sti
 
 /** P16: a held still on the same stage as the videos (the picker), themed like them, with no play control.
  *  Consult r1: pass `live` to hold a frozen frame of the live stage instead of a recorded JPG (takes are real live UI). */
-export function DialogueDemoStill({ src, label, live, maxScale }: { src: string; label: string; live?: { demo: MotionDemo; still: StageStill }; maxScale?: number }) {
+export function DialogueDemoStill({ src, label, live, maxScale }: { src: string; label: string; live?: { demo: MotionDemo; still: StageStill; depth?: "lanes" }; maxScale?: number }) {
   const [dark, setDark] = useState<boolean | null>(null);
   useEffect(() => {
     setDark(isDarkNow());
@@ -142,7 +142,7 @@ export function DialogueDemoStill({ src, label, live, maxScale }: { src: string;
   const phone = usePhone();
   const ssrc = sized(src, phone);
   const ratio = recordingAspect(ssrc) ?? "1 / 1";
-  if (live) return <LiveStill demo={live.demo} still={live.still} label={label} maxScale={maxScale} />;
+  if (live) return <LiveStill demo={live.demo} still={live.still} label={label} maxScale={maxScale} depth={live.depth} />;
   return (
     <div className="dlg-demo">
       {dark === null ? <div className="dlg-demo__video" style={{ aspectRatio: ratio }} aria-hidden /> : (

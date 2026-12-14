@@ -124,12 +124,20 @@
 .dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
 .dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
 .dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+/* Hovering an OPEN segment goes one step darker than open (78%), pressing it one more (64%); the walkthrough cursor does the same. */
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][aria-expanded="true"][data-hover] { background: color-mix(in srgb, var(--dp-series-1) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][aria-expanded="true"][data-hover] { background: color-mix(in srgb, var(--dp-series-2) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 64%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 64%, var(--dp-ink)) !important; }
 .dlg-short .dlg-depth-entry__seg:focus-visible { outline: none; }
 /* The rows read as a plain legend at rest; they bleed 8px so their text lines up with the bar. */
 .dlg-short .dlg-depth-entry__rows { display: flex; flex-direction: column; gap: 2px; margin: 8px -8px 0; }
 .dlg-short .dlg-depth-entry__row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 0; border-radius: var(--dp-radius-chip); background: transparent; font-family: inherit; font-size: var(--ds-text-xs); line-height: 16px; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
-.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) { background: var(--dp-warm); }
-.dlg-short .dlg-depth-entry__row[data-press] { background: var(--dp-nav-active-bg); }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry__row:is([data-press], [data-flow-press]) { background: var(--dp-nav-active-bg); }
+/* An open row hovered goes one step darker than open; pressed, one more. The walkthrough cursor (data-flow-*) does the same. */
+.dlg-short .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]) { background: color-mix(in srgb, var(--dp-warm) 95%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 88%, var(--dp-ink)); }
 /* A light focus treatment: the row's own fill, the chevron and a hairline. */
 .dlg-short .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
 .dlg-short .dlg-depth-entry__swatch { width: 8px; height: 8px; flex: 0 0 8px; border-radius: var(--ds-radius-xs); }
@@ -138,7 +146,16 @@
 /* The chevron's slot is always there, so nothing moves when it appears. */
 .dlg-short .dlg-depth-entry__chev { display: inline-flex; flex: 0 0 12px; width: 12px; height: 12px; color: var(--dp-ink); opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-short .dlg-depth-entry__chev svg { width: 12px; height: 12px; }
-.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { opacity: 1; }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { opacity: 1; }
+/* The walkthrough cursor hovers a row: its bar segment tints with it, as a real hover does (row and segment are one target). */
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-hover]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-hover]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-hover]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-hover]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 64%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 64%, var(--dp-ink)) !important; }
 .dlg-short .dlg-depth-entry__sample { margin: 6px 8px 8px; }
 /* Phones and touch: 44px rows, and a faint chevron that is always there. */
 @media (hover: none), (max-width: 600px) {
@@ -147,6 +164,34 @@
   .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
 }
 @media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }
+/* Round 1213 part 4: ?acc=b|c (data-acc on the root, set by ShortHoverSwitch; a is the default and has no attribute, so none of this applies to it).
+   b: a faint chevron at rest on desktop, one quiet tray around the open row and its sample, a closed hover that is lighter than open, and a live "+N more".
+   c: b with the "+N more" pill replaced by a paged footer. The tokens are the ones the rows already use. */
+.dlg-short[data-acc] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+.dlg-short[data-acc] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { color: var(--dp-ink); }
+.dlg-short[data-acc] .dlg-depth-entry__tray { border-radius: var(--dp-radius-chip); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-acc] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
+/* Closed hover is a light tint; the open row sits on the tray (no fill of its own) and darkens one step on hover, two on press. */
+.dlg-short[data-acc] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 55%, transparent); }
+.dlg-short[data-acc] .dlg-depth-entry__row[aria-expanded="true"]:not([data-hover], [data-press], [data-flow-hover], [data-flow-press]) { background: transparent; }
+.dlg-short[data-acc] .dlg-depth-entry__foot { display: flex; }
+.dlg-short .dlg-depth-entry__end { margin: 0; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+/* c: the quote pages share one grid cell, so the tray keeps the height of its tallest page and nothing below it moves. */
+.dlg-short .dlg-depth-entry__pages { display: grid; }
+.dlg-short .dlg-depth-entry__page { grid-area: 1 / 1; align-self: start; visibility: hidden; }
+.dlg-short .dlg-depth-entry__page[data-active] { visibility: visible; }
+.dlg-short .dlg-depth-entry__pager { display: flex; align-items: center; gap: 4px; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+.dlg-short .dlg-depth-entry__pager-label { flex: 1; font-variant-numeric: tabular-nums; }
+.dlg-short .dlg-depth-entry__pager-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dp-radius-control); background: transparent; color: var(--dp-ink); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__pager-btn svg { width: 12px; height: 12px; }
+.dlg-short .dlg-depth-entry__pager-btn[data-acc-prev] svg { transform: rotate(-90deg); }
+.dlg-short .dlg-depth-entry__pager-btn[data-acc-next] svg { transform: rotate(-90deg); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):hover { background: color-mix(in srgb, var(--dp-ink) 8%, transparent); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):active { background: var(--dp-nav-active-bg); }
+.dlg-short .dlg-depth-entry__pager-btn:disabled { color: var(--dp-faint); cursor: default; }
+.dlg-short .dlg-depth-entry__pager-btn:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+@media (hover: none), (max-width: 600px) { .dlg-short .dlg-depth-entry__pager-btn { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__tray, .dlg-depth-entry__pager-btn) { transition: none; } }
 /* Round 1211 E: the ask demo. A fixed panel (448 x 600, or the full slot x 560 when narrow), so the page never moves as
    answers arrive; only the thread inside scrolls. */
 .dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { width: 100%; }
@@ -164,6 +209,10 @@
 .dlg-short .dlg-ask__input::placeholder { color: var(--dp-muted); }
 .dlg-short .dlg-ask__send { padding: 0; border: 0; cursor: pointer; }
 .dlg-short .dlg-ask__send:not(:disabled) { opacity: 1; }
+/* Enabled Send: the same hover and press as the Study composer's send (dialogue-product.css, .dlg-live__send[data-ready]). */
+.dlg-short .dlg-ask__send { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-ask__send:not(:disabled):hover { background: color-mix(in srgb, var(--dp-ink) 78%, var(--dp-surface)); }
+.dlg-short .dlg-ask__send:not(:disabled):active { background: color-mix(in srgb, var(--dp-ink) 60%, var(--dp-surface)); transform: scale(0.94); }
 .dlg-short .dlg-ask__send:disabled { cursor: default; }
 .dlg-short .dlg-ask__send:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
 .dlg-short .dlg-ask__none { margin: 0; color: var(--dp-ink); }
@@ -245,3 +294,27 @@
   .dlg-short .dlg-short-part { margin: var(--space-3) 0 var(--space-4); }
   .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
 }
+
+/* r1213 part 2: the Dropped status line opens a second figure inside one section, so it needs room above (the default sits under an h2). */
+.dlg-short .cs-status-line.dlg-short-dropped { margin: 40px 0 16px; }
+.dlg-short .dlg-depth-entry__sample:empty { display: none; } /* clip walkthrough: the quotes sit under the pinned count card, not in the rows */
+
+/* Round 1213 part 5: four chart forms, rough placeholder boxes. Neutral surface and hairline only, no chart colours. */
+.dlg-short .dlg-four { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.dlg-short .dlg-four__item { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--color-placeholder); border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-primary); font-size: var(--ds-text-xs); line-height: 1.4; }
+.dlg-short .dlg-four__tag { color: var(--color-text-secondary); }
+.dlg-short .dlg-four__form { font-weight: 600; }
+.dlg-short .dlg-four__q { color: var(--color-text-secondary); }
+@media (max-width: 600px) { .dlg-short .dlg-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .dlg-short .dlg-four__item { padding: 12px; } }
+
+/* Round 1213 part 6: iteration strip and Ask Mudit list. Neutral surface, hairline and muted ink only. */
+.dlg-short .dlg-iter { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.dlg-short .dlg-iter__card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; background: var(--color-placeholder); border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-primary); font-size: var(--ds-text-xs); line-height: 1.4; overflow-wrap: anywhere; }
+.dlg-short .dlg-iter__img { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-secondary); }
+.dlg-short .dlg-iter__title { font-weight: 600; color: var(--color-text-primary); }
+.dlg-short .dlg-iter__line, .dlg-short .dlg-iter__reason, .dlg-short .dlg-iter__ask { margin: 0; }
+.dlg-short .dlg-iter__reason, .dlg-short .dlg-iter__ask, .dlg-short .dlg-iter__note, .dlg-short .dlg-iter__ask-list { color: var(--color-text-secondary); }
+.dlg-short .dlg-iter__src { margin: 0; color: var(--color-text-secondary); font-size: var(--ds-text-xs); }
+.dlg-short .dlg-iter__note { margin: 16px 0 0; font-size: var(--ds-text-xs); line-height: 1.4; }
+.dlg-short .dlg-iter__ask-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-xs); line-height: 1.4; }
+@media (max-width: 600px) { .dlg-short .dlg-iter { grid-template-columns: minmax(0, 1fr); } }

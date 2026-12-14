@@ -106,7 +106,7 @@ export function useShortFlowRegister() {
 }
 
 /** full: /dialogue plays each flow to its last step, as its recorded take did. /dialogue/short stops it on its beat (END_AT). */
-export function ShortFlowSlot({ id, label, full = false }: { id: SlotId; label: string; full?: boolean }) {
+export function ShortFlowSlot({ id, label, full = false, depth }: { id: SlotId; label: string; full?: boolean; /** "lanes": the walkthrough expands with the lane-row accordion (ShortDepthEntry). Left out, the bar and its side buttons. */ depth?: "lanes" }) {
   const { armedId, register } = useContext(ShortFlowContext);
   const ref = useRef<HTMLDivElement>(null);
   const [fits, setFits] = useState<boolean | null>(null);
@@ -139,7 +139,7 @@ export function ShortFlowSlot({ id, label, full = false }: { id: SlotId; label: 
     <div ref={ref} data-short-slot={id}>
       {live ? (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id}`}>
-          <DialogueFlow id={id} bare endAt={full ? undefined : END_AT[id]} />
+          <DialogueFlow id={id} bare endAt={full ? undefined : END_AT[id]} depth={depth} />
         </DialogueRachelFrame>
       ) : (
         <DialogueRachelFrame tone={tone} className={`dlg-short-well dlg-short-well--${id} dlg-short-well--poster`}>
@@ -150,14 +150,14 @@ export function ShortFlowSlot({ id, label, full = false }: { id: SlotId; label: 
             // mounts, so short.css shows the answer at every width.
             <>
               <div className="dlg-short-still dlg-short-still--wide">
-                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "final" }} />
+                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "final", depth }} />
               </div>
               <div className="dlg-short-still dlg-short-still--narrow">
-                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat" }} />
+                <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat", depth }} />
               </div>
             </>
           ) : (
-            <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat" }} />
+            <DialogueDemoStill src={POSTER_SRC[id]} label={label} live={{ demo: FLOW_BY_ID[id].demo, still: "beat", depth }} />
           )}
         </DialogueRachelFrame>
       )}

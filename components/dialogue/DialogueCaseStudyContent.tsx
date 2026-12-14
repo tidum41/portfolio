@@ -270,7 +270,7 @@ export function DialogueCaseStudyContent({
   const rules = !!s2.s3.rule;
   return (
     <ShortFlowProvider>
-    <div className="dialogue-case-study dlg-live-scope" data-pal={s2.pal} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study dlg-live-scope" data-pal={s2.pal ?? "1"} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />

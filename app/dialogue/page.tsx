@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
-import { DialogueCaseStudyContent } from "@/components/dialogue/DialogueCaseStudyContent";
+import DialogueShortContent from "@/components/dialogue/short/DialogueShortContent";
 import { DIALOGUE_DRAFT } from "@/lib/caseStudies/dialogue";
 import { SITE_URL } from "@/lib/site";
+import "@/components/dialogue/product/dialogue-product.css";
+import "@/styles/dialogue-chart-palettes.css";
+import "@/components/dialogue/flows/flows.css";
+import "@/components/dialogue/short/short.css";
 
 export const revalidate = 300;
 
@@ -37,5 +41,5 @@ export const metadata: Metadata = {
 };
 
 export default function DialogueCaseStudyPage() {
-  return <DialogueCaseStudyContent />;
+  return <DialogueShortContent />;
 }

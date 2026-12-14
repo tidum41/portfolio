@@ -12,9 +12,13 @@ const RULES: { re: RegExp; dataset: DatasetId; template: TemplateId; sample: str
   { re: /\b(friday|read|mean|understand|date|arriv|badge)\w*/i, dataset: "friday_read", template: "split", sample: "How do shoppers read ‘Arrives by Friday’?" },
 ];
 
+/** Chart 4 (?charts=4 only): the badge-preference question. Checked first so "which badge ... confidence" never falls to the Friday catch-all; "badge" alone still does. */
+export const PREF_QUESTION = "Which delivery badge most changed confidence to add to cart?";
+const PREF_RULE: (typeof RULES)[number] = { re: /\b(prefer\w*|which (delivery )?badge|confidence|pick(ed)?)\b/i, dataset: "badge_pref", template: "ranked", sample: PREF_QUESTION };
+
 /** First matching rule wins; the pick must then pass validatePick, or there is no answer. */
-export function routeQuestion(q: string, matchedBy: "chip" | "keyword" = "keyword"): Routed {
-  const rule = RULES.find((r) => r.re.test(q));
+export function routeQuestion(q: string, matchedBy: "chip" | "keyword" = "keyword", charts4 = false): Routed {
+  const rule = (charts4 ? [PREF_RULE, ...RULES] : RULES).find((r) => r.re.test(q));
   if (!rule) return { none: true };
   const verdict = validatePick({ template: rule.template, dataset: rule.dataset, focal: null, ruleFired: "keyword", reason: "keyword", text: null }, "");
   if (!verdict.ok) return { none: true };

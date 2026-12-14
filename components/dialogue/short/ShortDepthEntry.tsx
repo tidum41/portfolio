@@ -3,10 +3,12 @@
 /* The single swap point for the depth entry on /dialogue/short (C1 lane rows). The D1 figure and the ask demo's split
    answer both get their depth entry from this component only, so another entry replaces it with one import.
    The legend is the button: each row and its bar segment are one target, one side open at a time, and the open side's
-   sample renders directly under its row. Styles live in short.css, scoped to .dlg-short. */
+   sample renders directly under its row. Styles live in short.css, scoped to .dlg-short.
+   ?acc=b|c (lib/dialogue/acc.ts, data-acc on the .dlg-short root) wraps each row and its sample in one tray element; the rest of b and c is CSS and LiveSideSample. */
 
 import { Fragment, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { chartBarTone } from "@/components/dialogue/product/chart/chartSpec";
+import { useAcc } from "@/lib/dialogue/acc";
 import { ChevronDownIcon, ChevronUpIcon } from "@/components/dialogue/product/icons";
 
 export type ShortDepthEntryProps = {
@@ -15,9 +17,12 @@ export type ShortDepthEntryProps = {
   openId: string | null;
   onOpenChange(id: string | null): void;
   renderSample(id: string): ReactNode;
+  /** The live walkthroughs only: a data-target on each row (by side id), so the flow cursor can hover and press it. Left out, no attribute. */
+  flowTargets?: Record<string, string>;
 };
 
-export default function ShortDepthEntry({ segments, total, openId, onOpenChange, renderSample }: ShortDepthEntryProps) {
+export default function ShortDepthEntry({ segments, total, openId, onOpenChange, renderSample, flowTargets }: ShortDepthEntryProps) {
+  const acc = useAcc();
   const rows = useRef(new Map<string, HTMLButtonElement>());
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [pressId, setPressId] = useState<string | null>(null);
@@ -73,11 +78,12 @@ export default function ShortDepthEntry({ segments, total, openId, onOpenChange,
       </div>
       <div className="dlg-depth-entry__rows">
         {segments.map((s, i) => (
-          <Fragment key={s.id}>
+          <Tray key={s.id} tray={acc !== "a"} open={openId === s.id}>
             <button
               type="button"
               className="dlg-depth-entry__row"
               ref={(el) => { if (el) rows.current.set(s.id, el); else rows.current.delete(s.id); }}
+              data-target={flowTargets?.[s.id]}
               {...target(s.id)}
             >
               <span className="dp-chart-stack__swatch dlg-depth-entry__swatch" data-focal={s.focal ? "" : undefined} data-index={i} data-tone={chartBarTone(i, s.focal, s.remainder)} aria-hidden />
@@ -86,9 +92,14 @@ export default function ShortDepthEntry({ segments, total, openId, onOpenChange,
               <span className="dlg-depth-entry__chev" aria-hidden>{openId === s.id ? <ChevronUpIcon /> : <ChevronDownIcon />}</span>
             </button>
             {openId === s.id ? <div className="dlg-depth-entry__sample dlg-live__sample">{renderSample(s.id)}</div> : null}
-          </Fragment>
+          </Tray>
         ))}
       </div>
     </div>
   );
+}
+
+/** Option a: no wrapper (the row and its sample are siblings, as approved). Options b and c: one quiet tray around them. */
+function Tray({ tray, open, children }: { tray: boolean; open: boolean; children: ReactNode }) {
+  return tray ? <div className="dlg-depth-entry__tray" data-open={open ? "" : undefined}>{children}</div> : <Fragment>{children}</Fragment>;
 }

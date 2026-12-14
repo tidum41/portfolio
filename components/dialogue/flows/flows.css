@@ -111,6 +111,11 @@
   font-weight: 500;
 }
 
+/* The selected tab keeps its fill on hover by design (T:80, P14) and only gives on press. */
+.dlg-flows-nav__btn[aria-current="true"]:active {
+  background: color-mix(in srgb, var(--color-warm-bg) 85%, var(--color-text-primary));
+}
+
 .dlg-flows-nav__btn:focus-visible {
   outline: 2px solid var(--dlg-cherry);
   outline-offset: 2px;
@@ -354,6 +359,15 @@
 
 .dlg-flow__btn--primary {
   background: var(--color-warm-bg);
+}
+
+/* Primary rests on warm-bg, the plain button's hover fill, so it steps one tone further on hover and one more on press (T:80). */
+.dlg-flow__btn--primary:hover:not(:disabled) {
+  background: var(--color-warm-inner);
+}
+
+.dlg-flow__btn--primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--color-warm-inner) 85%, var(--color-text-primary));
 }
 
 /* CSS-only play and pause shapes (zero icon libraries) */

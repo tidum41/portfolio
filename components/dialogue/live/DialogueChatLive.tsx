@@ -5,14 +5,15 @@ import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar";
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import SourcePill from "@/components/dialogue/product/SourcePill";
-import { QUOTE_LIST, QUOTE_LIST_FRIDAY, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
+import { QUOTE_LIST, QUOTE_LIST_FRIDAY, QUOTE_LIST_NEW, PARAGRAPH_ANSWER_WALL } from "@/lib/dialogue/product/sampleData";
 import { DialogueInterviewPlayer } from "@/components/dialogue/DialogueInterviewPlayer";
-import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
+import { ArrowUpIcon, ChevronDownIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, WaveformIcon } from "@/components/dialogue/product/icons";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import QueryingIndicator from "@/components/dialogue/product/QueryingIndicator";
 import { FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
 import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
+import { useAcc } from "@/lib/dialogue/acc";
 import type { Routed } from "@/lib/dialogue/short/routeQuestion";
 
 /*
@@ -456,7 +457,9 @@ export function FridayDepth() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const acc = useAcc();
   // In a fixed-height panel an opened side can end under the composer. Scroll the thread just enough to show it, never past its row.
+  // ?acc=b|c: never past the finding sentence either (measured: with the row as the limit, opening Unsure scrolled "225 of 300 ..." out of the panel).
   useEffect(() => {
     const sc = wrap.current?.closest<HTMLElement>(".dp-study-chat__scroll");
     const row = wrap.current?.querySelector<HTMLElement>('[aria-expanded="true"]');
@@ -467,10 +470,11 @@ export function FridayDepth() {
     const viewBottom = composer ? composer.getBoundingClientRect().top : sc.getBoundingClientRect().bottom;
     const over = sample.getBoundingClientRect().bottom - (viewBottom - 16);
     if (over <= 0) return;
-    const room = row.getBoundingClientRect().top - viewTop - 8;
+    const anchor = acc !== "a" ? wrap.current?.closest(".dp-chart-viz-card")?.querySelector<HTMLElement>(".dp-chart-title") ?? row : row;
+    const room = anchor.getBoundingClientRect().top - viewTop - 8;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     sc.scrollBy({ top: Math.max(0, Math.min(over, room)), behavior: reduced ? "auto" : "smooth" });
-  }, [open]);
+  }, [open, acc]);
   return (
     <div ref={wrap} style={{ display: "contents" }}>
     <ShortDepthEntry
@@ -493,10 +497,57 @@ export function FridayDepth() {
  * close. Canonical Hearthside mock data only (MOCK-DATA.md §4c).
  */
 export function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse, headless = false }: { side: "friday" | "unsure"; playing: string | null; onPlay: (p: string | null) => void; more: boolean; onMore: () => void; onCollapse?: () => void; /** No "N read it as ..., 2 shown" header or collapse button: the row above already says it and closes it. */ headless?: boolean }) {
-  const rows = side === "friday" ? QUOTE_LIST_FRIDAY : QUOTE_LIST;
+  const acc = useAcc();
+  /* ?acc=b|c (lib/dialogue/acc.ts) apply to the lane-row samples only (headless); the plain sample keeps its own markup. */
+  const accMode = headless ? acc : "a";
+  const [page, setPage] = useState(0);
+  const base = side === "friday" ? QUOTE_LIST_FRIDAY : QUOTE_LIST;
+  /* Option c pages the quotes in one slot: the 225 side steps Ana and Dev, then Kai and Rae, then the end note; the 75 side steps Mei and Owen, then the note (null). */
+  const pages: (readonly Quote[] | null)[] = side === "friday" ? [QUOTE_LIST_FRIDAY, QUOTE_LIST_NEW, null] : [QUOTE_LIST, null];
+  const rows: readonly Quote[] = accMode === "b" && side === "friday" && more ? [...QUOTE_LIST_FRIDAY, ...QUOTE_LIST_NEW] : base;
   const total = side === "friday" ? 225 : 75;
   const sideLabel = side === "friday" ? "read it as this Friday" : "unsure";
-  const shown = rows.length;
+  const shown = base.length;
+  const renderQuote = (q: Quote) => {
+    const on = playing === q.participant;
+    const [start, end] = q.time.split(/[\u2013-]/);
+    return (
+      <div
+        key={q.participant}
+        className={["dp-clip-quote", on ? "dp-clip-quote--selected" : ""].filter(Boolean).join(" ")}
+        data-target={`quote-${q.participant.toLowerCase()}`}
+        data-playing={on ? "" : undefined}
+        onClick={() => onPlay(on ? null : q.participant)}
+        {...(headless
+          ? {
+              tabIndex: 0,
+              onKeyDown: (e: React.KeyboardEvent) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlay(on ? null : q.participant); }
+              },
+            }
+          : {})}
+      >
+        <p className="dp-clip-quote__who">
+          <WaveformIcon className="dp-clip-quote__icon" />
+          <span className="dp-clip-quote__name">{q.participant}</span>
+          <span className="dp-clip-quote__time">{q.time}</span>
+        </p>
+        <p className="dp-clip-quote__text">{q.quote}</p>
+        {on ? (
+          <div className="dlg-live__clip" data-who={q.participant.toLowerCase()}>
+            <DialogueInterviewPlayer start={start} current={start} total={end} playing={on} participant={q.participant} />
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+  const endNote = <p className="dlg-depth-entry__end" data-copy-status="proposal">That is every quote in this sample study.</p>;
+  // Paged footer (option c): "1-2 of 225", previous and next. Ranges come from the page lengths and the side's total.
+  const offset = (n: number) => pages.slice(0, n).reduce((sum, pg) => sum + (pg ? pg.length : 0), 0);
+  const lastQuotePage = pages.length - 2;
+  const label = (n: number) => { const pg = pages[Math.min(n, lastQuotePage)]!; const from = offset(Math.min(n, lastQuotePage)) + 1; return `${from}-${from + pg.length - 1} of ${total}`; };
+  const goPage = (n: number) => { onPlay(null); setPage(n); };
   return (
     <div className="dp-side-sample" data-annotate-part="side-sample">
       {headless ? null : <p className="dp-side-sample__head dp-text-body">
@@ -512,51 +563,38 @@ export function LiveSideSample({ side, playing, onPlay, more, onMore, onCollapse
           <ChevronUpIcon />
         </button>
       </p>}
-      <div className="dp-clip-quotes">
-        {rows.map((q) => {
-          const on = playing === q.participant;
-          const [start, end] = q.time.split(/[\u2013-]/);
-          return (
-            <div
-              key={q.participant}
-              className={["dp-clip-quote", on ? "dp-clip-quote--selected" : ""].filter(Boolean).join(" ")}
-              data-target={`quote-${q.participant.toLowerCase()}`}
-              data-playing={on ? "" : undefined}
-              onClick={() => onPlay(on ? null : q.participant)}
-              {...(headless
-                ? {
-                    tabIndex: 0,
-                    onKeyDown: (e: React.KeyboardEvent) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlay(on ? null : q.participant); }
-                    },
-                  }
-                : {})}
-            >
-              <p className="dp-clip-quote__who">
-                <WaveformIcon className="dp-clip-quote__icon" />
-                <span className="dp-clip-quote__name">{q.participant}</span>
-                <span className="dp-clip-quote__time">{q.time}</span>
-              </p>
-              <p className="dp-clip-quote__text">{q.quote}</p>
-              {on ? (
-                <div className="dlg-live__clip" data-who={q.participant.toLowerCase()}>
-                  <DialogueInterviewPlayer start={start} current={start} total={end} playing={on} participant={q.participant} />
-                </div>
-              ) : null}
+      {accMode === "c" ? (
+        <div className="dlg-depth-entry__pages">
+          {pages.map((pg, i) => (
+            <div key={i} className="dlg-depth-entry__page" data-page={i} data-active={i === page ? "" : undefined} inert={i !== page} aria-hidden={i !== page}>
+              {pg ? <div className="dp-clip-quotes">{pg.map(renderQuote)}</div> : endNote}
             </div>
-          );
-        })}
-      </div>
-      <div className="dp-sources">
-        {more ? (
-          <SourcePill name={`+${total - shown} more`} time="" />
-        ) : (
-          <button type="button" className="dlg-more" data-target="more" onClick={onMore}>
+          ))}
+        </div>
+      ) : (
+        <div className="dp-clip-quotes">{rows.map(renderQuote)}</div>
+      )}
+      {accMode === "c" ? (
+        <div className="dlg-depth-entry__pager">
+          <span className="dlg-depth-entry__pager-label" data-copy-status="proposal" aria-live="polite">{label(page)}</span>
+          <button type="button" className="dlg-depth-entry__pager-btn" data-acc-prev data-copy-status="proposal" aria-label="Previous quotes" disabled={page === 0} onClick={() => goPage(page - 1)}><ChevronUpIcon /></button>
+          <button type="button" className="dlg-depth-entry__pager-btn" data-acc-next data-copy-status="proposal" aria-label="Next quotes" disabled={page === pages.length - 1} onClick={() => goPage(page + 1)}><ChevronDownIcon /></button>
+        </div>
+      ) : accMode === "b" && more ? (
+        <div className="dlg-depth-entry__foot">{endNote}</div>
+      ) : (
+        <div className="dp-sources">
+          {more ? (
             <SourcePill name={`+${total - shown} more`} time="" />
-          </button>
-        )}
-      </div>
+          ) : (
+            <button type="button" className="dlg-more" data-target="more" onClick={onMore}>
+              <SourcePill name={`+${total - shown} more`} time="" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
+
+type Quote = { participant: string; time: string; quote: string };

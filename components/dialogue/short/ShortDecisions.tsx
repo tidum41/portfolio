@@ -53,10 +53,10 @@ export function ShortDataViz() {
       <PairRow
         ask="Do new and repeat shoppers read it the same way?"
         outTag="Ruled out: one percent scale"
-        out={<div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} /></div>}
+        out={<div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} inert /></div>}
         reason={proposal("One 0 to 100 scale treats 14 shoppers like 125.")}
         keptTag="Kept: each group out of its own size"
-        kept={<DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} />}
+        kept={<DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} inert />}
       />
       <PairRow
         ask={CHOSEN_STEPS[1].question}

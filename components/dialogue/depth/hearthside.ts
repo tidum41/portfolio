@@ -63,3 +63,13 @@ export const CHOSEN_STEPS = [
     groups: [{ label: "Missed a delivery", value: 2 }],
   },
 ] as const satisfies readonly ChosenStep[];
+
+/** MOCK-DATA 4h (moved from the dev sheet so the server catalog can read it), All row. Each of the 300 picks one badge. Colour follows the badge: A series 1, B series 2, C series 3. */
+export const PREFERENCE = [
+  { id: "A", label: "‘Arrives by Friday’", count: 118 },
+  { id: "B", label: "‘Free delivery over $50’", count: 72 },
+  { id: "C", label: "‘Free returns for 30 days’", count: 110 },
+] as const;
+export const PREF_SORTED = ["A", "C", "B"]; // 118, 110, 72
+export const PREF_TITLE = "The badge that most changed confidence to add to cart";
+export const PREF_NOTE = "Each shopper picked one badge, so the counts add up to 300.";

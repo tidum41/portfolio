@@ -14,6 +14,7 @@ import { dialogueProductFontClassName } from "@/components/dialogue/product/font
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
 import { ANA_TRANSCRIPT, PARAGRAPH_ANSWER_WALL, PROBLEM_ANSWER, QUOTE_GROUPS, QUOTE_LIST, QUOTE_LIST_FRIDAY, remainingCount } from "@/lib/dialogue/product/sampleData";
+import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
 import SyncedTranscript, { type TranscriptRow } from "@/components/dialogue/product/SyncedTranscript";
 import type { MotionDemo } from "@/components/dialogue/motion/stages";
 import { InfoCircleIcon } from "@/components/dialogue/product/icons";
@@ -290,13 +291,18 @@ export default function DialogueMotionStage({
   demo,
   still,
   tabsTop = false,
+  depth,
 }: {
   demo: MotionDemo;
   still?: StageStill;
+  /** /dialogue and /dialogue/short walkthroughs (hero, side, clip): the answer's depth entry is the lane-row accordion (ShortDepthEntry).
+   *  Left out, the stage is the one /dialogue/flows and every recorded take use. */
+  depth?: "lanes";
   /** Toggles only: the level tabs sit above the answer, so new content never pushes them. */
   tabsTop?: boolean;
 }) {
   const frozen = !!still;
+  const lanes = depth === "lanes" && (demo === "hero" || demo === "side" || demo === "clip");
   const beat = still === "beat";
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
   // P16: add-only takes (hero, before, thin) start on an empty chat and end by scrolling their conversation up and out,
@@ -306,7 +312,7 @@ export default function DialogueMotionStage({
   const [sent, setSent] = useState((frozen && demo === "before") || (beat && (demo === "hero" || demo === "picker")));
   const [analyzing, setAnalyzing] = useState(false);
   const [answered, setAnswered] = useState(startAnswered || (beat && demo === "hero"));
-  const [side, setSide] = useState<SideWhich>(beat && (demo === "side" || demo === "every") ? "unsure" : demo === "side" || (frozen && demo === "clip") ? "friday" : false);
+  const [side, setSide] = useState<SideWhich>(beat && (demo === "side" || demo === "every") ? "unsure" : lanes && beat && demo === "hero" ? "friday" : demo === "side" || (frozen && demo === "clip") ? "friday" : false);
   // The sample keeps its own group while it folds shut.
   const [lastSide, setLastSide] = useState<SampleWhich>(demo === "side" && !beat ? "friday" : "unsure");
   if (side && side !== lastSide) setLastSide(side);
@@ -485,7 +491,7 @@ export default function DialogueMotionStage({
         requestAnimationFrame(step);
       },
       // P16 hero: Ana's row lands under the count, the one quote the page follows from here on.
-      ana: () => setAna(true),
+      ana: () => { setAna(true); if (lanes) setSide("friday"); },
       // P16 thin: the question and its thin answer arrive together.
       thin: () => { setSent(true); setThinShown(true); },
       // P16: scroll just enough that an element's bottom sits `pad` px above the panel body's bottom edge.
@@ -550,12 +556,72 @@ export default function DialogueMotionStage({
     };
     (window as unknown as { __dlg: typeof api }).__dlg = api;
     return () => { if (tick.current) clearInterval(tick.current); };
-  }, [pick, demo, tabsTop]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pick, demo, tabsTop, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bubble = sent ? <UserMessageBubble>{QUESTION}</UserMessageBubble> : null;
 
+  /* Lane rows: one component draws the bar, the legend rows and the open side's quotes, as in #depth-entry. The flow's cursor
+     hovers and presses the row (data-target), which is the same target as its bar segment. Quotes open in place under the row. */
+  /* The open side's quotes. In the clip flow they render under the pinned count card (as the default clip stage does), not inside the rows. */
+  const laneList = (id: SampleWhich) => {
+    const meta = SAMPLE_META[id];
+    const lead = meta.rows[0];
+    const tap = () => {
+      const next = !clip;
+      setClipState(next);
+      if (next) requestAnimationFrame(() => (window as unknown as { __dlg: { pinUnder: (s: string, ms?: number) => void } }).__dlg.pinUnder(".dp-clip-quote--selected", 300));
+    };
+    const list = (
+      <div className="dp-side-sample" data-annotate-part="side-sample" data-side={id}>
+        <div className="dp-clip-quotes">
+          {meta.rows.map((q) => (
+            <QuoteRow key={q.participant} q={q} open={clip && q === lead} onTap={q === lead && demo === "clip" ? tap : undefined} playSec={playSec} transcript={demo === "clip" && q.participant === "Ana" ? ANA_TRANSCRIPT : undefined} />
+          ))}
+        </div>
+        <div className="dp-sources"><SourcePill name={`+${remainingCount(meta.count, meta.rows.length)} more`} time="" /></div>
+      </div>
+    );
+    return frozen ? list : <Grow open>{list}</Grow>;
+  };
+  const lanesEntry = lanes ? (
+    <ShortDepthEntry
+      total={300}
+      segments={[
+        { id: "friday", label: SAMPLE_META.friday.lane, value: SAMPLE_META.friday.count, focal: true },
+        { id: "unsure", label: SAMPLE_META.unsure.lane, value: SAMPLE_META.unsure.count, remainder: true },
+      ]}
+      flowTargets={{ friday: "side-friday", unsure: "side" }}
+      openId={side || null}
+      onOpenChange={(id) => {
+        const next = (id as SideWhich) || false;
+        setSide(next);
+        if (next) setActivePerson(SAMPLE_META[next].rows[0].participant);
+        setClipState(false);
+      }}
+      renderSample={(id) => (demo === "clip" ? null : laneList(id as SampleWhich))}
+    />
+  ) : null;
+
   let body: ReactNode = null;
-  if (demo === "hero") {
+  if (lanes) {
+    body = (
+      <>
+        {demo === "hero" && sent ? <div className="dlg-rise dlg-stage__item">{bubble}</div> : null}
+        {demo === "hero" && analyzing ? (
+          <p className="dlg-analyzing dlg-rise dlg-stage__item dlg-stage__analyzing">
+            <LoaderArcIcon className="dlg-spin" /> Analyzing interviews
+          </p>
+        ) : null}
+        {demo === "hero" ? (answered ? <div className="dlg-rise dlg-fill dlg-stage__item"><AnswerCard depthEntry={lanesEntry} /></div> : null) : demo === "clip" ? (
+          <>
+            {/* The count card stays pinned (the default clip stage's sticky card, same styling) while the open side's quotes and Ana's clip scroll under it. */}
+            <AnswerCard sticky pinned={clip || bodyScrolled} sideOpen={side} depthEntry={lanesEntry} />
+            <Grow open={!!side} className="dlg-stage__item">{laneList(side || "friday")}</Grow>
+          </>
+        ) : <div className="dlg-stage__item"><AnswerCard depthEntry={lanesEntry} /></div>}
+      </>
+    );
+  } else if (demo === "hero") {
     body = (
       <>
         {sent ? <div className="dlg-rise dlg-stage__item">{bubble}</div> : null}

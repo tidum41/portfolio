@@ -38,6 +38,7 @@ export function AnswerCard({
   sticky = false,
   stickyHead,
   pinned = false,
+  depthEntry,
 }: {
   segment?: boolean;
   onSide?: (w: "friday" | "unsure") => void;
@@ -51,6 +52,8 @@ export function AnswerCard({
   sticky?: boolean;
   stickyHead?: ReactNode;
   pinned?: boolean;
+  /** /dialogue/short walkthroughs: the accordion (ShortDepthEntry) replaces the bar and its side buttons. Default: none. */
+  depthEntry?: ReactNode;
 }) {
   const { finding, total, groups } = answer;
   const rows = answerLayout(groups, total) === "rows";
@@ -75,7 +78,7 @@ export function AnswerCard({
     ) : (
       finding
     );
-  const bar = rows ? (
+  const bar = depthEntry ? depthEntry : rows ? (
     <div className="dlg-answer--rows" data-layout="rows" data-scale={split ? "total" : "top"}>
       <ChartBarList max={max} rows={groups.map((g) => ({ label: g.label, value: g.value, display: `${share(g.value)} of ${share(total)}`, pct: `${Math.round((g.value / total) * 100)}%`, focal: g.focal, remainder: split && groups.length === 2 && !g.focal }))} />
     </div>

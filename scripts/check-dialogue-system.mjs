@@ -292,12 +292,19 @@ if (existsSync(DEPTH_GATE)) {
   }
 }
 
-// 6. Sprint 2: the option switch never picks a palette by default, and the annotation inks stay legible and reserved.
+// 6. Sprint 2: palette 1 (blue and brown) is the default on /dialogue. Each page root must set data-pal with "1" as its default
+// (a literal "1", or a query override that falls back to "1"); a missing, "2" or "3" default fails. The option switch itself may not default to a palette.
 {
   const S2 = "lib/dialogue/s2.ts";
-  for (const f of [PAGE, S2]) if (existsSync(join(ROOT, f)))
-    read(f).split("\n").forEach((l, i) => {
-      if (/s2pal|data-pal|\bpal\b/.test(l) && /(\?\?|\|\||=>)\s*["'][123]["']/.test(l)) report(f, i + 1, "s2-default", l.trim());
+  for (const f of ["components/dialogue/short/DialogueShortContent.tsx", PAGE]) if (existsSync(join(ROOT, f))) {
+    const lines = read(f).split("\n");
+    const idx = lines.findIndex((l) => /\bdata-pal=/.test(l));
+    if (idx < 0) report(f, 1, "s2-default", 'page root has no data-pal, the default must be "1"');
+    else if (!/data-pal=(?:"1"|\{[^{}]*\?\?\s*"1"\s*\})/.test(lines[idx])) report(f, idx + 1, "s2-default", `palette default is not "1": ${lines[idx].trim().slice(0, 140)}`);
+  }
+  if (existsSync(join(ROOT, S2)))
+    read(S2).split("\n").forEach((l, i) => {
+      if (/s2pal|data-pal|\bpal\b/.test(l) && /(\?\?|\|\||=>)\s*["'][123]["']/.test(l)) report(S2, i + 1, "s2-default", l.trim());
     });
   if (existsSync(join(ROOT, "app/globals.css"))) {
     const g = read("app/globals.css").split("\n");

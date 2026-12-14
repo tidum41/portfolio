@@ -71,13 +71,15 @@ export interface DialogueFlowProps {
   endAt?: number;
   /** Replay from the start after the end, with a dip through the well. Off under reduced motion. Default true. */
   loop?: boolean;
+  /** /dialogue and /dialogue/short: the answer's depth entry is the lane-row accordion. Default: the bar's side buttons. */
+  depth?: "lanes";
 }
 
 /**
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
-export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt, loop = true }: DialogueFlowProps) {
+export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt, loop = true, depth }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
   const last = Math.min(endAt ?? flow.steps.length - 1, flow.steps.length - 1);
   const stageMeta = STAGES[flow.demo];
@@ -765,7 +767,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
                       : { width: `${box.panelW}px`, height: `${box.panelH}px` }
                   }
                 >
-                  <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} tabsTop />
+                  <DialogueMotionStage key={`${flow.id}-${mountKey}`} demo={flow.demo} tabsTop depth={depth} />
                 </div>
                 <div
                   ref={cursorRef}

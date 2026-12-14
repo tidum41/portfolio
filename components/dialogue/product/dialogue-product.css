@@ -3862,6 +3862,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-nowrap { white-space: nowrap; }
 .dlg-more { padding: 0; border: 0; background: transparent; font: inherit; cursor: pointer; border-radius: var(--dp-radius-control); }
 .dlg-more:hover .dp-source-pill { background: var(--dp-warm); color: var(--dp-ink); }
+.dlg-more:active .dp-source-pill { background: var(--dp-nav-active-bg); color: var(--dp-ink); }
 .dlg-more:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
 /* Clip bounds on the scrubber: the quote's span inside the whole interview. */
 .dlg-live__clip .dp-qplayer__track { position: relative; }
@@ -4536,6 +4537,7 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 .dlg-trial__line { margin: 0; color: var(--dp-ink); }
 .dlg-trial__point { padding: 0; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-decoration-color: var(--dp-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; border-radius: var(--dp-radius-chip); transition: background-color 150ms ease; } /* real click trigger: dotted ink, cherry stays on the 225 bar */
 .dlg-trial__point:hover { background: var(--dp-warm); }
+.dlg-trial__point:active:not(:disabled) { background: var(--dp-nav-active-bg); }
 .dlg-trial__point[aria-expanded="true"] { text-decoration-style: solid; }
 .dlg-trial__point:disabled { cursor: default; }
 .dlg-trial__point:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
