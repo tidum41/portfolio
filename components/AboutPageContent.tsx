@@ -6,9 +6,10 @@ import CopyEmail from "@/components/CopyEmail";
 import BentoHero from "@/components/BentoHero";
 
 const CDPlayer = dynamic(() => import("@/components/CDPlayer"), { ssr: false });
-// Preview-only About directions (?about=d, ?about=e). Never fetched on default /about.
+// Preview-only About directions (?about=d, ?about=e, ?about=f). Never fetched on default /about.
 const AboutDirectionD = dynamic(() => import("@/components/AboutDirectionD"), { ssr: false });
 const AboutDirectionE = dynamic(() => import("@/components/AboutDirectionE"), { ssr: false });
+const AboutDirectionF = dynamic(() => import("@/components/AboutDirectionF"), { ssr: false });
 
 /** Below-the-fold CDPlayer: reserves exact slot height (zero CLS) and mounts
  *  when approaching the viewport so ~900 KB of album art + dnd-kit never
@@ -135,14 +136,14 @@ export default function AboutPageContent({
   playEnter?: boolean;
   enterEpoch?: number;
 }) {
-  // Read ?about=d|e client-side after mount (no useSearchParams, zero hydration
+  // Read ?about=d|e|f client-side after mount (no useSearchParams, zero hydration
   // mismatch, zero effect on default /about).
-  const [aboutVariant, setAboutVariant] = useState<"default" | "d" | "e">("default");
+  const [aboutVariant, setAboutVariant] = useState<"default" | "d" | "e" | "f">("default");
 
   useEffect(() => {
     const readParam = () => {
       const v = new URLSearchParams(window.location.search).get("about")?.toLowerCase();
-      setAboutVariant(v === "d" ? "d" : v === "e" ? "e" : "default");
+      setAboutVariant(v === "d" ? "d" : v === "e" ? "e" : v === "f" ? "f" : "default");
     };
     readParam();
     window.addEventListener("popstate", readParam);
@@ -154,6 +155,9 @@ export default function AboutPageContent({
   }
   if (aboutVariant === "e") {
     return <AboutDirectionE visible={visible} />;
+  }
+  if (aboutVariant === "f") {
+    return <AboutDirectionF visible={visible} />;
   }
 
   return (
