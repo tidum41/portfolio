@@ -79,20 +79,28 @@ export interface DialogueFlowProps {
  * Self-contained real-code flow player for one /dialogue interaction.
  * Renders the /dialogue/motion stage frame and drives window.__dlg step by step.
  */
+/** Panel heights (css px) for the lane-row accordion walkthroughs on desktop. Keep in step with short.css (--panel-h, --well-h). */
+export const LANES_PANEL_H: Partial<Record<string, number>> = { hero: 713, side: 517 };
+
 export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt, loop = true, depth }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
   const last = Math.min(endAt ?? flow.steps.length - 1, flow.steps.length - 1);
   const stageMeta = STAGES[flow.demo];
   const baseBox = stageBox(flow.demo, false);
   const fitContent = flow.id === "before";
+  /* r1214: with the lane-row accordion the open tray holds its pager, so hero and side need more panel height than the underline version
+     (measured: the end beat's content minus the panel). Clip scrolls by design (the count is pinned), so it keeps its height. */
+  const lanesH = depth === "lanes" ? LANES_PANEL_H[flow.id] : undefined;
   const box =
     flow.id === "clip"
       ? { ...baseBox, top: 24, panelH: 552, h: 600 }
       : flow.id === "hero"
-        ? { ...baseBox, top: 24, h: baseBox.panelH + 48 }
+        ? { ...baseBox, top: 24, panelH: lanesH ?? baseBox.panelH, h: (lanesH ?? baseBox.panelH) + 48 }
         : flow.id === "before"
           ? { ...baseBox, top: 24 }
-          : baseBox;
+          : lanesH
+            ? { ...baseBox, panelH: lanesH, h: lanesH + 2 * baseBox.top }
+            : baseBox;
   const padLeft = baseBox.top;
   const padRight = baseBox.w - baseBox.panelW - baseBox.top;
 

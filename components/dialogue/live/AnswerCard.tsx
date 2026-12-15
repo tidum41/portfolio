@@ -52,8 +52,9 @@ export function AnswerCard({
   sticky?: boolean;
   stickyHead?: ReactNode;
   pinned?: boolean;
-  /** /dialogue/short walkthroughs: the accordion (ShortDepthEntry) replaces the bar and its side buttons. Default: none. */
-  depthEntry?: ReactNode;
+  /** /dialogue/short walkthroughs: the accordion (ShortDepthEntry) replaces the bar and its side buttons. Default: none.
+   *  A function is called with the finding sentence and draws it itself (pinned with the bar), so the card adds no title. */
+  depthEntry?: ReactNode | ((title: ReactNode) => ReactNode);
 }) {
   const { finding, total, groups } = answer;
   const rows = answerLayout(groups, total) === "rows";
@@ -78,7 +79,8 @@ export function AnswerCard({
     ) : (
       finding
     );
-  const bar = depthEntry ? depthEntry : rows ? (
+  const depthPinned = typeof depthEntry === "function";
+  const bar = depthEntry ? (typeof depthEntry === "function" ? depthEntry(titleNode) : depthEntry) : rows ? (
     <div className="dlg-answer--rows" data-layout="rows" data-scale={split ? "total" : "top"}>
       <ChartBarList max={max} rows={groups.map((g) => ({ label: g.label, value: g.value, display: `${share(g.value)} of ${share(total)}`, pct: `${Math.round((g.value / total) * 100)}%`, focal: g.focal, remainder: split && groups.length === 2 && !g.focal }))} />
     </div>
@@ -104,16 +106,16 @@ export function AnswerCard({
         data-pinned={pinned ? "" : undefined}
         data-open={sideOpen ? "" : undefined}
       >
-        <ChartVizCard title={titleNode} className="dlg-clip-sticky__card">
-          {still ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
+        <ChartVizCard title={depthPinned ? undefined : titleNode} className="dlg-clip-sticky__card">
+          {still || depthEntry ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
           {stickyHead}
         </ChartVizCard>
       </div>
     );
   }
   return (
-    <ChartVizCard title={titleNode}>
-      {still ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
+    <ChartVizCard title={depthPinned ? undefined : titleNode}>
+      {still || depthEntry ? bar : <Grow open={chart} className="dlg-grow--gap">{bar}</Grow>}
       {segment ? (
         <p className="dlg-segment">
           Repeat shoppers: <span className="dp-summary__emph">88 of 125</span> read it as this Friday

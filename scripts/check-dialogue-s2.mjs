@@ -9,7 +9,7 @@
 // (p) round 1213 part 6: #iterations strip, five cards, twelve [ask Mudit] items, copy and overflow rules
 // (k) sprint 8: the default ends on the h2 alone  (l) sprint 9: at 360 and 1920 no sideways scroll and body figures keep the 640 lock
 import { chromium } from "playwright";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
 const fails = [];
@@ -311,98 +311,293 @@ try {
       await ctx.close();
     }
   }
-  // (n) Round 1213 part 4: ?acc. Counts are by visible quote rows in #depth-entry's open sample.
+  // (n) Round 1214 part 1: accordion C is the default depth entry for every data type. ?acc=a (the r1213 look) and ?acc=b still work outside production.
+  // Counts are by the quote rows rendered in #depth-entry's open sample (only the active page renders).
   {
     const { parseAcc } = await import("../lib/dialogue/acc.ts");
-    log(parseAcc("?acc=b", "production") === "a" && parseAcc("?acc=c", "production") === "a" && parseAcc("?acc=b", "preview") === "b" && parseAcc("?acc=c", undefined) === "c" && parseAcc("?acc=z", "preview") === "a" && parseAcc("", "preview") === "a", "acc: parseAcc returns a in production, b and c elsewhere, a for missing or unknown");
+    log(["a", "b", "c", "z", ""].every((v) => parseAcc(v ? `?acc=${v}` : "", "production") === "c") && parseAcc("?acc=a", "preview") === "a" && parseAcc("?acc=b", "preview") === "b" && parseAcc("?acc=c", undefined) === "c" && parseAcc("?acc=z", "preview") === "c" && parseAcc("", "preview") === "c", "acc: the production parse always returns c; elsewhere ?acc=a and ?acc=b still work; missing or unknown is c");
+    log(!existsSync(new URL("../lib/dialogue/charts4.ts", import.meta.url)), "?charts=4 is gone: lib/dialogue/charts4.ts no longer exists");
+    const html = await (await fetch(base + "/dialogue/short")).text();
+    log(/class="dialogue-case-study dlg-short"[^>]*data-acc="c"/.test(html), "acc c: the server-rendered .dlg-short root already carries data-acc=\"c\", so the first paint is right");
     const NOTE = "That is every quote in this sample study.";
+    const EN = "–";
     const rowBtn = (p, id) => p.locator(`#depth-entry .dlg-depth-entry__row[data-side-id="${id}"]`);
     const state = (p) => p.evaluate(() => {
       const sec = document.querySelector("#depth-entry");
-      const vis = (el) => getComputedStyle(el).visibility !== "hidden" && !el.closest("[inert]");
       return {
         acc: document.querySelector(".dlg-short")?.getAttribute("data-acc"),
         tray: sec.querySelectorAll(".dlg-depth-entry__tray").length,
         trayOpen: sec.querySelectorAll(".dlg-depth-entry__tray[data-open]").length,
         pager: sec.querySelectorAll(".dlg-depth-entry__pager").length,
-        names: [...sec.querySelectorAll(".dp-clip-quote")].filter(vis).map((q) => q.querySelector(".dp-clip-quote__name")?.textContent),
+        names: [...sec.querySelectorAll(".dp-clip-quote")].map((q) => q.querySelector(".dp-clip-quote__name")?.textContent),
         pill: [...sec.querySelectorAll(".dlg-more")].map((b) => b.textContent.trim()),
-        note: [...sec.querySelectorAll(".dlg-depth-entry__end")].filter(vis).map((n) => n.textContent),
+        note: [...sec.querySelectorAll(".dlg-depth-entry__end")].map((n) => n.textContent),
         pagerText: sec.querySelector(".dlg-depth-entry__pager-label")?.textContent,
         prevDis: sec.querySelector("[data-acc-prev]")?.disabled,
         nextDis: sec.querySelector("[data-acc-next]")?.disabled,
+        arrows: sec.querySelectorAll("[data-acc-prev], [data-acc-next]").length,
         chev: parseFloat(getComputedStyle(sec.querySelector(".dlg-depth-entry__chev")).opacity),
         marked: [...sec.querySelectorAll(".dlg-depth-entry__end, .dlg-depth-entry__pager-label, .dlg-depth-entry__pager-btn")].every((n) => n.getAttribute("data-copy-status") === "proposal"),
       };
     });
     const names = (d) => d.names.join(",");
-    // default: nothing of b or c
+    // ?acc=a: the r1213 DOM is untouched.
     {
-      const { ctx, page } = await open(browser, "/dialogue/short");
+      const { ctx, page } = await open(browser, "/dialogue/short?acc=a");
       await rowBtn(page, "unsure").scrollIntoViewIfNeeded();
       const rest = await state(page);
       await rowBtn(page, "unsure").click(); await page.waitForTimeout(500);
       const d = await state(page);
-      log(rest.acc === null && rest.tray === 0 && rest.pager === 0 && rest.chev === 0 && d.acc === null && d.tray === 0 && d.pager === 0 && names(d) === "Mei,Owen" && d.pill.join() === "+73 more" && d.note.length === 0, `acc default: no data-acc, no tray, no pager, chevron hidden at rest (${rest.chev}), "+73 more" pill kept (${d.pill})`);
+      log(rest.acc === "a" && rest.tray === 0 && rest.pager === 0 && rest.chev === 0 && d.tray === 0 && d.pager === 0 && names(d) === "Mei,Owen" && d.pill.join() === "+73 more" && d.note.length === 0, `acc=a: the old DOM still works (data-acc "a", no tray, no pager, chevron hidden at rest (${rest.chev}), "+73 more" pill kept (${d.pill}))`);
+      log((await page.locator("#depth-entry .dlg-depth-entry[data-c]").count()) === 0 && (await page.evaluate(() => getComputedStyle(document.querySelector('#depth-entry .dlg-depth-entry__seg[aria-expanded="true"]')).boxShadow)) === "none", "acc=a: no padded ring on the open segment and no C marker on the entry");
       await ctx.close();
     }
-    for (const acc of ["b", "c"]) {
-      const { ctx, page } = await open(browser, `/dialogue/short?acc=${acc}`);
+    // ?acc=b: kept for comparison.
+    {
+      const { ctx, page } = await open(browser, "/dialogue/short?acc=b");
       await rowBtn(page, "unsure").scrollIntoViewIfNeeded();
       const rest = await state(page);
-      log(rest.acc === acc && rest.chev >= 0.3 && rest.tray === 2 && rest.trayOpen === 0, `acc=${acc}: data-acc on the root, chevron visible at rest (opacity ${rest.chev}), a tray per row, none open`);
+      log(rest.acc === "b" && rest.chev >= 0.3 && rest.tray === 2 && rest.trayOpen === 0, `acc=b: data-acc on the root, chevron visible at rest (opacity ${rest.chev}), a tray per row, none open`);
       await rowBtn(page, "unsure").click(); await page.waitForTimeout(500);
       let d = await state(page);
-      log(d.trayOpen === 1 && names(d) === "Mei,Owen", `acc=${acc}: Unsure open shows the open tray and Mei, Owen (${names(d)})`);
-      if (acc === "b") {
-        log(d.pill.join() === "+73 more" && d.pager === 0, `acc=b: "+73 more" is a live button on the 75 side`);
-        await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        log(names(d) === "Mei,Owen" && d.note.join() === NOTE && d.pill.length === 0 && d.marked, `acc=b: "+73 more" gives the end-of-sample note and no extra quote rows (${names(d)})`);
-        await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
-        d = await state(page);
-        log(names(d) === "Ana,Dev" && d.pill.join() === "+223 more", `acc=b: 225 side opens with Ana, Dev and "+223 more" (${names(d)}; ${d.pill})`);
-        await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        log(names(d) === "Ana,Dev,Kai,Rae" && d.note.join() === NOTE && d.pill.length === 0, `acc=b: "+223 more" adds exactly Kai and Rae, then the note (${names(d)})`);
-      } else {
-        log(d.pagerText === "1-2 of 75" && d.prevDis === true && d.nextDis === false && d.pill.length === 0 && d.marked, `acc=c: pager reads "${d.pagerText}", previous disabled, next enabled, no pill`);
-        await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        log(d.names.length === 0 && d.note.join() === NOTE && d.nextDis === true && d.prevDis === false, `acc=c: next on the 75 side shows the note with zero quote rows, next disabled (${names(d) || "none"})`);
-        await page.locator("#depth-entry [data-acc-prev]").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        log(names(d) === "Mei,Owen" && d.pagerText === "1-2 of 75", `acc=c: previous returns to Mei, Owen`);
-        await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
-        d = await state(page);
-        log(names(d) === "Ana,Dev" && d.pagerText === "1-2 of 225", `acc=c: 225 side starts at Ana, Dev, "${d.pagerText}"`);
-        const hBefore = await page.evaluate(() => document.querySelector("#depth-entry .dlg-depth-entry__tray[data-open]").getBoundingClientRect().height);
-        await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        const hAfter = await page.evaluate(() => document.querySelector("#depth-entry .dlg-depth-entry__tray[data-open]").getBoundingClientRect().height);
-        log(names(d) === "Kai,Rae" && d.pagerText === "3-4 of 225" && Math.abs(hBefore - hAfter) < 0.5, `acc=c: next shows Kai, Rae, "${d.pagerText}", the tray keeps its height (${hBefore} to ${hAfter})`);
-        await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
-        d = await state(page);
-        log(d.names.length === 0 && d.note.join() === NOTE && d.nextDis === true, `acc=c: next again shows the end note`);
-      }
+      log(d.trayOpen === 1 && names(d) === "Mei,Owen" && d.pill.join() === "+73 more" && d.pager === 0, `acc=b: Unsure open shows the open tray, Mei, Owen and a live "+73 more"`);
+      await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
+      d = await state(page);
+      log(names(d) === "Mei,Owen" && d.note.join() === NOTE && d.pill.length === 0 && d.marked, `acc=b: "+73 more" gives the end-of-sample note and no extra quote rows`);
+      await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
+      await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
+      d = await state(page);
+      log(names(d) === "Ana,Dev,Kai,Rae" && d.note.join() === NOTE, `acc=b: "+223 more" adds exactly Kai and Rae, then the note`);
       await ctx.close();
     }
-    // ?acc=b|c: opening Unsure in the #ask panel never scrolls the finding sentence above the thread's top (measured defect: -23px at 1440, -89px at 390 under a).
-    for (const [w, acc] of [[1440, "b"], [390, "b"], [1440, "c"]]) {
-      const { ctx, page } = await open(browser, `/dialogue/short?acc=${acc}`, "light", w);
-      await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
-      await page.locator("#ask .dlg-suggest").first().click();
-      await page.waitForSelector("#ask .dlg-depth-entry", { timeout: 15000 }); await page.waitForTimeout(1500);
-      await page.locator('#ask .dlg-depth-entry__row[data-side-id="unsure"]').click(); await page.waitForTimeout(1500);
-      const top = await page.evaluate(() => { const sc = document.querySelector("#ask .dp-study-chat__scroll"); return Math.round(document.querySelector("#ask .dp-chart-title").getBoundingClientRect().top - sc.getBoundingClientRect().top); });
-      log(top >= 0, `acc=${acc} ${w}: opening Unsure in #ask keeps the finding sentence in view (${top}px from the thread top)`);
+    // Default (c), the live specimen in #depth-entry.
+    {
+      const { ctx, page } = await open(browser, "/dialogue/short");
+      await rowBtn(page, "unsure").scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+      const rest = await state(page);
+      log(rest.acc === "c" && rest.chev >= 0.99 && rest.tray === 2 && rest.trayOpen === 0 && rest.pager === 0, `acc default is c: data-acc "c" on the root, chevron visible at rest (opacity ${rest.chev}), a tray per row, none open, no pager`);
+      const geom = () => page.evaluate(() => {
+        const q = (s) => document.querySelector(`#depth-entry ${s}`);
+        const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+        const tray = q(".dlg-depth-entry__tray[data-open]");
+        const seg = (id) => q(`.dlg-depth-entry__seg[data-side-id="${id}"]`);
+        const row = (id) => q(`.dlg-depth-entry__row[data-side-id="${id}"]`);
+        return { bar: r(q(".dp-chart-stack__bar")), title: r(q(".dp-chart-title")), segF: r(seg("friday")), segU: r(seg("unsure")), rowF: r(row("friday")), rowU: r(row("unsure")), tray: r(tray), pager: r(q(".dlg-depth-entry__pager")), prev: r(q("[data-acc-prev]")), next: r(q("[data-acc-next]")), swatch: r(row("friday")?.querySelector(".dlg-depth-entry__swatch")), chev: r(row("friday")?.querySelector(".dlg-depth-entry__chev")), label: r(tray?.querySelector(".dlg-depth-entry__label")), end: r(q(".dlg-depth-entry__end")), ring: seg("unsure") && getComputedStyle(seg("unsure")).boxShadow, ringF: getComputedStyle(seg("friday")).boxShadow, quotes: [...document.querySelectorAll("#depth-entry .dp-clip-quote")].map((e) => r(e)) };
+      });
+      const sameBox = (a, b) => ["l", "r", "t", "b"].every((k) => Math.abs(a[k] - b[k]) < 0.005);
+      const g0 = await geom();
+      // alignment at rest: swatch and bar share a left edge, chevron and bar a right edge, to 0.5px
+      log(Math.abs(g0.swatch.l - g0.bar.l) <= 0.5 && Math.abs(g0.chev.r - g0.bar.r) <= 0.5, `acc c rest: swatch left ${g0.swatch.l.toFixed(2)} vs bar left ${g0.bar.l.toFixed(2)}, chevron right ${g0.chev.r.toFixed(2)} vs bar right ${g0.bar.r.toFixed(2)} (within 0.5px)`);
+      await rowBtn(page, "unsure").click(); await page.waitForTimeout(500);
+      let d = await state(page); let g = await geom();
+      log(d.trayOpen === 1 && names(d) === "Mei,Owen", `acc c: Unsure open shows the open tray and Mei, Owen (${names(d)})`);
+      log(d.pagerText === `1${EN}2 of 75` && d.prevDis === true && d.nextDis === false && d.pill.length === 0 && d.marked && d.arrows === 2, `acc c: pager reads "${d.pagerText}" with an en dash, previous disabled, next enabled, no pill, every new string marked as a proposal`);
+      log(["bar", "title", "segF", "segU", "rowF"].every((k) => sameBox(g0[k], g[k])), "acc c: opening Unsure moves nothing above it (bar, both segments, title, the 225 row: 0.00px shift in x and y)");
+      log(/0px 0px 0px 2px/.test(g.ring) && /0px 0px 0px 3px/.test(g.ring) && g.ringF === "none", `acc c: the open segment has the padded ring (${g.ring}) and its neighbour has none (${g.ringF})`);
+      log(Math.abs(g.swatch.l - g.bar.l) <= 0.5 && Math.abs(g.chev.r - g.bar.r) <= 0.5, "acc c open: swatch and bar left edges, chevron and bar right edges still align to 0.5px");
+      log(Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: the open tray has 10px of warm under its pager (${(g.tray.b - g.pager.b).toFixed(2)})`);
+      const px75 = [g.prev.l, g.next.l];
+      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      d = await state(page); g = await geom();
+      log(d.names.length === 0 && d.note.join() === NOTE && d.pagerText === "2 of 75 in sample" && d.nextDis === true && d.prevDis === false && d.marked, `acc c: next on the 75 side is the end page: "${d.pagerText}", the note, no quote rows, next disabled`);
+      log(Math.abs(g.tray.b - g.pager.b - 10) <= 0.5 && g.end.b <= g.pager.t, `acc c: the end page keeps 10px under its pager and the note sits above the pager, never on the tray's last line (${(g.tray.b - g.pager.b).toFixed(2)})`);
+      log(Math.abs(g.prev.l - px75[0]) < 0.01 && Math.abs(g.next.l - px75[1]) < 0.01, `acc c: the pager arrows keep their x from page 1 to the end page (${px75} to ${[g.prev.l, g.next.l]})`);
+      await page.locator("#depth-entry [data-acc-prev]").click(); await page.waitForTimeout(300);
+      d = await state(page);
+      log(names(d) === "Mei,Owen" && d.pagerText === `1${EN}2 of 75`, "acc c: previous returns to Mei, Owen");
+      await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
+      d = await state(page); g = await geom();
+      log(names(d) === "Ana,Dev" && d.pagerText === `1${EN}2 of 225` && d.trayOpen === 1, `acc c: 225 side starts at Ana, Dev, "${d.pagerText}" (one tray open at a time)`);
+      log(Math.abs(g.swatch.l - g.bar.l) <= 0.5 && Math.abs(g.chev.r - g.bar.r) <= 0.5 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, "acc c: 225 open: alignment to 0.5px and 10px under the pager");
+      const h1 = g.tray.b - g.tray.t; const xs = [g.prev.l, g.next.l];
+      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      d = await state(page); g = await geom();
+      log(names(d) === "Kai,Rae" && d.pagerText === `3${EN}4 of 225` && d.prevDis === false && d.nextDis === false && Math.abs(g.prev.l - xs[0]) < 0.01 && Math.abs(g.next.l - xs[1]) < 0.01 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: next shows Kai, Rae, "${d.pagerText}", both arrows enabled at the same x, 10px under the pager`);
+      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      d = await state(page); g = await geom();
+      const h3 = g.tray.b - g.tray.t;
+      log(d.names.length === 0 && d.note.join() === NOTE && d.pagerText === `4 of 225 in sample` && d.nextDis === true && Math.abs(g.prev.l - xs[0]) < 0.01 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: the end page label reads "${d.pagerText}" (never a stuck range), with the note and 10px under the pager`);
+      log(h3 < h1 - 20, `acc c: the tray hugs the end page instead of keeping its tallest height (${h1.toFixed(0)} then ${h3.toFixed(0)})`);
+      // Escape closes and focus returns to the row; a second row replaces the first.
+      await page.locator("#depth-entry [data-acc-prev]").focus(); // the clicked next arrow is disabled on the end page, so focus would have dropped to the body
+      await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+      const esc = await page.evaluate(() => ({ open: document.querySelectorAll('#depth-entry [aria-expanded="true"]').length, active: document.activeElement?.getAttribute("data-side-id"), cls: document.activeElement?.className }));
+      log(esc.open === 0 && esc.active === "friday", `acc c: Escape from inside the tray closes the open row and returns focus to it (${esc.open} expanded left, focus on ${esc.active})`);
+      const aria = await page.evaluate(() => { const r = document.querySelector('#depth-entry .dlg-depth-entry__row[data-side-id="friday"]'); return { ex: r.getAttribute("aria-expanded"), ctl: !!r.getAttribute("aria-controls") }; });
+      log(aria.ex === "false" && aria.ctl, "acc c: rows carry aria-expanded and aria-controls");
+      await ctx.close();
+    }
+    // The clip walkthrough and every #ask answer: nothing above moves on open, only the right quotes show, and the title never leaves the thread.
+    const WORDS = (s) => s.replace(/\s+/g, " ").trim();
+    const view = (p) => p.evaluate(() => {
+      const sc = document.querySelector("#ask .dp-study-chat__scroll");
+      const entry = [...document.querySelectorAll("#ask .dlg-depth-entry")].at(-1);
+      const card = entry.closest(".dp-chart-viz-card");
+      const title = card.querySelector(".dp-chart-title");
+      const open = entry.querySelector('.dlg-depth-entry__row[aria-expanded="true"]');
+      const ctl = open && document.getElementById(open.getAttribute("aria-controls"));
+      return {
+        titleTop: title.getBoundingClientRect().top - sc.getBoundingClientRect().top,
+        names: [...entry.querySelectorAll(".dp-clip-quote .dp-clip-quote__name")].map((n) => n.textContent),
+        times: [...entry.querySelectorAll(".dp-clip-quote__time")].map((n) => n.textContent),
+        texts: [...entry.querySelectorAll(".dp-clip-quote__text")].map((n) => n.textContent),
+        label: entry.querySelector(".dlg-depth-entry__pager-label")?.textContent,
+        note: [...entry.querySelectorAll(".dlg-depth-entry__end")].map((n) => n.textContent.trim()),
+        open: entry.querySelectorAll('.dlg-depth-entry__row[aria-expanded="true"]').length,
+        wired: !!ctl && ctl.contains(entry.querySelector(".dlg-depth-entry__qt, .dlg-depth-entry__sample > *")),
+        prevDis: entry.querySelector("[data-acc-prev]")?.disabled, nextDis: entry.querySelector("[data-acc-next]")?.disabled,
+        arrows: entry.querySelectorAll("[data-acc-prev], [data-acc-next]").length,
+        over: sc.scrollWidth - sc.clientWidth,
+        people: [...entry.querySelectorAll(".dlg-depth-entry__person")].map((n) => ({ t: n.innerText.replace(/\s+/g, " ").trim(), tab: n.tabIndex, cur: getComputedStyle(n).cursor, pill: n.querySelectorAll(".dlg-dur").length })),
+        marked: [...entry.querySelectorAll(".dlg-depth-entry__end, .dlg-depth-entry__pager-label")].every((n) => n.getAttribute("data-copy-status") === "proposal"),
+        emdash: /—/.test(card.textContent),
+      };
+    });
+    const ask = async (page, how) => {
+      const before = await page.locator("#ask .dlg-depth-entry").count();
+      if (how.chip !== undefined) await page.locator("#ask .dlg-empty .dlg-suggest").nth(how.chip).click();
+      else { await page.locator("#ask .dlg-ask__input").fill(how.text); await page.keyboard.press("Enter"); }
+      await page.waitForFunction((n) => document.querySelectorAll("#ask .dlg-depth-entry").length > n, before, { timeout: 60000 });
+      await page.waitForTimeout(1400);
+    };
+    const CASES = [
+      { id: "split", how: { chip: 0 }, rows: [["Ana,Dev", `1${EN}2 of 225`], ["Mei,Owen", `1${EN}2 of 75`]] },
+      { id: "by group", how: { chip: 1 }, rows: [["Kai,Rae", `1${EN}2 of 9`], ["Ana", "1 of 88"]] },
+      { id: "ranked", how: { chip: 2 }, rows: [["Owen", "1 of 41"], ["Mei", "1 of 28"], ["", "0 of 17 in sample"], ["", "0 of 11 in sample"], ["", "0 of 8 in sample"]] },
+      { id: "preference", how: { chip: 4 }, rows: [["Hannah", "1 of 118"], ["Tomas", "1 of 110"], ["", "0 of 72 in sample"]] },
+    ];
+    const EMPTY = "No quotes are loaded for this row in the sample study.";
+    for (const w of [1440, 390]) {
+      for (const c of CASES) {
+        const { ctx, page } = await open(browser, "/dialogue/short", "light", w);
+        await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+        await ask(page, c.how);
+        const rows = page.locator("#ask .dlg-depth-entry").last().locator(".dlg-depth-entry__row");
+        const closed = await view(page);
+        log(closed.open === 0 && closed.names.length === 0, `#ask ${c.id} ${w}: every row is closed when the answer lands`);
+        let allOk = true; const bad = [];
+        for (let i = 0; i < c.rows.length; i++) {
+          await rows.nth(i).click(); await page.waitForTimeout(900);
+          const v = await view(page);
+          const ok = v.names.join() === c.rows[i][0] && v.label === c.rows[i][1] && v.open === 1 && v.wired && v.titleTop >= 7.5 && v.over <= 0 && (c.rows[i][0] ? v.note.length === 0 : v.note.join() === EMPTY && v.arrows === 0) && v.marked && !v.emdash;
+          if (!ok) { allOk = false; bad.push(`${i}: ${JSON.stringify({ names: v.names, label: v.label, open: v.open, wired: v.wired, top: Math.round(v.titleTop), over: v.over, note: v.note, arrows: v.arrows })}`); }
+        }
+        log(allOk, `#ask ${c.id} ${w}: each row opens to exactly its mapped names and label, single-open, aria-controls wired, the finding sentence stays 8px or more below the thread top, no sideways overflow${bad.length ? " | " + bad.join(" ; ") : ""}`);
+        // Escape closes the open row and returns focus to it.
+        await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+        const esc = await page.evaluate(() => ({ open: [...document.querySelectorAll("#ask .dlg-depth-entry")].at(-1).querySelectorAll('[aria-expanded="true"]').length, focus: document.activeElement?.classList.contains("dlg-depth-entry__row") }));
+        log(esc.open === 0 && esc.focus, `#ask ${c.id} ${w}: Escape closes the open row and returns focus to its row`);
+        if (c.id === "split") {
+          await rows.nth(0).click(); await page.waitForTimeout(700);
+          const n1 = await page.locator("#ask [data-acc-next]").last(); await n1.click(); await page.waitForTimeout(500);
+          let v = await view(page);
+          log(v.names.join() === "Kai,Rae" && v.label === `3${EN}4 of 225`, `#ask split ${w}: next shows Kai, Rae, "${v.label}"`);
+          await n1.click(); await page.waitForTimeout(500);
+          v = await view(page);
+          log(v.names.length === 0 && v.label === "4 of 225 in sample" && v.note.join() === NOTE && v.nextDis === true && v.titleTop >= 7.5, `#ask split ${w}: end page "${v.label}" with the note, next disabled, title in view`);
+        }
+        if (c.id === "preference") {
+          // Hannah and Tomas: MOCK-DATA 4c, times and words copied (curly apostrophes, as the other quotes).
+          await rows.nth(0).click(); await page.waitForTimeout(600); const a = await view(page);
+          await rows.nth(1).click(); await page.waitForTimeout(600); const b = await view(page);
+          log(a.times[0] === `09:18${EN}09:35` && a.texts[0] === "I just want to know it’s here before the weekend." && b.times[0] === `12:04${EN}12:31` && b.texts[0] === "If I can send it back I’ll take the chance on a couch I haven’t sat on.", `#ask preference ${w}: Hannah 09:18${EN}09:35 and Tomas 12:04${EN}12:31 carry the MOCK-DATA 4c words`);
+        }
+        if (c.id === "ranked" || c.id === "by group") {
+          const al = await page.evaluate(() => { const row = [...document.querySelectorAll("#ask .dlg-depth-entry__row--bar")].at(-1); const r = (e) => e.getBoundingClientRect(); const l = row.querySelector(".dlg-depth-entry__label"), t = row.querySelector(".dlg-depth-entry__track"), ch = row.querySelector(".dlg-depth-entry__chev"); return [Math.abs(r(l).left - r(t).left), Math.abs(r(ch).right - r(t).right)]; });
+          log(al[0] <= 0.5 && al[1] <= 0.5, `#ask ${c.id} ${w}: label and bar track left edges, chevron and track right edges align to 0.5px (${al.map((x) => x.toFixed(2))})`);
+        }
+        await ctx.close();
+      }
+      // quotes: a flat paged tray, two at a time, no end page.
+      {
+        const { ctx, page } = await open(browser, "/dialogue/short", "light", w);
+        await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+        await ask(page, { text: "What did shoppers say" });
+        let v = await view(page);
+        log(v.names.join() === "Ana,Dev" && v.label === `1${EN}2 of 4` && v.prevDis === true && v.nextDis === false && v.titleTop >= 7.5 && v.marked, `#ask quotes ${w}: flat tray opens at Ana, Dev, "${v.label}", previous disabled, title in view`);
+        await page.locator("#ask [data-acc-next]").last().click(); await page.waitForTimeout(500);
+        v = await view(page);
+        log(v.names.join() === "Mei,Owen" && v.label === `3${EN}4 of 4` && v.nextDis === true && v.note.length === 0 && v.titleTop >= 7.5, `#ask quotes ${w}: next shows Mei, Owen, "${v.label}", and there is no end page (next disabled, no note)`);
+        await ctx.close();
+      }
+      // thin: one closed row, two plain people, then the follow-up split.
+      {
+        const { ctx, page } = await open(browser, "/dialogue/short", "light", w);
+        await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+        await ask(page, { chip: 3 });
+        let v = await view(page);
+        const row = await page.evaluate(() => { const e = document.querySelector("#ask .dlg-ask__flag .dlg-depth-entry"); return { rows: e.querySelectorAll(".dlg-depth-entry__row").length, text: e.querySelector(".dlg-depth-entry__row").innerText.replace(/\s+/g, " ").trim(), ex: e.querySelector(".dlg-depth-entry__row").getAttribute("aria-expanded"), bars: e.querySelectorAll(".dlg-depth-entry__track, .dp-chart-stack__bar").length, proposal: !!e.querySelector('.dlg-depth-entry__label[data-copy-status="proposal"]'), flag: !!document.querySelector("#ask .dlg-ask__flag .dp-low-signal") }; });
+        log(row.rows === 1 && row.text === "View the 2 people 2" && row.ex === "false" && row.bars === 0 && row.proposal && row.flag, `#ask thin ${w}: under the stone flag one closed C row "${row.text}" with no bar, marked as a proposal`);
+        await page.locator("#ask .dlg-ask__flag .dlg-depth-entry__row").click(); await page.waitForTimeout(900);
+        v = await view(page);
+        log(v.people.length === 2 && v.people[0].t === `Jen 08:15${EN}08:44` && v.people[1].t === `Noah 10:02${EN}10:20` && v.people.every((p) => p.tab === -1 && p.cur !== "pointer" && p.pill === 0) && v.names.length === 0 && v.arrows === 0 && v.note.join() === "Full transcripts for Jen and Noah are not included in this sample study." && v.marked && v.titleTop >= 7.5, `#ask thin ${w}: the 2 people are plain rows (no pill, no tab stop, no pointer) with Jen 08:15${EN}08:44 and Noah 10:02${EN}10:20, then the transcript note (the comma after the name is the shared ::after, so the DOM text has none)`);
+        await page.locator("#ask .dlg-ask__flag .dlg-suggest").last().click();
+        await page.waitForFunction(() => document.querySelectorAll("#ask .dlg-depth-entry__seg").length === 2, null, { timeout: 60000 }); await page.waitForTimeout(1400);
+        const f = await page.evaluate(() => { const e = [...document.querySelectorAll("#ask .dlg-depth-entry")].at(-1); const bar = e.querySelector(".dp-chart-stack__bar").getBoundingClientRect(); const s = [...e.querySelectorAll(".dlg-depth-entry__seg")].map((x) => x.getBoundingClientRect().width / bar.width); const rows = [...e.querySelectorAll(".dlg-depth-entry__row")].map((r) => r.innerText.replace(/\s+/g, " ").trim()); return { s, rows, title: e.closest(".dp-chart-viz-card").querySelector(".dp-chart-title").textContent }; });
+        log(f.rows.join("|") === "Read it as this Friday 88|Other 37" && Math.abs(f.s[0] - 88 / 125) < 0.02 && f.title.startsWith("88 of 125 repeat shoppers"), `#ask thin ${w}: the follow-up draws the 88 and 37 of 125 split (${f.rows.join(" | ")}; 88 segment ${(f.s[0] * 100).toFixed(1)}% of the bar)`);
+        const fr = page.locator("#ask .dlg-depth-entry").last().locator(".dlg-depth-entry__row");
+        await fr.nth(0).click(); await page.waitForTimeout(900); v = await view(page);
+        const ok88 = v.names.join() === "Ana" && v.label === "1 of 88" && v.titleTop >= 7.5;
+        await fr.nth(1).click(); await page.waitForTimeout(900); v = await view(page);
+        log(ok88 && v.names.join() === "Owen" && v.label === "1 of 37" && v.open === 1 && v.titleTop >= 7.5, `#ask thin ${w}: follow-up 88 opens Ana ("1 of 88"), 37 opens Owen ("1 of 37"), title in view`);
+        await ctx.close();
+      }
+    }
+    // The chips never leave an orphan word, and the preference question is a normal fifth chip.
+    for (const w of [1440, 390]) {
+      const { ctx, page } = await open(browser, "/dialogue/short", "light", w);
+      await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+      const chips = await page.$$eval("#ask .dlg-empty .dlg-suggest", (els) => els.map((e) => {
+        // React renders "+ " and the question as two text nodes, so walk them all and group the words by line.
+        const lines = new Map(); let all = "";
+        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        for (let tn = walker.nextNode(); tn; tn = walker.nextNode()) {
+          const text = tn.textContent; all += text; const re = /\S+/g; let m;
+          while ((m = re.exec(text))) { const r = document.createRange(); r.setStart(tn, m.index); r.setEnd(tn, m.index + m[0].length); const top = Math.round(r.getBoundingClientRect().top); lines.set(top, (lines.get(top) || 0) + 1); }
+        }
+        return { text: all.replace(/\u00a0/g, " ").trim(), lines: [...lines.entries()].sort((x, y) => x[0] - y[0]).map((x) => x[1]) };
+      }));
+      log(chips.length === 5 && chips[4].text.includes("Which delivery badge most changed confidence to add to cart?"), `#ask ${w}: five chips, the fifth is the preference question (${chips.length})`);
+      log(chips.every((c) => c.lines.length === 1 || c.lines[c.lines.length - 1] >= 2), `#ask ${w}: no chip ends on an orphan word (words per line: ${chips.map((c) => c.lines.join("+")).join(" | ")})`);
+      await ctx.close();
+    }
+    // 360: nothing runs off the side with an answer open.
+    {
+      const { ctx, page } = await open(browser, "/dialogue/short", "light", 360);
+      await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+      await ask(page, { chip: 2 });
+      await page.locator("#ask .dlg-depth-entry").last().locator(".dlg-depth-entry__row").first().click(); await page.waitForTimeout(900);
+      const o = await page.evaluate(() => ({ page: document.documentElement.scrollWidth - document.documentElement.clientWidth, thread: (() => { const sc = document.querySelector("#ask .dp-study-chat__scroll"); return sc.scrollWidth - sc.clientWidth; })(), tray: (() => { const t = document.querySelector("#ask .dlg-depth-entry__tray[data-open]").getBoundingClientRect(); const c = document.querySelector("#ask .dp-study-chat__scroll").getBoundingClientRect(); return [t.left - c.left, c.right - t.right]; })() }));
+      log(o.page <= 0 && o.thread <= 0 && o.tray[0] >= 0 && o.tray[1] >= 0, `360: no horizontal overflow with a ranked row open (page ${o.page}px, thread ${o.thread}px, tray inside the thread by ${o.tray.map((x) => x.toFixed(1))})`);
+      await ctx.close();
+    }
+    // The clip walkthrough: the finding sentence and its bar are pinned inside the card with the card's own fill; the quotes and the clip sit in the tray.
+    {
+      const { ctx, page } = await open(browser, "/dialogue/short", "light", 390);
+      await page.evaluate(() => document.querySelector('[data-short-slot="clip"]').scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(600);
+      const c = await page.evaluate(() => {
+        const s = document.querySelector('[data-short-slot="clip"]');
+        const pin = s.querySelector(".dlg-depth-pin");
+        const tray = s.querySelector(".dlg-depth-entry__tray[data-open]");
+        return { pin: !!pin, sticky: pin && getComputedStyle(pin).position, bg: pin && getComputedStyle(pin).backgroundColor, card: getComputedStyle(pin.closest(".dp-chart-viz-card")).backgroundColor, quoteInTray: !!tray?.querySelector(".dp-clip-quote"), clipInTray: !!tray?.querySelector(".dp-clip-quote--selected"), pager: tray?.querySelector(".dlg-depth-entry__pager-label")?.textContent, titleInPin: !!pin.querySelector(".dp-chart-title"), barInPin: !!pin.querySelector(".dp-chart-stack__bar"), stickyBand: s.querySelectorAll(".dlg-clip-sticky").length };
+      });
+      log(c.pin && c.sticky === "sticky" && c.bg === c.card && c.titleInPin && c.barInPin && c.quoteInTray && c.clipInTray && c.stickyBand === 0 && c.pager === `1${EN}2 of 225`, `390 clip poster: the finding sentence and bar are one sticky header on the card's own fill (${c.bg}), Ana and her open clip sit inside the tray with "${c.pager}" (no separate sticky band)`);
+      await ctx.close();
+    }
+    // The ask thread's top edge fades once scrolled, so a bubble never runs hard under the subtitle.
+    {
+      const { ctx, page } = await open(browser, "/dialogue/short", "light", 1440);
+      await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+      await ask(page, { chip: 2 });
+      await page.locator("#ask .dlg-depth-entry").last().locator(".dlg-depth-entry__row").first().click(); await page.waitForTimeout(900);
+      const m = await page.evaluate(() => { const sc = document.querySelector("#ask .dp-study-chat__scroll"); const cs = getComputedStyle(sc); return { st: sc.scrollTop, attr: sc.hasAttribute("data-scrolled"), mask: cs.maskImage || cs.webkitMaskImage }; });
+      log(m.st > 0 && m.attr && /linear-gradient/.test(m.mask), `#ask: once the thread is scrolled (${Math.round(m.st)}px) its top edge is masked (${m.mask.slice(0, 40)}...)`);
       await ctx.close();
     }
   }
-  // (o) Round 1213 part 5: chart 4 (preference rows) in #ask, behind ?charts=4; and the four-charts placeholder block in #data-viz.
+  // (o) Round 1214 part 1: the preference question is a normal fifth #ask chip (the ?charts=4 flag is gone); the four-charts placeholder block in #data-viz stays for part 2.
   {
-    const { parseCharts4 } = await import("../lib/dialogue/charts4.ts");
-    log(parseCharts4("?charts=4", "production") === false && parseCharts4("?charts=4", "preview") === true && parseCharts4("", "preview") === false && parseCharts4("?charts=3", undefined) === false, "?charts=4 parse: on in preview and dev, off in production, off without it");
     const PREF_Q = "Which delivery badge most changed confidence to add to cart?";
     for (const route of ["/dialogue", "/dialogue/short"]) {
       for (const w of [1440, 390]) {
@@ -415,53 +610,48 @@ try {
         log(order === 1, `${route} ${w}: four-charts block sits after the pairs figure and before the caption`);
         await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
         const chips = await page.$$eval("#ask .dlg-empty .dlg-suggest", (els) => els.map((e) => e.textContent));
-        log(chips.length === 4 && !chips.some((c) => c.includes(PREF_Q)), `${route} ${w}: default #ask has four chips and no preference chip (${chips.length})`);
-        const input = page.locator("#ask .dlg-ask__input");
-        await input.fill("Which delivery badge most changed confidence"); await page.keyboard.press("Enter"); await page.waitForTimeout(6000);
-        log((await page.locator("#ask .dp-chart-bars__row").count()) === 0, `${route} ${w}: default #ask has no preference route (no preference rows)`);
+        log(chips.length === 5 && chips[4].includes(PREF_Q), `${route} ${w}: default #ask has five chips, the fifth is the preference question (${chips.length})`);
         await ctx.close();
       }
     }
-    // Chart 4 bars are drawn like the ranked answer's: same fill, nothing at rest (no outline, shadow or border).
+    // Preference bars are drawn like the ranked answer's: same fill, nothing at rest (no outline, shadow or border).
     for (const w of [1440, 390]) {
-      const bars = (page) => page.evaluate(() => [...document.querySelectorAll("#ask .dp-chart-bars__bar")].map((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, ol: c.outlineStyle === "none" || parseFloat(c.outlineWidth) === 0, sh: c.boxShadow === "none", bd: parseFloat(c.borderTopWidth) === 0 }; }));
+      const bars = (page) => page.evaluate(() => [...document.querySelectorAll("#ask .dlg-depth-entry__fill")].map((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, ol: c.outlineStyle === "none" || parseFloat(c.outlineWidth) === 0, sh: c.boxShadow === "none", bd: parseFloat(c.borderTopWidth) === 0 }; }));
       const a = await open(browser, "/dialogue/short", "light", w);
       await a.page.locator("#ask").scrollIntoViewIfNeeded(); await a.page.waitForTimeout(600);
       await a.page.locator("#ask .dlg-ask__input").fill("What did shoppers ask for after checkout"); await a.page.keyboard.press("Enter");
-      await a.page.waitForFunction(() => document.querySelectorAll("#ask .dp-chart-bars__row").length === 5, null, { timeout: 20000 }); await a.page.waitForTimeout(1200);
+      await a.page.waitForFunction(() => document.querySelectorAll("#ask .dlg-depth-entry__row--bar").length === 5, null, { timeout: 60000 }); await a.page.mouse.move(0, 0); await a.page.waitForTimeout(1200);
       const rk = await bars(a.page); await a.ctx.close();
-      const c4 = await open(browser, "/dialogue/short?charts=4", "light", w);
+      const c4 = await open(browser, "/dialogue/short", "light", w);
       await c4.page.locator("#ask").scrollIntoViewIfNeeded(); await c4.page.waitForTimeout(600);
       await c4.page.locator("#ask .dlg-empty .dlg-suggest").nth(4).click();
-      await c4.page.waitForFunction(() => document.querySelectorAll("#ask .dp-chart-bars__row").length === 3, null, { timeout: 20000 }); await c4.page.mouse.move(0, 0); await c4.page.waitForTimeout(1200);
+      await c4.page.waitForFunction(() => document.querySelectorAll("#ask .dlg-depth-entry__row--bar").length === 3, null, { timeout: 60000 }); await c4.page.mouse.move(0, 0); await c4.page.waitForTimeout(1200);
       const pf = await bars(c4.page); await c4.ctx.close();
-      log(pf.length === 3 && pf.every((b) => b.bg === rk[0].bg && b.ol && b.sh && b.bd) && rk.every((b) => b.ol && b.sh && b.bd), `?charts=4 ${w}: chart 4 bars share the ranked answer's fill (${pf[0]?.bg} vs ${rk[0]?.bg}) with no outline, shadow or border at rest`);
+      log(pf.length === 3 && pf.every((b) => b.bg === rk[0].bg && b.ol && b.sh && b.bd) && rk.every((b) => b.ol && b.sh && b.bd), `${w}: preference bars share the ranked answer's fill (${pf[0]?.bg} vs ${rk[0]?.bg}) with no outline, shadow or border at rest`);
     }
     for (const w of [1440, 390]) {
       for (const how of ["chip", "typed", "typed-keyword"]) {
-        const { ctx, page } = await open(browser, "/dialogue/short?charts=4", "light", w);
+        const { ctx, page } = await open(browser, "/dialogue/short", "light", w);
         await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
-        const chips = await page.$$eval("#ask .dlg-empty .dlg-suggest", (els) => els.map((e) => e.textContent));
-        if (how === "chip") log(chips.length === 5 && chips[4].includes(PREF_Q), `?charts=4 ${w}: #ask has five chips, the fifth is the preference question (${chips.length})`);
         if (how === "chip") await page.locator("#ask .dlg-empty .dlg-suggest").nth(4).click();
         else { await page.locator("#ask .dlg-ask__input").fill(how === "typed" ? PREF_Q : "Which badge do shoppers prefer"); await page.keyboard.press("Enter"); }
-        await page.waitForFunction(() => document.querySelectorAll("#ask .dp-chart-bars__row").length === 3, null, { timeout: 20000 }).catch(() => {});
+        await page.waitForFunction(() => document.querySelectorAll("#ask .dlg-depth-entry__row--bar").length === 3, null, { timeout: 60000 }).catch(() => {});
         await page.waitForTimeout(800);
         const r = await page.evaluate(() => {
-          const rows = [...document.querySelectorAll("#ask .dp-chart-bars__row")].map((e) => e.textContent.replace(/\s+/g, " ").trim());
           const card = document.querySelector("#ask .dp-chart-viz-card");
-          return { rows, nums: ([...document.querySelectorAll("#ask .dp-chart-bars__value, #ask .dp-chart-bars__note")].map((e) => e.textContent).join(" ").match(/\d+/g) || []), values: [...document.querySelectorAll("#ask .dp-chart-bars__value")].map((e) => e.textContent.trim()) };
+          return { rows: document.querySelectorAll("#ask .dlg-depth-entry__row--bar").length, nums: (card.textContent.match(/\d+/g) || []), values: [...document.querySelectorAll("#ask .dlg-depth-entry__count")].map((e) => e.textContent.trim()), buttons: [...document.querySelectorAll("#ask .dlg-depth-entry__row--bar")].every((e) => e.tagName === "BUTTON") };
         });
-        log(r.rows.length === 3 && r.values.join("|") === "118 of 300|110 of 300|72 of 300", `?charts=4 ${w} ${how}: preference rows read ${r.values.join(", ")} in that order (${r.rows.length} rows)`);
-        log(r.nums.every((n) => ["118", "110", "72", "300"].includes(n)), `?charts=4 ${w} ${how}: no other numbers in the chart card (${r.nums.join(",")})`);
+        log(r.rows === 3 && r.buttons && r.values.join("|") === "118 of 300|110 of 300|72 of 300", `${w} ${how}: preference rows are buttons and read ${r.values.join(", ")} in that order (${r.rows} rows)`);
+        log(r.nums.every((n) => ["118", "110", "72", "300", "30", "50"].includes(n)), `${w} ${how}: no other numbers in the chart card (30 and 50 are in the existing badge names) (${r.nums.join(",")})`);
         await ctx.close();
       }
       const { ctx, page } = await open(browser, "/dialogue/short?charts=4", "light", w);
       await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
+      const five = await page.locator("#ask .dlg-empty .dlg-suggest").count();
       await page.locator("#ask .dlg-ask__input").fill("How do shoppers read the badge"); await page.keyboard.press("Enter");
-      await page.waitForSelector("#ask .dlg-depth-entry, #ask .dp-chart-stack", { timeout: 20000 }); await page.waitForTimeout(800);
-      const split = await page.evaluate(() => ({ title: document.querySelector("#ask .dp-chart-title")?.textContent, rows: document.querySelectorAll("#ask .dp-chart-bars__row").length }));
-      log(/225 of 300/.test(split.title || "") && split.rows === 0, `?charts=4 ${w}: "How do shoppers read the badge" still routes to the Friday split ("${split.title}")`);
+      await page.waitForSelector("#ask .dlg-depth-entry", { timeout: 60000 }); await page.waitForTimeout(800);
+      const split = await page.evaluate(() => ({ title: document.querySelector("#ask .dp-chart-title")?.textContent, bars: document.querySelectorAll("#ask .dlg-depth-entry__row--bar").length, segs: document.querySelectorAll("#ask .dlg-depth-entry__seg").length }));
+      log(/225 of 300/.test(split.title || "") && split.bars === 0 && split.segs === 2 && five === 5, `${w}: "How do shoppers read the badge" still routes to the Friday split ("${split.title}"), and ?charts=4 changes nothing (${five} chips)`);
       await ctx.close();
     }
   }

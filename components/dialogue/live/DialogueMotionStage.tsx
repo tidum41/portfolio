@@ -15,6 +15,7 @@ import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
 import { ANA_TRANSCRIPT, PARAGRAPH_ANSWER_WALL, PROBLEM_ANSWER, QUOTE_GROUPS, QUOTE_LIST, QUOTE_LIST_FRIDAY, remainingCount } from "@/lib/dialogue/product/sampleData";
 import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
+import ShortQuoteTray from "@/components/dialogue/short/ShortQuoteTray";
 import SyncedTranscript, { type TranscriptRow } from "@/components/dialogue/product/SyncedTranscript";
 import type { MotionDemo } from "@/components/dialogue/motion/stages";
 import { InfoCircleIcon } from "@/components/dialogue/product/icons";
@@ -346,7 +347,7 @@ export default function DialogueMotionStage({
     const el = rootRef.current?.querySelector<HTMLElement>(demo === "every" ? ".dp-side-sample__head" : ".dp-clip-quote--selected");
     if (!body || !el) return;
     const z = body.offsetHeight ? body.getBoundingClientRect().height / body.offsetHeight : 1; // the still is scaled
-    const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky");
+    const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky, .dlg-depth-pin");
     const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top;
     body.scrollTop = Math.max(0, (el.getBoundingClientRect().top - anchor) / z - 16);
   }, [beat, demo]);
@@ -507,7 +508,7 @@ export default function DialogueMotionStage({
         requestAnimationFrame(step);
       },
       // Clip open: one eased scroll that lands the element 16px under the pinned count band (or the body's top edge).
-      pinUnder: (sel: string, ms = 300) => { ms *= K(); const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); const el = scope().querySelector<HTMLElement>(sel); if (!body || !el) return; const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky"); const z = zoomOf(body); const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top; const from = body.scrollTop; const to = Math.max(0, from + (el.getBoundingClientRect().top - anchor) / z - 16); if (ms <= 0) { body.scrollTop = to; return; } const t0 = performance.now(); const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
+      pinUnder: (sel: string, ms = 300) => { ms *= K(); const body = scope().querySelector<HTMLElement>(".dlg-stage__body"); const el = scope().querySelector<HTMLElement>(sel); if (!body || !el) return; const sticky = body.querySelector<HTMLElement>(".dlg-clip-sticky, .dlg-depth-pin"); const z = zoomOf(body); const anchor = sticky ? sticky.getBoundingClientRect().bottom : body.getBoundingClientRect().top; const from = body.scrollTop; const to = Math.max(0, from + (el.getBoundingClientRect().top - anchor) / z - 16); if (ms <= 0) { body.scrollTop = to; return; } const t0 = performance.now(); const step = () => { const p = Math.min(1, (performance.now() - t0) / ms); body.scrollTop = Math.min(body.scrollHeight - body.clientHeight, from + (to - from) * ease(p)); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); },
       // P16 loop seam for add-only takes: a spacer one body tall lands under the chat and the body eases to it, so the
       // conversation scrolls up and out like a new chat. The panel, its header and composer never leave the card.
       clear: (ms = 700) => {
@@ -561,9 +562,9 @@ export default function DialogueMotionStage({
   const bubble = sent ? <UserMessageBubble>{QUESTION}</UserMessageBubble> : null;
 
   /* Lane rows: one component draws the bar, the legend rows and the open side's quotes, as in #depth-entry. The flow's cursor
-     hovers and presses the row (data-target), which is the same target as its bar segment. Quotes open in place under the row. */
-  /* The open side's quotes. In the clip flow they render under the pinned count card (as the default clip stage does), not inside the rows. */
-  const laneList = (id: SampleWhich) => {
+     hovers and presses the row (data-target), which is the same target as its bar segment. Quotes open in place under the row,
+     in the same paged tray as the live one (ShortQuoteTray): "1–2 of 225", previous disabled. */
+  const laneTray = (id: SampleWhich) => {
     const meta = SAMPLE_META[id];
     const lead = meta.rows[0];
     const tap = () => {
@@ -571,21 +572,24 @@ export default function DialogueMotionStage({
       setClipState(next);
       if (next) requestAnimationFrame(() => (window as unknown as { __dlg: { pinUnder: (s: string, ms?: number) => void } }).__dlg.pinUnder(".dp-clip-quote--selected", 300));
     };
-    const list = (
-      <div className="dp-side-sample" data-annotate-part="side-sample" data-side={id}>
-        <div className="dp-clip-quotes">
-          {meta.rows.map((q) => (
-            <QuoteRow key={q.participant} q={q} open={clip && q === lead} onTap={q === lead && demo === "clip" ? tap : undefined} playSec={playSec} transcript={demo === "clip" && q.participant === "Ana" ? ANA_TRANSCRIPT : undefined} />
-          ))}
-        </div>
-        <div className="dp-sources"><SourcePill name={`+${remainingCount(meta.count, meta.rows.length)} more`} time="" /></div>
-      </div>
+    const tray = (
+      <ShortQuoteTray
+        quotes={meta.rows}
+        total={meta.count}
+        playing={null}
+        onPlay={(p) => { if (p === null) setClipState(false); }}
+        renderQuote={(q) => (
+          <QuoteRow key={q.participant} q={q} open={clip && q === lead} onTap={q === lead && demo === "clip" ? tap : undefined} playSec={playSec} transcript={demo === "clip" && q.participant === "Ana" ? ANA_TRANSCRIPT : undefined} />
+        )}
+      />
     );
-    return frozen ? list : <Grow open>{list}</Grow>;
+    return frozen ? tray : <Grow open>{tray}</Grow>;
   };
-  const lanesEntry = lanes ? (
+  /** `title`: the clip walkthrough pins the finding sentence with the bar inside the card (the thread scrolls while the clip plays). */
+  const lanesEntry = (title?: ReactNode) => lanes ? (
     <ShortDepthEntry
       total={300}
+      pinTitle={title}
       segments={[
         { id: "friday", label: SAMPLE_META.friday.lane, value: SAMPLE_META.friday.count, focal: true },
         { id: "unsure", label: SAMPLE_META.unsure.lane, value: SAMPLE_META.unsure.count, remainder: true },
@@ -598,7 +602,7 @@ export default function DialogueMotionStage({
         if (next) setActivePerson(SAMPLE_META[next].rows[0].participant);
         setClipState(false);
       }}
-      renderSample={(id) => (demo === "clip" ? null : laneList(id as SampleWhich))}
+      renderSample={(id) => laneTray(id as SampleWhich)}
     />
   ) : null;
 
@@ -612,13 +616,10 @@ export default function DialogueMotionStage({
             <LoaderArcIcon className="dlg-spin" /> Analyzing interviews
           </p>
         ) : null}
-        {demo === "hero" ? (answered ? <div className="dlg-rise dlg-fill dlg-stage__item"><AnswerCard depthEntry={lanesEntry} /></div> : null) : demo === "clip" ? (
-          <>
-            {/* The count card stays pinned (the default clip stage's sticky card, same styling) while the open side's quotes and Ana's clip scroll under it. */}
-            <AnswerCard sticky pinned={clip || bodyScrolled} sideOpen={side} depthEntry={lanesEntry} />
-            <Grow open={!!side} className="dlg-stage__item">{laneList(side || "friday")}</Grow>
-          </>
-        ) : <div className="dlg-stage__item"><AnswerCard depthEntry={lanesEntry} /></div>}
+        {demo === "hero" ? (answered ? <div className="dlg-rise dlg-fill dlg-stage__item"><AnswerCard depthEntry={lanesEntry()} /></div> : null) : demo === "clip" ? (
+          /* The finding sentence and its bar stay pinned (sticky inside the card) while the open side's quotes and Ana's clip scroll under them, inside the tray. */
+          <AnswerCard depthEntry={lanesEntry} />
+        ) : <div className="dlg-stage__item"><AnswerCard depthEntry={lanesEntry()} /></div>}
       </>
     );
   } else if (demo === "hero") {

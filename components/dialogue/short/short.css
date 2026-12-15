@@ -20,8 +20,9 @@
 @container (min-width: 535px) {
   :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: contents; }
   :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: none; }
-  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --well-h: 611px; --poster-shift: -32px; --panel-h: 563px; }
-  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side,
+  /* r1214: hero and side hold the accordion's paged tray, so they are taller than the underline version (hero 563, side 447). Keep in step with LANES_PANEL_H in DialogueFlow. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --well-h: 761px; --poster-shift: -32px; --panel-h: 713px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --well-h: 629px; --poster-shift: 0px; --panel-h: 517px; }
   :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
   :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
   /* /dialogue only: stageBox heights (stages.ts EXTRA_H): picker 539, toggles 615, thin 535, each with a 56px top gutter. */
@@ -42,12 +43,13 @@
 /* Phones see only posters. Each poster's height is set before hydration, so nothing below it moves (390 CLS).
    --still-h: the poster's measured height at a 320px panel; --still-k = --still-h / 320, for slots narrower than 320. */
 @container (max-width: 534.98px) {
-  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --still-h: 752px; --still-k: 2.35; }
-  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --still-h: 470px; --still-k: 1.4688; }
+  /* r1214: re-measured with the paged tray open (the stage's natural height at a 320px panel). */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --still-h: 871px; --still-k: 2.7219; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --still-h: 565px; --still-k: 1.7656; }
   /* every is cut to 396 (not its 544 content height) so the body scrolls 218 and the count leaves the view, as the caption
      says: the count card's bottom meets the body top, as at 1440, and Mei's player stays whole below "Unsure 75". */
   :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --still-h: 396px; --still-k: 1.2375; --panel-h: 396px; }
-  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --still-h: 761.25px; --still-k: 2.3789; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --still-h: 846px; --still-k: 2.6438; }
   /* /dialogue only: natural heights of the picker, toggles and thin posters at a 320px panel. */
   :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --still-h: 290px; --still-k: 0.90625; }
   :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --still-h: 562px; --still-k: 1.75625; }
@@ -66,7 +68,7 @@
 :is(.dlg-short, .dlg-live-scope) .dlg-stage .dp-study-chat__composer-text { line-height: var(--text-meta-leading); }
 /* The flow stage restyles three things at rest (flows.css: no ring on the open segment, series-colored sample key, 16px
    under the pinned count). The beat poster takes the same three, so it matches the frame its flow stops on. */
-:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg:not(.dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]) { box-shadow: none !important; }
 :is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
 :is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
 :is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-clip-sample { gap: 16px; }
@@ -164,25 +166,89 @@
   .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
 }
 @media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }
-/* Round 1213 part 4: ?acc=b|c (data-acc on the root, set by ShortHoverSwitch; a is the default and has no attribute, so none of this applies to it).
-   b: a faint chevron at rest on desktop, one quiet tray around the open row and its sample, a closed hover that is lighter than open, and a live "+N more".
-   c: b with the "+N more" pill replaced by a paged footer. The tokens are the ones the rows already use. */
-.dlg-short[data-acc] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
-.dlg-short[data-acc] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { color: var(--dp-ink); }
-.dlg-short[data-acc] .dlg-depth-entry__tray { border-radius: var(--dp-radius-chip); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
-.dlg-short[data-acc] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
-/* Closed hover is a light tint; the open row sits on the tray (no fill of its own) and darkens one step on hover, two on press. */
-.dlg-short[data-acc] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 55%, transparent); }
-.dlg-short[data-acc] .dlg-depth-entry__row[aria-expanded="true"]:not([data-hover], [data-press], [data-flow-hover], [data-flow-press]) { background: transparent; }
-.dlg-short[data-acc] .dlg-depth-entry__foot { display: flex; }
+/* Round 1213 part 4 (kept for ?acc=b, which sets data-acc="b" on the root; a sets "a", c is the default and has its own block below).
+   b: a faint chevron at rest on desktop, one quiet tray around the open row and its sample, a closed hover that is lighter than open, and a live "+N more". */
+.dlg-short[data-acc="b"] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { color: var(--dp-ink); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__tray { border-radius: var(--dp-radius-chip); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 55%, transparent); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row[aria-expanded="true"]:not([data-hover], [data-press], [data-flow-hover], [data-flow-press]) { background: transparent; }
+.dlg-short[data-acc="b"] .dlg-depth-entry__foot { display: flex; }
 .dlg-short .dlg-depth-entry__end { margin: 0; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
-/* c: the quote pages share one grid cell, so the tray keeps the height of its tallest page and nothing below it moves. */
-.dlg-short .dlg-depth-entry__pages { display: grid; }
-.dlg-short .dlg-depth-entry__page { grid-area: 1 / 1; align-self: start; visibility: hidden; }
-.dlg-short .dlg-depth-entry__page[data-active] { visibility: visible; }
-.dlg-short .dlg-depth-entry__pager { display: flex; align-items: center; gap: 4px; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+
+/* Round 1214 part 1: accordion C, the default for every data type. These rules need [data-c] on .dlg-depth-entry (the split form under data-acc="c", and every
+   rows and flat form), so ?acc=a and ?acc=b keep the r1213 look. Geometry and steps are neon/HOVER.md, measured against the tokens already in use.
+   Alignment: the rows bleed 10px, the tray pads 4px and the row 6px, so the swatch, label and bar share one left edge and the chevron and bar one right edge.
+   Opening a row changes no x or y above it: the tray has the same 4px pad closed and open, and the ring paints with box-shadow only (T:79). */
+.dlg-short .dlg-depth-entry[data-c] { --acc-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__rows { gap: 2px; margin: calc(12px) calc(-1 * 10px) 0; }
+.dlg-short .dlg-depth-entry[data-c] > :not(.dlg-depth-entry__rows):not(.dlg-depth-pin):not(.dlg-live__bar) { margin-top: 12px; } /* the lead (thin flag) */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray { display: flex; flex-direction: column; padding: 4px; border-radius: var(--dp-radius-control); background: transparent; transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row { height: 36px; padding: 0 6px; border-radius: var(--dp-radius-card); background: transparent; transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
+/* Closed: hover and keyboard focus tint the row, press goes one step down to the nav fill. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 65%, transparent); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-press], [data-flow-press]):not([aria-expanded="true"]) { background: var(--dp-nav-active-bg); }
+/* Open: the row sits on the warm tray with no fill of its own; hover is Hover A's 6% ink step, press its 12%. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"] { background: transparent; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]):not([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-warm)); }
+/* Label, count and chevron. The chevron is there at rest on desktop and touch alike. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__label { transition: color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) :is(.dlg-depth-entry__chev, .dlg-depth-entry__label) { color: var(--dp-ink); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__label { font-weight: var(--dp-weight-medium); }
+/* The open tray's sample: 6px in the sample plus the tray's 4px is the 10px under the pager and beside the cards. Quote cards are 8px inside the 14px tray. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__sample { margin: 0; padding: 6px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray .dp-clip-quote { padding: calc(10px) 12px; border-radius: var(--dp-radius-chip); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray .dp-clip-quote__time { white-space: nowrap; }
+.dlg-short .dlg-depth-entry[data-c] .dp-clip-quotes { padding-bottom: 0; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__end { padding: 8px 0 0; }
+/* The rows form: label, count and chevron on line 1, the row's own bar track on line 2. Long labels wrap; the count and chevron stay on line 1. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; column-gap: 8px; row-gap: 6px; align-items: start; height: auto; min-height: 44px; padding: 6px 6px 8px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__label { white-space: normal; overflow-wrap: break-word; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__count { white-space: nowrap; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__chev { margin-top: 2px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__track { grid-column: 1 / -1; display: block; height: 8px; border-radius: calc(var(--ds-radius-xs) * 2); background: var(--dp-series-track); transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__fill { display: block; height: 8px; border-radius: calc(var(--ds-radius-xs) * 2); background: var(--row-fill); transition: background-color var(--acc-t); }
+/* The track would vanish on the warm tray, so a row that is hovered, pressed or open shows it on the surface fill. The bar follows the same steps as the segments. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"]) .dlg-depth-entry__track { background: var(--dp-surface); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-flow-hover]):not([aria-expanded="true"], [data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 86%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-press], [data-flow-press]):not([aria-expanded="true"]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 74%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]):not([data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 84%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 70%, var(--dp-ink)); }
+/* Bar segments. Rest is the palette's own series fill. The open segment keeps that pure fill and gets a padded ring: 2px of the card's own fill, then a 1px ink line,
+   painted by box-shadow so nothing moves (T:79), above its neighbour. Its inner seam takes the 2px bar radius so the ring has no spikes. */
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg { --seg: var(--dp-series-1); transition: background-color var(--acc-t), box-shadow var(--acc-t); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[data-index="1"] { --seg: var(--dp-series-2); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg:is([data-hover]):not([aria-expanded="true"], [data-press]) { background: color-mix(in srgb, var(--seg) 86%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[data-press]:not([aria-expanded="true"]) { background: color-mix(in srgb, var(--seg) 74%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"] { background: var(--seg) !important; box-shadow: 0 0 0 2px var(--dp-bg), 0 0 0 3px var(--dp-ink); position: relative; z-index: 2; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]:first-child { border-radius: calc(var(--ds-radius-xs) * 2) var(--dp-radius-bar) var(--dp-radius-bar) calc(var(--ds-radius-xs) * 2); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]:last-child { border-radius: var(--dp-radius-bar) calc(var(--ds-radius-xs) * 2) calc(var(--ds-radius-xs) * 2) var(--dp-radius-bar); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"][data-hover]:not([data-press]) { background: color-mix(in srgb, var(--seg) 84%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--seg) 70%, var(--dp-ink)) !important; }
+/* The walkthrough cursor hovers or presses a row: its segment takes the same step. */
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-hover]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-hover]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 86%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-press]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-press]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 74%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-hover]:not([data-flow-press])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-hover]:not([data-flow-press])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 84%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 70%, var(--dp-ink)) !important; }
+/* The pinned header: the finding sentence and its bar stay at the top of a scrolling thread (the clip walkthrough, #ask) on the card's own fill, bleeding to the
+   card's edges so nothing shows through at the sides or above. overflow: clip (not hidden) so the card is not itself a scroller and the sticky reaches the thread. */
+.dlg-short .dp-chart-viz-card:has(.dlg-depth-entry[data-pinned]) { overflow: clip; }
+.dlg-short .dlg-depth-pin { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 12px; margin: -16px -16px -4px; padding: 16px 16px 4px; background: var(--dp-bg); border-bottom: 1px solid transparent; transition: border-color var(--acc-t, 150ms); }
+.dlg-short .dlg-depth-pin[data-stuck] { border-bottom-color: var(--dp-border); }
+/* The paged footer: the label, then previous and next at the same x on every page. Only the active page renders, so the tray hugs it. */
+.dlg-short .dlg-depth-entry__qt { display: flex; flex-direction: column; }
+.dlg-short .dlg-depth-entry__pager { display: flex; align-items: center; gap: 4px; min-height: 28px; margin-top: 8px; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
 .dlg-short .dlg-depth-entry__pager-label { flex: 1; font-variant-numeric: tabular-nums; }
-.dlg-short .dlg-depth-entry__pager-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dp-radius-control); background: transparent; color: var(--dp-ink); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__pager-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dp-radius-chip); background: transparent; color: var(--dp-ink); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
 .dlg-short .dlg-depth-entry__pager-btn svg { width: 12px; height: 12px; }
 .dlg-short .dlg-depth-entry__pager-btn[data-acc-prev] svg { transform: rotate(-90deg); }
 .dlg-short .dlg-depth-entry__pager-btn[data-acc-next] svg { transform: rotate(-90deg); }
@@ -190,8 +256,17 @@
 .dlg-short .dlg-depth-entry__pager-btn:not(:disabled):active { background: var(--dp-nav-active-bg); }
 .dlg-short .dlg-depth-entry__pager-btn:disabled { color: var(--dp-faint); cursor: default; }
 .dlg-short .dlg-depth-entry__pager-btn:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
-@media (hover: none), (max-width: 600px) { .dlg-short .dlg-depth-entry__pager-btn { width: 44px; height: 44px; } }
-@media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__tray, .dlg-depth-entry__pager-btn) { transition: none; } }
+/* The thin answer's two people: plain rows, so no hover, no pointer, no pill. */
+.dlg-short .dlg-depth-entry__person { padding: calc(10px) 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); cursor: default; }
+.dlg-short .dlg-depth-entry__person .dp-clip-quote__who { margin: 0; }
+@media (hover: none), (max-width: 600px) {
+  .dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:not(.dlg-depth-entry__row--bar) { height: 44px; }
+  .dlg-short .dlg-depth-entry__pager-btn { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short :is(.dlg-depth-entry__tray, .dlg-depth-entry__pager-btn, .dlg-depth-entry__track, .dlg-depth-entry__fill, .dlg-depth-entry__label, .dlg-depth-pin) { transition: none; }
+  .dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg { transition: none; }
+}
 /* Round 1211 E: the ask demo. A fixed panel (448 x 600, or the full slot x 560 when narrow), so the page never moves as
    answers arrive; only the thread inside scrolls. */
 .dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { width: 100%; }
@@ -219,18 +294,17 @@
 .dlg-short .dlg-ask__flag { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .dlg-short .dlg-ask__flag > .dp-chart-viz-card { align-self: stretch; }
 .dlg-short .dlg-ask__label { margin: 8px 0 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-muted); }
-.dlg-short.dialogue-case-study .dlg-ask__ranked { background: transparent; }
-/* Ranked rows put the label and count on one line with the track under them, so no label is cut off in the panel. */
-.dlg-short .dlg-ask__ranked .dp-chart-bars__row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label value" "track track"; row-gap: 4px; }
-.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__label { grid-area: label; width: auto; white-space: normal; }
-.dlg-short .dlg-ask__ranked .dp-chart-bars__row > .dp-chart-bars__track { grid-area: track; }
-.dlg-short .dlg-ask__ranked .dp-chart-bars__row > span:last-child { grid-area: value; }
+.dlg-short.dialogue-case-study .dlg-ask__acc { background: transparent; overflow: clip; } /* clip, not hidden: the pinned finding sentence is sticky inside it */
 /* Phones: the demo takes the Paper 390 frames' 20px panel padding, so the querying row stays on one line. */
 @media (max-width: 600px) { .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 20px; } }
 @media (max-width: 374.98px) {
   .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 8px; }
   .dlg-short .dlg-short-ask .dlg-live .dp-querying { padding-inline: 8px; }
 }
+/* The thread's top edge fades, once scrolled, so a question bubble never runs hard under "Answering questions about this study". */
+.dlg-short .dlg-short-ask .dp-study-chat__scroll[data-scrolled] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 14px); mask-image: linear-gradient(to bottom, transparent 0, black 14px); }
+/* Chips never end on a lone word. */
+.dlg-short .dlg-short-ask .dlg-empty .dlg-suggest { text-wrap: pretty; }
 /* Round 1211 hover options for the quote rows and play chip, off unless ?hover=a|b|c sets data-qhover (ShortHoverSwitch).
    The colour tokens sit on the row, not the root: --dp-* is defined inside the product root, below .dlg-short. */
 /* Option A, tonal. */
@@ -297,7 +371,6 @@
 
 /* r1213 part 2: the Dropped status line opens a second figure inside one section, so it needs room above (the default sits under an h2). */
 .dlg-short .cs-status-line.dlg-short-dropped { margin: 40px 0 16px; }
-.dlg-short .dlg-depth-entry__sample:empty { display: none; } /* clip walkthrough: the quotes sit under the pinned count card, not in the rows */
 
 /* Round 1213 part 5: four chart forms, rough placeholder boxes. Neutral surface and hairline only, no chart colours. */
 .dlg-short .dlg-four { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

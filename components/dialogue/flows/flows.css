@@ -472,7 +472,8 @@
 .dlg-flow__stage .dlg-stage__analyzing { display: none; }
 
 /* Round 1209b: a segment's fill comes from its position in the equal-weight set (pal 1), never from selection. */
-.dlg-flow__stage .dlg-live .dlg-live__bar .dp-chart-stack__seg { box-shadow: none !important; }
+/* Accordion C (r1214): the open segment keeps its padded ring (short.css). */
+.dlg-flow__stage .dlg-live .dlg-live__bar .dp-chart-stack__seg:not(.dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]) { box-shadow: none !important; }
 .dlg-flow__stage .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
 .dlg-flow__stage .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
 
