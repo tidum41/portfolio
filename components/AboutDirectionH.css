@@ -1,0 +1,1268 @@
+/* About Direction H (?about=h, proposal-only — Round 6).
+ * Research-grounded centered editorial monograph sheet (780px max-width):
+ *   - 140px quiet left section-label rail + ~608px main editorial column (Benji Taylor, Paco Coursey, Rachel Chen, Emil Kowalski)
+ *   - ZERO numbered lists, ZERO horizontal dividers
+ *   - Compact 3x2 editorial contact-sheet photo grid locked strictly to text-column width (~196px desktop / ~108px phone)
+ *   - Physical musical instrument Listening section (Concept A: Crate Sleeve & CD Platter; Concept B: TP-7 Studio Deck)
+ * Strictly uses existing site design tokens from app/globals.css (zero raw hex colors).
+ */
+
+.about-h-root {
+  width: 100%;
+  background-color: var(--color-bg);
+  color: var(--color-text-1, var(--color-text-primary));
+  font-family: var(--font-sans);
+  --about-h-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-h-sheet {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding: 64px var(--space-3) var(--space-9);
+  display: flex;
+  flex-direction: column;
+  gap: 68px;
+}
+
+/* ── Shared Editorial Axis: optical dead-center 608px column with 140px left marginalia rail ── */
+.about-h-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 608px) 140px;
+  column-gap: var(--space-4);
+  align-items: start;
+  justify-content: center;
+}
+
+.about-h-rail {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.about-h-main {
+  grid-column: 2;
+  min-width: 0;
+}
+
+@media (max-width: 1040px) {
+  .about-h-sheet {
+    max-width: 828px;
+  }
+
+  .about-h-row {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+}
+
+/* ── Typography (Georgia headings, Helvetica Neue body, max weight 500) ── */
+.about-h-title {
+  font-family: var(--font-page-title);
+  font-size: var(--type-title, 36px);
+  font-weight: 400;
+  line-height: var(--type-title-lh, 42px);
+  letter-spacing: var(--type-tracking-title, -0.02em);
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+  text-wrap: balance;
+}
+
+.about-h-subline {
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3, var(--color-text-muted));
+  margin: 6px 0 0;
+}
+
+.about-h-section-heading {
+  font-family: var(--font-page-title);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+}
+
+.about-h-section-heading--sub {
+  font-size: 17px;
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+.about-h-body {
+  font-size: var(--type-base, 16px);
+  font-weight: 400;
+  line-height: var(--type-base-lh, 26px);
+  color: var(--color-text-2, var(--color-text-secondary));
+  margin: 0;
+}
+
+.about-h-kicker {
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3, var(--color-text-muted));
+  margin: 0;
+}
+
+/* ── 1. Intro ── */
+.about-h-intro-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.about-h-header {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Unnumbered plain editorial interests */
+.about-h-interests-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-h-interests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.about-h-interest-item {
+  font-size: var(--type-chrome, 15px);
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* Quiet inline social row (Jakub Krehel / Samuel Kraft / Paco Coursey) */
+.about-h-socials {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding-top: 2px;
+}
+
+.about-h-social-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3, var(--color-text-muted));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-text-3, var(--color-text-muted)) 32%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 180ms var(--about-h-ease),
+    text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-social-link:hover {
+    color: var(--color-text-1, var(--color-text-primary)) !important;
+    text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 65%, transparent);
+  }
+}
+
+/* Easter Egg #1: subtle dotted trigger on "rabbit holes" */
+.about-h-rabbit-trigger {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 28%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 180ms var(--about-h-ease),
+    text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-rabbit-trigger:hover,
+  .about-h-rabbit-trigger:focus-visible {
+    color: var(--color-text-1, var(--color-text-primary));
+    text-decoration-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.about-h-rabbit-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -34px;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes about-h-rabbit-traverse {
+  0% {
+    transform: translate3d(-24px, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  25% {
+    transform: translate3d(24%, -5px, 0);
+  }
+  50% {
+    transform: translate3d(50%, 0, 0);
+  }
+  75% {
+    transform: translate3d(76%, -5px, 0);
+  }
+  92% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(calc(100% + 24px), 0, 0);
+    opacity: 0;
+  }
+}
+
+.about-h-rabbit-runner {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 20px;
+  color: var(--color-text-1, var(--color-text-primary));
+  animation: about-h-rabbit-traverse 1.95s linear forwards;
+  will-change: transform, opacity;
+}
+
+.about-h-rabbit-svg {
+  display: block;
+  width: 18px;
+  height: 20px;
+}
+
+/* ── 2. Compact Editorial Contact-Sheet Photo Grid (NO title, NO copy, HOVER ONLY) ──
+ * Locked strictly to the ~608px text column: 3x2 at ~196px squares desktop, 3x2 ~108px phone. */
+.about-h-photos-section {
+  margin-top: -12px;
+}
+
+.about-h-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.about-h-photo-tile {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: var(--corner-sm, 4px);
+  background-color: var(--color-surface-1, var(--color-placeholder));
+  transition: opacity var(--work-focus-out, 160ms) ease-out;
+}
+
+.about-h-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1);
+  transition: transform 320ms var(--about-h-ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-photo-grid:has(.about-h-photo-tile:hover) .about-h-photo-tile:not(:hover) {
+    opacity: var(--work-focus-recede, 0.45);
+    transition: opacity var(--work-focus-in, 120ms) ease-out;
+  }
+
+  .about-h-photo-tile:hover .about-h-photo-img {
+    transform: scale(1.022);
+  }
+}
+
+/* ── 3. Experience & Organizations (ZERO dividers — Benji Taylor / Rachel Chen / Bruce Cao) ── */
+.about-h-career-group {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.about-h-exp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 2px;
+}
+
+.about-h-exp-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-items: baseline;
+  transition: opacity 180ms var(--about-h-ease);
+}
+
+.about-h-exp-company {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: var(--type-chrome, 15px);
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+}
+
+.about-h-exp-role {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-3, var(--color-text-muted));
+  margin: 0;
+}
+
+.about-h-exp-dates {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-3, var(--color-text-muted));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  justify-self: end;
+  margin: 0;
+}
+
+.about-h-exp-desc {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  margin: 0;
+}
+
+.about-h-inline-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+  transition: color 180ms var(--about-h-ease);
+}
+
+.about-h-ext-arrow {
+  font-size: 0.78em;
+  line-height: 1;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transition: opacity 180ms var(--about-h-ease);
+}
+
+.about-h-org-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.about-h-org-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  transition: opacity 180ms var(--about-h-ease);
+}
+
+.about-h-org-name {
+  font-size: var(--type-chrome, 15px);
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+  min-width: 0;
+}
+
+.about-h-org-role {
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-3, var(--color-text-muted));
+  text-align: right;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-exp-list:has(.about-h-exp-row:hover) .about-h-exp-row:not(:hover),
+  .about-h-org-list:has(.about-h-org-row:hover) .about-h-org-row:not(:hover) {
+    opacity: 0.44;
+  }
+
+  .about-h-exp-row:hover .about-h-ext-arrow,
+  .about-h-org-row:hover .about-h-ext-arrow,
+  .about-h-inline-link:focus-visible .about-h-ext-arrow {
+    opacity: 0.72;
+  }
+}
+
+/* ── 4. Listening (Personal Signature Music Instrument) ── */
+.about-h-music-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.about-h-music-copy {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  margin: 0;
+}
+
+.about-h-music-copy-link {
+  color: var(--color-text-1, var(--color-text-primary));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 180ms var(--about-h-ease), text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-music-copy-link:hover {
+    text-decoration-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.about-h-music-filter {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+  text-align: left;
+  cursor: pointer;
+  transition: color 180ms var(--about-h-ease);
+}
+
+.about-h-music-filter[data-active="true"] {
+  color: var(--color-text-1, var(--color-text-primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-music-filter:hover {
+    color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.about-h-player {
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.about-h-player:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 22%, transparent);
+  outline-offset: 8px;
+  border-radius: var(--corner-md, 8px);
+}
+
+/* Shared Track Meta + Hairline Scrubber */
+.about-h-track-title {
+  font-size: var(--type-base, 16px);
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.about-h-track-sub {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--type-sm, 14px);
+  line-height: 20px;
+  color: var(--color-text-3, var(--color-text-muted));
+  margin: 0;
+  max-width: 100%;
+}
+
+.about-h-live-tag {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0.78;
+}
+
+.about-h-scrub-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.about-h-scrub-hit {
+  position: relative;
+  width: 100%;
+  padding: 10px 0;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.about-h-scrub-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 14%, transparent);
+}
+
+.about-h-scrub-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background-color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-scrub-head {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 8px;
+  border-radius: 1px;
+  background-color: var(--color-text-1, var(--color-text-primary));
+  transform: translate(-50%, -50%) scaleY(0.8);
+  opacity: 0;
+  transition: opacity 160ms var(--about-h-ease), transform 160ms var(--about-h-ease);
+}
+
+.about-h-scrub-hit:hover .about-h-scrub-head,
+.about-h-scrub-hit:focus-visible .about-h-scrub-head,
+.about-h-player[data-playing="true"] .about-h-scrub-head {
+  opacity: 1;
+  transform: translate(-50%, -50%) scaleY(1);
+}
+
+.about-h-scrub-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transition: opacity 200ms var(--about-h-ease);
+}
+
+.about-h-scrub-times[data-visible="true"] {
+  opacity: 0.85;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * CONCEPT A (DEFAULT, RECOMMENDED): Crate Sleeve & CD Platter Deck
+ * ═══════════════════════════════════════════════════════════════ */
+.about-h-crate-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 24px 20px 26px;
+  border-radius: var(--corner-md, 8px);
+  background-color: var(--color-surface-1);
+}
+
+/* Fred Austin / Rauno inspired vertical-tick vernier index */
+.about-h-vernier {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+
+.about-h-vernier-reticle {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 14px;
+  height: 18px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 58%, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.about-h-vernier-tick {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 16px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+
+.about-h-vernier-tick[data-filtered-out="true"] {
+  opacity: 0.24;
+}
+
+.about-h-vernier-line {
+  width: 1px;
+  height: 10px;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 28%, transparent);
+  transition: height 200ms var(--about-h-ease), background-color 200ms var(--about-h-ease);
+}
+
+.about-h-vernier-tick[data-active="true"] .about-h-vernier-line {
+  height: 12px;
+  background-color: var(--color-text-1, var(--color-text-primary));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-vernier-tick:hover .about-h-vernier-line {
+    height: 13px;
+    background-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+/* Physical Sleeve Stage: depth-fanned sleeves + sliding brushed CD disc */
+.about-h-crate-stage {
+  position: relative;
+  width: 100%;
+  height: 224px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.about-h-sleeve-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 204px;
+  height: 204px;
+  transition:
+    transform 400ms var(--about-h-ease),
+    opacity 320ms var(--about-h-ease),
+    filter 340ms var(--about-h-ease);
+  will-change: transform, opacity;
+}
+
+.about-h-sleeve-slot[data-offset="0"] {
+  transform: translate(-50%, -50%) scale(1);
+  z-index: 5;
+  opacity: 1;
+  filter: blur(0px);
+}
+
+/* When playing, nudge active sleeve slightly left so the emerging CD sits balanced in center */
+.about-h-sleeve-slot[data-offset="0"][data-playing="true"] {
+  transform: translate(calc(-50% - 26px), -50%) scale(1);
+}
+
+.about-h-sleeve-slot[data-offset="-1"] {
+  transform: translate(calc(-50% - 104px), -50%) scale(0.81);
+  z-index: 4;
+  opacity: 0.78;
+  filter: blur(1.1px);
+}
+
+.about-h-sleeve-slot[data-offset="1"] {
+  transform: translate(calc(-50% + 104px), -50%) scale(0.81);
+  z-index: 4;
+  opacity: 0.78;
+  filter: blur(1.1px);
+}
+
+.about-h-sleeve-slot[data-offset="-2"] {
+  transform: translate(calc(-50% - 178px), -50%) scale(0.66);
+  z-index: 3;
+  opacity: 0.42;
+  filter: blur(2.4px);
+}
+
+.about-h-sleeve-slot[data-offset="2"] {
+  transform: translate(calc(-50% + 178px), -50%) scale(0.66);
+  z-index: 3;
+  opacity: 0.42;
+  filter: blur(2.4px);
+}
+
+.about-h-sleeve-slot[data-filtered-out="true"] {
+  opacity: 0.22 !important;
+}
+
+.about-h-sleeve-btn {
+  position: relative;
+  z-index: 2;
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  cursor: pointer;
+  box-shadow:
+    0 12px 26px color-mix(in srgb, #000000 14%, transparent),
+    0 2px 6px color-mix(in srgb, #000000 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 22%, transparent);
+  transition: transform 240ms var(--about-h-ease);
+}
+
+.about-h-sleeve-slot[data-offset="0"] .about-h-sleeve-btn:active {
+  transform: scale(0.985);
+}
+
+.about-h-sleeve-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Brushed CD Platter sliding behind the active sleeve */
+@keyframes about-h-disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.about-h-cd-wrap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 186px;
+  height: 186px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(calc(-50% + 26px), -50%);
+  transition: transform 420ms var(--about-h-ease);
+  filter: drop-shadow(0 6px 14px color-mix(in srgb, #000000 12%, transparent));
+}
+
+.about-h-cd-wrap[data-playing="true"] {
+  transform: translate(calc(-50% + 78px), -50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-sleeve-slot[data-offset="0"]:hover .about-h-cd-wrap[data-playing="false"] {
+    transform: translate(calc(-50% + 40px), -50%);
+  }
+}
+
+.about-h-cd-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--color-text-1, var(--color-text-primary));
+  animation: about-h-disc-spin 11s linear infinite;
+  animation-play-state: paused;
+}
+
+.about-h-cd-wrap[data-playing="true"] .about-h-cd-svg {
+  animation-play-state: running;
+}
+
+/* Footer block inside Crate Deck */
+.about-h-crate-footer {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.about-h-crate-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  max-width: 100%;
+}
+
+/* Tactile 3-key flush transport capsule (TP-7 / Poolsuite hardware feel) */
+.about-h-transport-capsule {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 44px);
+  border-radius: var(--corner-md, 8px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  border: 1px solid var(--color-border-strong);
+}
+
+.about-h-key-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  height: 36px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 160ms var(--about-h-ease),
+    color 160ms var(--about-h-ease),
+    transform 100ms ease;
+}
+
+.about-h-key-btn + .about-h-key-btn {
+  border-left: 1px solid var(--color-border);
+}
+
+.about-h-key-btn--play[data-playing="true"] {
+  background-color: var(--color-text-1, var(--color-text-primary));
+  color: var(--color-bg);
+}
+
+.about-h-key-btn:active {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-key-btn:hover {
+    color: var(--color-text-1, var(--color-text-primary));
+    background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 5%, transparent);
+  }
+
+  .about-h-key-btn--play[data-playing="true"]:hover {
+    background-color: var(--color-text-1, var(--color-text-primary));
+    color: var(--color-bg);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * CONCEPT B (?player=b): TP-7 Studio Deck & Borderless Tracklist
+ * ═══════════════════════════════════════════════════════════════ */
+.about-h-tp7-layout {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  column-gap: 24px;
+  row-gap: 20px;
+  align-items: start;
+}
+
+.about-h-tp7-chassis {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: var(--corner-md, 8px);
+  background-color: var(--color-surface-1);
+  border: 1px solid var(--color-border);
+}
+
+.about-h-tp7-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about-h-tp7-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-h-tp7-time {
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-tp7-state {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--color-text-3, var(--color-text-muted));
+}
+
+.about-h-tp7-state[data-playing="true"] {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-tp7-grille {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-tp7-stage {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 100%;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.about-h-tp7-cover {
+  position: relative;
+  z-index: 2;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  box-shadow: 0 6px 16px color-mix(in srgb, #000000 12%, transparent);
+  flex-shrink: 0;
+}
+
+.about-h-tp7-wheel-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin-left: -18px;
+  flex-shrink: 0;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-tp7-wheel {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: transform 240ms linear;
+}
+
+.about-h-tp7-wheel-wrap[data-playing="true"] .about-h-tp7-wheel {
+  animation: about-h-disc-spin 9s linear infinite;
+}
+
+.about-h-tp7-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.about-h-tp7-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-2);
+}
+
+.about-h-tp7-key {
+  appearance: none;
+  border: none;
+  background: transparent;
+  height: 36px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 90ms ease;
+}
+
+.about-h-tp7-key + .about-h-tp7-key {
+  border-left: 1px solid var(--color-border);
+}
+
+.about-h-tp7-key--play[data-playing="true"] {
+  background-color: var(--color-text-1, var(--color-text-primary));
+  color: var(--color-bg);
+}
+
+.about-h-tp7-key:active {
+  transform: scale(0.95);
+}
+
+/* Borderless, unnumbered vertical track index */
+.about-h-tp7-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 12px;
+}
+
+.about-h-tp7-list-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background-color: var(--color-text-1, var(--color-text-primary));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.about-h-tp7-row {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 160ms var(--about-h-ease);
+}
+
+.about-h-tp7-row[data-filtered-out="true"] {
+  opacity: 0.26;
+}
+
+.about-h-tp7-row-title {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 160ms ease;
+}
+
+.about-h-tp7-row[data-active="true"] .about-h-tp7-row-title {
+  font-weight: 500;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.about-h-tp7-row-artist {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-tp7-row:hover .about-h-tp7-row-title {
+    color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+/* ── Dark Mode Subtle Grounding ── */
+:root[data-theme="dark"] .about-h-sleeve-btn {
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ── Responsive: Tablet & Phone (<= 780px) ── */
+@media (max-width: 780px) {
+  .about-h-sheet {
+    max-width: 620px;
+    padding: 36px var(--space-3) var(--space-9);
+    gap: 52px;
+  }
+
+  .about-h-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+
+  .about-h-rail,
+  .about-h-main {
+    grid-column: 1;
+  }
+
+  .about-h-rail:empty {
+    display: none;
+  }
+
+  .about-h-title {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .about-h-photos-section {
+    margin-top: -8px;
+  }
+
+  .about-h-photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .about-h-career-group {
+    gap: 36px;
+  }
+
+  .about-h-exp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+
+  .about-h-exp-company {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .about-h-exp-dates {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .about-h-exp-role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .about-h-exp-desc {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 2px;
+  }
+
+  .about-h-org-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .about-h-org-role {
+    text-align: left;
+  }
+
+  .about-h-music-rail {
+    gap: 8px;
+  }
+
+  .about-h-crate-deck {
+    padding: 20px 14px 22px;
+    gap: 16px;
+  }
+
+  .about-h-crate-stage {
+    height: 188px;
+  }
+
+  .about-h-sleeve-slot {
+    width: 164px;
+    height: 164px;
+  }
+
+  .about-h-sleeve-slot[data-offset="0"][data-playing="true"] {
+    transform: translate(calc(-50% - 22px), -50%) scale(1);
+  }
+
+  .about-h-sleeve-slot[data-offset="-1"] {
+    transform: translate(calc(-50% - 78px), -50%) scale(0.8);
+  }
+
+  .about-h-sleeve-slot[data-offset="1"] {
+    transform: translate(calc(-50% + 78px), -50%) scale(0.8);
+  }
+
+  .about-h-sleeve-slot[data-offset="-2"] {
+    transform: translate(calc(-50% - 130px), -50%) scale(0.64);
+  }
+
+  .about-h-sleeve-slot[data-offset="2"] {
+    transform: translate(calc(-50% + 130px), -50%) scale(0.64);
+  }
+
+  .about-h-cd-wrap {
+    width: 148px;
+    height: 148px;
+    transform: translate(calc(-50% + 22px), -50%);
+  }
+
+  .about-h-cd-wrap[data-playing="true"] {
+    transform: translate(calc(-50% + 64px), -50%);
+  }
+
+  .about-h-tp7-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-h-tp7-stage {
+    justify-content: center;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .about-h-photo-tile,
+  .about-h-photo-img,
+  .about-h-exp-row,
+  .about-h-org-row,
+  .about-h-sleeve-slot,
+  .about-h-cd-wrap,
+  .about-h-key-btn,
+  .about-h-tp7-key,
+  .about-h-tp7-wheel,
+  .about-h-vernier-line {
+    transition: none !important;
+  }
+
+  .about-h-cd-svg,
+  .about-h-tp7-wheel-wrap[data-playing="true"] .about-h-tp7-wheel {
+    animation: none !important;
+  }
+
+  .about-h-rabbit-runner {
+    animation: none !important;
+    transform: translate3d(0, 0, 0);
+    opacity: 0.85;
+  }
+}

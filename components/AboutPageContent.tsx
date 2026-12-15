@@ -11,6 +11,7 @@ const AboutDirectionD = dynamic(() => import("@/components/AboutDirectionD"), { 
 const AboutDirectionE = dynamic(() => import("@/components/AboutDirectionE"), { ssr: false });
 const AboutDirectionF = dynamic(() => import("@/components/AboutDirectionF"), { ssr: false });
 const AboutDirectionG = dynamic(() => import("@/components/AboutDirectionG"), { ssr: false });
+const AboutDirectionH = dynamic(() => import("@/components/AboutDirectionH"), { ssr: false });
 
 /** Below-the-fold CDPlayer: reserves exact slot height (zero CLS) and mounts
  *  when approaching the viewport so ~900 KB of album art + dnd-kit never
@@ -137,15 +138,15 @@ export default function AboutPageContent({
   playEnter?: boolean;
   enterEpoch?: number;
 }) {
-  // Read ?about=d|e|f|g client-side after mount (no useSearchParams, zero hydration
+  // Read ?about=d|e|f|g|h client-side after mount (no useSearchParams, zero hydration
   // mismatch, zero effect on default /about).
-  const [aboutVariant, setAboutVariant] = useState<"default" | "d" | "e" | "f" | "g">("default");
+  const [aboutVariant, setAboutVariant] = useState<"default" | "d" | "e" | "f" | "g" | "h">("default");
 
   useEffect(() => {
     const readParam = () => {
       const v = new URLSearchParams(window.location.search).get("about")?.toLowerCase();
       setAboutVariant(
-        v === "d" ? "d" : v === "e" ? "e" : v === "f" ? "f" : v === "g" ? "g" : "default",
+        v === "d" ? "d" : v === "e" ? "e" : v === "f" ? "f" : v === "g" ? "g" : v === "h" ? "h" : "default",
       );
     };
     readParam();
@@ -164,6 +165,9 @@ export default function AboutPageContent({
   }
   if (aboutVariant === "g") {
     return <AboutDirectionG visible={visible} />;
+  }
+  if (aboutVariant === "h") {
+    return <AboutDirectionH visible={visible} />;
   }
 
   return (
