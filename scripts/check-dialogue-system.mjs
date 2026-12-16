@@ -17,7 +17,8 @@
 //   dialogue-depth scripts/check-dialogue-depth.mjs (depth explorations: tokens, reduced motion, sideways, dev gate) failed
 //   copy-scaffold  a visible [PLACEHOLDER, [Proposal or <Placeholder in the page, or [Proposal in the preview's why.tsx
 //   trial-palette  the page defaults ?charts=1 to a trial palette (?? "1|2|3" or => "1|2|3" on a palette line); trial palettes need ?pal
-//   s2-default     the page or lib/dialogue/s2.ts defaults ?s2pal to a palette (ramp B stays the default, Dec 7 brief)
+//   s2-default     (strict since r1214 part 2) every /dialogue page root sets the literal data-pal="1" (Palette 1 is the official chart palette, TASTE line 85, so no query
+//                  switches it), and lib/dialogue/s2.ts has no s2pal parse and no palette default
 //   annot-ink      an --dlg-annot-ink-* token is under 4.5:1 on its well (light: #eceae4 and white, dark: #1b1e21), equals a
 //                  reserved or series colour (JOOLA #8e0f60, teal #005d5d/#9ef0f0, cherry #b43f7f, any --dp-series-*), or sits
 //                  within 30 degrees of JOOLA's or teal's hue; each token needs exactly one light and one dark value
@@ -292,19 +293,21 @@ if (existsSync(DEPTH_GATE)) {
   }
 }
 
-// 6. Sprint 2: palette 1 (blue and brown) is the default on /dialogue. Each page root must set data-pal with "1" as its default
-// (a literal "1", or a query override that falls back to "1"); a missing, "2" or "3" default fails. The option switch itself may not default to a palette.
+// 6. Palette 1 (blue and brown) is the official chart palette on /dialogue (Mudit, Dec 14 2026, TASTE line 85; it retires ramp B for chart fills). Strict since r1214 part 2:
+// every page root on /dialogue, /dialogue/short and /dialogue/flows sets the literal data-pal="1", with no expression and no query override, and lib/dialogue/s2.ts
+// has no s2pal parse. (Earlier rounds allowed a query override that fell back to "1", and ramp B was the default.)
 {
   const S2 = "lib/dialogue/s2.ts";
-  for (const f of ["components/dialogue/short/DialogueShortContent.tsx", PAGE]) if (existsSync(join(ROOT, f))) {
+  for (const f of ["components/dialogue/short/DialogueShortContent.tsx", PAGE, "components/dialogue/flows/DialogueFlowsWorkbench.tsx"]) if (existsSync(join(ROOT, f))) {
     const lines = read(f).split("\n");
     const idx = lines.findIndex((l) => /\bdata-pal=/.test(l));
-    if (idx < 0) report(f, 1, "s2-default", 'page root has no data-pal, the default must be "1"');
-    else if (!/data-pal=(?:"1"|\{[^{}]*\?\?\s*"1"\s*\})/.test(lines[idx])) report(f, idx + 1, "s2-default", `palette default is not "1": ${lines[idx].trim().slice(0, 140)}`);
+    if (idx < 0) report(f, 1, "s2-default", 'page root has no data-pal, it must be the literal "1"');
+    else if (!/data-pal="1"/.test(lines[idx]) || /data-pal=\{/.test(lines[idx])) report(f, idx + 1, "s2-default", `data-pal is not the literal "1": ${lines[idx].trim().slice(0, 140)}`);
+    lines.forEach((l, i) => { if (/s2pal|s2\.pal\b|searchParams[^;]*\bpal\b/.test(l) && !/^\s*(\/\/|\/\*|\*)/.test(l) && !/removed|is gone/.test(l)) report(f, i + 1, "s2-default", `a query reads the palette: ${l.trim().slice(0, 140)}`); });
   }
   if (existsSync(join(ROOT, S2)))
     read(S2).split("\n").forEach((l, i) => {
-      if (/s2pal|data-pal|\bpal\b/.test(l) && /(\?\?|\|\||=>)\s*["'][123]["']/.test(l)) report(S2, i + 1, "s2-default", l.trim());
+      if (/s2pal|\bpal\b\s*[:=?]|\.pal\b/.test(l) && !/^\s*(\/\/|\/\*|\*)/.test(l) && !/is gone/.test(l)) report(S2, i + 1, "s2-default", `palette parse in s2.ts: ${l.trim()}`);
     });
   if (existsSync(join(ROOT, "app/globals.css"))) {
     const g = read("app/globals.css").split("\n");

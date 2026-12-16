@@ -89,11 +89,6 @@
 /* A two-line note centres on its anchor, with the leader at its middle. */
 .dlg-short.dialogue-case-study[data-s4] .dlg-fig-note { transform: translateY(-50%); }
 .dlg-short.dialogue-case-study[data-s4] .dlg-fig-note__leader { top: 50%; }
-.dlg-short .dlg-short-cap--phone { display: none; }
-@media (max-width: 600px) {
-  .dlg-short .dlg-short-cap--wide { display: none; }
-  .dlg-short .dlg-short-cap--phone { display: block; }
-}
 /* Round 1211 D2: a question, then the ruled-out card and the kept card side by side, hairline between rows. */
 .dlg-short .dlg-short-pair { display: flex; flex-direction: column; gap: 16px; }
 .dlg-short .dlg-short-pair + .dlg-short-pair { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--color-border-subtle); }
@@ -104,8 +99,6 @@
 .dlg-short .dlg-short-pair .dlg-chart-sheet { margin: 0; }
 /* Every card fills its own column: the product panel's padding would inset the kept cards from the ruled-out ones. */
 .dlg-short.dialogue-case-study .dlg-short-pair .dlg-templates__panel { padding: 0; }
-/* why.css maps the series back to ramp B inside any .dlg-chart-sheet without its own data-pal. The preference card takes the page's palette. */
-.dlg-short.dialogue-case-study .dlg-short-pair .dlg-chart-sheet .dialogue-product-root { --dp-series-1: inherit; --dp-series-2: inherit; --dp-series-3: inherit; --dp-series-outline: inherit; --dp-series-select: inherit; }
 @media (max-width: 600px) { .dlg-short .dlg-short-pair .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 /* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
 .dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
@@ -252,8 +245,8 @@
 .dlg-short .dlg-depth-entry__pager-btn svg { width: 12px; height: 12px; }
 .dlg-short .dlg-depth-entry__pager-btn[data-acc-prev] svg { transform: rotate(-90deg); }
 .dlg-short .dlg-depth-entry__pager-btn[data-acc-next] svg { transform: rotate(-90deg); }
-.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):hover { background: color-mix(in srgb, var(--dp-ink) 8%, transparent); }
-.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):active { background: var(--dp-nav-active-bg); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):is(:hover, [data-flow-hover]) { background: color-mix(in srgb, var(--dp-ink) 8%, transparent); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):is(:active, [data-flow-press]) { background: var(--dp-nav-active-bg); }
 .dlg-short .dlg-depth-entry__pager-btn:disabled { color: var(--dp-faint); cursor: default; }
 .dlg-short .dlg-depth-entry__pager-btn:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
 /* The thin answer's two people: plain rows, so no hover, no pointer, no pill. */
@@ -369,25 +362,202 @@
   .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
 }
 
-/* r1213 part 2: the Dropped status line opens a second figure inside one section, so it needs room above (the default sits under an h2). */
-.dlg-short .cs-status-line.dlg-short-dropped { margin: 40px 0 16px; }
+/* ───────── r1214 part 2: one page structure ─────────
+   One gap rule for every section (existing space tokens): kicker to h2 8, head to body 16, body to figure 24, figure to caption 16,
+   sub-decision 48 (32 at 600px and under). Every element after the first in a section sets its own margin-top, and nothing sets a bottom
+   margin, so the gap between two things is the same wherever they sit. Text is 65ch at most; figures keep the 640 lock. */
+.dlg-short.dialogue-case-study .dialogue-cs-section { --gap-head: var(--space-2); --gap-fig: var(--space-3); --gap-sub: var(--space-5); }
+@media (max-width: 600px) { .dlg-short.dialogue-case-study .dialogue-cs-section { --gap-sub: var(--space-4); } }
+.dlg-short.dialogue-case-study .dialogue-cs-section :is(.cs-kicker, .cs-claim-h2, .cs-status-line, .cs-prose, .cs-rule-head, .cs-caption, .cs-figure, .dlg-short-fighead, .dlg-short-beats, .dlg-short-key, .dlg-short-notes, .dlg-short-measure, .dlg-short-tiles) { margin-bottom: 0; }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > * + * { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-claim-h2 { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-status-line { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > :is(.cs-figure, .dlg-short-slot, .dlg-short-beats, .dlg-short-fighead, .dlg-short-key) { margin-top: var(--gap-fig); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-fighead + :is(.cs-figure, .dlg-short-slot, .dlg-short-fighead) { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > :is(.cs-rule-head, .dlg-short-measure) { margin-top: var(--gap-sub); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-lead { margin-top: var(--space-4); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-caption { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-notes { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dlg-short-measure > * + * { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-lead { margin-top: 0; }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-tiles { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-measure__kicker { margin-top: var(--gap-fig); }
+.dlg-short.dialogue-case-study :is(.cs-prose, .dlg-short-line, .cs-caption, .cs-status-line) { max-width: 65ch; }
+.dlg-short.dialogue-case-study .dialogue-cs-section .cs-rule-head { max-width: 65ch; }
+.dlg-short .dlg-short-slot:empty { display: none; }
+.dlg-short .dlg-short-lead .cs-rule-head__num { display: none; }
 
-/* Round 1213 part 5: four chart forms, rough placeholder boxes. Neutral surface and hairline only, no chart colours. */
-.dlg-short .dlg-four { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.dlg-short .dlg-four__item { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--color-placeholder); border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-primary); font-size: var(--ds-text-xs); line-height: 1.4; }
-.dlg-short .dlg-four__tag { color: var(--color-text-secondary); }
-.dlg-short .dlg-four__form { font-weight: 600; }
-.dlg-short .dlg-four__q { color: var(--color-text-secondary); }
-@media (max-width: 600px) { .dlg-short .dlg-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .dlg-short .dlg-four__item { padding: 12px; } }
+/* The head above a figure: a tag in caption ink, then what the figure shows. */
+.dlg-short .dlg-short-fighead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); max-width: 640px; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-primary); }
+.dlg-short .dlg-short-fighead__tag { color: var(--color-text-primary); }
+/* The short line after the step word, and a reason under the head, are muted. */
+.dlg-short .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), .dlg-short .dlg-strip__mark .dlg-short-fighead__text { font-family: var(--font-sans); font-weight: 400; color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), html[data-theme="dark"] .dlg-short .dlg-strip__mark .dlg-short-fighead__text { color: var(--dlg-dark-muted); }
+.dlg-short .dlg-short-fighead__line { flex-basis: 100%; }
 
-/* Round 1213 part 6: iteration strip and Ask Mudit list. Neutral surface, hairline and muted ink only. */
-.dlg-short .dlg-iter { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.dlg-short .dlg-iter__card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; background: var(--color-placeholder); border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-primary); font-size: var(--ds-text-xs); line-height: 1.4; overflow-wrap: anywhere; }
-.dlg-short .dlg-iter__img { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--dp-radius-chip); color: var(--color-text-secondary); }
-.dlg-short .dlg-iter__title { font-weight: 600; color: var(--color-text-primary); }
-.dlg-short .dlg-iter__line, .dlg-short .dlg-iter__reason, .dlg-short .dlg-iter__ask { margin: 0; }
-.dlg-short .dlg-iter__reason, .dlg-short .dlg-iter__ask, .dlg-short .dlg-iter__note, .dlg-short .dlg-iter__ask-list { color: var(--color-text-secondary); }
-.dlg-short .dlg-iter__src { margin: 0; color: var(--color-text-secondary); font-size: var(--ds-text-xs); }
-.dlg-short .dlg-iter__note { margin: 16px 0 0; font-size: var(--ds-text-xs); line-height: 1.4; }
-.dlg-short .dlg-iter__ask-list { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-xs); line-height: 1.4; }
-@media (max-width: 600px) { .dlg-short .dlg-iter { grid-template-columns: minmax(0, 1fr); } }
+/* Goal and Challenge: two short beats side by side, stacked at 600px and under. */
+.dlg-short .dlg-short-beats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); row-gap: var(--space-3); max-width: 640px; }
+.dlg-short .dlg-short-beat { min-width: 0; }
+.dlg-short .dlg-short-beat__label { margin: 0 0 var(--space-1); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-beat__label { color: var(--dlg-dark-muted); }
+.dlg-short.dialogue-case-study .dlg-short-beat .cs-prose { max-width: none; margin: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-short-beats { grid-template-columns: minmax(0, 1fr); } }
+
+/* The Before notes: gutter notes above 600px, a list under the figure at 600px and under. */
+.dlg-short .dlg-short-notes { display: none; list-style: none; padding: 0; max-width: 65ch; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-secondary); }
+.dlg-short .dlg-short-notes li + li { margin-top: var(--space-1); }
+@media (max-width: 600px) { .dlg-short .dlg-short-notes { display: block; } }
+
+/* The key under the live card: three plain lines in caption type. */
+.dlg-short .dlg-short-key { list-style: none; padding: 0; max-width: 65ch; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-secondary); }
+.dlg-short .dlg-short-key li + li { margin-top: var(--space-1); }
+
+/* Learnings: a lead is an h3 in the numbered head's type, without the number. */
+.dlg-short .dlg-short-lead { display: block; }
+
+/* Measuring success: four numbered tiles on the figure ground (numbers by CSS counter), 2 x 2 at 1440, one column at 600px and under. */
+.dlg-short .dlg-short-tiles { list-style: none; padding: 0; counter-reset: dlg-tile; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); max-width: 640px; }
+.dlg-short .dlg-short-tile { counter-increment: dlg-tile; display: flex; align-items: baseline; gap: var(--space-1); min-width: 0; padding: var(--space-2); border-radius: var(--radius-control); background: var(--figure-well-dialogue); box-shadow: inset 0 0 0 1px var(--figure-well-border); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.dlg-short .dlg-short-tile::before { content: counter(dlg-tile); flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-dark-muted); }
+@media (max-width: 600px) { .dlg-short .dlg-short-tiles { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sections: the same section gap under each, and 96px of room above when a TOC item scrolls to one (the old inline style, now a rule). */
+.dlg-short .dialogue-cs-section { padding-bottom: 0; margin-bottom: var(--dialogue-section-gap); scroll-margin-top: var(--space-8); }
+.dlg-short .cs-takeaway { scroll-margin-top: var(--space-8); }
+
+/* ───────── r1214 part 3: diagrams and annotated visuals ─────────
+   Figure ground: the DialogueRachelFrame well. Nodes: the surface fill, a 1px hairline, an 8px radius. Arrows are inline SVG, 1.5px, fixed size heads. Text is 12px or more
+   (the Paper images and the scaled product stills are pictures of product UI, so their inner text is not diagram text). Chart marks come from the chart tokens, in the product's own chart parts. */
+.dlg-short .dlg-short-slot > .cs-figure { margin: 0; }
+/* Muted ink in a figure is the secondary text color: the caption ink falls just under 4.5:1 on the well. */
+.dlg-short .dlg-fig { --node-bg: var(--color-badge-bg); --node-line: var(--dlg-guide-rule); --ink-muted: var(--color-text-secondary); }
+.dlg-short .dlg-fig .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), .dlg-short .dlg-fig .dlg-strip__mark .dlg-short-fighead__text, html[data-theme="dark"] .dlg-short .dlg-fig .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), html[data-theme="dark"] .dlg-short .dlg-fig .dlg-strip__mark .dlg-short-fighead__text { color: var(--ink-muted); }
+.dlg-short .dlg-fig__node { box-sizing: border-box; min-width: 0; background: var(--node-bg); border: 1px solid var(--node-line); border-radius: var(--radius-control); }
+.dlg-short .dlg-fig__title { display: block; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.35; color: var(--color-text-primary); }
+.dlg-short .dlg-fig__sub { display: block; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__cardhead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__arrow { display: block; flex: 0 0 auto; color: var(--ink-muted); }
+.dlg-short .dlg-fig .dlg-short-fighead { margin: 0 0 var(--space-1); max-width: none; }
+.dlg-short .dlg-fig ul, .dlg-short .dlg-fig ol { list-style: none; margin: 0; padding: 0; }
+
+/* D1: four nodes, arrows between, one return wire under them with its label. */
+.dlg-short .dlg-flow4 { display: grid; grid-template-columns: repeat(7, auto); grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); column-gap: var(--space-1); align-items: stretch; }
+.dlg-short .dlg-flow4__node { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+.dlg-short .dlg-flow4__node[data-accent] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-flow4__arrow { display: flex; align-items: center; justify-content: center; }
+.dlg-short .dlg-flow4__wire { position: relative; height: 24px; margin: 0 calc((100% - 120px) / 8); border: 1.5px solid var(--ink-muted); border-top: 0; border-radius: 0 0 var(--radius-control) var(--radius-control); color: var(--ink-muted); }
+.dlg-short .dlg-flow4__head { position: absolute; left: 0; top: 0; transform: translate(-7.25px, -3px); display: block; }
+.dlg-short .dlg-flow4__back { position: relative; display: flex; align-items: center; gap: var(--space-1); width: max-content; max-width: 100%; margin: calc(-1 * 10px) auto 0; padding: 0 var(--space-1); background: var(--figure-well); font-size: var(--dlg-fs-13); line-height: 20px; color: var(--ink-muted); }
+.dlg-short .dlg-flow4__ret { display: none; flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-flow4 { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .dlg-short .dlg-flow4__arrow { height: 28px; }
+  .dlg-short .dlg-flow4__arrow .dlg-fig__arrow { transform: rotate(90deg); }
+  .dlg-short .dlg-flow4__wire { display: none; }
+  .dlg-short .dlg-flow4__back { width: auto; margin: var(--space-2) 0 0; padding: 0; background: none; }
+  .dlg-short .dlg-flow4__ret { display: block; }
+}
+
+/* D2: four findings (2 x 2) and the map from what customers asked to what an answer needs. */
+.dlg-short .dlg-tiles4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+.dlg-short .dlg-tiles4__tile { display: flex; flex-direction: column; gap: 4px; padding: var(--space-2); }
+.dlg-short .dlg-tiles4__num { font-family: Georgia, serif; font-weight: 500; font-size: var(--dlg-fs-28); line-height: 34px; color: var(--color-text-primary); }
+.dlg-short .dlg-tiles4__text { font-size: var(--fs-meta); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-tiles4__src { margin-top: auto; padding-top: 4px; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-map { display: grid; grid-template-columns: minmax(0, 1.15fr) 40px minmax(0, 1fr); align-items: stretch; margin-top: var(--space-3); }
+.dlg-short .dlg-map > section { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dlg-short .dlg-map__card { padding: 12px 16px; gap: 0 !important; }
+.dlg-short .dlg-map__card .dlg-fig__cardhead { padding-bottom: 8px; }
+.dlg-short .dlg-map__rows { display: flex; flex-direction: column; }
+.dlg-short .dlg-map__row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--node-line); }
+.dlg-short .dlg-map__q { font-size: var(--fs-meta); line-height: 1.35; color: var(--color-text-primary); }
+.dlg-short .dlg-map__who { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-map__arrow { display: flex; align-items: center; justify-content: center; padding-top: 24px; }
+.dlg-short .dlg-map__righthead { padding: 0 0 0 2px; }
+.dlg-short .dlg-map__node { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 12px 16px; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-tiles4__num { font-size: var(--dlg-fs-22); line-height: 28px; }
+  .dlg-short .dlg-map { grid-template-columns: minmax(0, 1fr); }
+  .dlg-short .dlg-map__arrow { height: 32px; padding: 0; }
+  .dlg-short .dlg-map__arrow .dlg-fig__arrow { transform: rotate(90deg); }
+}
+
+/* D3: the real answer card, static, at its natural width on the left; the callouts sit in the right gutter level with their zones. */
+.dlg-short .dlg-fig__card { width: calc(423px); max-width: 100%; }
+.dlg-short .dlg-fig__card .dialogue-product-root { background: transparent; overflow: visible; }
+.dlg-short .dlg-fig__card .dlg-depth-entry__row { cursor: default; }
+.dlg-short .dlg-short-notes--num { list-style: decimal; padding-left: 20px; }
+/* D5 and D6: the counts figures. */
+.dlg-short .dlg-fig__explored .dlg-thin-miss { max-width: none; margin: 0; zoom: 1; }
+.dlg-short .dlg-fig__explored .dlg-counts-x { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-fig__explored .dlg-counts-x { align-items: stretch; }
+.dlg-short .dlg-fig__explored .dlg-match__half { display: flex; flex-direction: column; min-width: 0; }
+.dlg-short .dlg-fig__explored .dlg-match__half > .dlg-edge__panel { flex: 1 1 auto; }
+.dlg-short .dlg-fig__explored .dlg-edge__panel > .dp-chart-viz-card { flex: 1 1 auto; }
+.dlg-short .dlg-fig__explored .dlg-templates__panel, .dlg-short .dlg-fig__explored .dlg-mini { padding: 0; }
+.dlg-short.dialogue-case-study .dlg-fig .dlg-match__tag { zoom: 1; margin: 0 0 var(--space-1); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.5; max-width: none; color: var(--color-text-primary); }
+.dlg-short .dlg-fig .dlg-match__note { margin: var(--space-1) 0 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__final { margin-top: var(--space-3); }
+.dlg-short .dlg-fig__final .dlg-fig__card { width: 100%; }
+@media (max-width: 600px) { .dlg-short .dlg-fig__explored .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+.dlg-short .dlg-fig__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-fig__col { min-width: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-fig__two { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+/* 1.2: the live bar takes the Paper crop's proportions (812 x 152): same bar inset, height and legend row, scaled to the column. */
+.dlg-short .dlg-pal__crop, .dlg-short .dlg-pal__livewrap { container-type: inline-size; aspect-ratio: 812 / 152; border-radius: var(--radius-control); overflow: hidden; background: var(--color-badge-bg); }
+.dlg-short .dlg-paper--flat { width: 100%; border-radius: var(--radius-control); overflow: hidden; }
+.dlg-short .dlg-pal__live { box-sizing: border-box; width: 100%; height: 100%; padding: 1.97cqw 3.94cqw 0; background: var(--dp-card); overflow: visible; }
+.dlg-short .dlg-pal__live .dp-chart-stack { gap: 0; }
+.dlg-short .dlg-pal__live .dp-chart-stack__bar { height: 5.79cqw; min-height: 0; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lanes { margin-top: 4.85cqw; flex-wrap: nowrap; gap: 8px; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lanes * { font-size: var(--ds-text-xs); line-height: 16px; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lane-share { display: none; }
+
+/* D7b: a live still, scaled to its column and cut between lines of text, to the control and the answer head. */
+.dlg-short .dlg-crop { --cut-h: 240px; position: relative; height: var(--cut-h); overflow: hidden; border-radius: var(--radius-control); background: var(--color-badge-bg); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-crop__inner { width: calc(100% * 535 / 423); margin-left: calc(-100% * 56 / 423); margin-top: var(--cut-top, 0px); }
+.dlg-short .dlg-crop:not([data-cut]) { visibility: hidden; }
+
+/* D7c, D9: Paper panels. The radius scales with the width (28px at 896) and the shadow is the chat panel's. */
+.dlg-short .dlg-paper { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; cursor: zoom-in; }
+.dlg-short .dlg-paper img { display: block; width: 100%; height: auto; }
+.dlg-short .dlg-paper:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 3px; }
+.dlg-short .dlg-paper--panel { border-radius: 3.125% / 2.3%; overflow: hidden; box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-paper--card { border-radius: 2.6% / 3.9%; overflow: hidden; box-shadow: 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.dlg-short .dlg-strip__item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-strip__frame { position: relative; margin-bottom: 4px; }
+.dlg-short .dlg-strip__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-strip__mark { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-strip__mark:empty { display: none; }
+.dlg-short .dlg-ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 1.5px solid var(--color-text-primary); border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-bg) 85%, transparent); pointer-events: none; }
+html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color: var(--color-bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-text-primary) 85%, transparent); }
+.dlg-short .dlg-ring--key { position: static; flex: 0 0 16px; margin: 0; border-color: var(--color-text-primary); box-shadow: none; }
+@media (max-width: 600px) { .dlg-short .dlg-strip { grid-template-columns: minmax(0, 1fr); } }
+/* D7d: the Paper frame at about 300 wide, then tag, name and line. */
+.dlg-short .dlg-entries { display: flex; flex-direction: column; gap: var(--space-3); }
+.dlg-short .dlg-entries__row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+.dlg-short .dlg-entries__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-entries__tag { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+@media (max-width: 600px) { .dlg-short .dlg-entries__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+
+/* D4: four chart templates. A mini chart from the chart tokens, the form and its question, then the basis. */
+.dlg-short .dlg-tpl { display: flex; flex-direction: column; gap: var(--space-1); }
+.dlg-short .dlg-tpl__row { display: grid; grid-template-columns: 224px minmax(0, 1fr) 150px; gap: var(--space-3); align-items: center; padding: var(--space-2); }
+.dlg-short .dlg-tpl__chart { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-bg); overflow: visible; pointer-events: none; }
+.dlg-short .dlg-tpl__chart .dp-chart-stack__lanes { flex-wrap: wrap; gap: 2px 12px; }
+.dlg-short .dlg-tpl__what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-tpl__q { color: var(--color-text-secondary); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-tpl__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* 2.3 key: three short notes under the live card, each under its own hairline. */
+.dlg-short .dlg-short-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); max-width: 640px; }
+.dlg-short .dlg-short-key li { margin: 0 !important; padding-top: var(--space-1); border-top: 1px solid var(--dlg-guide-rule); font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--caption-ink); }
+@media (max-width: 600px) { .dlg-short .dlg-short-key { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+/* The product CSS takes the padding off any frame that holds a .dlg-demo (the hero and posters); a figure frame here keeps its 20px. */
+.dlg-short.dialogue-case-study .cs-figure .dialogue-rachel-frame.dlg-fig:has(.dlg-demo) > .dialogue-rachel-frame__pad { padding: 20px; }
+.dlg-short .dlg-crop { margin-top: var(--space-1); }
+@media (min-width: 601px) { .dlg-short .dlg-fig--pairs .dlg-short-fighead { min-height: 72px; align-content: flex-start; } }

@@ -132,7 +132,7 @@ export function FigureNotes({ panel, notes }: { panel: string; notes: FigureNote
   useEffect(() => {
     const root = ref.current;
     const frame = root?.closest(".dialogue-rachel-frame");
-    const still = frame?.querySelector(".dlg-live-still");
+    const still = frame?.querySelector(".dlg-live-still") ?? frame?.querySelector("[data-notes-host]");
     if (!root || !frame || !still) return;
     const measure = () => {
       // S4 fix F1: look the panel up on every measure. LiveStill remounts it when the phone layout flips (its key), and the
@@ -190,7 +190,7 @@ function LevelReasoning({ letter, label, reasoning }: { letter: string; label: s
 
 /* Preview gate (Nov 28 2026): ?charts=1 swaps the templates figure for the dev sheet's why=b figure (four readability
    picks plus the ruled-out band). Read on the client like ?pal, so the server render and first paint are the default
-   page. Off in production until Mudit OKs it. With no ?pal the figure draws ramp B, like the rest of the page (rebuild1 iteration 2). A trial palette shows only with an explicit ?pal=1|2|3, because each one changes the cherry hard rule and needs Mudit's OK before it leaves ?pal (decisions.md 2026-11-27). Sprint 2's ?s2pal (lib/dialogue/s2.ts) is the page-wide twin of ?pal: it sets data-pal on the page root, so every static figure takes the trial palette. Takes stay ramp B until S6. */
+   page. Off in production until Mudit OKs it. With no ?pal the figure draws ramp B, like the rest of the page (rebuild1 iteration 2). A trial palette shows only with an explicit ?pal=1|2|3, because each one changes the cherry hard rule and needs Mudit's OK before it leaves ?pal (decisions.md 2026-11-27). The page root's data-pal is the literal "1" (Palette 1 is official, TASTE line 85); the ?s2pal switch was removed in r1214 part 2. */
 const subscribeToUrl = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
@@ -264,13 +264,13 @@ export function DialogueCaseStudyContent({
   backHref?: string;
 }) {
   const chartsPreview = useSyncExternalStore(subscribeToUrl, readChartsPreview, noPreview);
-  /* Sprints 2 to 7 (2026-12-08): ?s2pal, ?s2, ?s3, ?s4, ?s5, ?s6 and ?s8 options for Mudit's pick (?s7=load-a was removed in the S7 fix pass). No params, no attributes, so the default page is unchanged. */
+  /* Sprints 2 to 7 (2026-12-08): ?s2, ?s3, ?s4, ?s5, ?s6 and ?s8 options for Mudit's pick (?s7=load-a was removed in the S7 fix pass). No params, no attributes, so the default page is unchanged. */
   const s2 = useS2();
   /* Sprint 3: ?s3=rule-a shows the Data viz rule heads (NEEDS MUDIT OK). Off by default. */
   const rules = !!s2.s3.rule;
   return (
     <ShortFlowProvider>
-    <div className="dialogue-case-study dlg-live-scope" data-pal={s2.pal ?? "1"} data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
+    <div className="dialogue-case-study dlg-live-scope" data-pal="1" data-s2={s2.tokens || undefined} data-s3={s2.s3Tokens || undefined} data-s4={s2.s4Tokens || undefined} data-s5={s2.s5Tokens || undefined} data-s6={s2.s6Tokens || undefined} data-s8={s2.s8Tokens || undefined} style={{ fontFamily: "var(--font-sans)" }}>
       <div className="cs-layout">
         <aside className="cs-aside">
           <CaseStudyTOC items={DIALOGUE_TOC_ITEMS} backHref={backHref} />

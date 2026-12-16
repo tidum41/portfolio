@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 // Sprint option gate, one runtime script. Run on a local build:
 //   npm run check:dialogue-sprints -- http://localhost:3207   (check:dialogue-s2 is the same script)
+// Round 1214 part 2: Palette 1 is the official chart palette (Mudit, Dec 14 2026, TASTE line 85; ramp B is retired for chart fills on /dialogue), and the page has one structure:
+// hero, #problem, #research, #solution, #counts, #depth, #charts, #ask, #learnings, #takeaway, then the pager. Blocks (q) to (t) are the structure, the retired-fill sweep, the cherry sweep and the sweep self-test.
 // Round 1213: /dialogue renders the short case study with palette 1 as the default. The short page does not read the ?s2, ?s3, ?s4, ?s5, ?s6 or ?s8 switches, so only the default-page assertions remain.
 // (a) the default page: data-pal="1", kept 225 segment is palette 1 series 1  (b) default palette 1: marks 3:1 on their track, no cherry
 // (e) keyboard path on the kept trial  (f) sprint 3 defaults  (g) sprint 4 figure notes on the Problem still
 // (m) round 1213 part 2: the hero, side and clip walkthroughs expand with the lane-row accordion, never an underlined open side; the underline trial is marked Dropped
 // (n) round 1213 part 4: ?acc=a|b|c, the accordion options. Default has no data-acc and the approved DOM; b and c have the faint chevron, the open tray, the live "+N more" / pager. The parse is off in production.
-// (p) round 1213 part 6: #iterations strip, five cards, twelve [ask Mudit] items, copy and overflow rules
+// (p) removed in r1214 part 2 with #iterations (replaced by (q) to (t))
 // (k) sprint 8: the default ends on the h2 alone  (l) sprint 9: at 360 and 1920 no sideways scroll and body figures keep the 640 lock
 import { chromium } from "playwright";
 import { readFileSync, existsSync } from "node:fs";
+import { RETIRED, sweepCherry, sweepRetiredFills } from "./dialogue-sweep.mjs";
 
 const base = (process.argv[2] || "http://localhost:3207").replace(/\/$/, "");
 const fails = [];
@@ -33,7 +36,7 @@ const SERIES3 = { 1: [138, 122, 188], 2: [42, 114, 199], 3: [161, 149, 201] };
 const WELL = { light: [236, 234, 228], dark: [27, 30, 33] };
 const WHITE = [255, 255, 255];
 const INK = { a: { light: [91, 74, 153], dark: [180, 168, 227] }, b: { light: [138, 74, 38], dark: [224, 166, 132] }, c: { light: [87, 83, 77], dark: [168, 164, 158] } };
-const SCOPE = '#levels [data-annotate="dialogue-trial/root"], #counts .cs-figure, #data-viz .cs-figure';
+const SCOPE = "#depth .cs-figure, #charts .cs-figure";
 const MARKS = ".dp-chart-stack__seg, .dp-chart-bars__bar, .dp-chart-cols__bar, .dlg-dx-denom__bar";
 
 function parseColor(s) {
@@ -52,9 +55,10 @@ async function open(browser, path, theme = "light", width = 1440) {
   const ctx = await browser.newContext({ viewport: { width, height: 1000 } });
   const page = await ctx.newPage();
   await page.addInitScript((t) => { try { localStorage.setItem("theme", t); } catch {} }, theme);
-  await page.goto(base + path, { waitUntil: "networkidle", timeout: 90000 });
+  await page.goto(base + path, { waitUntil: "load", timeout: 90000 });
   await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
-  await page.waitForTimeout(800);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(350);
   return { ctx, page };
 }
 const marks = (page) =>
@@ -82,15 +86,8 @@ try {
     const { ctx, page } = await open(browser, "/dialogue");
     const attrs = await page.$eval(".dialogue-case-study", (el) => [el.getAttribute("data-pal"), el.getAttribute("data-s2"), el.getAttribute("data-s3"), el.getAttribute("data-s5"), el.getAttribute("data-s6"), el.getAttribute("data-s8")]);
     log(attrs[0] === "1" && attrs.slice(1).every((a) => a === null), `default: data-pal is "1" and no data-s2, data-s3, data-s5, data-s6 or data-s8 on the page root (${attrs})`);
-    const seg = parseColor(await page.$eval('#levels [data-annotate="dialogue-trial/root"] .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
-    log(same(seg, PAL1_SERIES1) && !same(seg, CHERRY), `default: kept 225 segment is palette 1 series 1 ${PAL1_SERIES1} and not cherry (${seg})`);
-    // TASTE 2026-11-23: a closed claim is dotted ink. An open claim is solid (dialogue-product.css .dlg-trial__point[aria-expanded="true"], unchanged since eab56f0).
-    const closed = await page.$eval('#levels .dlg-trial__point[data-target="trial-asks"]', (el) => [el.getAttribute("aria-expanded"), getComputedStyle(el).textDecorationStyle]);
-    log(closed[0] === "false" && closed[1] === "dotted", `default: closed claim underline is dotted (${closed})`);
-    const opened = await page.$eval('#levels .dlg-trial__point[data-target="trial-count"]', (el) => [el.getAttribute("aria-expanded"), getComputedStyle(el).textDecorationStyle]);
-    log(opened[0] === "true" && opened[1] === "solid", `default: open claim underline is solid (${opened})`);
-    const more = await page.$eval("#levels .dlg-trial__more", (el) => el.textContent.trim());
-    log(/^\+\d+ more who read it as this Friday$/.test(more), `default: kept C +N line "${more}"`);
+    const seg = parseColor(await page.$eval('#depth .dlg-short-lanes .dp-chart-stack__seg[data-index="0"]', (el) => getComputedStyle(el).backgroundColor)).rgb;
+    log(same(seg, PAL1_SERIES1) && !same(seg, CHERRY), `default: the 225 segment of the live card in #depth is palette 1 series 1 ${PAL1_SERIES1} and not cherry (${seg})`);
     await ctx.close();
   }
   // (b) Default palette 1: every static mark is 3:1 on its track, none is cherry, no cherry colour anywhere in the static figures.
@@ -112,58 +109,35 @@ try {
     log(ch.length === 0, `default pal 1: no cherry colour in static figures ${ch.join("; ")}`);
     await ctx.close();
   }
-  // (e) Keyboard: claim to people to clip, Escape closes the innermost level and focus returns to what opened it.
-  {
-    const { ctx, page } = await open(browser, "/dialogue");
-    const count = '#levels .dlg-trial__point[data-target="trial-count"]';
-    const asks = '#levels .dlg-trial__point[data-target="trial-asks"]';
-    const ana = '#levels [data-annotate="dialogue-trial/root"] .dp-clip-quote[role="button"]';
-    const exp = (sel) => page.$eval(sel, (el) => el.getAttribute("aria-expanded"));
-    const active = () => page.evaluate(() => document.activeElement?.getAttribute("data-target") || document.activeElement?.className || "");
-    await page.focus(count);
-    const ctrl = await page.$eval(count, (el) => el.getAttribute("aria-controls"));
-    log((await exp(count)) === "true" && !!ctrl && (await page.evaluate((id) => !!document.getElementById(id), ctrl)), "count claim: aria-expanded true and aria-controls resolves");
-    await page.focus(ana); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
-    log((await page.$eval(ana, (el) => el.getAttribute("aria-pressed"))) === "true", "Enter on Ana opens her clip");
-    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
-    log((await page.$eval(ana, (el) => el.getAttribute("aria-pressed"))) === "false" && (await exp(count)) === "true" && (await active()).includes("quote-ana"), "Escape in the clip closes the clip, focus stays on Ana, count stays open");
-    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
-    log((await exp(count)) === "false" && (await active()) === "trial-count", "Escape again closes the count and focus returns to the claim");
-    await page.keyboard.press("Enter"); await page.waitForTimeout(700);
-    log((await exp(count)) === "true", "Enter on the claim reopens the count");
-    await page.focus(asks); await page.keyboard.press("Enter"); await page.waitForTimeout(700);
-    await page.keyboard.press("Escape"); await page.waitForTimeout(700);
-    log((await exp(asks)) === "false" && (await active()) === "trial-asks", "Escape on the asks claim closes it and keeps focus on the claim");
-    await ctx.close();
-  }
+  // (e) Keyboard path on the underline trial: removed in r1214 part 2 with the trial figure (its elements are gone). The keyboard path on the live card in #depth is block (n): Escape, aria-expanded, aria-controls.
   // (f) Sprint 3: the default page (the ?s3 options are not read by the short page).
   {
     let { ctx, page } = await open(browser, "/dialogue");
     const d = await page.evaluate(() => ({
       s3: document.querySelector(".dialogue-case-study")?.getAttribute("data-s3"),
-      rules: document.querySelectorAll(".cs-rule-head").length,
-      h2: document.querySelector("#levels .cs-claim-h2")?.textContent.replace(/\s+/g, " ").trim(),
+      rules: document.querySelectorAll(".cs-rule-head:not(.dlg-short-lead)").length,
+      h2: document.querySelector("#depth .cs-claim-h2")?.textContent.replace(/\s+/g, " ").trim(),
       lede: !!document.querySelector(".cs-hero-header")?.textContent.includes("Dialogue runs AI-moderated interviews"),
-      carbon: /Carbon[^.]{0,80}counts people out of their own group/.test(document.querySelector("#data-viz")?.textContent || ""),
+      carbon: /Carbon[^.]{0,80}counts people out of their own group/.test(document.querySelector("#charts")?.textContent || ""),
       final: document.body.textContent.includes("The final answer"),
     }));
-    log(d.s3 === null && d.rules === 0, `s3 default: no data-s3, no rule heads (${d.s3}, ${d.rules})`);
-    log(d.h2 === "Every level at once was too slow, so depth became optional", `s3 default: Levels h2 is the approved one ("${d.h2}")`);
+    log(d.s3 === null && d.rules === 7, `s3 default: no data-s3, seven numbered heads 1.1 to 3.2 (${d.s3}, ${d.rules})`);
+    log(d.h2 === "Every level at once buried the count, so depth opens from each row", `s3 default: the Depth h2 is the COPY.md one ("${d.h2}")`);
     log(d.lede, "s3 default: the what-I-did line sits in the open, above the hero");
-    log(!d.carbon, "s3: the Data viz lead does not credit Carbon with the own-group rule");
+    log(!d.carbon, "s3: the Charts lead does not credit Carbon with the own-group rule");
     log(!d.final, 's3: the hero caption no longer says "The final answer"');
     await ctx.close();
   }
   // (g) Sprint 4: figure notes on the Problem still and the By group same-element outline. The short page always shows them (data-s4="short"), so these run on the default /dialogue (S4 fixes F1 to F5).
   {
-    const VALUE = "#data-viz .dlg-counts-x .dlg-dx-denom__row:first-child .dp-chart-bars__value";
+    const VALUE = "#charts .dlg-counts-x .dlg-dx-denom__row:first-child .dp-chart-bars__value";
     const settle = async (page) => {
-      await page.locator("#problem .dialogue-rachel-frame").scrollIntoViewIfNeeded();
+      await page.locator("#problem .dlg-short-before").scrollIntoViewIfNeeded();
       await page.waitForTimeout(600);
     };
     const probe = (page) =>
       page.evaluate((value) => {
-        const frame = document.querySelector("#problem .dialogue-rachel-frame");
+        const frame = document.querySelector("#problem .dlg-short-before");
         const panel = frame.querySelector(".dlg-live-still__panel").getBoundingClientRect();
         const notes = [...frame.querySelectorAll(".dlg-fig-note")].map((n) => {
           const t = n.querySelector(".dlg-fig-note__text");
@@ -222,74 +196,78 @@ try {
   {
     const c = await browser.newContext({ viewport: { width: 1440, height: 1000 }, colorScheme: "light" });
     const p = await c.newPage();
-    await p.goto(base + "/dialogue", { waitUntil: "networkidle", timeout: 90000 });
+    await p.goto(base + "/dialogue", { waitUntil: "load", timeout: 90000 });
+    await p.evaluate(() => document.fonts.ready);
     await p.$eval("#takeaway", (el) => el.scrollIntoView());
     await p.waitForTimeout(800);
     const d = await p.$eval("#takeaway", (el) => ({ imgs: el.querySelectorAll("img").length, proposals: el.querySelectorAll('[data-copy-status="proposal"]').length, figures: el.querySelectorAll("figure").length }));
     await c.close();
     log(d.figures === 0 && d.imgs === 0 && d.proposals === 0, `s8 default: the close is the h2 alone (${d.figures} figures, ${d.imgs} images, ${d.proposals} proposals)`);
   }
-  // (m) Round 1213 part 2. On /dialogue and /dialogue/short the hero, side and clip walkthroughs open their depth with the lane-row accordion
-  // (ShortDepthEntry). At the end beat each slot holds .dlg-depth-entry with exactly one aria-expanded="true" row, and no open-side underline
-  // (.dlg-live__side buttons, or the bar's data-side mark the underline hangs on). The delivery-date trial is the dropped underline iteration.
+  // (m) Round 1214 part 4: on /dialogue and /dialogue/short the hero starts on the finished closed answer (never an empty chat), opens 225 ("1–2 of 225"),
+  // and resets via Loop A into the typed question and back to the closed answer; the clip walkthrough opens 225, plays Ana's clip with the finding and bar
+  // pinned, folds, then pages once to "3–4 of 225" (Kai, Rae) so its end frame differs from the hero's.
   {
-    const END = { hero: (st) => st.open[0] === "friday", side: (st) => st.open[0] === "unsure", clip: (st) => st.open[0] === "friday" && st.clip > 0 };
+    const EN = "–";
     const slotState = (page, id) => page.evaluate((i) => {
       const s = document.querySelector(`[data-short-slot="${i}"]`);
-      return { live: !!s.querySelector('[class*="dlg-flow"]'), entry: s.querySelectorAll(".dlg-depth-entry").length, open: [...s.querySelectorAll('.dlg-depth-entry__row[aria-expanded="true"]')].map((r) => r.getAttribute("data-side-id")), clip: s.querySelectorAll(".dp-clip-quote--selected").length, sides: s.querySelectorAll(".dlg-live__side, .dlg-live__bar[data-side]").length };
+      const vis = (sel) => [...s.querySelectorAll(sel)].filter((el) => el.getBoundingClientRect().height > 0);
+      return {
+        live: !!s.querySelector('[class*="dlg-flow"]'),
+        entry: vis(".dlg-depth-entry").length,
+        open: vis('.dlg-depth-entry__row[aria-expanded="true"]').map((r) => r.getAttribute("data-side-id")),
+        clip: vis(".dp-clip-quote--selected").length,
+        pager: vis(".dlg-depth-entry__pager-label")[0]?.textContent ?? "",
+        names: vis(".dp-clip-quote .dp-clip-quote__name").map((n) => n.textContent),
+        sides: vis(".dlg-live__side, .dlg-live__bar[data-side]").length,
+      };
     }, id);
     for (const route of ["/dialogue", "/dialogue/short"]) {
       const { ctx, page } = await open(browser, route);
-      for (const id of ["hero", "side", "clip"]) {
-        await page.evaluate((i) => document.querySelector(`[data-short-slot="${i}"]`).scrollIntoView({ block: "center" }), id);
-        // Poster first (what a reader sees before the flow mounts, and all the time under reduced motion): the beat frame, already an accordion.
-        const t0 = Date.now();
-        let st = await slotState(page, id), sawStart = false;
-        while (Date.now() - t0 < 40000) {
-          st = await slotState(page, id);
-          if (st.live && id === "side" && st.open[0] === "friday") sawStart = true;
-          if (st.live && END[id](st) && (id !== "side" || sawStart)) break;
-          await page.waitForTimeout(100);
-        }
-        await page.waitForTimeout(200);
-        st = await slotState(page, id);
-        log(st.live && END[id](st), `${route} ${id}: live flow reached its end beat (open ${st.open}, clip ${st.clip})`);
-        log(st.entry === 1 && st.open.length === 1, `${route} ${id}: end beat is the accordion, one row expanded (${st.entry} entry, ${st.open.length} open)`);
-        log(st.sides === 0, `${route} ${id}: no open-side underline at the end beat (${st.sides} .dlg-live__side or bar[data-side])`);
-        if (id === "clip") {
-          // The count stays in view while Ana's clip plays under it: the finding sentence, the bar and the open row sit fully inside the panel's visible scroll viewport.
-          const v = await page.evaluate(() => {
+      // Hero: starts on closed finished answer (225 and 75, chevrons at rest), opens 225 ("1–2 of 225"), no underline.
+      await page.evaluate(() => document.querySelector('[data-short-slot="hero"]').scrollIntoView({ block: "center" }));
+      const h0 = await slotState(page, "hero");
+      log(h0.entry === 1 && h0.sides === 0, `${route} hero: first frame is the finished answer card, never an empty chat (${h0.entry} entry, open ${h0.open})`);
+      const t0 = Date.now();
+      let st = h0;
+      while (Date.now() - t0 < 30000) {
+        st = await slotState(page, "hero");
+        if (st.live && st.open[0] === "friday" && st.pager === `1${EN}2 of 225`) break;
+        await page.waitForTimeout(100);
+      }
+      log(st.live && st.open[0] === "friday" && st.pager === `1${EN}2 of 225` && st.sides === 0, `${route} hero: live flow opens 225 with "${st.pager}" and no underline (open ${st.open})`);
+      // Clip: opens 225, plays Ana's clip with finding/bar/open row in view, folds, then pages to "3–4 of 225" (Kai, Rae).
+      await page.evaluate(() => document.querySelector('[data-short-slot="clip"]').scrollIntoView({ block: "center" }));
+      let sawClip = false, clipVis = null, sawPage2 = false;
+      const t1 = Date.now();
+      while (Date.now() - t1 < 35000) {
+        st = await slotState(page, "clip");
+        if (st.live && st.open[0] === "friday" && st.clip > 0 && !sawClip) {
+          await page.waitForTimeout(350);
+          clipVis = await page.evaluate(() => {
             const s = document.querySelector('[data-short-slot="clip"]');
             const body = s.querySelector(".dlg-stage__body").getBoundingClientRect();
             const inside = (sel) => { const e = s.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.top >= body.top - 1 && r.bottom <= body.bottom + 1 && r.height > 0; };
             return { title: inside(".dp-chart-title"), bar: inside(".dlg-depth-entry .dp-chart-stack__bar"), row: inside('.dlg-depth-entry__row[aria-expanded="true"]'), clip: inside(".dp-clip-quote--selected .dlg-live__clip") };
           });
-          log(v.title === true && v.bar === true && v.row === true, `${route} clip: finding, bar and open row are fully inside the panel's scroll viewport at the end beat (${JSON.stringify(v)})`);
+          sawClip = true;
         }
+        if (st.live && sawClip && st.clip === 0 && st.pager === `3${EN}4 of 225`) { sawPage2 = true; break; }
+        await page.waitForTimeout(100);
       }
+      log(sawClip && clipVis?.title === true && clipVis?.bar === true && clipVis?.row === true, `${route} clip: finding, bar and open row stay inside the panel viewport while Ana's clip plays (${JSON.stringify(clipVis)})`);
+      log(sawPage2 && st.names.join(",") === "Kai,Rae" && st.sides === 0, `${route} clip: folds Ana and pages to "${st.pager}" (${st.names.join(",")}), distinct from hero's "1${EN}2 of 225"`);
       await ctx.close();
     }
     {
-      // The posters (reduced motion never mounts a flow; phones never fit one): the same accordion, one row open.
+      // The posters (reduced motion never mounts a flow; phones never fit one): the same accordion, one row open, never an empty chat.
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
       const page = await ctx.newPage();
-      await page.goto(base + "/dialogue", { waitUntil: "networkidle", timeout: 90000 });
-      for (const id of ["hero", "side", "clip"]) {
+      await page.goto(base + "/dialogue", { waitUntil: "load", timeout: 90000 });
+      for (const id of ["hero", "clip"]) {
         const st = await slotState(page, id);
         log(!st.live && st.entry === 1 && st.open.length === 1 && st.sides === 0, `390 reduced motion ${id}: poster is the accordion with one row open, no underline (${st.entry} entry, ${st.open.length} open, ${st.sides} sides)`);
       }
-      await ctx.close();
-    }
-    for (const route of ["/dialogue", "/dialogue/short"]) {
-      const { ctx, page } = await open(browser, route);
-      const d = await page.evaluate(() => {
-        const fig = document.querySelector("#levels .dlg-short-trial");
-        const status = fig?.previousElementSibling;
-        const cap = fig?.nextElementSibling;
-        return { status: status?.className, text: status?.textContent.trim(), proposal: !!status?.querySelector('[data-copy-status="proposal"]'), cap: cap?.textContent.trim(), capProposal: !!cap?.querySelector('[data-copy-status="proposal"]'), trial: !!fig?.querySelector(".dlg-trial__point") };
-      });
-      log(/cs-status-line/.test(d.status || "") && d.text === "Dropped" && d.proposal, `${route} #levels: the underline trial figure carries a Dropped status line marked as a proposal (${d.text})`);
-      log(/^Dropped: /.test(d.cap || "") && d.capProposal && d.trial, `${route} #levels: its caption gives the reason and is marked as a proposal`);
       await ctx.close();
     }
   }
@@ -311,8 +289,8 @@ try {
       await ctx.close();
     }
   }
-  // (n) Round 1214 part 1: accordion C is the default depth entry for every data type. ?acc=a (the r1213 look) and ?acc=b still work outside production.
-  // Counts are by the quote rows rendered in #depth-entry's open sample (only the active page renders).
+  // (n) Round 1214 part 1 (selectors moved in part 2: the live card is #depth .dlg-short-lanes): accordion C is the default depth entry for every data type. ?acc=a (the r1213 look) and ?acc=b still work outside production.
+  // Counts are by the quote rows rendered in #depth .dlg-short-lanes's open sample (only the active page renders).
   {
     const { parseAcc } = await import("../lib/dialogue/acc.ts");
     log(["a", "b", "c", "z", ""].every((v) => parseAcc(v ? `?acc=${v}` : "", "production") === "c") && parseAcc("?acc=a", "preview") === "a" && parseAcc("?acc=b", "preview") === "b" && parseAcc("?acc=c", undefined) === "c" && parseAcc("?acc=z", "preview") === "c" && parseAcc("", "preview") === "c", "acc: the production parse always returns c; elsewhere ?acc=a and ?acc=b still work; missing or unknown is c");
@@ -321,9 +299,9 @@ try {
     log(/class="dialogue-case-study dlg-short"[^>]*data-acc="c"/.test(html), "acc c: the server-rendered .dlg-short root already carries data-acc=\"c\", so the first paint is right");
     const NOTE = "That is every quote in this sample study.";
     const EN = "–";
-    const rowBtn = (p, id) => p.locator(`#depth-entry .dlg-depth-entry__row[data-side-id="${id}"]`);
+    const rowBtn = (p, id) => p.locator(`#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="${id}"]`);
     const state = (p) => p.evaluate(() => {
-      const sec = document.querySelector("#depth-entry");
+      const sec = document.querySelector("#depth .dlg-short-lanes");
       return {
         acc: document.querySelector(".dlg-short")?.getAttribute("data-acc"),
         tray: sec.querySelectorAll(".dlg-depth-entry__tray").length,
@@ -344,45 +322,47 @@ try {
     // ?acc=a: the r1213 DOM is untouched.
     {
       const { ctx, page } = await open(browser, "/dialogue/short?acc=a");
+      await page.waitForSelector('.dlg-short[data-acc="a"]', { timeout: 10000 });
       await rowBtn(page, "unsure").scrollIntoViewIfNeeded();
       const rest = await state(page);
       await rowBtn(page, "unsure").click(); await page.waitForTimeout(500);
       const d = await state(page);
       log(rest.acc === "a" && rest.tray === 0 && rest.pager === 0 && rest.chev === 0 && d.tray === 0 && d.pager === 0 && names(d) === "Mei,Owen" && d.pill.join() === "+73 more" && d.note.length === 0, `acc=a: the old DOM still works (data-acc "a", no tray, no pager, chevron hidden at rest (${rest.chev}), "+73 more" pill kept (${d.pill}))`);
-      log((await page.locator("#depth-entry .dlg-depth-entry[data-c]").count()) === 0 && (await page.evaluate(() => getComputedStyle(document.querySelector('#depth-entry .dlg-depth-entry__seg[aria-expanded="true"]')).boxShadow)) === "none", "acc=a: no padded ring on the open segment and no C marker on the entry");
+      log((await page.locator("#depth .dlg-short-lanes .dlg-depth-entry[data-c]").count()) === 0 && (await page.evaluate(() => getComputedStyle(document.querySelector('#depth .dlg-short-lanes .dlg-depth-entry__seg[aria-expanded="true"]')).boxShadow)) === "none", "acc=a: no padded ring on the open segment and no C marker on the entry");
       await ctx.close();
     }
     // ?acc=b: kept for comparison.
     {
       const { ctx, page } = await open(browser, "/dialogue/short?acc=b");
+      await page.waitForSelector('.dlg-short[data-acc="b"]', { timeout: 10000 });
       await rowBtn(page, "unsure").scrollIntoViewIfNeeded();
       const rest = await state(page);
       log(rest.acc === "b" && rest.chev >= 0.3 && rest.tray === 2 && rest.trayOpen === 0, `acc=b: data-acc on the root, chevron visible at rest (opacity ${rest.chev}), a tray per row, none open`);
       await rowBtn(page, "unsure").click(); await page.waitForTimeout(500);
       let d = await state(page);
       log(d.trayOpen === 1 && names(d) === "Mei,Owen" && d.pill.join() === "+73 more" && d.pager === 0, `acc=b: Unsure open shows the open tray, Mei, Owen and a live "+73 more"`);
-      await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes .dlg-more").click(); await page.waitForTimeout(300);
       d = await state(page);
       log(names(d) === "Mei,Owen" && d.note.join() === NOTE && d.pill.length === 0 && d.marked, `acc=b: "+73 more" gives the end-of-sample note and no extra quote rows`);
       await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
-      await page.locator("#depth-entry .dlg-more").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes .dlg-more").click(); await page.waitForTimeout(300);
       d = await state(page);
       log(names(d) === "Ana,Dev,Kai,Rae" && d.note.join() === NOTE, `acc=b: "+223 more" adds exactly Kai and Rae, then the note`);
       await ctx.close();
     }
-    // Default (c), the live specimen in #depth-entry.
+    // Default (c), the live specimen in #depth .dlg-short-lanes.
     {
       const { ctx, page } = await open(browser, "/dialogue/short");
       await rowBtn(page, "unsure").scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
       const rest = await state(page);
       log(rest.acc === "c" && rest.chev >= 0.99 && rest.tray === 2 && rest.trayOpen === 0 && rest.pager === 0, `acc default is c: data-acc "c" on the root, chevron visible at rest (opacity ${rest.chev}), a tray per row, none open, no pager`);
       const geom = () => page.evaluate(() => {
-        const q = (s) => document.querySelector(`#depth-entry ${s}`);
+        const q = (s) => document.querySelector(`#depth .dlg-short-lanes ${s}`);
         const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
         const tray = q(".dlg-depth-entry__tray[data-open]");
         const seg = (id) => q(`.dlg-depth-entry__seg[data-side-id="${id}"]`);
         const row = (id) => q(`.dlg-depth-entry__row[data-side-id="${id}"]`);
-        return { bar: r(q(".dp-chart-stack__bar")), title: r(q(".dp-chart-title")), segF: r(seg("friday")), segU: r(seg("unsure")), rowF: r(row("friday")), rowU: r(row("unsure")), tray: r(tray), pager: r(q(".dlg-depth-entry__pager")), prev: r(q("[data-acc-prev]")), next: r(q("[data-acc-next]")), swatch: r(row("friday")?.querySelector(".dlg-depth-entry__swatch")), chev: r(row("friday")?.querySelector(".dlg-depth-entry__chev")), label: r(tray?.querySelector(".dlg-depth-entry__label")), end: r(q(".dlg-depth-entry__end")), ring: seg("unsure") && getComputedStyle(seg("unsure")).boxShadow, ringF: getComputedStyle(seg("friday")).boxShadow, quotes: [...document.querySelectorAll("#depth-entry .dp-clip-quote")].map((e) => r(e)) };
+        return { bar: r(q(".dp-chart-stack__bar")), title: r(q(".dp-chart-title")), segF: r(seg("friday")), segU: r(seg("unsure")), rowF: r(row("friday")), rowU: r(row("unsure")), tray: r(tray), pager: r(q(".dlg-depth-entry__pager")), prev: r(q("[data-acc-prev]")), next: r(q("[data-acc-next]")), swatch: r(row("friday")?.querySelector(".dlg-depth-entry__swatch")), chev: r(row("friday")?.querySelector(".dlg-depth-entry__chev")), label: r(tray?.querySelector(".dlg-depth-entry__label")), end: r(q(".dlg-depth-entry__end")), ring: seg("unsure") && getComputedStyle(seg("unsure")).boxShadow, ringF: getComputedStyle(seg("friday")).boxShadow, quotes: [...document.querySelectorAll("#depth .dlg-short-lanes .dp-clip-quote")].map((e) => r(e)) };
       });
       const sameBox = (a, b) => ["l", "r", "t", "b"].every((k) => Math.abs(a[k] - b[k]) < 0.005);
       const g0 = await geom();
@@ -397,12 +377,12 @@ try {
       log(Math.abs(g.swatch.l - g.bar.l) <= 0.5 && Math.abs(g.chev.r - g.bar.r) <= 0.5, "acc c open: swatch and bar left edges, chevron and bar right edges still align to 0.5px");
       log(Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: the open tray has 10px of warm under its pager (${(g.tray.b - g.pager.b).toFixed(2)})`);
       const px75 = [g.prev.l, g.next.l];
-      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes [data-acc-next]").click(); await page.waitForTimeout(300);
       d = await state(page); g = await geom();
       log(d.names.length === 0 && d.note.join() === NOTE && d.pagerText === "2 of 75 in sample" && d.nextDis === true && d.prevDis === false && d.marked, `acc c: next on the 75 side is the end page: "${d.pagerText}", the note, no quote rows, next disabled`);
       log(Math.abs(g.tray.b - g.pager.b - 10) <= 0.5 && g.end.b <= g.pager.t, `acc c: the end page keeps 10px under its pager and the note sits above the pager, never on the tray's last line (${(g.tray.b - g.pager.b).toFixed(2)})`);
       log(Math.abs(g.prev.l - px75[0]) < 0.01 && Math.abs(g.next.l - px75[1]) < 0.01, `acc c: the pager arrows keep their x from page 1 to the end page (${px75} to ${[g.prev.l, g.next.l]})`);
-      await page.locator("#depth-entry [data-acc-prev]").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes [data-acc-prev]").click(); await page.waitForTimeout(300);
       d = await state(page);
       log(names(d) === "Mei,Owen" && d.pagerText === `1${EN}2 of 75`, "acc c: previous returns to Mei, Owen");
       await rowBtn(page, "friday").click(); await page.waitForTimeout(500);
@@ -410,20 +390,20 @@ try {
       log(names(d) === "Ana,Dev" && d.pagerText === `1${EN}2 of 225` && d.trayOpen === 1, `acc c: 225 side starts at Ana, Dev, "${d.pagerText}" (one tray open at a time)`);
       log(Math.abs(g.swatch.l - g.bar.l) <= 0.5 && Math.abs(g.chev.r - g.bar.r) <= 0.5 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, "acc c: 225 open: alignment to 0.5px and 10px under the pager");
       const h1 = g.tray.b - g.tray.t; const xs = [g.prev.l, g.next.l];
-      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes [data-acc-next]").click(); await page.waitForTimeout(300);
       d = await state(page); g = await geom();
       log(names(d) === "Kai,Rae" && d.pagerText === `3${EN}4 of 225` && d.prevDis === false && d.nextDis === false && Math.abs(g.prev.l - xs[0]) < 0.01 && Math.abs(g.next.l - xs[1]) < 0.01 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: next shows Kai, Rae, "${d.pagerText}", both arrows enabled at the same x, 10px under the pager`);
-      await page.locator("#depth-entry [data-acc-next]").click(); await page.waitForTimeout(300);
+      await page.locator("#depth .dlg-short-lanes [data-acc-next]").click(); await page.waitForTimeout(300);
       d = await state(page); g = await geom();
       const h3 = g.tray.b - g.tray.t;
       log(d.names.length === 0 && d.note.join() === NOTE && d.pagerText === `4 of 225 in sample` && d.nextDis === true && Math.abs(g.prev.l - xs[0]) < 0.01 && Math.abs(g.tray.b - g.pager.b - 10) <= 0.5, `acc c: the end page label reads "${d.pagerText}" (never a stuck range), with the note and 10px under the pager`);
       log(h3 < h1 - 20, `acc c: the tray hugs the end page instead of keeping its tallest height (${h1.toFixed(0)} then ${h3.toFixed(0)})`);
       // Escape closes and focus returns to the row; a second row replaces the first.
-      await page.locator("#depth-entry [data-acc-prev]").focus(); // the clicked next arrow is disabled on the end page, so focus would have dropped to the body
+      await page.locator("#depth .dlg-short-lanes [data-acc-prev]").focus(); // the clicked next arrow is disabled on the end page, so focus would have dropped to the body
       await page.keyboard.press("Escape"); await page.waitForTimeout(300);
-      const esc = await page.evaluate(() => ({ open: document.querySelectorAll('#depth-entry [aria-expanded="true"]').length, active: document.activeElement?.getAttribute("data-side-id"), cls: document.activeElement?.className }));
+      const esc = await page.evaluate(() => ({ open: document.querySelectorAll('#depth .dlg-short-lanes [aria-expanded="true"]').length, active: document.activeElement?.getAttribute("data-side-id"), cls: document.activeElement?.className }));
       log(esc.open === 0 && esc.active === "friday", `acc c: Escape from inside the tray closes the open row and returns focus to it (${esc.open} expanded left, focus on ${esc.active})`);
-      const aria = await page.evaluate(() => { const r = document.querySelector('#depth-entry .dlg-depth-entry__row[data-side-id="friday"]'); return { ex: r.getAttribute("aria-expanded"), ctl: !!r.getAttribute("aria-controls") }; });
+      const aria = await page.evaluate(() => { const r = document.querySelector('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="friday"]'); return { ex: r.getAttribute("aria-expanded"), ctl: !!r.getAttribute("aria-controls") }; });
       log(aria.ex === "false" && aria.ctl, "acc c: rows carry aria-expanded and aria-controls");
       await ctx.close();
     }
@@ -596,18 +576,12 @@ try {
       await ctx.close();
     }
   }
-  // (o) Round 1214 part 1: the preference question is a normal fifth #ask chip (the ?charts=4 flag is gone); the four-charts placeholder block in #data-viz stays for part 2.
+  // (o) Round 1214 part 1: the preference question is a normal fifth #ask chip (the ?charts=4 flag is gone); the four-charts placeholder block was removed in part 2 (see (q)).
   {
     const PREF_Q = "Which delivery badge most changed confidence to add to cart?";
     for (const route of ["/dialogue", "/dialogue/short"]) {
       for (const w of [1440, 390]) {
         const { ctx, page } = await open(browser, route, "light", w);
-        const four = await page.$$eval("#data-viz .dlg-four__item", (els) => els.map((e) => ({ s: e.getAttribute("data-copy-status"), tag: e.textContent.includes("[placeholder]") })));
-        log(four.length === 4 && four.every((f) => f.s === "proposal" && f.tag), `${route} ${w}: #data-viz four-charts block has exactly 4 items, each data-copy-status="proposal" with a [placeholder] tag (${four.length})`);
-        const cols = await page.$eval("#data-viz .dlg-four", (e) => getComputedStyle(e).gridTemplateColumns.split(" ").length);
-        log(cols === (w === 1440 ? 4 : 2), `${route} ${w}: four-charts block is ${w === 1440 ? "4 across" : "2x2"} (${cols} columns)`);
-        const order = await page.evaluate(() => { const b = document.querySelector("#data-viz .dlg-four"); const f = document.querySelector("#data-viz figure"); const c = document.querySelector("#data-viz .dialogue-caption, #data-viz .cs-caption"); return f.compareDocumentPosition(b) & 4 && b.compareDocumentPosition(c) & 4 ? 1 : 0; });
-        log(order === 1, `${route} ${w}: four-charts block sits after the pairs figure and before the caption`);
         await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
         const chips = await page.$$eval("#ask .dlg-empty .dlg-suggest", (els) => els.map((e) => e.textContent));
         log(chips.length === 5 && chips[4].includes(PREF_Q), `${route} ${w}: default #ask has five chips, the fifth is the preference question (${chips.length})`);
@@ -655,52 +629,227 @@ try {
       await ctx.close();
     }
   }
-  // (p) Round 1213 part 6: the #iterations strip and the Ask Mudit placeholders.
+  // (q) Round 1214 part 2: the page structure, on /dialogue and /dialogue/short at 1440 and 390 (and 360 for overflow).
   {
-    // Source strings copied from their files; the check reads them off the card, so a reworded quote fails.
-    const QUOTES = [
-      "lengthy, hard to glance at", // STORY.md:29
-      "the underline to select logic still feels so weird", // TRIED.md:16
-      "I assumed that honing in on the smallest levels of detail might be useful, but this might not be feasible and efficient for teams, rather optional.", // T:239
-      "No real 1 to 5 rating exists in the study data, so drawing one would invent data.", // CHART-RATIONALE.md:352
-      "Mudit picked unequal segments. New shoppers are 14 and repeat shoppers are 125.", // CHART-RATIONALE.md:356
-    ];
+    const IDS = ["problem", "research", "solution", "counts", "depth", "charts", "ask", "learnings", "takeaway"];
+    const TOC = ["Problem", "Research", "Solution", "Decision 1: Counts", "Decision 2: Depth", "Decision 3: Charts", "Interactive demo", "Learnings"];
+    // Strings that were already on the site and so carry no proposal mark (COPY.md "keep"): everything else in the prose must sit inside data-copy-status="proposal".
+    const KEPT = new Set([
+      "Interactive insights for UX research teams", "Dialogue runs AI-moderated interviews, and each study gets a chat. I redesigned its answer so a research team can move fast on an insight and still check the people behind it.",
+      "Role", "Timeline", "Scope", "Product designer (contract)", "Dec 2025 to Mar 2026", "Product design", "Prototyping in code",
+      "Teams needed answers fast, and the detail got lost", "Every claim leads with how many, and both sides open", "Shipped", "Concept", "Charts count people out of their own group",
+      "Says “many” but gives no number", "Table answers a different question", "Raw markdown, hard to scan", "Quotes aren’t tied to any claim",
+      "The chat before: themes in prose, with no count and no way back to a person. Recreated with invented data.",
+      "Fast and deep can share one answer when depth waits for a tap", "Back",
+    ]);
     for (const route of ["/dialogue", "/dialogue/short"]) {
       for (const w of [1440, 390]) {
+        const tag = `${route} ${w}`;
         const { ctx, page } = await open(browser, route, "light", w);
-        const r = await page.evaluate(() => {
-          const sec = document.querySelector("#iterations");
-          if (!sec) return null;
+        await page.evaluate(async () => { const h = document.documentElement.scrollHeight; for (let y = 0; y < h; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 80)); } window.scrollTo(0, 0); });
+        await page.waitForTimeout(600);
+        const r = await page.evaluate(([kept]) => {
+          const K = new Set(kept);
+          const norm = (t) => t.replace(/\s+/g, " ").trim();
+          const content = document.querySelector(".cs-content");
+          const secs = [...document.querySelectorAll(".dlg-short article > section, .dlg-short article > .dialogue-cs-section")].map((e) => e.id);
+          const tocBtns = [...document.querySelectorAll('.cs-aside nav[aria-label="Table of contents"] button')].map((b) => norm(b.textContent));
+          const kick = IDS_ => IDS_.map((id) => norm(document.querySelector(`#${id} .cs-kicker`)?.textContent || ""));
+          const heads = [...content.querySelectorAll("h1, h2, h3, h4, h5, h6")].filter((h) => !h.closest(".dialogue-product-root, .dlg-short-ask")).map((h) => +h.tagName[1]);
+          let skipped = 0; heads.forEach((l, i) => { if (i > 0 && l - heads[i - 1] > 1) skipped++; });
+          const body = content.innerText;
+          const SKIP = ".dialogue-product-root, .dialogue-rachel-frame, [data-short-slot], .dlg-fig-note, .cs-pager, .dlg-short-ask, .dlg-short-viz, svg, script, style"; // .dlg-short-viz: the four approved pairs (ShortDataViz), unchanged copy
           const loose = [];
-          const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) { if (n.textContent.trim() && !n.parentElement.closest('[data-copy-status="proposal"]')) loose.push(n.textContent.trim()); }
-          const heading = document.querySelector(".dlg-short-part__label");
-          const after = [...document.querySelectorAll(".dlg-short-part__label")].find((e) => e.textContent === "Design decisions");
+          const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const t = norm(n.textContent);
+            if (!t || n.parentElement.closest(SKIP) || n.parentElement.closest('[data-copy-status="proposal"]')) continue;
+            if (n.parentElement.closest(".dlg-short-notes") && K.has(t)) continue;
+            if (!K.has(t)) loose.push(t);
+          }
+          const ids = (sel) => [...document.querySelectorAll(sel)].length;
+          const cap = [...document.querySelectorAll("#problem .cs-caption")].map((c) => ({ shown: getComputedStyle(c).display !== "none", text: norm(c.textContent) }));
+          const notes = document.querySelector(".dlg-short-notes");
+          const beats = [...document.querySelectorAll("#problem .dlg-short-beat")].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, w: b.width }; });
+          const tiles = [...document.querySelectorAll("#learnings .dlg-short-tile")].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, bg: getComputedStyle(e).backgroundColor, n: getComputedStyle(e, "::before").content }; });
+          const ch = (el) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;visibility:hidden;width:65ch"; el.appendChild(d); const w = d.getBoundingClientRect().width; d.remove(); return w; };
+          const proseWide = [...content.querySelectorAll("article .cs-prose, article .cs-caption, article .dlg-short-line")].filter((e) => !e.closest(".dialogue-product-root")).filter((e) => e.getBoundingClientRect().width > ch(e) + 1).map((e) => norm(e.textContent).slice(0, 40));
+          const figs = [...document.querySelectorAll("article .cs-figure")].map((f) => Math.round(f.getBoundingClientRect().width)).filter((x) => x > 641);
+          const gap = (a, b) => { const x = document.querySelector(a), y = document.querySelector(b); return x && y ? Math.round((y.getBoundingClientRect().top - x.getBoundingClientRect().bottom) * 10) / 10 : null; };
+          const gapLast = (a, b) => { const x = [...document.querySelectorAll(a)].at(-1), y = [...document.querySelectorAll(b)].at(-1); return x && y ? Math.round((y.getBoundingClientRect().top - x.getBoundingClientRect().bottom) * 10) / 10 : null; };
           return {
-            cards: sec.querySelectorAll(".dlg-iter__card").length,
-            asks: [...sec.querySelectorAll("[data-ask-mudit]")].map((e) => [e.textContent, e.getAttribute("data-copy-status")]),
-            loose, text: sec.textContent, h2: sec.querySelector("h2")?.textContent,
-            order: !!after && !!(after.compareDocumentPosition(sec) & 4) && !!(sec.compareDocumentPosition(document.querySelector("#counts")) & 4),
-            cols: getComputedStyle(sec.querySelector(".dlg-iter")).gridTemplateColumns.split(" ").length,
-            hrefs: [...sec.querySelectorAll(".dlg-iter__card a")].map((a) => a.getAttribute("href")),
-            targets: [...sec.querySelectorAll(".dlg-iter__card a")].every((a) => document.querySelector(a.getAttribute("href"))),
+            secs, tocBtns, kick: kick(["problem", "research", "solution", "counts", "depth", "charts", "ask", "learnings"]), h1: heads.filter((l) => l === 1).length, heads, skipped,
+            ph: /\[placeholder\]|\[ask Mudit\]/i.test(content.textContent), em: /—/.test(body), loose,
+            pager: document.querySelectorAll("nav.cs-pager").length, pagerAfter: !!(document.querySelector("article")?.compareDocumentPosition(document.querySelector("nav.cs-pager")) & 4),
+            removed: ["#iterations", "#levels", "#clips", "#depth-entry", "#data-viz", ".dlg-four", ".dlg-iter", ".dlg-trial__point", ".dlg-short-cap--phone", ".dlg-short-trial", "[data-ask-mudit]", "[data-ask-card]"].filter((q) => document.querySelector(q)),
+            ids: ids("[id=iterations],[id=levels],[id=clips],[id=depth-entry],[id=data-viz]"),
+            cap, notesShown: notes ? getComputedStyle(notes).display !== "none" : false, noteItems: notes ? notes.querySelectorAll("li").length : 0, gutterNotes: document.querySelectorAll("#problem .dlg-fig-note").length,
+            beats, tiles, tileCols: getComputedStyle(document.querySelector(".dlg-short-tiles")).gridTemplateColumns.split(" ").length, proseWide, figs,
+            gHeadBody: gap("#research .cs-claim-h2", "#research .cs-prose"), gSub: gap("#counts .cs-prose", "#counts .cs-rule-head"), gHeadLine: gap("#counts .cs-rule-head", "#counts .dlg-short-line"),
+            gFigCap: gapLast("#charts .cs-figure", "#charts .cs-caption"), gLineFig: gap("#depth .dlg-short-line:last-of-type", "#depth .dlg-short-lanes"),
             over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            well: getComputedStyle(document.querySelector(".dlg-short-tile")).backgroundColor,
           };
-        });
-        log(!!r, `${route} ${w}: #iterations exists`);
-        if (!r) { await ctx.close(); continue; }
-        log(r.cards === 5, `${route} ${w}: #iterations has exactly five strip cards (${r.cards})`);
-        log(r.asks.length === 12 && r.asks.every(([t, st]) => t.includes("[ask Mudit]") && st === "proposal"), `${route} ${w}: exactly twelve [data-ask-mudit] items, each with "[ask Mudit]" and data-copy-status="proposal" (${r.asks.length})`);
-        log(r.loose.every((t) => QUOTES.some((q) => t.includes(q))) , `${route} ${w}: every text node sits inside data-copy-status="proposal" or a listed source quote (${r.loose.length} loose)`);
-        log(QUOTES.every((q) => r.text.includes(q)), `${route} ${w}: the five source quotes appear verbatim`);
-        log(!/[\u2013\u2014]/.test(r.text), `${route} ${w}: no em or en dash in #iterations`);
-        log(r.h2 === "What changed along the way" && r.order, `${route} ${w}: h2 present and the section sits after the Design decisions heading and before #counts`);
-        log(r.cols === (w === 1440 ? 5 : 1), `${route} ${w}: strip is ${w === 1440 ? "five across" : "one column"} (${r.cols})`);
-        log(r.hrefs.join(",") === "#problem,#counts,#levels,#depth-entry,#data-viz" && r.targets, `${route} ${w}: card links go to #problem, #counts, #levels, #depth-entry, #data-viz and each exists`);
-        if (w === 390) log(r.over <= 0, `${route} 390: no horizontal overflow (${r.over}px)`);
+        }, [[...KEPT]]);
+        log(r.secs.join() === IDS.join(), `${tag}: section ids in order ${IDS.join(", ")} (${r.secs.join(", ")})`);
+        log(r.ids === 0 && r.removed.length === 0, `${tag}: the old sections and boxes are gone (#iterations, #levels, #clips, #depth-entry, #data-viz, four-charts, iterations, trial, phone caption, ask-Mudit): still found ${r.removed.join(" ") || "none"}`);
+        log(r.kick.join() === TOC.join(), `${tag}: every section kicker is its TOC label (${r.kick.join(" | ")})`);
+        if (w === 1440) {
+          log(r.tocBtns.join() === TOC.join(), `${tag}: TOC items equal the sections, in order (${r.tocBtns.join(" | ")})`);
+        } else {
+          log(r.tocBtns.length === 0, `${tag}: the sticky TOC is not drawn at ${w} (mobile keeps the back control only, ${r.tocBtns.length} items)`);
+        }
+        log(!r.ph, `${tag}: no "[placeholder]" and no "[ask Mudit]" text on the page`);
+        log(!r.em, `${tag}: no em dash in the page text`);
+        log(r.loose.length === 0, `${tag}: every new string sits inside data-copy-status="proposal" (${r.loose.length} loose: ${r.loose.slice(0, 5).join(" | ")})`);
+        log(r.pager === 1 && r.pagerAfter, `${tag}: the case study pager is present, after the article (${r.pager})`);
+        log(r.h1 === 1 && r.skipped === 0, `${tag}: one h1 and no skipped heading level (levels ${r.heads.join("")})`);
+        log(r.over <= 0, `${tag}: no horizontal overflow (${r.over}px)`);
+        log(r.figs.length === 0, `${tag}: body figures keep the 640 lock (${r.figs.join(", ") || "none wider"})`);
+        log(r.proseWide.length === 0, `${tag}: body text, lines and captions are 65ch at most (${r.proseWide.join(" | ") || "none wider"})`);
+        log(r.cap.length === 1 && r.cap[0].shown, `${tag}: the Before caption is the one wide caption at every width (${r.cap.length} caption, shown ${r.cap[0]?.shown})`);
+        log(r.beats.length === 2 && (w === 1440 ? Math.abs(r.beats[0].t - r.beats[1].t) < 1 && r.beats[1].l > r.beats[0].l + 100 : Math.abs(r.beats[0].l - r.beats[1].l) < 1 && r.beats[1].t > r.beats[0].t), `${tag}: Goal and Challenge are ${w === 1440 ? "side by side" : "stacked"} (${JSON.stringify(r.beats.map((b) => [Math.round(b.l), Math.round(b.t)]))})`);
+        log(r.noteItems === 4 && r.notesShown === (w <= 600) && (w <= 600 ? r.gutterNotes === 0 : r.gutterNotes === 4), `${tag}: the four Before notes are ${w <= 600 ? "a list under the figure and no gutter notes" : "gutter notes, and the list is hidden"} (list ${r.notesShown}, gutter ${r.gutterNotes})`);
+        log(r.tiles.length === 4 && r.tiles.every((t, i) => /counter\(/.test(t.n) || t.n === `"${i + 1}"`) && r.tileCols === (w === 1440 ? 2 : 1), `${tag}: four numbered measuring tiles by CSS counter (${r.tiles.map((t) => t.n).join(" ")}), ${r.tileCols} column${r.tileCols === 1 ? "" : "s"}`);
+        if (w === 1440) log(r.tiles[0].t === r.tiles[1].t && r.tiles[2].t > r.tiles[0].t && r.tiles[0].l === r.tiles[2].l, `${tag}: the tiles are 2 x 2`);
+        else log(r.tiles.every((t) => t.l === r.tiles[0].l), `${tag}: the tiles stack in one column`);
+        log(r.gHeadBody === 16 && r.gFigCap === 16 && r.gHeadLine === 16 && r.gSub === (w === 1440 ? 48 : 32), `${tag}: rhythm, h2 to body ${r.gHeadBody}, h3 to line ${r.gHeadLine}, figure to caption ${r.gFigCap} (16 each), sub-decision ${r.gSub} (${w === 1440 ? 48 : 32})`);
+        if (w === 1440) {
+          const tv = await page.evaluate(() => {
+            const aside = document.querySelector(".cs-aside").getBoundingClientRect(); const content = document.querySelector(".cs-content").getBoundingClientRect();
+            return [...document.querySelectorAll('.cs-aside nav button')].map((b) => { const q = b.getBoundingClientRect(); return { h: Math.round(q.height), r: q.right, aside: aside.right, content: content.left }; });
+          });
+          log(tv.every((b) => b.h <= 22 && b.r <= b.aside && b.r <= b.content - 8), `${tag}: TOC labels stay on one line and clear the content (${tv.map((b) => b.h).join(",")}px high, widest right edge ${Math.max(...tv.map((b) => b.r))} vs content ${tv[0].content})`);
+          // The TOC follows the page: scrolling a section to the top makes its label the active one.
+          for (const [id, label] of [["research", "Research"], ["depth", "Decision 2: Depth"], ["learnings", "Learnings"]]) {
+            await page.evaluate((i) => document.getElementById(i).scrollIntoView({ behavior: "instant" }), id); await page.waitForTimeout(1200);
+            const act = await page.evaluate(() => [...document.querySelectorAll('.cs-aside nav button')].filter((b) => parseFloat(getComputedStyle(b).fontWeight) >= 500).map((b) => b.textContent.trim()));
+            log(act.join() === label, `${tag}: with #${id} at the top the active TOC item is "${label}" (${act.join()})`);
+          }
+        }
         await ctx.close();
       }
     }
+    // The TOC at 1280 and 1200 (the narrowest width with a sidebar): no label wraps or runs into the content. At 1024 the sidebar is hidden and the back control stays.
+    for (const w of [1280, 1200, 1024]) {
+      const { ctx, page } = await open(browser, "/dialogue", "light", w);
+      const tv = await page.evaluate(() => {
+        const aside = document.querySelector(".cs-aside"); const content = document.querySelector(".cs-content").getBoundingClientRect();
+        const shown = getComputedStyle(aside).display !== "none";
+        return { shown, back: !!document.querySelector(".cs-mobile-back a"), items: shown ? [...aside.querySelectorAll("nav button")].map((b) => { const q = b.getBoundingClientRect(); return { h: Math.round(q.height), r: q.right, content: content.left }; }) : [] };
+      });
+      if (w >= 1200) log(tv.shown && tv.items.length === 8 && tv.items.every((b) => b.h <= 22 && b.r <= b.content - 8), `/dialogue ${w}: the 8 TOC labels are one line each and clear the content (${tv.items.map((b) => b.h).join(",")}px; right edge ${Math.max(...tv.items.map((b) => b.r)).toFixed(0)} vs content ${tv.items[0]?.content.toFixed(0)})`);
+      else log(!tv.shown && tv.back, `/dialogue ${w}: the sidebar is hidden and the back control stays (${tv.shown}, ${tv.back})`);
+      await ctx.close();
+    }
+    for (const w of [390, 360]) {
+      const { ctx, page } = await open(browser, "/dialogue", "light", w);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      log(over <= 0, `/dialogue ${w}: no horizontal overflow (${over}px)`);
+      await ctx.close();
+    }
+    // Dark mode reads: the tiles, the head and the notes keep readable ink on their grounds.
+    {
+      const { ctx, page } = await open(browser, "/dialogue", "dark", 1440);
+      const r = await page.evaluate(() => { const t = document.querySelector(".dlg-short-tile"); return { bg: getComputedStyle(t).backgroundColor, fg: getComputedStyle(t).color, num: getComputedStyle(t, "::before").color }; });
+      const bg = parseColor(r.bg).rgb;
+      log(ratio(parseColor(r.fg).rgb, bg) >= 4.5 && ratio(parseColor(r.num).rgb, bg) >= 4.5, `dark: the measuring tiles are 4.5:1 for text and number (${ratio(parseColor(r.fg).rgb, bg).toFixed(2)}, ${ratio(parseColor(r.num).rgb, bg).toFixed(2)})`);
+      await ctx.close();
+    }
+  }
+  // (r) Round 1214 part 2 (Mudit, Dec 14, TASTE line 85): Palette 1 is the official chart palette. No chart bar, segment, swatch or track on /dialogue, /dialogue/short or /dialogue/flows may draw a retired fill
+  // (ramp B #B43F7F #D392AB #D5B3BE, the Wide steps #E892BB #CE689D, the ramp C teal #005D5D #9EF0F0). Computed styles, 1440 and 390, light and dark, at rest and after each #ask answer. No exceptions; images are not swept.
+  const R_JSON = JSON.stringify(RETIRED);
+  const sweepFills = (page, root) => page.evaluate(`(${sweepRetiredFills.toString()})(document.querySelector(${JSON.stringify(root)}), ${R_JSON})`);
+  const sweepCherryAt = (page, root) => page.evaluate(`(${sweepCherry.toString()})(document.querySelector(${JSON.stringify(root)}), ${R_JSON})`);
+  const settleScroll = async (page) => {
+    await page.evaluate(async () => { const h = document.documentElement.scrollHeight; for (let y = 0; y < h; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 90)); } window.scrollTo(0, 0); });
+    await page.mouse.move(0, 0); await page.waitForTimeout(700);
+  };
+  {
+    const FLOWS = ["hero", "side", "clip", "every", "picker", "toggles", "thin", "before"];
+    for (const theme of ["light", "dark"]) await Promise.all([1440, 390].map(async (w) => {
+      for (const [route, root] of [["/dialogue", ".cs-content"], ["/dialogue/short", ".cs-content"], ["/dialogue/flows", "main"]]) {
+        const { ctx, page } = await open(browser, route, theme, w);
+        await settleScroll(page);
+        const hits = await sweepFills(page, root);
+        log(hits.length === 0, `${route} ${w} ${theme}: no chart fill is a retired colour at rest (${hits.length}${hits.length ? ": " + hits.slice(0, 4).map((h) => `${h.el} ${h.prop} ${h.color}`).join("; ") : ""})`);
+        if (route === "/dialogue/flows") {
+          for (const f of FLOWS) {
+            await page.goto(`${base}/dialogue/flows?flow=${f}`, { waitUntil: "load", timeout: 90000 }); await page.waitForTimeout(800);
+            await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+            let bad = [];
+            for (const ms of [400, 2500, 5000]) { await page.waitForTimeout(ms === 400 ? 400 : 2100); bad = bad.concat(await sweepFills(page, "main")); }
+            log(bad.length === 0, `/dialogue/flows?flow=${f} ${w} ${theme}: no retired chart fill while the flow plays (${bad.length}${bad.length ? ": " + bad.slice(0, 3).map((h) => `${h.el} ${h.prop} ${h.color}`).join("; ") : ""})`);
+          }
+        }
+        await ctx.close();
+      }
+      // #ask: the chart marks of each answer type, and with its first row open.
+      const { ctx, page } = await open(browser, "/dialogue/short", theme, w);
+      await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
+      for (const i of [0, 1, 2, 3, 4]) {
+        if (i > 0) { await page.reload({ waitUntil: "load" }); await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme); await page.locator("#ask").scrollIntoViewIfNeeded(); await page.waitForTimeout(450); }
+        await page.locator("#ask .dlg-empty .dlg-suggest").nth(i).click();
+        await page.waitForSelector("#ask .dp-chart-viz-card, #ask .dp-low-signal", { timeout: 60000 }); await page.waitForTimeout(2500);
+        let hits = await sweepFills(page, "#ask");
+        const row = page.locator("#ask .dlg-depth-entry__row").first();
+        if (await row.count()) { await row.click(); await page.waitForTimeout(600); hits = hits.concat(await sweepFills(page, "#ask")); }
+        await page.mouse.move(0, 0);
+        log(hits.length === 0, `/dialogue/short ${w} ${theme}: #ask chip ${i + 1} answer draws no retired chart fill, closed and open (${hits.length}${hits.length ? ": " + hits.slice(0, 3).map((h) => `${h.el} ${h.prop} ${h.color}`).join("; ") : ""})`);
+      }
+      await ctx.close();
+    }));
+  }
+  // (s) Round 1214 part 2, item 7: no cherry is left in live UI on /dialogue and /dialogue/short. Every visible element's colour, background, border, outline, text decoration, box-shadow, fill and stroke,
+  // plus ::before and ::after, at rest, light and dark, 1440 and 390. Nothing is exempt. (Focus rings that use --dp-brand are not drawn at rest, so they are not seen here: BUILD.md lists them.)
+  {
+    for (const route of ["/dialogue", "/dialogue/short"]) for (const theme of ["light", "dark"]) await Promise.all([1440, 390].map(async (w) => {
+      const { ctx, page } = await open(browser, route, theme, w);
+      await settleScroll(page);
+      const hits = await sweepCherryAt(page, ".cs-content");
+      log(hits.length === 0, `${route} ${w} ${theme}: no cherry in live UI at rest (${hits.length}${hits.length ? ": " + hits.slice(0, 5).map((h) => `${h.el} ${h.prop} ${h.color}`).join("; ") : ""})`);
+      await ctx.close();
+    }));
+    // The Before figure's "Many found" mark is muted ink through a token: 3:1 or better on the panel, light and dark, same thickness and offset, and the callout leader still lands on it.
+    for (const theme of ["light", "dark"]) {
+      const { ctx, page } = await open(browser, "/dialogue", theme, 1440);
+      await page.locator("#problem .dlg-short-before").scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
+      const m = await page.evaluate(() => {
+        const mark = document.querySelector("#problem .dlg-mark"); const cs = getComputedStyle(mark);
+        const panel = document.querySelector("#problem .dlg-live-still__panel");
+        const note = document.querySelector('#problem .dlg-fig-note'); const lead = note?.querySelector(".dlg-fig-note__leader")?.getBoundingClientRect();
+        const mr = mark.getBoundingClientRect();
+        return { img: cs.backgroundImage, size: cs.backgroundSize, pos: cs.backgroundPosition, on: mark.hasAttribute("data-on"), panelBg: (() => { for (let e = mark; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; const m = c.match(/rgba?\(([^)]*)\)/); if (m && (m[1].split(/[ ,\/]+/)[3] ?? "1") !== "0") return c; } return "rgb(255, 255, 255)"; })(), leaderY: lead ? lead.top + lead.height / 2 : null, markTop: mr.top, markBottom: mr.bottom, src: [...document.styleSheets].length };
+      });
+      const rgb = m.img.match(/rgb\((\d+), (\d+), (\d+)\)/)?.slice(1, 4).map(Number);
+      const bg = parseColor(m.panelBg);
+      const ground = bg.rgb; // the nearest opaque background behind the mark (the product panel)
+      log(!!rgb && !same(rgb, CHERRY) && ratio(rgb, ground) >= 3 && /100% 2px/.test(m.size) && m.pos.endsWith("100%"), `${theme}: the "Many found" mark is muted ink ${rgb}, ${ratio(rgb, ground).toFixed(2)}:1 on the panel (3:1 or better), 2px thick at the bottom, drawn in (size ${m.size}, position ${m.pos})`);
+      await ctx.close();
+    }
+    {
+      const css = readFileSync(new URL("../components/dialogue/product/dialogue-product.css", import.meta.url), "utf8");
+      const line = css.split("\n").find((l) => l.startsWith(".dlg-mark {")) || "";
+      log(/var\(--dp-muted\)/.test(line) && !/#[0-9a-fA-F]{3,6}|--dp-brand/.test(line), `the .dlg-mark rule takes its colour from the semantic token --dp-muted, no hex and no cherry (${line.slice(0, 110)})`);
+    }
+  }
+  // (t) Self-test of the sweeps: each one must fire on a planted retired fill, on a cherry tint, on a ::before cherry and on a teal bar, and stay silent on Palette 1 and ink. A sweep that cannot fail proves nothing.
+  {
+    const { ctx, page } = await open(browser, "/dialogue", "light", 1440);
+    const before = { f: (await sweepFills(page, ".cs-content")).length, c: (await sweepCherryAt(page, ".cs-content")).length };
+    await page.evaluate(() => {
+      const host = document.querySelector("#problem"); const add = (cls, css, text = "") => { const d = document.createElement("div"); d.className = cls; d.style.cssText = `width:30px;height:12px;${css}`; d.textContent = text; d.setAttribute("data-selftest", ""); host.appendChild(d); };
+      add("dp-chart-stack__seg", "background:#B43F7F"); add("dp-chart-bars__bar", "background:#D392AB"); add("dp-chart-bars__track", "background:#D5B3BE"); add("dlg-dx-denom__bar", "background:#E892BB");
+      add("dp-chart-stack__swatch", "background:#CE689D"); add("dp-chart-cols__bar", "background:#005D5D");
+      add("zz-tint", "color:color-mix(in srgb, #b43f7f 40%, white)", "x"); add("zz-shadow", "box-shadow:0 0 0 2px #D392AB"); add("zz-border", "border:2px solid #b43f7f");
+      const s = document.createElement("style"); s.setAttribute("data-selftest", ""); s.textContent = ".zz-before::before{content:'';display:block;width:10px;height:10px;background:#b43f7f}"; document.head.appendChild(s); add("zz-before", "");
+      add("dp-chart-stack__seg", "background:#5c88c1"); add("dp-chart-stack__seg", "background:#b6734d"); add("zz-ink", "color:#1c1917;background:#f1eeea");
+    });
+    const f = await sweepFills(page, ".cs-content"); const c = await sweepCherryAt(page, ".cs-content");
+    log(f.length - before.f === 6, `self-test: the retired-fill sweep fires on all six planted bars, swatches and tracks (${f.length - before.f} of 6) and not on Palette 1 or ink`);
+    log(c.length - before.c >= 10 && ["zz-tint", "zz-shadow", "zz-border", "zz-before"].every((k) => c.some((h) => h.el.includes(k))), `self-test: the cherry sweep fires on the planted fills, a cherry tint, a box-shadow, a border and a ::before (${c.length - before.c} hits) and stays silent on Palette 1 and ink`);
+    await ctx.close();
   }
 } finally {
   await browser.close();

@@ -26,7 +26,8 @@ const POSTER_SRC: Record<SlotId, string> = {
   thin: "/dialogue/motion/live-thin.jpg",
 };
 // /dialogue/short stops each flow on its beat, so its last frame is its poster (TASTE Round 14: no two end frames alike).
-const END_AT: Partial<Record<SlotId, number>> = { side: 1, every: 1, clip: 2 };
+// r1214 part 4: clip with depth="lanes" runs all 5 steps (open -> clip -> fold -> page to "3–4 of 225").
+const END_AT: Partial<Record<SlotId, number>> = { side: 1, every: 1 };
 
 type ShortFlowState = {
   activeId: StageId | null;

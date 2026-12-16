@@ -16,7 +16,9 @@ export function useScrollCap(wrap: RefObject<HTMLElement | null>, open: unknown,
     const composer = sc.parentElement?.querySelector<HTMLElement>(".dp-study-chat__composer");
     const viewTop = sc.getBoundingClientRect().top;
     const viewBottom = composer ? composer.getBoundingClientRect().top : sc.getBoundingClientRect().bottom;
-    const over = region.getBoundingClientRect().bottom - (viewBottom - 16);
+    const card = root.closest<HTMLElement>(".dp-chart-viz-card");
+    const targetBottom = card ? Math.max(region.getBoundingClientRect().bottom, card.getBoundingClientRect().bottom) : region.getBoundingClientRect().bottom;
+    const over = targetBottom - (viewBottom - 16);
     if (over <= 0) return;
     const inner = root.closest(".dp-chart-viz-card")?.querySelector<HTMLElement>(".dp-chart-viz-card__inner");
     const anchor = legacy ? row : inner ?? row;

@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import DialogueMotionStage from "@/components/dialogue/live/DialogueMotionStage";
 import { STAGES, stageBox } from "@/components/dialogue/motion/stages";
 import {
+  CLIP_LANES_STEPS,
   FLOW_BY_ID,
+  HERO_LANES_STEPS,
   type DlgApi,
   type FlowId,
   type FlowRunContext,
@@ -84,7 +86,14 @@ export const LANES_PANEL_H: Partial<Record<string, number>> = { hero: 713, side:
 
 export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt, loop = true, depth }: DialogueFlowProps) {
   const flow = FLOW_BY_ID[id];
-  const last = Math.min(endAt ?? flow.steps.length - 1, flow.steps.length - 1);
+  const steps =
+    depth === "lanes" && id === "hero"
+      ? HERO_LANES_STEPS
+      : depth === "lanes" && id === "clip"
+        ? CLIP_LANES_STEPS
+        : flow.steps;
+  const seamlessHero = depth === "lanes" && id === "hero";
+  const last = Math.min(endAt ?? steps.length - 1, steps.length - 1);
   const stageMeta = STAGES[flow.demo];
   const baseBox = stageBox(flow.demo, false);
   const fitContent = flow.id === "before";
@@ -468,6 +477,24 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
           await sleep(150, session, true);
         }
       },
+      loopDip: async (onClear: () => void) => {
+        if (instant || fastForwardRef.current || sessionRef.current !== session) {
+          onClear();
+          return;
+        }
+        const lv = loopVariant();
+        hideCursor();
+        clearInteractiveAttrs();
+        if (lv !== "b") setDip("out");
+        await sleep(lv === "a" ? 240 : lv === "b" ? 0 : DIP_OUT_MS, session, false);
+        if (sessionRef.current !== session) return;
+        onClear();
+        if (lv === "a") setDip("in");
+        await waitFrames(2, session);
+        if (sessionRef.current !== session) return;
+        setDip(null);
+        await sleep(lv === "a" ? DIP_IN_MS + 120 : lv === "b" ? 0 : DIP_IN_MS, session, false);
+      },
     }),
     [
       box.h,
@@ -480,6 +507,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
       setHoverTarget,
       setPressTarget,
       sleep,
+      waitFrames,
       waitForTarget,
     ],
   );
@@ -501,7 +529,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
         busyRef.current = true;
         fastForwardRef.current = instant;
 
-        const step = flow.steps[i];
+        const step = steps[i];
         try {
           await step.run(makeContext(session, instant));
         } finally {
@@ -518,7 +546,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
           const nextQueued = queuedStepRef.current;
           queuedStepRef.current = null;
           fastForwardRef.current = false;
-          if (nextQueued < flow.steps.length) {
+          if (nextQueued < steps.length) {
             await waitFrames(2, session);
             i = nextQueued;
             continuous = false;
@@ -541,12 +569,21 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
           if (sessionRef.current !== session || (!instant && !playingRef.current)) {
             return;
           }
+        } else if (seamlessHero && loop && !instant && playingRef.current && !prefersReducedMotion()) {
+          // Step 2 already ran Loop A and landed back on the exact closed answer (= step 0): wrap cleanly with zero jump.
+          await sleep(step.holdMs, session, false);
+          if (sessionRef.current !== session || !playingRef.current) {
+            setPlaying(false);
+            return;
+          }
+          i = 0;
+          continue;
         }
 
         i += 1;
       }
 
-      if (last < flow.steps.length - 1 && sessionRef.current === session) { clearInteractiveAttrs(); hideCursor(); }
+      if (last < steps.length - 1 && sessionRef.current === session) { clearInteractiveAttrs(); hideCursor(); }
       if (loop && continuous && !instant && playingRef.current && sessionRef.current === session && !prefersReducedMotion()) {
         await sleep(LOOP_END_HOLD_MS, session, false); // cancellable: Pause cancels it via holdCancelRef
         if (sessionRef.current !== session || !playingRef.current) { setPlaying(false); return; }
@@ -565,7 +602,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
         setPlaying(false);
       }
     },
-    [flow.steps, makeContext, sleep, waitForDlg, waitFrames, last, loop, clearInteractiveAttrs, hideCursor],
+    [steps, seamlessHero, makeContext, sleep, waitForDlg, waitFrames, last, loop, clearInteractiveAttrs, hideCursor],
   );
 
   // Start flow on mount or Replay (mountKey change).
@@ -628,7 +665,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
 
   // Measure and level any active off-mark notes once the flagged step settles.
   const activeOffMarks: readonly OffMarkSpec[] | undefined = offMarkReady
-    ? flow.steps[stepIndex]?.offMarks
+    ? steps[stepIndex]?.offMarks
     : undefined;
   useEffect(() => {
     let rafId = 0;
@@ -731,7 +768,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
     void executeFrom(nextIdx, false, session, prefersReducedMotion());
   }, [executeFrom, last]);
 
-  const currentStep = flow.steps[stepIndex] ?? flow.steps[0];
+  const currentStep = steps[stepIndex] ?? steps[0];
   const atEnd = stepIndex >= last;
 
   return (
@@ -807,7 +844,7 @@ export default function DialogueFlow({ id, autoPlay = true, bare = false, endAt,
         {bare ? null : (
           <aside className="dlg-flow__rail" aria-label="Flow status and playback controls">
             <p className="dlg-flow__counter" data-flow-counter="" data-copy-status="proposal">
-              Step {stepIndex + 1} of {flow.steps.length}
+              Step {stepIndex + 1} of {steps.length}
             </p>
 
             <p className="dlg-flow__caption" data-copy-status="proposal">

@@ -41,7 +41,8 @@ const log = (ok, msg) => {
 async function open(browser, path, width, height, theme) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   const page = await ctx.newPage();
-  const res = await page.goto(withAuth(path), { waitUntil: "networkidle" });
+  const res = await page.goto(withAuth(path), { waitUntil: "load", timeout: 30000 });
+  await page.evaluate(() => document.fonts.ready);
   const title = await page.title();
   if (!res || res.status() >= 400 || /login|authentication/i.test(title)) {
     throw new Error(`cannot load ${path}: status ${res && res.status()} title "${title}"`);
@@ -365,15 +366,13 @@ async function meanDiff(page, a, b) {
   }, [a.toString("base64"), b.toString("base64")]);
 }
 const HOVER_ITEMS = [
-  { n: 1, name: "Open accordion row (Unsure 75)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return r; }, clickable: true },
-  { n: 2, name: "Open accordion bar segment (Unsure)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return p.locator('#depth-entry .dlg-depth-entry__seg[data-side-id="unsure"]'); } },
-  { n: 3, name: "Pager next arrow (75 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth-entry [data-acc-next]").first(); await m.waitFor(); return m; } },
-  { n: 3.1, name: "Pager next arrow (225 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth-entry .dlg-depth-entry__row[data-side-id="friday"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth-entry [data-acc-next]").first(); await m.waitFor(); return m; } },
+  { n: 1, name: "Open accordion row (Unsure 75)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return r; }, clickable: true },
+  { n: 2, name: "Open accordion bar segment (Unsure)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return p.locator('#depth .dlg-short-lanes .dlg-depth-entry__seg[data-side-id="unsure"]'); } },
+  { n: 3, name: "Pager next arrow (75 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth .dlg-short-lanes [data-acc-next]").first(); await m.waitFor(); return m; } },
+  { n: 3.1, name: "Pager next arrow (225 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="friday"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth .dlg-short-lanes [data-acc-next]").first(); await m.waitFor(); return m; } },
   { n: 4, name: "#ask Send (enabled)", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("How do shoppers read it"); await p.waitForTimeout(300); return p.locator("#ask .dlg-ask__send"); } },
   { n: 5, name: "#ask quotes answer card", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("What did shoppers say"); await p.keyboard.press("Enter"); const q = p.locator("#ask .dp-clip-quote").first(); await q.waitFor({ timeout: 20000 }); await p.waitForTimeout(800); return q; } },
-  { n: 6, name: "Non-accordion live bar (#levels, hover side underline)", route: "/dialogue", setup: async (p) => { const s = p.locator("#levels .dlg-live__side--friday").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); return { hoverEl: s, box: p.locator("#levels .dlg-live__bar").first() }; } },
-  { n: 7, name: "Underlined claim (.dlg-trial__point)", route: "/dialogue", setup: async (p) => { const s = p.locator("#levels .dlg-trial__point").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); return s; } },
-  { n: 8, name: "DenominatorReveal row (#data-viz)", route: "/dialogue/short", setup: async (p) => { const s = p.locator("#data-viz .dlg-dx-denom__row").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(1500); return s; }, staticExpected: true },
+  { n: 8, name: "DenominatorReveal row (#charts)", route: "/dialogue/short", setup: async (p) => { const s = p.locator("#charts .dlg-dx-denom__row").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(1500); return s; }, staticExpected: true },
   { n: 9, name: "Flows active Pause button", route: "/dialogue/flows", setup: async (p) => { const s = p.locator('[data-flow-control="pause"]').first(); await s.waitFor({ timeout: 15000 }); await s.scrollIntoViewIfNeeded(); return s; } },
   { n: 10, name: "Flows active sidebar tab", route: "/dialogue/flows", setup: async (p) => p.locator('.dlg-flows-nav__btn[aria-current="true"]').first(), hoverExempt: true },
 ];
@@ -386,8 +385,9 @@ async function hoverAudit(browser) {
     try {
       await ctx.addInitScript(() => { try { localStorage.setItem("theme", "light"); } catch {} });
       const p = await ctx.newPage();
-      await p.goto(withAuth(it.route), { waitUntil: "networkidle" });
+      await p.goto(withAuth(it.route), { waitUntil: "load", timeout: 30000 });
       await p.evaluate(() => document.fonts.ready);
+      await p.waitForTimeout(300);
       const got = await it.setup(p);
       const target = got.hoverEl || got, box = got.box || got;
       await target.scrollIntoViewIfNeeded();
@@ -403,7 +403,7 @@ async function hoverAudit(browser) {
       await p.mouse.up();
       const hv = await meanDiff(p, rest, hov), pr = await meanDiff(p, hov, prs);
       if (it.staticExpected) {
-        const stops = await p.locator("#data-viz .dlg-dx-denom__row[tabindex]").count();
+        const stops = await p.locator("#charts .dlg-dx-denom__row[tabindex]").count();
         log(hv < HOVER_THRESH && pr < HOVER_THRESH && stops === 0 && cursor !== "pointer", `${label}: static (hover ${hv.toFixed(2)}, press ${pr.toFixed(2)}, ${stops} tab stops, cursor ${cursor})`);
       } else {
         log(it.hoverExempt || hv >= HOVER_THRESH, `${label}: hover ${hv.toFixed(2)}${it.hoverExempt ? " (exempt, selected tab)" : ""} >= ${HOVER_THRESH}`);

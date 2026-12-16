@@ -13,7 +13,7 @@ import { ArrowUpIcon, ChevronUpIcon, LoaderArcIcon, MinusIcon, PlusIcon, Wavefor
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
 import { THIN_FLAG, THIN_TIP } from "@/lib/dialogue/product/thinCopy";
-import { ANA_TRANSCRIPT, PARAGRAPH_ANSWER_WALL, PROBLEM_ANSWER, QUOTE_GROUPS, QUOTE_LIST, QUOTE_LIST_FRIDAY, remainingCount } from "@/lib/dialogue/product/sampleData";
+import { ANA_TRANSCRIPT, ASK_ROW_QUOTES, PARAGRAPH_ANSWER_WALL, PROBLEM_ANSWER, QUOTE_GROUPS, QUOTE_LIST, QUOTE_LIST_FRIDAY, remainingCount } from "@/lib/dialogue/product/sampleData";
 import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
 import ShortQuoteTray from "@/components/dialogue/short/ShortQuoteTray";
 import SyncedTranscript, { type TranscriptRow } from "@/components/dialogue/product/SyncedTranscript";
@@ -305,12 +305,16 @@ export default function DialogueMotionStage({
   const frozen = !!still;
   const lanes = depth === "lanes" && (demo === "hero" || demo === "side" || demo === "clip");
   const beat = still === "beat";
+  const heroLanes = lanes && demo === "hero";
   // P15 item 4: every starts answered and folds back to it, so the UI never fades out of the loop.
   // P16: add-only takes (hero, before, thin) start on an empty chat and end by scrolling their conversation up and out,
   // so the loop never fades the UI. Clip opens from the counts end state: 225 open, Ana first.
-  const startAnswered = demo === "side" || demo === "toggles" || demo === "clip" || demo === "every";
+  // r1214 part 4: on /dialogue and /dialogue/short (depth="lanes"), the hero lands on the finished closed answer (225 and 75,
+  // chevrons at rest) so the poster and first frame match to the pixel; /dialogue/flows keeps its empty-chat start.
+  const startAnswered = demo === "side" || demo === "toggles" || demo === "clip" || demo === "every" || heroLanes;
+  const [freshAsk, setFreshAsk] = useState(false);
   const [typed, setTyped] = useState("");
-  const [sent, setSent] = useState((frozen && demo === "before") || (beat && (demo === "hero" || demo === "picker")));
+  const [sent, setSent] = useState((frozen && demo === "before") || heroLanes || (beat && (demo === "hero" || demo === "picker")));
   const [analyzing, setAnalyzing] = useState(false);
   const [answered, setAnswered] = useState(startAnswered || (beat && demo === "hero"));
   const [side, setSide] = useState<SideWhich>(beat && (demo === "side" || demo === "every") ? "unsure" : lanes && beat && demo === "hero" ? "friday" : demo === "side" || (frozen && demo === "clip") ? "friday" : false);
@@ -553,6 +557,10 @@ export default function DialogueMotionStage({
         api.reset();
         setAna(false);
         setClearH(0);
+        setFreshAsk(true);
+      },
+      pageNext: () => {
+        scope().querySelector<HTMLButtonElement>("[data-acc-next]")?.click();
       },
     };
     (window as unknown as { __dlg: typeof api }).__dlg = api;
@@ -566,7 +574,8 @@ export default function DialogueMotionStage({
      in the same paged tray as the live one (ShortQuoteTray): "1–2 of 225", previous disabled. */
   const laneTray = (id: SampleWhich) => {
     const meta = SAMPLE_META[id];
-    const lead = meta.rows[0];
+    const rows = id === "friday" ? ASK_ROW_QUOTES.split.friday : meta.rows;
+    const lead = rows[0];
     const tap = () => {
       const next = !clip;
       setClipState(next);
@@ -574,7 +583,7 @@ export default function DialogueMotionStage({
     };
     const tray = (
       <ShortQuoteTray
-        quotes={meta.rows}
+        quotes={rows}
         total={meta.count}
         playing={null}
         onPlay={(p) => { if (p === null) setClipState(false); }}
@@ -608,15 +617,16 @@ export default function DialogueMotionStage({
 
   let body: ReactNode = null;
   if (lanes) {
+    const heroRise = !heroLanes || freshAsk ? "dlg-rise " : "";
     body = (
       <>
-        {demo === "hero" && sent ? <div className="dlg-rise dlg-stage__item">{bubble}</div> : null}
+        {demo === "hero" && sent ? <div className={`${heroRise}dlg-stage__item`}>{bubble}</div> : null}
         {demo === "hero" && analyzing ? (
           <p className="dlg-analyzing dlg-rise dlg-stage__item dlg-stage__analyzing">
             <LoaderArcIcon className="dlg-spin" /> Analyzing interviews
           </p>
         ) : null}
-        {demo === "hero" ? (answered ? <div className="dlg-rise dlg-fill dlg-stage__item"><AnswerCard depthEntry={lanesEntry()} /></div> : null) : demo === "clip" ? (
+        {demo === "hero" ? (answered ? <div className={`${heroRise}dlg-fill dlg-stage__item`}><AnswerCard depthEntry={lanesEntry()} /></div> : null) : demo === "clip" ? (
           /* The finding sentence and its bar stay pinned (sticky inside the card) while the open side's quotes and Ana's clip scroll under them, inside the tray. */
           <AnswerCard depthEntry={lanesEntry} />
         ) : <div className="dlg-stage__item"><AnswerCard depthEntry={lanesEntry()} /></div>}

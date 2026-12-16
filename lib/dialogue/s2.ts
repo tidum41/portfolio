@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import MOTION_VERSIONS from "./motionVersions.json";
 
-/** Sprint option switches (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,...] and ?s2pal=1|2|3 (sprint 2),
+/** Sprint option switches (dev and preview only, off in production): ?s2=<id>-<a|b|c>[,...] (sprint 2; the ?s2pal palette switch is gone, Palette 1 is official, TASTE line 85),
  *  ?s3=<id>-<a|b>[,...] (sprint 3), ?s4=ann-a (sprint 4), ?s5=hero-b (sprint 5), ?s6=side-b (sprint 6), ?s8=close-a (sprint 8; close-b was removed in the S8 fix pass). With no params the page renders its default.
  *  Same pattern as rebuild2's ?r2 (decisions.md 2026-11-30). Delete each option and its rules once Mudit picks. */
 export const S2_OPTIONS = { ink: ["a", "b", "c"], claim: ["a", "b", "c"] } as const;
@@ -25,7 +25,6 @@ export type S8Picks = Partial<Record<S8Id, string>>;
 export type S2State = {
   picks: S2Picks;
   tokens: string;
-  pal?: "1" | "2" | "3";
   s3: S3Picks;
   s3Tokens: string;
   s4: S4Picks;
@@ -44,7 +43,6 @@ export const HERO_HELD_READY = Object.prototype.hasOwnProperty.call(MOTION_VERSI
 /** Sprint 6: the held Counts take, same rule. ?s6=side-b falls back to today's take until its recording job has run. */
 export const SIDE_HELD_READY = Object.prototype.hasOwnProperty.call(MOTION_VERSIONS, "live-side-held.mp4");
 
-const PALS = ["1", "2", "3"] as const;
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
@@ -70,12 +68,9 @@ export function parseS2(search: string): S2State {
   const s5 = parseList(q.get("s5"), S5_OPTIONS);
   const s6 = parseList(q.get("s6"), S6_OPTIONS);
   const s8 = parseList(q.get("s8"), S8_OPTIONS);
-  const raw = q.get("s2pal");
-  const pal = PALS.find((p) => p === raw);
   return {
     picks: s2.picks as S2Picks,
     tokens: s2.tokens,
-    pal,
     s3: s3.picks as S3Picks,
     s3Tokens: s3.tokens,
     s4: s4.picks as S4Picks,

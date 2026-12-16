@@ -31,6 +31,7 @@ export interface DlgApi {
   deep: () => void;
   reset: () => void;
   restart: () => void;
+  pageNext: () => void;
 }
 
 export type FlowId =
@@ -74,6 +75,7 @@ export interface FlowRunContext {
   ride: (sel: string, ms: number) => Promise<void>;
   cursorOut: () => Promise<void>;
   setHover: (sel: string | null) => void;
+  loopDip: (onClear: () => void) => Promise<void>;
   instant: boolean;
 }
 
@@ -569,3 +571,141 @@ export const FLOW_BY_ID: Record<FlowId, FlowDefinition> = FLOW_LIST.reduce(
 export function isFlowId(value: string | undefined): value is FlowId {
   return Boolean(value && value in FLOW_BY_ID);
 }
+
+/* r1214 part 4 (/dialogue and /dialogue/short only; /dialogue/flows keeps FLOW_LIST):
+   Hero starts on the finished closed answer (matching the poster to the pixel), holds ~1.2s, opens 225 ("1–2 of 225"),
+   holds, then runs Loop A into the typed question and lands back on the closed answer with zero jump. */
+export const HERO_LANES_STEPS: readonly FlowStep[] = [
+  {
+    caption: "The answer starts closed with 225 of 300 shoppers and both rows ready to open.",
+    holdMs: 1200,
+    async run() {
+      // Initial answered closed state (pixel-identical to the wide poster).
+    },
+  },
+  {
+    caption: "Tapping 225 opens its quotes two at a time in one tray.",
+    holdMs: 2200,
+    async run(ctx) {
+      await ctx.cursorTo('[data-target="side-friday"]', {
+        fx: 0.5,
+        fy: 0.5,
+        ms: 500,
+        hoverSel: '[data-target="side-friday"]',
+      });
+      await ctx.press(250, '[data-target="side-friday"]');
+      ctx.api()?.ana();
+      ctx.setHover(null);
+      await ctx.ride('[data-target="side-friday"]', 450);
+      await ctx.cursorOut();
+    },
+  },
+  {
+    caption: "Loop A resets the thread into the typed question and lands back on the closed answer.",
+    holdMs: 300,
+    async run(ctx) {
+      const d = ctx.api();
+      if (!d) return;
+      await ctx.loopDip(() => ctx.api()?.restart());
+      if (!ctx.instant) {
+        await d.type(40);
+        await ctx.hold(150);
+        await ctx.cursorTo('[data-target="send"]', {
+          fx: 0.5,
+          fy: 0.5,
+          ms: 350,
+          hoverSel: '[data-target="send"]',
+        });
+        await ctx.press(180, '[data-target="send"]');
+        ctx.setHover(null);
+      }
+      ctx.api()?.send();
+      await ctx.cursorOut();
+      if (!ctx.instant) {
+        await ctx.hold(220);
+      }
+      ctx.api()?.answer();
+    },
+  },
+];
+
+/* r1214 part 4 (/dialogue and /dialogue/short only): closed -> open 225 -> Ana's clip & transcript with finding and bar
+   pinned -> fold -> page once to "3–4 of 225" with a visible cursor press on the next arrow. End frame differs from hero. */
+export const CLIP_LANES_STEPS: readonly FlowStep[] = [
+  {
+    caption: "The answer starts closed with the 225 of 300 count card ready to tap.",
+    holdMs: 800,
+    async run() {
+      // Initial answered closed state.
+    },
+  },
+  {
+    caption: "Tapping 225 opens its quotes in one tray.",
+    holdMs: 1100,
+    async run(ctx) {
+      await ctx.cursorTo('[data-target="side-friday"]', {
+        fx: 0.5,
+        fy: 0.5,
+        ms: 500,
+        hoverSel: '[data-target="side-friday"]',
+      });
+      await ctx.press(250, '[data-target="side-friday"]');
+      ctx.api()?.side("friday");
+      ctx.setHover(null);
+      if (!ctx.instant) {
+        await ctx.hold(420);
+      }
+    },
+  },
+  {
+    caption: "Tapping Ana plays her clip and transcript inside the tray with the finding and bar pinned.",
+    holdMs: 2000,
+    async run(ctx) {
+      await ctx.cursorTo('[data-target="quote-ana"]', {
+        fx: 0.85,
+        fy: 0.4,
+        ms: 500,
+        hoverSel: '[data-target="quote-ana"]',
+      });
+      await ctx.press(250, '[data-target="quote-ana"]');
+      ctx.api()?.clip(true);
+      ctx.setHover(null);
+      requestAnimationFrame(() => requestAnimationFrame(() => ctx.api()?.pinUnder(".dp-clip-quote--selected", ctx.instant ? 0 : 300)));
+      await ctx.ride('[data-target="quote-ana"]', 1400);
+    },
+  },
+  {
+    caption: "Tapping Ana again folds her clip back inside the tray.",
+    holdMs: 900,
+    async run(ctx) {
+      await ctx.cursorTo('[data-target="quote-ana"] .dp-clip-quote__who', {
+        fx: 0.5,
+        fy: 0.5,
+        ms: 450,
+        hoverSel: '[data-target="quote-ana"]',
+      });
+      await ctx.press(250, '[data-target="quote-ana"]');
+      ctx.setHover(null);
+      ctx.api()?.up(ctx.instant ? 0 : 250);
+      if (!ctx.instant) await ctx.hold(260);
+      ctx.api()?.clip(false);
+      await ctx.ride('[data-target="quote-ana"]', 400);
+    },
+  },
+  {
+    caption: "Tapping the next arrow pages to quotes 3–4 of 225.",
+    holdMs: 2200,
+    async run(ctx) {
+      await ctx.cursorTo("[data-acc-next]", {
+        fx: 0.5,
+        fy: 0.5,
+        ms: 450,
+        hoverSel: "[data-acc-next]",
+      });
+      await ctx.press(250, "[data-acc-next]");
+      ctx.api()?.pageNext();
+      ctx.setHover(null);
+      await ctx.cursorOut();
+    },
+  },
+];

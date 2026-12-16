@@ -1,10 +1,12 @@
-/* Chart palette trial (?pal=1|2|3). Chart fills only: --dp-brand and every UI token stay as they are.
+/* Chart palette (Palette 1 is official on /dialogue, TASTE line 85; ?pal=1|2|3 on the /dev sheets). Chart fills only: --dp-brand and every UI token stay as they are.
    Values and computed checks: dialogue-claude/color2/PALETTES-2.md. Hex lives here until Mudit picks an option.
    Shared by /dev/dialogue-continued (.dlg-cont-page), the chart templates on /dialogue (.dlg-templates)
    and /dev/dialogue-charts (.dlg-chart-sheet). Every rule needs data-pal on the host, so without ?pal nothing here applies.
    Use: put data-pal="1|2|3" on one of those three hosts around a .dialogue-product-root. Segments and swatches take
    their series from data-index. A one-measure bar chart in the templates also sets data-chart-series="single".
-   Sprint 2: /dialogue puts data-pal on .dialogue-case-study from ?s2pal (lib/dialogue/s2.ts), so every static figure on the page takes the trial palette; ramp B stays the default. */
+   r1214 part 2: Palette 1 is the official chart palette on /dialogue, /dialogue/short and /dialogue/flows (Mudit, Dec 14 2026, TASTE line 85), and it retires cherry ramp B
+   and the ramp C teal for chart fills there. Those pages set data-pal="1" as a literal (no ?s2pal), so every chart on them draws the series below. Options 2 and 3 stay
+   for the /dev sheets that read ?pal. Ramp B is the fallback of /dev sheets with no data-pal only. */
 
 /* Option 1. Even mid. oklch L 0.62, C 0.10. */
 :is(.dlg-cont-page, .dlg-templates, .dlg-chart-sheet, .dialogue-case-study)[data-pal="1"] {

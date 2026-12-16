@@ -1,4 +1,4 @@
-/* Sprint 2 options (?s2, ?s2pal), dev and preview only. Delete the losing rules once Mudit picks (decisions.md 2026-12-08). */
+/* Sprint 2 options (?s2; the ?s2pal switch was removed in r1214 part 2), dev and preview only. Delete the losing rules once Mudit picks (decisions.md 2026-12-08). */
 
 /* 3. Annotation ink specimen. S5 builds the real notes; here the in-well frame tags stand in at note size. */
 .dialogue-case-study[data-s2~="ink-a"] { --dlg-annot-ink: var(--dlg-annot-ink-violet); }

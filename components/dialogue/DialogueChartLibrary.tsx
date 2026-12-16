@@ -494,7 +494,7 @@ function ThinNearMiss() {
 
 /* Round 13: the two standard two-bar charts tried before the single bar, drawn in the 448px panel with the page's 225 and 75.
    Neutral, because the kept bar beside them (the take) carries the one cherry. */
-function CountsExplored() {
+function CountsExplored({ notes }: { notes?: readonly [string, string] }) {
   const rows = FRIDAY_ROWS.map((r) => ({ label: r.label, value: r.count, display: String(r.count), focal: r.focal, remainder: !r.focal }));
   const panel = (children: ReactNode) => (
     <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-edge__panel ${dialogueProductFontClassName}`} data-neutral="">
@@ -505,12 +505,14 @@ function CountsExplored() {
   return (
     <StaticFigure figure="counts-explored" className="dlg-thin-miss dlg-counts-x">
       <div className="dlg-match__half">
-        <p className="dlg-match__tag">First: two bars, side by side</p>
+        <p className="dlg-match__tag dlg-short-fighead" data-copy-status="proposal"><span className="dlg-short-fighead__tag">Explored:</span> <span className="dlg-short-fighead__text">two columns</span></p>
         {panel(<ChartBarList vertical rows={rows} max={FRIDAY_TOTAL} note={note} />)}
+        {notes ? <p className="dlg-match__note" data-copy-status="proposal">{notes[0]}</p> : null}
       </div>
       <div className="dlg-match__half">
-        <p className="dlg-match__tag">Next: two bars, stacked</p>
+        <p className="dlg-match__tag dlg-short-fighead" data-copy-status="proposal"><span className="dlg-short-fighead__tag">Explored:</span> <span className="dlg-short-fighead__text">two rows</span></p>
         {panel(<ChartBarList rows={rows} max={FRIDAY_TOTAL} note={note} />)}
+        {notes ? <p className="dlg-match__note" data-copy-status="proposal">{notes[1]}</p> : null}
       </div>
     </StaticFigure>
   );
@@ -571,6 +573,7 @@ export default function DialogueChartLibrary({
   templates = false,
   thinNearMiss = false,
   countsExplored = false,
+  countsNotes,
   answerRows = false,
   templatesHeader = true,
 }: {
@@ -584,6 +587,8 @@ export default function DialogueChartLibrary({
   answerRows?: boolean;
   /** Round 13: the two standard two-bar charts explored before the single bar. */
   countsExplored?: boolean;
+  /** r1214: a line under each explored chart. */
+  countsNotes?: readonly [string, string];
   showTech?: boolean;
   segmentsFirst?: boolean;
   only?: "segments" | "coverage";
@@ -592,7 +597,7 @@ export default function DialogueChartLibrary({
 }) {
   if (templates) return <ChartTemplates header={templatesHeader} />;
   if (thinNearMiss) return <ThinNearMiss />;
-  if (countsExplored) return <CountsExplored />;
+  if (countsExplored) return <CountsExplored notes={countsNotes} />;
   if (answerRows) return <AnswerRows />;
   const entries = only ? ENTRIES.filter((e) => e.id === only) : segmentsFirst ? [...ENTRIES].reverse() : ENTRIES;
   return (
