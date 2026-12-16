@@ -1,0 +1,876 @@
+/* About Round 7 Player Concepts (?about=h&player=c | d | e)
+ * - ZERO heavy grey container box: players float directly on --color-bg
+ * - Feathered, album-colored single-canvas halftone + TouchDesigner fields
+ * - Strictly existing site design tokens, Georgia/Helvetica Neue, weight cap 500
+ */
+
+.r7-root {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  --r7-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.r7-field-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+  z-index: 0;
+}
+
+.r7-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Shared Metadata Helpers */
+.r7-meta-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  max-width: 100%;
+}
+
+.r7-meta-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Bare Minimal Transport (zero boxed capsule chrome, 44x44 accessible tap targets) */
+.r7-bare-transport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.r7-bare-transport--compact {
+  gap: 2px;
+  margin-left: -10px;
+}
+
+.r7-icon-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--corner-sm, 4px);
+  color: var(--color-text-2, var(--color-text-secondary));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: color 180ms var(--r7-ease), background-color 180ms var(--r7-ease), transform 100ms ease;
+}
+
+.r7-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.r7-icon-btn--play {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r7-icon-btn--play[data-playing="true"] {
+  color: var(--r7-accent);
+  background-color: var(--r7-accent-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r7-icon-btn:hover {
+    color: var(--color-text-1, var(--color-text-primary));
+    background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 5%, transparent);
+  }
+
+  .r7-icon-btn--play[data-playing="true"]:hover {
+    color: var(--r7-accent);
+    background-color: var(--r7-accent-soft);
+  }
+}
+
+/* ── Shared Album-Tinted Scrubber (dots | ticks | hairline) ── */
+.r7-scrub {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.r7-scrub-hit {
+  position: relative;
+  width: 100%;
+  padding: 10px 0;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.r7-scrub-hit:focus-visible {
+  outline: 1px solid var(--r7-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Hairline scrubber (Concept D) */
+.r7-scrub-line-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 12%, transparent);
+}
+
+.r7-scrub-line-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background-color: var(--r7-accent);
+  transition: background-color 280ms ease;
+}
+
+.r7-scrub-line-head {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background-color: var(--r7-accent);
+  transform: translate(-50%, -50%) scale(0.8);
+  opacity: 0;
+  transition: opacity 160ms var(--r7-ease), transform 160ms var(--r7-ease), background-color 280ms ease;
+}
+
+.r7-scrub-hit:hover .r7-scrub-line-head,
+.r7-scrub-hit:focus-visible .r7-scrub-line-head,
+.r7-root[data-playing="true"] .r7-scrub-line-head {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Halftone dot scrubber (Concept C) */
+.r7-scrub-dots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 10px;
+}
+
+.r7-scrub-dot {
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 18%, transparent);
+  transition: transform 180ms var(--r7-ease), background-color 240ms ease;
+}
+
+.r7-scrub-dot[data-played="true"] {
+  background-color: var(--r7-accent);
+  transform: scale(1.42);
+}
+
+.r7-scrub-dot[data-near="true"] {
+  transform: scale(1.65);
+}
+
+/* Halftone micro-tick scrubber (Concept E) */
+.r7-scrub-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 14px;
+}
+
+.r7-scrub-tick {
+  width: 1.5px;
+  border-radius: 1px;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 18%, transparent);
+  transition: background-color 220ms ease, transform 180ms var(--r7-ease);
+}
+
+.r7-scrub-tick[data-played="true"] {
+  background-color: var(--r7-accent);
+}
+
+.r7-scrub-hit:hover .r7-scrub-tick[data-played="true"] {
+  transform: scaleY(1.12);
+}
+
+.r7-scrub-times {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transition: opacity 200ms var(--r7-ease);
+}
+
+.r7-scrub-times[data-visible="true"] {
+  opacity: 0.85;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * CONCEPT C (?player=c): Sleeve Drift (Unboxed Cover Flow + Tinted Silk Field)
+ * ═══════════════════════════════════════════════════════════════ */
+.r7-drift {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+
+.r7-vernier {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  z-index: 2;
+}
+
+.r7-vernier-reticle {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 14px;
+  height: 18px;
+  border-radius: 2px;
+  border: 1px solid var(--r7-accent);
+  pointer-events: none;
+  will-change: transform;
+  transition: border-color 280ms ease;
+}
+
+.r7-vernier-tick {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 16px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 180ms ease;
+}
+
+.r7-vernier-tick[data-filtered-out="true"] {
+  opacity: 0.22;
+}
+
+.r7-vernier-line {
+  width: 1px;
+  height: 9px;
+  background-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 24%, transparent);
+  transition: height 200ms var(--r7-ease), background-color 200ms var(--r7-ease);
+}
+
+.r7-vernier-tick[data-active="true"] .r7-vernier-line {
+  height: 12px;
+  background-color: var(--r7-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r7-vernier-tick:hover .r7-vernier-line {
+    height: 13px;
+    background-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.r7-drift-stage {
+  position: relative;
+  width: 100%;
+  height: 296px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.r7-drift-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 196px;
+  height: 196px;
+  transition:
+    transform 420ms var(--r7-ease),
+    opacity 320ms var(--r7-ease),
+    filter 340ms var(--r7-ease);
+  will-change: transform, opacity;
+}
+
+.r7-drift-slot[data-offset="0"] {
+  transform: translate(-50%, -50%) scale(1);
+  z-index: 5;
+  opacity: 1;
+  filter: blur(0px);
+}
+
+.r7-drift-slot[data-offset="-1"] {
+  transform: translate(calc(-50% - 118px), -50%) scale(0.78);
+  z-index: 4;
+  opacity: 0.72;
+  filter: blur(1.4px);
+}
+
+.r7-drift-slot[data-offset="1"] {
+  transform: translate(calc(-50% + 118px), -50%) scale(0.78);
+  z-index: 4;
+  opacity: 0.72;
+  filter: blur(1.4px);
+}
+
+.r7-drift-slot[data-offset="-2"] {
+  transform: translate(calc(-50% - 196px), -50%) scale(0.6);
+  z-index: 3;
+  opacity: 0.34;
+  filter: blur(2.8px);
+}
+
+.r7-drift-slot[data-offset="2"] {
+  transform: translate(calc(-50% + 196px), -50%) scale(0.6);
+  z-index: 3;
+  opacity: 0.34;
+  filter: blur(2.8px);
+}
+
+.r7-drift-slot[data-filtered-out="true"] {
+  opacity: 0.2 !important;
+}
+
+.r7-drift-sleeve {
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  cursor: pointer;
+  box-shadow:
+    0 14px 32px color-mix(in srgb, #000000 13%, transparent),
+    0 2px 6px color-mix(in srgb, #000000 8%, transparent);
+  transition: transform 240ms var(--r7-ease);
+}
+
+.r7-drift-slot[data-offset="0"] .r7-drift-sleeve:active {
+  transform: scale(0.98);
+}
+
+.r7-drift-footer {
+  width: 100%;
+  max-width: 288px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * CONCEPT D (?player=d): Resonant Platter (Open-Air Disc + Orbital TD Field)
+ * ═══════════════════════════════════════════════════════════════ */
+.r7-platter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.r7-platter-stage {
+  position: relative;
+  width: 100%;
+  height: 308px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.r7-platter-rig {
+  position: relative;
+  z-index: 2;
+  width: 184px;
+  height: 184px;
+  transform: translateX(-14px);
+  transition: transform 440ms var(--r7-ease);
+}
+
+.r7-platter-rig[data-playing="true"] {
+  transform: translateX(-42px);
+}
+
+.r7-platter-sleeve-btn {
+  position: relative;
+  z-index: 2;
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  cursor: pointer;
+  box-shadow:
+    0 14px 30px color-mix(in srgb, #000000 14%, transparent),
+    0 2px 6px color-mix(in srgb, #000000 8%, transparent);
+  transition: transform 220ms var(--r7-ease);
+}
+
+.r7-platter-sleeve-btn:active {
+  transform: scale(0.98);
+}
+
+.r7-platter-disc-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 170px;
+  height: 170px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--color-text-1, var(--color-text-primary));
+  transform: translate(calc(-50% + 36px), -50%);
+  transition: transform 460ms var(--r7-ease);
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, #000000 10%, transparent));
+}
+
+.r7-platter-disc-btn[data-playing="true"] {
+  transform: translate(calc(-50% + 92px), -50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r7-platter-rig:hover .r7-platter-disc-btn[data-playing="false"] {
+    transform: translate(calc(-50% + 50px), -50%);
+  }
+}
+
+.r7-platter-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes r7-platter-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.r7-platter-rotor {
+  transform-origin: 100px 100px;
+  animation: r7-platter-spin 10s linear infinite;
+  animation-play-state: paused;
+}
+
+.r7-platter-rotor[data-playing="true"] {
+  animation-play-state: running;
+}
+
+.r7-platter-console {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.r7-platter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.r7-platter-head .about-h-track-sub {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 0;
+}
+
+.r7-platter-head .about-h-track-sub > span {
+  white-space: nowrap;
+}
+
+/* Miniature 9-cover contact strip */
+.r7-mini-strip {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.r7-mini-tile {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: opacity 200ms var(--r7-ease), transform 220ms var(--r7-ease);
+}
+
+.r7-mini-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  opacity: 0.56;
+  transform: scale(0.94);
+  transition: opacity 200ms var(--r7-ease), transform 240ms var(--r7-ease), box-shadow 240ms var(--r7-ease);
+}
+
+.r7-mini-tile[data-active="true"] .r7-mini-art {
+  opacity: 1;
+  transform: scale(1.04);
+  box-shadow: 0 4px 12px color-mix(in srgb, #000000 14%, transparent);
+}
+
+.r7-mini-tile[data-filtered-out="true"] {
+  opacity: 0.2 !important;
+}
+
+.r7-mini-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background-color: var(--r7-accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 200ms var(--r7-ease), transform 200ms var(--r7-ease), background-color 280ms ease;
+}
+
+.r7-mini-tile[data-active="true"] .r7-mini-pip {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r7-mini-tile:hover .r7-mini-art {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * CONCEPT E (?player=e): Contact Plate (Risograph Bloom + Borderless Tracklist)
+ * ═══════════════════════════════════════════════════════════════ */
+.r7-plate {
+  display: grid;
+  grid-template-columns: 268px minmax(0, 1fr);
+  column-gap: 20px;
+  row-gap: 20px;
+  align-items: start;
+}
+
+.r7-plate-deck {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.r7-bloom-stage {
+  position: relative;
+  width: 268px;
+  height: 268px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -18px;
+  margin-bottom: -12px;
+}
+
+.r7-plate-cover {
+  position: relative;
+  z-index: 2;
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: 196px;
+  height: 196px;
+  border-radius: var(--corner-sm, 4px);
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+  cursor: pointer;
+  box-shadow:
+    0 12px 26px color-mix(in srgb, #000000 13%, transparent),
+    0 2px 6px color-mix(in srgb, #000000 7%, transparent);
+  transition: transform 220ms var(--r7-ease);
+}
+
+.r7-plate-cover:active {
+  transform: scale(0.985);
+}
+
+.r7-plate-controls {
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.r7-plate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Borderless, unnumbered tracklist with album-tinted gliding 5x5 TOC square */
+.r7-plate-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 16px;
+  padding-top: 12px;
+  min-width: 0;
+}
+
+.r7-plate-square {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background-color: var(--r7-accent);
+  pointer-events: none;
+  will-change: transform;
+  transition: background-color 280ms ease;
+}
+
+.r7-plate-row {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 180ms var(--r7-ease);
+}
+
+.r7-plate-row[data-filtered-out="true"] {
+  opacity: 0.24;
+}
+
+.r7-plate-row-title {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 180ms var(--r7-ease);
+}
+
+.r7-plate-row[data-active="true"] .r7-plate-row-title {
+  font-weight: 500;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r7-plate-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.r7-plate-row-artist {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+}
+
+.r7-plate-cam-lane {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0.52;
+  transition: color 180ms ease, opacity 180ms ease;
+}
+
+.r7-plate-row[data-active="true"] .r7-plate-cam-lane {
+  color: var(--r7-accent);
+  opacity: 0.9;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r7-plate-row:hover .r7-plate-row-title {
+    color: var(--color-text-1, var(--color-text-primary));
+  }
+
+  .r7-plate-row:hover .r7-plate-cam-lane {
+    opacity: 0.9;
+  }
+}
+
+/* Dark mode shadow grounding */
+:root[data-theme="dark"] .r7-drift-sleeve,
+:root[data-theme="dark"] .r7-platter-sleeve-btn,
+:root[data-theme="dark"] .r7-plate-cover {
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.34);
+}
+
+/* ── Responsive: Phone & Narrow Tablet (<= 780px) ── */
+@media (max-width: 780px) {
+  .r7-drift-stage {
+    height: 262px;
+  }
+
+  .r7-drift-slot {
+    width: 156px;
+    height: 156px;
+  }
+
+  .r7-drift-slot[data-offset="-1"] {
+    transform: translate(calc(-50% - 82px), -50%) scale(0.76);
+  }
+
+  .r7-drift-slot[data-offset="1"] {
+    transform: translate(calc(-50% + 82px), -50%) scale(0.76);
+  }
+
+  .r7-drift-slot[data-offset="-2"] {
+    transform: translate(calc(-50% - 134px), -50%) scale(0.58);
+  }
+
+  .r7-drift-slot[data-offset="2"] {
+    transform: translate(calc(-50% + 134px), -50%) scale(0.58);
+  }
+
+  .r7-platter-stage {
+    height: 272px;
+  }
+
+  .r7-platter-head .r7-bare-transport {
+    gap: 0;
+  }
+
+  .r7-platter-head .r7-icon-btn {
+    width: 34px;
+    height: 36px;
+  }
+
+  .r7-platter-rig {
+    width: 152px;
+    height: 152px;
+    transform: translateX(-12px);
+  }
+
+  .r7-platter-rig[data-playing="true"] {
+    transform: translateX(-34px);
+  }
+
+  .r7-platter-disc-btn {
+    width: 140px;
+    height: 140px;
+    transform: translate(calc(-50% + 28px), -50%);
+  }
+
+  .r7-platter-disc-btn[data-playing="true"] {
+    transform: translate(calc(-50% + 74px), -50%);
+  }
+
+  .r7-mini-strip {
+    gap: 5px;
+  }
+
+  .r7-plate {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+
+  .r7-bloom-stage {
+    width: 296px;
+    height: 296px;
+    margin-top: -16px;
+    margin-bottom: -10px;
+  }
+
+  .r7-plate-cover {
+    width: 212px;
+    height: 212px;
+  }
+
+  .r7-plate-controls {
+    width: 212px;
+  }
+
+  .r7-plate-list {
+    padding-top: 4px;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .r7-drift-slot,
+  .r7-drift-sleeve,
+  .r7-platter-rig,
+  .r7-platter-disc-btn,
+  .r7-platter-sleeve-btn,
+  .r7-plate-cover,
+  .r7-icon-btn,
+  .r7-mini-art,
+  .r7-mini-pip,
+  .r7-vernier-line,
+  .r7-scrub-dot,
+  .r7-scrub-tick {
+    transition: none !important;
+  }
+
+  .r7-platter-rotor {
+    animation: none !important;
+  }
+}

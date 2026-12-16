@@ -12,6 +12,7 @@ import {
   type PointerEvent,
 } from "react";
 import CopyEmail from "@/components/CopyEmail";
+import AboutPlayerR7, { type R7PlayerVariant } from "@/components/AboutPlayerR7";
 import { createTocTrail } from "@/components/tocTrail";
 import {
   FRAME_RECTS,
@@ -77,7 +78,7 @@ const CONTACT_PHOTOS: readonly ContactPhoto[] = [
   },
 ];
 
-type PlayerConcept = "a" | "b";
+type PlayerConcept = "a" | "b" | R7PlayerVariant;
 
 const RABBIT_TARGET = "rabbit holes";
 const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
@@ -449,13 +450,18 @@ function HairlineScrubber({
 }
 
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
-  // 2 player concepts max: default "a" (Crate Sleeve & CD Platter Deck, recommended), ?player=b (TP-7 Studio Deck)
+  // Player concepts: default "a" (r6 Crate Deck), ?player=b (r6 TP-7 Deck),
+  // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals)
   const [playerConcept, setPlayerConcept] = useState<PlayerConcept>("a");
 
   useEffect(() => {
     const readPlayer = () => {
       const p = new URLSearchParams(window.location.search).get("player")?.toLowerCase();
-      setPlayerConcept(p === "b" ? "b" : "a");
+      if (p === "b" || p === "c" || p === "d" || p === "e") {
+        setPlayerConcept(p);
+      } else {
+        setPlayerConcept("a");
+      }
     };
     readPlayer();
     window.addEventListener("popstate", readPlayer);
@@ -479,6 +485,9 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const sourceBoundRef = useRef(false);
   const scrubbingRef = useRef(false);
 
   // Concept A vernier reticle spring (tocTrail critically damped OMEGA=18)
@@ -594,12 +603,48 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
         audioRef.current.pause();
         audioRef.current.src = "";
       }
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+        analyserRef.current = null;
+        sourceBoundRef.current = false;
+      }
     };
+  }, []);
+
+  const ensureAnalyser = useCallback((audio: HTMLAudioElement) => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+      }
+      if (!sourceBoundRef.current) {
+        const source = ctx.createMediaElementSource(audio);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.82;
+        source.connect(analyser);
+        analyser.connect(ctx.destination);
+        analyserRef.current = analyser;
+        sourceBoundRef.current = true;
+      }
+    } catch {
+      // Audio playback still works cleanly if Web Audio fails
+    }
   }, []);
 
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) {
       const a = new Audio();
+      a.crossOrigin = "anonymous";
       a.preload = "none";
       a.addEventListener("loadedmetadata", () => {
         if (Number.isFinite(a.duration)) setDurationSec(a.duration);
@@ -637,6 +682,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           a.pause();
           setIsPlaying(false);
         } else {
+          ensureAnalyser(a);
           void a.play().then(
             () => setIsPlaying(true),
             () => setIsPlaying(false),
@@ -653,6 +699,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
       if (opts?.autoplay) {
         a.src = track.audioUrl;
         a.currentTime = 0;
+        ensureAnalyser(a);
         void a.play().then(
           () => setIsPlaying(true),
           () => setIsPlaying(false),
@@ -663,7 +710,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
         setIsPlaying(false);
       }
     },
-    [ensureAudio, selectedIdx],
+    [ensureAnalyser, ensureAudio, selectedIdx],
   );
 
   const togglePlay = useCallback(() => {
@@ -677,12 +724,13 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
       a.pause();
       setIsPlaying(false);
     } else {
+      ensureAnalyser(a);
       void a.play().then(
         () => setIsPlaying(true),
         () => setIsPlaying(false),
       );
     }
-  }, [ensureAudio, selectedIdx]);
+  }, [ensureAnalyser, ensureAudio, selectedIdx]);
 
   const stepTrack = useCallback(
     (delta: 1 | -1) => {
@@ -1257,6 +1305,29 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                   })}
                 </div>
               </div>
+            ) : null}
+            {/* ═══ CONCEPTS C, D, E (?player=c|d|e): Round 7 Colored Halftone + TouchDesigner Proposals ═══ */}
+            {playerConcept === "c" || playerConcept === "d" || playerConcept === "e" ? (
+              <AboutPlayerR7
+                variant={playerConcept}
+                visible={visible}
+                tracks={ABOUT_D_TRACKS}
+                selectedIdx={selectedIdx}
+                isPlaying={isPlaying}
+                visibleProgress={visibleProgress}
+                elapsedSec={elapsedSec}
+                durationSec={durationSec}
+                showTime={showTime}
+                photoFilterOn={photoFilterOn}
+                analyserRef={analyserRef}
+                onSelectTrack={selectTrack}
+                onTogglePlay={togglePlay}
+                onStepTrack={stepTrack}
+                onSeek={commitSeek}
+                onScrubStart={onScrubStart}
+                onScrubMove={onScrubMove}
+                onScrubEnd={onScrubEnd}
+              />
             ) : null}
           </div>
         </section>
