@@ -240,7 +240,7 @@ export const ANA_TRANSCRIPT = [
 /** Problem still: the shipped Study chat answer anatomy (emoji headings, a raw pipe-text table, a barred quote), drawn with Hearthside data. */
 export const PROBLEM_ANSWER = {
   heading: "\u{1F4E6} Delivery date",
-  themesHeading: "\u{1F4CB} What shoppers asked for after checkout",
+  themesHeading: "### What shoppers asked for after checkout",
   table: [
     "| Theme | Mentions |",
     "|---|---|",

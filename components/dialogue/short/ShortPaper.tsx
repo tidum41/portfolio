@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
-import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, DEPTH_STRIP_FRAMES, DEPTH_STRIP_MARKS, EDGE_STATES } from "@/components/dialogue/short/shortCopy";
+import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, DEPTH_STRIP_FRAMES, DEPTH_STRIP_MARKS, DEPTH_STRIP_NOTES, EDGE_STATES, EDGE_STATE_NOTES } from "@/components/dialogue/short/shortCopy";
 import { FigHead } from "@/components/dialogue/short/ShortParts";
 
 const DIR = "/dialogue/iterations/";
@@ -20,7 +20,7 @@ export function PaperImage({ file, alt, width, height, className = "", sizes = "
   return (
     <>
       <button ref={btn} type="button" className={`dlg-paper ${className}`} onClick={() => setOpen(true)} aria-label={`Enlarge: ${alt}`} data-paper={file}>
-        <Image src={`${DIR}${file}.webp`} alt={alt} width={width} height={height} sizes={sizes} loading="lazy" />
+        <Image src={`${DIR}${file}.webp`} alt={alt} width={width} height={height} sizes={sizes} loading="lazy" unoptimized />
       </button>
       <CaseStudyLightbox src={`${DIR}${file}.webp`} alt={alt} open={open} onClose={() => setOpen(false)} returnFocusRef={btn} annotate="dialogue-paper" />
     </>
@@ -43,22 +43,30 @@ function CroppedStill({ demo, label, from, to }: { demo: "picker" | "toggles"; l
   useLayoutEffect(() => {
     const el = host.current;
     if (!el) return;
+    let raf = 0;
     const measure = () => {
       const still = el.querySelector<HTMLElement>(".dlg-live-still");
       const a = el.querySelector<HTMLElement>(from);
       const b = el.querySelector<HTMLElement>(to);
-      if (!still || !a || !b) return;
+      if (!still || !still.hasAttribute("data-measured") || !a || !b) return;
       const base = still.getBoundingClientRect().top;
-      const top = a.getBoundingClientRect().top - base - 12;
+      const top = Math.max(0, a.getBoundingClientRect().top - base - 12);
       const bottom = b.getBoundingClientRect().bottom - base + 8;
-      setCut((c) => (c && Math.abs(c.top - top) < 0.5 && Math.abs(c.h - (bottom - top)) < 0.5 ? c : { top: Math.max(0, top), h: bottom - Math.max(0, top) }));
+      const h = bottom - top;
+      if (h < 40) return;
+      setCut((c) => (c && Math.abs(c.top - top) < 0.5 && Math.abs(c.h - h) < 0.5 ? c : { top, h }));
     };
-    const ro = new ResizeObserver(measure);
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    const ro = new ResizeObserver(schedule);
     ro.observe(el);
-    const mo = new MutationObserver(measure);
-    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
-    document.fonts?.ready.then(measure);
-    return () => { ro.disconnect(); mo.disconnect(); };
+    const mo = new MutationObserver(schedule);
+    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "data-measured"] });
+    document.fonts?.ready.then(schedule);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); mo.disconnect(); };
   }, [from, to]);
   return (
     <div ref={host} className="dlg-crop" data-cut={cut ? "" : undefined} style={cut ? ({ "--cut-h": `${cut.h}px`, "--cut-top": `${-cut.top}px` } as CSSProperties) : undefined}>
@@ -90,9 +98,9 @@ export function DroppedPairFigure() {
 }
 
 const STRIP = [
-  { file: "underline-closed", alt: "Paper frame, lands closed: the chat with the count in the finding dotted underlined, a split bar in cherry and stone, and a legend with 225 and 75, and no people showing." },
-  { file: "underline-225", alt: "Paper frame, the 225 open: the count in the finding underlined, a line under the cherry segment of the bar, source pills for Ana, Dev and plus 223 more, and Ana's quote." },
-  { file: "underline-75", alt: "Paper frame, the 75 open: a line under the stone Unsure segment, source pills for Mei, Owen and plus 73 more, and Mei's quote." },
+  { file: "underline-closed", alt: "Paper frame, lands closed: the chat with the count in the finding dotted underlined, a split bar in blue and brown, and a legend with 225 and 75, and no people showing." },
+  { file: "underline-225", alt: "Paper frame, the 225 open: the count in the finding underlined, a line under the blue segment of the bar, source pills for Ana, Dev and plus 223 more, and Ana's quote." },
+  { file: "underline-75", alt: "Paper frame, the 75 open: a line under the brown Unsure segment, source pills for Mei, Owen and plus 73 more, and Mei's quote." },
   { file: "underline-clip", alt: "Paper frame, clip in place: the bar and its underline pinned at the top of the card while Ana's quote and her video player play below it." },
 ];
 /* Where each mark lands in its panel, as a share of the image: the end of the underline under the count, and the end of the line under the pinned bar. */
@@ -115,7 +123,7 @@ export function UnderlineStripFigure() {
                 {m ? <span className="dlg-ring" style={{ left: `${m.x}%`, top: `${m.y}%` }} aria-hidden /> : null}
               </div>
               <p className="dlg-strip__label" data-copy-status={P}>{DEPTH_STRIP_FRAMES[i]}</p>
-              {m ? <p className="dlg-strip__mark" data-copy-status={P}><span className="dlg-ring dlg-ring--key" aria-hidden /><FigHeadText>{m.text}</FigHeadText></p> : <p className="dlg-strip__mark" aria-hidden />}
+              {m ? <p className="dlg-strip__mark" data-copy-status={P}><span className="dlg-ring dlg-ring--key" aria-hidden /><FigHeadText>{m.text}</FigHeadText></p> : DEPTH_STRIP_NOTES[i] ? <p className="dlg-strip__note" data-copy-status={P}>{DEPTH_STRIP_NOTES[i]}</p> : <p className="dlg-strip__mark" aria-hidden />}
             </li>
           );
         })}
@@ -158,7 +166,7 @@ export function EntriesFigure() {
 }
 
 const STATE_IMG = [
-  { file: "state-thin", alt: "Paper frame, thin data: a note that two people give an early signal, a suggestion to ask about repeat shoppers, and the follow-up split bar of 88 and 37 in pink." },
+  { file: "state-thin", alt: "Paper frame, thin data: a note that two people give an early signal, a suggestion to ask about repeat shoppers, and the follow-up split bar of 88 and 37 in blue and brown." },
   { file: "state-mixed", alt: "Paper frame, two questions in one: a question that asks two things, a split bar for the first, and a button for the second question." },
   { file: "state-empty", alt: "Paper frame, no interviews yet: the chat says this study has no interviews yet, and its composer asks to add interviews." },
   { file: "state-clip-failed", alt: "Paper frame, clip failed: Ana\u2019s quote with a message that the clip could not be played and a Try again button." },
@@ -173,6 +181,7 @@ export function EdgeStatesFigure() {
           <li key={s.file} className="dlg-strip__item">
             <div className="dlg-strip__frame"><PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" /></div>
             <p className="dlg-strip__label" data-copy-status={P}>{EDGE_STATES[i]}</p>
+            <p className="dlg-strip__note" data-copy-status={P}>{EDGE_STATE_NOTES[i]}</p>
           </li>
         ))}
       </ul>

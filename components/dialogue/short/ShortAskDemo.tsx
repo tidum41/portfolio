@@ -136,24 +136,133 @@ const renderAnswer: AskDemo["renderAnswer"] = (r, { text, done, busy, ask }) => 
   );
 };
 
+const TRY_STEPS = [
+  { key: "asked", label: "Ask" },
+  { key: "counted", label: "Count" },
+  { key: "opened", label: "People" },
+  { key: "paged", label: "Page" },
+] as const;
+
 export default function ShortAskDemo() {
   const register = useShortFlowRegister();
   const well = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [last, setLast] = useState<Routed | null>(null);
+  const [resetSeq, setResetSeq] = useState(0);
+  const [steps, setSteps] = useState({ asked: false, counted: false, opened: false, paged: false });
 
   // One stage at a time: while the demo is the most visible slot, no flow plays.
   useEffect(() => (well.current ? register("demo", well.current) : undefined), [register]);
 
-  const demo: AskDemo = { prompts: PROMPTS, route: routeQuestion, sentence, renderAnswer, onAsk: setLast, onReset: () => setLast(null) };
+  // Track the four interactive milestones non-invasively from container DOM state, without altering product UI.
+  useEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const sync = () => {
+      const hasCount = Boolean(el.querySelector(".dlg-depth-entry, .dp-low-signal"));
+      const hasOpen = Boolean(el.querySelector('.dlg-depth-entry__row[aria-expanded="true"]'));
+      if (!hasCount && !hasOpen) return;
+      setSteps((s) =>
+        (hasCount && !s.counted) || (hasOpen && !s.opened)
+          ? { ...s, counted: s.counted || hasCount, opened: s.opened || hasOpen }
+          : s,
+      );
+    };
+    const mo = new MutationObserver(sync);
+    mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-expanded"] });
+    return () => mo.disconnect();
+  }, [resetSeq]);
+
+  const handlePanelInteract = (target: EventTarget | null) => {
+    if (target instanceof Element && target.closest("[data-acc-next], [data-acc-prev]")) {
+      setSteps((s) => (s.paged ? s : { ...s, paged: true }));
+    }
+  };
+
+  const resetAll = () => {
+    setResetSeq((n) => n + 1);
+    setLast(null);
+    setSteps({ asked: false, counted: false, opened: false, paged: false });
+    requestAnimationFrame(() => {
+      panelRef.current?.querySelector<HTMLButtonElement>(".dlg-empty .dlg-suggest")?.focus();
+    });
+  };
+
+  const demo: AskDemo = {
+    prompts: PROMPTS,
+    route: routeQuestion,
+    sentence,
+    renderAnswer,
+    onAsk: (answer) => {
+      setLast(answer);
+      setSteps((s) => (s.asked ? s : { ...s, asked: true }));
+    },
+    onReset: () => {
+      setLast(null);
+      setSteps({ asked: false, counted: false, opened: false, paged: false });
+    },
+  };
   const matched = last && !("none" in last) ? last : null;
+
+  const cue = !steps.asked
+    ? "Pick a prompt below or type your own."
+    : !steps.counted
+      ? "Reading the 300-interview sample study."
+      : !steps.opened
+        ? "Open any count row to inspect the people behind it."
+        : !steps.paged
+          ? "Use the arrows to page through more quotes, or tap a quote."
+          : "All four steps tried. Ask another question or start over.";
+
+  const activeKey = !steps.asked ? "asked" : !steps.counted ? "counted" : !steps.opened ? "opened" : !steps.paged ? "paged" : null;
 
   return (
     <>
       <figure className="cs-figure dialogue-live-block">
         <div ref={well} data-short-slot="demo">
           <DialogueRachelFrame tone="solution" className="dlg-short-ask">
-            <div className={`dialogue-product-root dp-chat-panel-typography dlg-short-ask__panel ${dialogueProductFontClassName}`}>
-              <DialogueChatLive variant="ask" askDemo={demo} height={0} />
+            <div className="dlg-ask-bar">
+              <div className="dlg-ask-bar__top">
+                <div className="dlg-ask-bar__title">
+                  <span className="dlg-ask-bar__badge" data-copy-status="proposal">
+                    <span className="dlg-ask-bar__dot" aria-hidden="true" />
+                    Try it live
+                  </span>
+                  <span className="dlg-ask-bar__cue" data-copy-status="proposal" aria-live="polite">{cue}</span>
+                </div>
+                {last ? (
+                  <button type="button" className="dlg-ask-bar__reset" data-copy-status="proposal" onClick={resetAll}>
+                    Start over
+                  </button>
+                ) : null}
+              </div>
+              <ol className="dlg-ask-bar__steps" aria-label="Try it steps">
+                {TRY_STEPS.map((st, idx) => {
+                  const done = steps[st.key];
+                  const active = activeKey === st.key;
+                  return (
+                    <li
+                      key={st.key}
+                      className="dlg-ask-bar__step"
+                      data-done={done ? "" : undefined}
+                      data-active={active ? "" : undefined}
+                    >
+                      <span className="dlg-ask-bar__num" aria-hidden="true">{idx + 1}</span>
+                      <span className="dlg-ask-bar__label" data-copy-status="proposal">{st.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <div
+              ref={panelRef}
+              className={`dialogue-product-root dp-chat-panel-typography dlg-short-ask__panel ${dialogueProductFontClassName}`}
+              onClickCapture={(e) => handlePanelInteract(e.target)}
+              onKeyDownCapture={(e) => {
+                if (e.key === "Enter" || e.key === " ") handlePanelInteract(e.target);
+              }}
+            >
+              <DialogueChatLive key={resetSeq} variant="ask" askDemo={demo} height={0} />
             </div>
           </DialogueRachelFrame>
         </div>

@@ -19,7 +19,7 @@ const TEXTS = [
   "Dropped: depth picker in the composer It asks for depth before the count is seen.",
   "Dropped: toggles on the whole answer One row forces the same depth on every claim.",
   "Dropped: first try", "Dropped: underline to select", "Dropped: underline as the button", "Kept: the bar stays pinned",
-  "Explored: two columns", "Explored: two rows", "Final: one split bar", "Dropped: cherry and stone", "Final: blue and brown",
+  "Explored: two columns", "Explored: two rows", "Final: one split bar", "Dropped: single accent and stone", "Final: blue and brown",
   "Each side gets its own column.", "Each side gets its own track.", "Both sides share one bar, out of 300.",
   "Lands closed", "The 225 open", "The 75 open", "Clip in place",
   "Thin data", "Two questions in one", "No interviews yet", "Clip failed",

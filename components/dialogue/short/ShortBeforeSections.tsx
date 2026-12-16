@@ -7,7 +7,7 @@ import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import StaticFigure from "@/components/dialogue/StaticFigure";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
 import { BEFORE_NOTES } from "@/components/dialogue/short/shortCopy";
-import { ProblemFlowFigure, ResearchFigure, SolutionFigure } from "@/components/dialogue/short/ShortDiagrams";
+import { ProblemFlowFigure, ResearchFigure, SolutionFigure, SolutionLayersFigure } from "@/components/dialogue/short/ShortDiagrams";
 import { Body, Caption, ClaimH2, FigHead, FigureSlot, Kicker, Section } from "@/components/dialogue/short/ShortParts";
 
 export function ProblemSection() {
@@ -63,8 +63,12 @@ export function SolutionSection() {
       <Kicker>Solution</Kicker>
       <ClaimH2>One answer card that starts with the count and opens to the clip</ClaimH2>
       <Body>The finding and its chart read first. Each count opens its own quotes in place, and a quote plays its clip without leaving the chat.</Body>
+      <SolutionLayersFigure />
       <FigureSlot name="solution-card"><SolutionFigure /></FigureSlot>
       <Caption>Study-wide counts shipped. Opening quotes and clips in the chat is a concept I built in code. Illustrative data.</Caption>
+      <p className="dlg-jump" data-copy-status="proposal">
+        <a href="#ask" className="dlg-jump__link">Jump to the interactive try-it demo ↓</a>
+      </p>
     </Section>
   );
 }

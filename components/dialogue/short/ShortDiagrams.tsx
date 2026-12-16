@@ -16,7 +16,7 @@ import { dialogueProductFontClassName } from "@/components/dialogue/product/font
 import ShortDepthEntry from "@/components/dialogue/short/ShortDepthEntry";
 import ShortQuoteTray from "@/components/dialogue/short/ShortQuoteTray";
 import { FigHead } from "@/components/dialogue/short/ShortParts";
-import { CHART_TEMPLATES, COUNTS_FRAMES, PROBLEM_FLOW, RESEARCH_MAP, RESEARCH_TILES, SOLUTION_CALLOUTS } from "@/components/dialogue/short/shortCopy";
+import { ACCORDION_COMPARE, CHART_TEMPLATES, COUNTS_FRAMES, DEPTH_ARC, PROBLEM_FLOW, RESEARCH_MAP, RESEARCH_TILES, SOLUTION_CALLOUTS, SOLUTION_LAYERS } from "@/components/dialogue/short/shortCopy";
 import { QuoteRow } from "@/components/dialogue/live/DialogueMotionStage";
 import { ANA_TRANSCRIPT, ASK_ROW_QUOTES } from "@/lib/dialogue/product/sampleData";
 
@@ -137,6 +137,112 @@ function StaticAnswerCard({ open, playing }: { open: "friday" | "unsure"; playin
         </ChartVizCard>
       </div>
     </div>
+  );
+}
+
+/* D3a: compact Before vs. After speed-versus-depth diagram above the annotated solution card. */
+export function SolutionLayersFigure() {
+  const s = SOLUTION_LAYERS;
+  return (
+    <Frame name="solution-layers" className="dlg-fig--layers">
+      <div className="dlg-layers__before">
+        <span className="dlg-layers__tag" data-copy-status={P}>{s.beforeLabel}</span>
+        <span className="dlg-fig__sub" data-copy-status={P}>{s.beforeSub}</span>
+      </div>
+      <div className="dlg-layers__after">
+        <div className="dlg-layers__head">
+          <span className="dlg-layers__tag dlg-layers__tag--kept" data-copy-status={P}>{s.afterLabel}</span>
+          <span className="dlg-fig__sub" data-copy-status={P}>{s.afterSub}</span>
+        </div>
+        <ol className="dlg-layers__steps" aria-label="Progressive depth inside one answer card">
+          {s.steps.map((st, i) => (
+            <Fragment key={st.title}>
+              {i > 0 ? <li className="dlg-layers__arrow" aria-hidden><Arrow /></li> : null}
+              <li className="dlg-fig__node dlg-layers__node">
+                <span className="dlg-layers__kicker" data-copy-status={P}>{st.tag}</span>
+                <span className="dlg-fig__title" data-copy-status={P}>{st.title}</span>
+                <span className="dlg-fig__sub" data-copy-status={P}>{st.sub}</span>
+              </li>
+            </Fragment>
+          ))}
+        </ol>
+      </div>
+    </Frame>
+  );
+}
+
+/* D7-arc: 5-step depth iteration map so readers see the whole decision arc before the proofs below. */
+export function DepthArcFigure() {
+  return (
+    <Frame name="depth-arc" className="dlg-fig--arc">
+      <ol className="dlg-arc" aria-label="Depth entry iterations">
+        {DEPTH_ARC.map((item) => (
+          <li key={item.step} className="dlg-fig__node dlg-arc__node" data-kept={"kept" in item ? "" : undefined}>
+            <span className="dlg-arc__num" aria-hidden>{item.step}</span>
+            <div className="dlg-arc__copy">
+              <span className="dlg-fig__title" data-copy-status={P}>{item.title}</span>
+              <span className="dlg-fig__sub" data-copy-status={P}>{item.verdict}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Frame>
+  );
+}
+
+/* D7e: scrapped Accordion A and B vs kept Accordion C, showing what changed structurally. */
+export function AccordionCompareFigure() {
+  const { scrapped, final: fin } = ACCORDION_COMPARE;
+  const splitTag = (s: string) => {
+    const i = s.indexOf(": ");
+    return (
+      <p className="dlg-short-fighead" data-copy-status={P}>
+        <span className="dlg-short-fighead__tag">{s.slice(0, i + 1)}</span>{" "}
+        <span className="dlg-short-fighead__text">{s.slice(i + 2)}</span>
+      </p>
+    );
+  };
+  return (
+    <Frame name="depth-acc-compare" className="dlg-fig--acc">
+      <div className="dlg-fig__two">
+        {scrapped.map((item, idx) => (
+          <div key={item.tag} className="dlg-fig__col dlg-acc-card">
+            {splitTag(item.tag)}
+            <div className="dlg-fig__node dlg-acc-card__box">
+              <div className="dlg-acc-wire" data-variant={idx === 0 ? "a" : "b"} aria-hidden>
+                <div className="dlg-acc-wire__bar"><span className="dlg-acc-wire__s1" /><span className="dlg-acc-wire__s2" /></div>
+                <div className="dlg-acc-wire__row"><span className="dlg-acc-wire__dot" /><span className="dlg-acc-wire__line" /></div>
+                <div className="dlg-acc-wire__tray">
+                  <div className="dlg-acc-wire__q" />
+                  <div className="dlg-acc-wire__pill">{idx === 0 ? "+73 more" : "+223 more"}</div>
+                </div>
+              </div>
+              <p className="dlg-fig__title" data-copy-status={P}>{item.title}</p>
+              <p className="dlg-fig__sub" data-copy-status={P}>{item.fault}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="dlg-acc-card dlg-acc-card--final">
+        {splitTag(fin.tag)}
+        <div className="dlg-fig__node dlg-acc-card__box dlg-acc-card__box--final">
+          <div className="dlg-acc-wire dlg-acc-wire--c" aria-hidden>
+            <div className="dlg-acc-wire__pin">
+              <div className="dlg-acc-wire__bar"><span className="dlg-acc-wire__s1" /><span className="dlg-acc-wire__s2" /></div>
+            </div>
+            <div className="dlg-acc-wire__tray dlg-acc-wire__tray--c">
+              <div className="dlg-acc-wire__row"><span className="dlg-acc-wire__dot" /><span className="dlg-acc-wire__line" /></div>
+              <div className="dlg-acc-wire__q" />
+              <div className="dlg-acc-wire__pager"><span>1–2 of 225</span><span>&lt; &gt;</span></div>
+            </div>
+          </div>
+          <div className="dlg-acc-card__copy">
+            <p className="dlg-fig__title" data-copy-status={P}>{fin.title}</p>
+            <p className="dlg-fig__sub" data-copy-status={P}>{fin.win}</p>
+          </div>
+        </div>
+      </div>
+    </Frame>
   );
 }
 

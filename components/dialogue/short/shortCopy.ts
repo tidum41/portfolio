@@ -63,10 +63,58 @@ export const SOLUTION_CALLOUTS = [
   "The clip plays in place with its transcript",
 ] as const;
 
+export const SOLUTION_LAYERS = {
+  beforeLabel: "Before",
+  beforeSub: "Leave the chat and hunt through section pages to verify a claim",
+  afterLabel: "After",
+  afterSub: "Speed at rest, depth on tap inside one 448px panel",
+  steps: [
+    { tag: "At rest", title: "Scannable count", sub: "Finding sentence + split bar" },
+    { tag: "Tap a row", title: "Source quotes", sub: "2 at a time in one tray" },
+    { tag: "Tap a quote", title: "Clip in place", sub: "Video + transcript, count pinned" },
+  ],
+} as const;
+
+export const DEPTH_ARC = [
+  { step: "1", title: "All levels open", verdict: "Dropped: clip pushed count off view" },
+  { step: "2", title: "Picker & toggles", verdict: "Dropped: set depth before count or per whole answer" },
+  { step: "3", title: "Underline count", verdict: "Dropped: underline felt unnatural as a button" },
+  { step: "4", title: "Accordion A & B", verdict: "Refined: unpinned header and dead +N pill" },
+  { step: "5", title: "Accordion C", verdict: "Kept: pinned header and inline 2-up pager", kept: true },
+] as const;
+
+export const EVERY_NOTES = [
+  { title: "Count pushed out of view", sub: "Opening Mei’s clip scrolls the 225 of 300 bar above the top edge." },
+  { title: "No sample size on screen", sub: "Watching the clip no longer shows how many shoppers agree with Mei." },
+] as const;
+
+export const ACCORDION_COMPARE = {
+  scrapped: [
+    {
+      tag: "Scrapped: Accordion A",
+      title: "Uncontained rows, no pager",
+      fault: "Opening a row pushed the finding sentence off the top edge, and +73 more went nowhere.",
+      chips: ["Finding scrolled off", "Dead +73 more pill"],
+    },
+    {
+      tag: "Scrapped: Accordion B",
+      title: "Tray added, still unpaged",
+      fault: "The tray grouped the open row, yet long quote lists still stopped at a dead pill.",
+      chips: ["Header unpinned", "Dead +223 more pill"],
+    },
+  ],
+  final: {
+    tag: "Final: Accordion C",
+    title: "Pinned header and paged tray",
+    win: "The finding and bar stay pinned while quotes open inside one padded tray, paged two at a time.",
+    chips: ["Pinned finding + bar", "1–2 of 225 pager"],
+  },
+} as const;
+
 export const COUNTS_FRAMES = {
   explored: ["Explored: two columns", "Explored: two rows", "Final: one split bar"],
   under: ["Each side gets its own column.", "Each side gets its own track.", "Both sides share one bar, out of 300."],
-  palette: ["Dropped: cherry and stone", "Final: blue and brown"],
+  palette: ["Dropped: single accent and stone", "Final: blue and brown"],
 } as const;
 
 export const DEPTH_DROPPED_PAIRS = [
@@ -75,15 +123,16 @@ export const DEPTH_DROPPED_PAIRS = [
 ] as const;
 export const DEPTH_STRIP_FRAMES = ["Lands closed", "The 225 open", "The 75 open", "Clip in place"] as const;
 export const DEPTH_STRIP_MARKS = { open225: "Dropped: underline as the button", clip: "Kept: the bar stays pinned" } as const;
+export const DEPTH_STRIP_NOTES = ["Dotted count at rest, no row cue", "", "Detached pills repeated the legend header", ""] as const;
 export const DEPTH_ENTRIES = [
   { tag: "Kept, then refined", name: "Lane rows", line: "The whole row is the button, with its count and a chevron." },
-  { tag: "Explored", name: "Peek on hover", line: "Names show before a click. Touch has no hover, so a tap opens the quotes directly." },
-  { tag: "Explored", name: "Evidence page", line: "Quotes get the full panel, and the question leaves the screen." },
+  { tag: "Explored, not kept", name: "Peek on hover", line: "Names show before a click. Touch has no hover, so a tap opens the quotes directly." },
+  { tag: "Explored, not kept", name: "Evidence page", line: "Quotes get the full panel, and the question leaves the screen." },
 ] as const;
 export const DEPTH_KEY = [
-  "A resting chevron says the row opens",
-  "A padded ring marks the open side of the bar",
-  "The pager ends where the sample does",
+  "Click a row or bar segment to test the resting chevron",
+  "Opening a side marks its bar segment with a padded ring",
+  "Step through quotes two at a time until the sample ends",
 ] as const;
 
 export const CHART_TEMPLATES = [
@@ -94,6 +143,12 @@ export const CHART_TEMPLATES = [
 ] as const;
 
 export const EDGE_STATES = ["Thin data", "Two questions in one", "No interviews yet", "Clip failed"] as const;
+export const EDGE_STATE_NOTES = [
+  "Refuses a chart under 3 people and suggests a larger group.",
+  "Answers the first ask and offers the second as a follow-up.",
+  "Disables the composer until interview transcripts exist.",
+  "Keeps the quote readable and offers an inline retry.",
+] as const;
 
 export const MEASURES = [
   "Source quotes opened per answer",

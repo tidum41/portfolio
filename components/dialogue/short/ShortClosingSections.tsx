@@ -12,9 +12,9 @@ export function AskSection() {
   return (
     <Section id="ask">
       <Kicker>Interactive demo</Kicker>
-      <ClaimH2>Ask the sample study a question</ClaimH2>
+      <ClaimH2>Try it: ask the sample study a question</ClaimH2>
       <StatusLine keep>Concept</StatusLine>
-      <Body>Every answer here comes from the same 300-interview sample study. Open any row to see the people behind it.</Body>
+      <Body>Pick a prompt or type your own question below. Open any count row to inspect the people behind it, then page through their quotes.</Body>
       <ShortAskDemo />
     </Section>
   );
@@ -31,7 +31,7 @@ export function LearningsSection() {
       <Body>A thin sample, a two-part question, an empty study and a failed clip each need an answer that says what it doesn’t know.</Body>
       <FigHead>Paper working file: edge states</FigHead>
       <FigureSlot name="edge-states"><EdgeStatesFigure /></FigureSlot>
-      <Caption>Drawn in Paper in the earlier cherry palette. Illustrative data.</Caption>
+      <Caption>Edge-state frames showing when the answer refuses a chart, splits a prompt, disables input, or falls back cleanly. Illustrative data.</Caption>
 
       <div className="dlg-short-measure">
         <LeadHead>Measuring success</LeadHead>
