@@ -1,0 +1,530 @@
+/* About Round 10 Player (?about=h&player=k — Inspect Index Refined).
+ * Unboxed open-ground editorial player combining Apple tactile craft,
+ * Zune typographic hierarchy, and PS3 XMB spring-tracked focus.
+ * HARD RULE: ZERO crosshairs, ZERO hash marks, ZERO viewfinder corner brackets,
+ * ZERO tick rulers, ZERO hover zoom, ZERO "READY" labels.
+ */
+
+.r10-player {
+  --r10-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r10-cover-shadow:
+    0 14px 32px -6px rgba(0, 0, 0, 0.14),
+    0 3px 10px -2px rgba(0, 0, 0, 0.08);
+  --r10-photo-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.24),
+    0 4px 12px -2px rgba(0, 0, 0, 0.12);
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  column-gap: 32px;
+  align-items: start;
+  width: 100%;
+  position: relative;
+}
+
+:root[data-theme="dark"] .r10-player {
+  --r10-cover-shadow:
+    0 18px 38px -6px rgba(0, 0, 0, 0.56),
+    0 4px 12px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --r10-photo-shadow:
+    0 24px 52px -8px rgba(0, 0, 0, 0.68),
+    0 6px 16px rgba(0, 0, 0, 0.42);
+}
+
+/* ── Left Specimen Column ── */
+.r10-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Fixed-height optical stage = guaranteed 0.00px layout shift on track hover */
+.r10-stage {
+  position: relative;
+  width: 248px;
+  height: 272px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r10-stage-halo {
+  position: absolute;
+  inset: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Base Album Sleeve (crisp square, ZERO hover zoom) */
+.r10-sleeve-btn {
+  appearance: none;
+  border: none;
+  padding: 0;
+  background: var(--color-surface-1, #f3f3f2);
+  position: relative;
+  z-index: 2;
+  width: 192px;
+  height: 192px;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--r10-cover-shadow);
+  transition:
+    opacity 220ms ease,
+    box-shadow 260ms var(--r10-ease);
+}
+
+.r10-sleeve-btn[data-halo-boost="true"] {
+  box-shadow:
+    var(--r10-cover-shadow),
+    0 0 0 1px var(--r10-accent-edge),
+    0 12px 34px -4px var(--r10-accent-soft);
+}
+
+.r10-sleeve-btn[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.r10-sleeve-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Frameless Live Concert Photo Layer (natural 4:5 portrait ratio, ZERO brackets/crosshairs/zoom) */
+.r10-live-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms var(--r10-ease);
+}
+
+.r10-live-layer[data-open="true"] {
+  opacity: 1;
+}
+
+.r10-live-frame {
+  position: relative;
+  width: 192px;
+  height: 240px;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: var(--r10-photo-shadow);
+  background: var(--color-surface-1, #f3f3f2);
+}
+
+.r10-live-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Minimal Sculpted Controls ── */
+.r10-controls {
+  width: 192px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.r10-scrub {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.r10-scrub-hit {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.r10-scrub-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 12%, transparent);
+  transition: height 160ms var(--r10-ease);
+}
+
+.r10-scrub-hit:hover .r10-scrub-track,
+.r10-scrub-hit:focus-visible .r10-scrub-track,
+.r10-scrub[data-scrubbing="true"] .r10-scrub-track {
+  height: 3.5px;
+}
+
+.r10-scrub-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--r10-equipped);
+  transition: background-color 280ms ease;
+}
+
+.r10-scrub-thumb {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--r10-equipped);
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    transform 160ms var(--r10-ease),
+    background-color 280ms ease;
+}
+
+.r10-scrub-hit:hover .r10-scrub-thumb,
+.r10-scrub-hit:focus-visible .r10-scrub-thumb,
+.r10-scrub[data-scrubbing="true"] .r10-scrub-thumb,
+.r10-scrub[data-active="true"] .r10-scrub-thumb {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.r10-scrub-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transition: opacity 180ms ease;
+  user-select: none;
+}
+
+.r10-scrub-times[data-visible="true"] {
+  opacity: 0.86;
+}
+
+/* Tactile Transport Cluster */
+.r10-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.r10-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-2, var(--color-text-secondary));
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 180ms ease,
+    transform 140ms var(--r10-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r10-btn:hover {
+    color: var(--color-text-1, var(--color-text-primary));
+    background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 6%, transparent);
+  }
+}
+
+.r10-btn:active {
+  transform: scale(0.92);
+}
+
+.r10-btn--play {
+  width: 38px;
+  height: 38px;
+  color: var(--color-text-1, var(--color-text-primary));
+  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 6%, var(--color-bg));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 10%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+:root[data-theme="dark"] .r10-btn--play {
+  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 9%, var(--color-bg));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.r10-btn--play[data-playing="true"] {
+  color: var(--r10-equipped);
+  background: var(--r10-equipped-tint);
+  box-shadow:
+    inset 0 0 0 1px var(--r10-equipped-edge),
+    0 3px 10px -2px var(--r10-equipped-tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r10-btn--play:hover {
+    background: var(--r10-equipped-tint);
+    color: var(--r10-equipped);
+    box-shadow:
+      inset 0 0 0 1px var(--r10-equipped-edge),
+      0 3px 10px -2px var(--r10-equipped-tint);
+  }
+}
+
+/* ── Right Column: Editorial Borderless Tracklist (Zune × Apple × PS3 XMB) ── */
+.r10-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: 6px;
+}
+
+/* Gliding warm album-tinted pill (critically damped tocTrail spring, ZERO borders/brackets) */
+.r10-focus-pill {
+  position: absolute;
+  top: 0;
+  left: -10px;
+  right: -10px;
+  border-radius: 7px;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--r10-accent-tint);
+  opacity: 0.58;
+  transition:
+    opacity 180ms ease,
+    background-color 260ms ease;
+}
+
+.r10-focus-pill[data-inspecting="true"] {
+  opacity: 1;
+}
+
+.r10-row {
+  appearance: none;
+  border: none;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 4px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+.r10-row[data-dimmed="true"] {
+  opacity: 0.44;
+}
+
+.r10-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Equipped state marker: crisp 5px dot when paused, 3-bar fluid equalizer when playing */
+.r10-row-marker {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r10-equipped-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--r10-equipped);
+  transition: background-color 280ms ease;
+}
+
+/* Fluid 3-bar playing bars */
+.r10-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+
+.r10-eq-bar {
+  width: 2px;
+  border-radius: 1px;
+  background: var(--r10-equipped);
+  animation: r10-eq-bounce 0.9s ease-in-out infinite alternate;
+}
+
+.r10-eq-bar:nth-child(1) {
+  height: 4px;
+  animation-delay: 0ms;
+}
+
+.r10-eq-bar:nth-child(2) {
+  height: 9px;
+  animation-delay: -260ms;
+}
+
+.r10-eq-bar:nth-child(3) {
+  height: 6px;
+  animation-delay: -520ms;
+}
+
+@keyframes r10-eq-bounce {
+  0% { transform: scaleY(0.45); transform-origin: bottom; }
+  100% { transform: scaleY(1); transform-origin: bottom; }
+}
+
+.r10-row-title {
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 150ms ease;
+}
+
+.r10-row[data-equipped="true"] .r10-row-title {
+  font-weight: 500;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r10-row[data-focused="true"] .r10-row-title {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r10-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.r10-row-artist {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.r10-row[data-focused="true"] .r10-row-artist {
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* Whisper-quiet circular pip ONLY on tracks with a live concert photo (ZERO brackets/crosshairs) */
+.r10-live-dot-slot {
+  width: 6px;
+  height: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.r10-live-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--color-text-3, var(--color-text-muted));
+  opacity: 0.45;
+  transition: background-color 220ms ease, opacity 160ms ease;
+}
+
+.r10-row[data-focused="true"] .r10-live-dot,
+.r10-row[data-equipped="true"] .r10-live-dot {
+  background: var(--r10-accent);
+  opacity: 0.92;
+}
+
+/* ── Responsive (<= 680px phone) ── */
+@media (max-width: 680px) {
+  .r10-player {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 20px;
+  }
+
+  .r10-stage {
+    width: 232px;
+    height: 256px;
+  }
+
+  .r10-sleeve-btn {
+    width: 176px;
+    height: 176px;
+  }
+
+  .r10-live-frame {
+    width: 176px;
+    height: 220px;
+  }
+
+  .r10-controls {
+    width: 196px;
+  }
+
+  .r10-list {
+    padding-top: 0;
+  }
+
+  .r10-focus-pill {
+    left: -6px;
+    right: -6px;
+  }
+
+  .r10-row {
+    min-height: 42px;
+    padding: 8px 4px;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .r10-sleeve-btn,
+  .r10-live-layer,
+  .r10-focus-pill,
+  .r10-row,
+  .r10-btn {
+    transition: none !important;
+  }
+
+  .r10-eq-bar {
+    animation: none !important;
+  }
+}

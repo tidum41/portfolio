@@ -12,8 +12,10 @@ import {
   type PointerEvent,
 } from "react";
 import CopyEmail from "@/components/CopyEmail";
+import AboutHalftonePatches from "@/components/AboutHalftonePatches";
 import AboutPlayerR7, { type R7PlayerVariant } from "@/components/AboutPlayerR7";
 import AboutPlayerR8, { type R8PlayerVariant } from "@/components/AboutPlayerR8";
+import AboutPlayerR10 from "@/components/AboutPlayerR10";
 import { createTocTrail } from "@/components/tocTrail";
 import {
   FRAME_RECTS,
@@ -37,7 +39,75 @@ type ContactPhoto = {
   readonly src: string;
   readonly alt: string;
   readonly objectPosition: string;
+  readonly caption?: string;
 };
+
+/** Round 10 3x3 same-size editorial photo grid (9 captioned photos, ZERO hover zoom). */
+const R10_CONTACT_PHOTOS: readonly ContactPhoto[] = [
+  {
+    id: "cursor",
+    src: "/images/about/r10/cursor.webp",
+    alt: "Cursor @ UCLA team",
+    caption: "Cursor @ UCLA",
+    objectPosition: "50% 56%",
+  },
+  {
+    id: "gskt-00",
+    src: "/images/about/r10/gskt-00.webp",
+    alt: "GSKT-00 custom mechanical keyboard",
+    caption: "GSKT-00",
+    objectPosition: "50% 45%",
+  },
+  {
+    id: "the-marias",
+    src: "/images/about/r10/the-marias.webp",
+    alt: "The Marías performing live",
+    caption: "The Marías (Fujifilm, f/2.8, ISO 1600, Tamron 10-70, 1/160)",
+    objectPosition: "50% 46%",
+  },
+  {
+    id: "cec",
+    src: "/images/about/r10/cec.webp",
+    alt: "Campus Events Commission team",
+    caption: "CEC",
+    objectPosition: "50% 42%",
+  },
+  {
+    id: "london",
+    src: "/images/about/r10/london.webp",
+    alt: "Mudit in London at night near Big Ben",
+    caption: "London",
+    objectPosition: "50% 52%",
+  },
+  {
+    id: "table-tennis",
+    src: "/images/about/r10/table-tennis.webp",
+    alt: "Mudit playing table tennis",
+    caption: "Table Tennis",
+    objectPosition: "50% 22%",
+  },
+  {
+    id: "product-space",
+    src: "/images/about/r10/product-space.webp",
+    alt: "UCLA Product Space team",
+    caption: "Product Space",
+    objectPosition: "50% 48%",
+  },
+  {
+    id: "san-francisco-christmas",
+    src: "/images/about/r10/san-francisco-christmas.webp",
+    alt: "San Francisco Union Square during Christmas",
+    caption: "San Francisco Christmas",
+    objectPosition: "50% 58%",
+  },
+  {
+    id: "getty-villa",
+    src: "/images/about/bento-top-right.webp",
+    alt: "Getty Villa courtyard",
+    caption: "Getty Villa",
+    objectPosition: "50% 50%",
+  },
+];
 
 /** Six existing same-size photos locked to the editorial text column (hover only). */
 const CONTACT_PHOTOS: readonly ContactPhoto[] = [
@@ -79,7 +149,7 @@ const CONTACT_PHOTOS: readonly ContactPhoto[] = [
   },
 ];
 
-type PlayerConcept = "a" | "b" | R7PlayerVariant | R8PlayerVariant;
+type PlayerConcept = "a" | "b" | R7PlayerVariant | R8PlayerVariant | "k";
 
 const RABBIT_TARGET = "rabbit holes";
 const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
@@ -453,13 +523,28 @@ function HairlineScrubber({
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
   // Player concepts: default "a" (r6 Crate Deck), ?player=b (r6 TP-7 Deck),
   // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals),
-  // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder)
+  // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder),
+  // ?player=k (r10 push-ready cleaned-up About: 3x3 grid, localized TD patches, clean G player)
   const [playerConcept, setPlayerConcept] = useState<PlayerConcept>("a");
+  const [r10ActiveColor, setR10ActiveColor] = useState<{
+    extractedHex: string;
+    fallbackHex: string;
+    boost: boolean;
+  }>({ extractedHex: "#6D56B8", fallbackHex: "#6D56B8", boost: false });
 
   useEffect(() => {
     const readPlayer = () => {
       const p = new URLSearchParams(window.location.search).get("player")?.toLowerCase();
-      if (p === "b" || p === "c" || p === "d" || p === "e" || p === "f" || p === "g" || p === "h") {
+      if (
+        p === "b" ||
+        p === "c" ||
+        p === "d" ||
+        p === "e" ||
+        p === "f" ||
+        p === "g" ||
+        p === "h" ||
+        p === "k"
+      ) {
         setPlayerConcept(p);
       } else {
         setPlayerConcept("a");
@@ -817,8 +902,34 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   // Concept B TP-7 wheel angle derived cleanly from progress (plus slow spin class when playing)
   const tp7WheelAngle = Math.round(visibleProgress * 360 * 3);
 
+  const isR10 = playerConcept === "k";
+  const handleR10ColorChange = useCallback(
+    (next: { extractedHex: string; fallbackHex: string; boost: boolean }) => {
+      setR10ActiveColor((prev) =>
+        prev.extractedHex === next.extractedHex &&
+        prev.fallbackHex === next.fallbackHex &&
+        prev.boost === next.boost
+          ? prev
+          : next,
+      );
+    },
+    [],
+  );
+
   return (
     <div className="about-h-root" data-about-variant="h" data-player-concept={playerConcept}>
+      {/* Localized, nuanced TouchDesigner halftone patches (mounted ONLY on &player=k) */}
+      {isR10 ? (
+        <AboutHalftonePatches
+          visible={visible}
+          extractedHex={r10ActiveColor.extractedHex}
+          fallbackHex={r10ActiveColor.fallbackHex}
+          isPlaying={isPlaying}
+          listeningBoost={r10ActiveColor.boost}
+          analyserRef={analyserRef}
+        />
+      ) : null}
+
       <div className="about-h-sheet">
         {/* ── 1. Intro (Who & What I Care About — zero dividers, zero numbered lists) ── */}
         <section
@@ -831,7 +942,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           <div className="about-h-main about-h-intro-stack">
             <header className="about-h-header">
               <h1 className="about-h-title">Hello, I&apos;m Mudit</h1>
-              <p className="about-h-subline">Cognitive Science &amp; Computing at UCLA</p>
+              <p className="about-h-subline">Cognitive Science &amp; Computing · UCLA</p>
             </header>
 
             <p className="about-h-body">
@@ -894,24 +1005,51 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           </div>
         </section>
 
-        {/* ── 2. Compact Editorial Photo Contact Sheet (6 same-size, no title/copy, hover only) ── */}
+        {/* ── 2. Compact Editorial Photo Contact Sheet (no title/copy, hover only) ── */}
         <section aria-label="Photos" className="about-h-row about-h-photos-section">
           <div className="about-h-rail" aria-hidden="true" />
           <div className="about-h-main">
-            <div className="about-h-photo-grid">
-              {CONTACT_PHOTOS.map((photo, idx) => (
-                <div key={photo.id} className="about-h-photo-tile">
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading={idx < 3 ? "eager" : "lazy"}
-                    decoding="async"
-                    className="about-h-photo-img"
-                    style={{ objectPosition: photo.objectPosition }}
-                  />
-                </div>
-              ))}
-            </div>
+            {isR10 ? (
+              <div className="about-h-photo-grid about-h-photo-grid--r10" data-r10-grid="true">
+                {R10_CONTACT_PHOTOS.map((photo, idx) => (
+                  <figure
+                    key={photo.id}
+                    className="about-h-photo-tile about-h-photo-tile--r10"
+                    data-photo-id={photo.id}
+                    tabIndex={0}
+                  >
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      loading={idx < 6 ? "eager" : "lazy"}
+                      decoding="async"
+                      className="about-h-photo-img about-h-photo-img--r10"
+                      style={{ objectPosition: photo.objectPosition }}
+                    />
+                    {photo.caption ? (
+                      <figcaption className="about-h-photo-caption">
+                        <span className="about-h-photo-caption-text">{photo.caption}</span>
+                      </figcaption>
+                    ) : null}
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="about-h-photo-grid">
+                {CONTACT_PHOTOS.map((photo, idx) => (
+                  <div key={photo.id} className="about-h-photo-tile">
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      loading={idx < 3 ? "eager" : "lazy"}
+                      decoding="async"
+                      className="about-h-photo-img"
+                      style={{ objectPosition: photo.objectPosition }}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
@@ -988,7 +1126,10 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
             <h2 id="about-h-music-title" className="about-h-section-heading">
               Listening
             </h2>
-            {playerConcept === "f" || playerConcept === "g" || playerConcept === "h" ? (
+            {playerConcept === "f" ||
+            playerConcept === "g" ||
+            playerConcept === "h" ||
+            playerConcept === "k" ? (
               <p className="about-h-music-copy">
                 I&apos;m a{" "}
                 <a
@@ -1368,6 +1509,28 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                 onScrubStart={onScrubStart}
                 onScrubMove={onScrubMove}
                 onScrubEnd={onScrubEnd}
+              />
+            ) : null}
+            {/* ═══ CONCEPT K (?player=k): Round 10 Cleaned-Up Push-Ready Inspect Index Player ═══ */}
+            {playerConcept === "k" ? (
+              <AboutPlayerR10
+                visible={visible}
+                tracks={ABOUT_D_TRACKS}
+                selectedIdx={selectedIdx}
+                isPlaying={isPlaying}
+                visibleProgress={visibleProgress}
+                elapsedSec={elapsedSec}
+                durationSec={durationSec}
+                showTime={showTime}
+                analyserRef={analyserRef}
+                onSelectTrack={selectTrack}
+                onTogglePlay={togglePlay}
+                onStepTrack={stepTrack}
+                onSeek={commitSeek}
+                onScrubStart={onScrubStart}
+                onScrubMove={onScrubMove}
+                onScrubEnd={onScrubEnd}
+                onActiveColorChange={handleR10ColorChange}
               />
             ) : null}
           </div>
