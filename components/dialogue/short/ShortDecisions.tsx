@@ -1,34 +1,46 @@
 "use client";
 
-/* Round 1211 D2: the design decision on /dialogue/short. Every card is an existing component or existing markup.
-   Words not already on the site carry data-copy-status="proposal" (short-1211/cde/SPEC.md section 3). */
+/* r1217 pass 4 (Mudit 8:00 PM steer, <=600 words visual-first): D2 chart comparisons, visual first, zero duplicate card titles. */
 
 import { X } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
-import { THIN_BAR } from "@/components/dialogue/DialogueCaseStudyContent";
 import DialogueChartLibrary, { TOP_ASKS } from "@/components/dialogue/DialogueChartLibrary";
 import DenominatorReveal from "@/components/dialogue/depth/DenominatorReveal/DenominatorReveal";
-import { BY_GROUP, BY_GROUP_TITLE, CHOSEN_STEPS, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
+import { BY_GROUP, FRIDAY_TOTAL, PREFERENCE, PREF_SORTED } from "@/components/dialogue/depth/hearthside";
 import ChartBarList from "@/components/dialogue/product/chart/ChartBarList";
+import ChartStackedBar from "@/components/dialogue/product/chart/ChartStackedBar";
 import ChartVizCard from "@/components/dialogue/product/chart/ChartVizCard";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { InfoCircleIcon } from "@/components/dialogue/product/icons";
-import { REC, RoChart } from "@/app/dev/dialogue-charts/readability";
-import { RuledOutMark } from "@/app/dev/dialogue-charts/why";
 import "@/app/dev/dialogue-charts/readability.css";
 import "@/app/dev/dialogue-charts/why.css";
 
 const proposal = (text: string) => <span data-copy-status="proposal">{text}</span>;
 
-/* D2: one question per row, the chart it beat on the left and the template kept on the right. */
 const PANEL = `dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini ${dialogueProductFontClassName}`;
+const PREF_ROWS = PREF_SORTED.map((id, i) => {
+  const p = PREFERENCE.find((x) => x.id === id)!;
+  return { label: p.label, value: p.count, display: `${p.count} of ${FRIDAY_TOTAL}`, focal: i === 0 };
+});
+const CLOUD_COMPACT = [
+  { label: "Exact date", size: "16px" },
+  { label: "Which Friday", size: "14px" },
+  { label: "Pickup", size: "12px" },
+] as const;
+const PREF_BAR_COMPACT = [
+  { label: "Friday", value: 118, display: "118", focal: true },
+  { label: "$50", value: 72, display: "72", secondary: true },
+  { label: "30d", value: 110, display: "110", remainder: true },
+] as const;
 
-function PairRow({ ask, outTag, out, reason, keptTag, kept }: { ask: string; outTag: ReactNode; out: ReactNode; reason: ReactNode; keptTag: ReactNode; kept: ReactNode }) {
+const SHORT_BY_GROUP = [
+  { ...BY_GROUP[0], label: "New" },
+  { ...BY_GROUP[1], label: "Repeat" },
+] as const;
+
+function PairRow({ outTag, out, reason, keptTag, kept }: { outTag: ReactNode; out: ReactNode; reason: ReactNode; keptTag: ReactNode; kept: ReactNode }) {
   return (
     <div className="dlg-short-pair" role="listitem">
-      <div className="dlg-match__why">
-        <p className="dlg-match__ask">{ask}</p>
-      </div>
       <div className="dlg-thin-miss dlg-counts-x">
         <div className="dlg-match__half">
           <p className="dlg-match__tag">{outTag}</p>
@@ -51,44 +63,60 @@ export function ShortDataViz() {
   return (
     <div className="dlg-short-viz" role="list">
       <PairRow
-        ask="Do new and repeat shoppers read it the same way?"
-        outTag="Ruled out: one percent scale"
-        out={<div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title={BY_GROUP_TITLE} groups={BY_GROUP} inert /></div>}
-        reason={proposal("One 0 to 100 scale treats 14 shoppers like 125.")}
-        keptTag="Kept: each group out of its own size"
-        kept={<DenominatorReveal option="hover-counts" title={BY_GROUP_TITLE} groups={BY_GROUP} inert />}
+        outTag={proposal("Dropped: % scale")}
+        out={<div className="dlg-dx-denom--neutral"><DenominatorReveal option="relabel" phase="rate" title="" groups={SHORT_BY_GROUP} inert /></div>}
+        reason={proposal("Treats 14 like 125.")}
+        keptTag={proposal("Own-group")}
+        kept={<DenominatorReveal option="hover-counts" title="" groups={BY_GROUP} inert />}
       />
       <PairRow
-        ask={CHOSEN_STEPS[1].question}
-        outTag="Ruled out: word cloud"
-        out={<RuledOutMark t="ranked" />}
-        reason={proposal("41 against 8 only spans 12 to 16px type.")}
-        keptTag={proposal("Kept: ranked rows")}
+        outTag={proposal("Dropped: word cloud")}
+        out={
+          <div className={`${PANEL} dlg-why-mark`} role="img" aria-label="Ruled out: word cloud of asks">
+            <ChartVizCard>
+              <div className="dlg-why-cloud" data-legible="">
+                {CLOUD_COMPACT.map((r) => <span key={r.label} style={{ fontSize: r.size }}>{r.label}</span>)}
+              </div>
+            </ChartVizCard>
+          </div>
+        }
+        reason={proposal("Barely shifts type size.")}
+        keptTag={proposal("Ranked rows")}
         kept={
           <div className={PANEL} data-chart-series="single">
-            <ChartVizCard title={CHOSEN_STEPS[1].title}>
-              <ChartBarList max={TOP_ASKS[0].value} rows={TOP_ASKS.map((r, i) => ({ label: r.label, value: r.value, display: `${r.value} of ${FRIDAY_TOTAL}`, focal: i === 0 }))} />
+            <ChartVizCard>
+              <ChartBarList max={TOP_ASKS[0].value} rows={TOP_ASKS.slice(0, 3).map((r, i) => ({ label: r.label, value: r.value, display: String(r.value), focal: i === 0 }))} note={`of ${FRIDAY_TOTAL}`} />
             </ChartVizCard>
           </div>
         }
       />
       <PairRow
-        ask="Which delivery badge most changed confidence to add to cart?"
-        outTag={proposal("Ruled out: one bar, three parts")}
-        out={<RuledOutMark t="pref" />}
-        reason={proposal("In one bar, 110 can’t line up with 118.")}
-        keptTag={proposal("Kept: one row each")}
-        kept={<div className="dlg-chart-sheet"><RoChart opt={REC.pref} live={false} /></div>}
+        outTag={proposal("Dropped: 3-part bar")}
+        out={
+          <div className={`${PANEL} dlg-why-mark`} role="img" aria-label="Ruled out: one bar, 118, 72 and 110 of 300">
+            <ChartVizCard>
+              <ChartStackedBar lanes total={FRIDAY_TOTAL} segments={[...PREF_BAR_COMPACT]} />
+            </ChartVizCard>
+          </div>
+        }
+        reason={proposal("No shared start line.")}
+        keptTag={proposal("Preference rows")}
+        kept={
+          <div className={PANEL} data-chart-series="single">
+            <ChartVizCard>
+              <ChartBarList max={FRIDAY_TOTAL} rows={PREF_ROWS} />
+            </ChartVizCard>
+          </div>
+        }
       />
       <PairRow
-        ask={CHOSEN_STEPS[2].question}
-        outTag="Explored: a bar for two people"
-        out={<DialogueChartLibrary thinNearMiss />}
-        reason={THIN_BAR.text}
-        keptTag="Kept: a flag in place of the chart"
+        outTag={proposal("Dropped: bar for 2")}
+        out={<DialogueChartLibrary thinNearMiss countsCompact />}
+        reason={proposal("Looks like a pattern.")}
+        keptTag={proposal("Text flag")}
         kept={
           <div className={PANEL}>
-            <ChartVizCard title={CHOSEN_STEPS[2].title}>
+            <ChartVizCard>
               <div className="dp-low-signal">
                 <InfoCircleIcon className="dp-low-signal__icon" />
                 <p className="dp-low-signal__text">Early signal, 2 people. A chart needs 3 or more.</p>

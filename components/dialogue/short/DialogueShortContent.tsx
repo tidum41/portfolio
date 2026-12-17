@@ -1,14 +1,13 @@
 "use client";
 
-/* /dialogue and /dialogue/short: the Dialogue case study, one page, in this order (r1214 part 2, words in r1214/claude/COPY.md):
-   hero; Before (Problem, Research, Solution); Design decisions (1 Counts, 2 Depth, 3 Charts); Interactive demo (Ask, Learnings); takeaway; pager.
-   The sections, parts and data live beside this file. Unlinked from the work grid for /dialogue/short, noindex there. */
+/* r1217 pass 4 (Mudit 8:00 PM steer, <=600 words visual-first):
+   hero; Before (Problem, Solution); Design decisions (1 Counts, 2 Depth, 3 Charts); Interactive demo (Ask, Learnings); takeaway; pager. */
 
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
 import CaseStudyOpen from "@/components/CaseStudyOpen";
 import CaseStudyPager from "@/components/CaseStudyPager";
-import { ProblemSection, ResearchSection, SolutionSection } from "@/components/dialogue/short/ShortBeforeSections";
+import { ProblemSection, SolutionSection } from "@/components/dialogue/short/ShortBeforeSections";
 import { AskSection, LearningsSection, TakeawaySection } from "@/components/dialogue/short/ShortClosingSections";
 import { ChartsSection, CountsSection, DepthSection } from "@/components/dialogue/short/ShortDecisionSections";
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
@@ -37,26 +36,24 @@ export default function DialogueShortContent() {
 
             <CaseStudyOpen
               title={DIALOGUE_TITLE}
-              subtitle="Dialogue runs AI-moderated interviews, and each study gets a chat. I redesigned its answer so a research team can move fast on an insight and still check the people behind it."
+              subtitle={<span data-copy-status="proposal">Dialogue runs AI-moderated interviews; redesigned chat for speed and proof.</span>}
               metadata={[
                 { _key: "role", label: "Role", values: ["Product designer (contract)"] },
                 { _key: "timeline", label: "Timeline", values: ["Dec 2025 to Mar 2026"] },
-                { _key: "scope", label: "Scope", values: ["Product design", "Prototyping in code"] },
+                { _key: "scope", label: "Scope", values: [<span key="s" data-copy-status="proposal">Design, code</span>] },
               ]}
             >
               <div className="cs-hero-media-frame">
                 <figure className="cs-figure dialogue-live-block">
-                  {/* aria labels cannot carry data-copy-status: the walkthrough labels are proposals (r1213 part 2), they describe the lane-row accordion. */}
                   <ShortFlowSlot id="hero" depth="lanes" label="The question is typed and sent, the count arrives, and tapping the 225 row opens that group's quotes right under it, with Ana's first" />
                 </figure>
               </div>
-              <Caption>The redesigned answer in Dialogue’s 448px chat panel. The count reads first, and its quotes open on a tap. Illustrative data.</Caption>
+              <Caption>Counts shipped; depth is concept. Sample data.</Caption>
             </CaseStudyOpen>
 
             <article style={{ minWidth: 0 }}>
               <PartHeading>Before</PartHeading>
               <ProblemSection />
-              <ResearchSection />
               <SolutionSection />
 
               <PartHeading>Design decisions</PartHeading>

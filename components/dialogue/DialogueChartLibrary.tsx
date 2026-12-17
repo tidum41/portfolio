@@ -476,15 +476,15 @@ function AnswerRows() {
 
 /* Round 11 item 3: the near-miss behind the thin flag. A bar for two people fills its track, so it reads as a finding.
    Its track is scaled to the two shoppers who said it. Neutral, like every frame that is not the 225. */
-function ThinNearMiss() {
+function ThinNearMiss({ compact = false }: { compact?: boolean }) {
   return (
     <StaticFigure figure="thin-bar" className="dlg-thin-miss">
       <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-edge__panel ${dialogueProductFontClassName}`} data-neutral="">
-        <ChartVizCard title="Two of 300 shoppers said they missed a delivery.">
+        <ChartVizCard title={compact ? undefined : "Two of 300 shoppers said they missed a delivery."}>
           <ChartBarList
-            rows={[{ label: "Missed a delivery", value: 2, display: "2", focal: true }]}
+            rows={[{ label: compact ? "Missed" : "Missed a delivery", value: 2, display: "2", focal: true }]}
             max={2}
-            note="Out of 2 shoppers"
+            note={compact ? undefined : "Out of 2 shoppers"}
           />
         </ChartVizCard>
       </div>
@@ -494,14 +494,14 @@ function ThinNearMiss() {
 
 /* Round 13: the two standard two-bar charts tried before the single bar, drawn in the 448px panel with the page's 225 and 75.
    Neutral, because the kept bar beside them (the take) carries the one cherry. */
-function CountsExplored({ notes }: { notes?: readonly [string, string] }) {
-  const rows = FRIDAY_ROWS.map((r) => ({ label: r.label, value: r.count, display: String(r.count), focal: r.focal, remainder: !r.focal }));
+function CountsExplored({ notes, compact = false }: { notes?: readonly [string, string]; compact?: boolean }) {
+  const rows = FRIDAY_ROWS.map((r) => ({ label: compact ? (r.focal ? "Friday" : "Unsure") : r.label, value: r.count, display: String(r.count), focal: r.focal, remainder: !r.focal }));
   const panel = (children: ReactNode) => (
     <div className={`dialogue-product-root dp-chat-panel-typography dlg-templates__panel dlg-mini dlg-edge__panel ${dialogueProductFontClassName}`} data-neutral="">
-      <ChartVizCard title="Read ‘Arrives by Friday’ as this Friday">{children}</ChartVizCard>
+      <ChartVizCard title={compact ? undefined : "Read ‘Arrives by Friday’ as this Friday"}>{children}</ChartVizCard>
     </div>
   );
-  const note = `Out of ${FRIDAY_TOTAL} shoppers`;
+  const note = compact ? undefined : `Out of ${FRIDAY_TOTAL} shoppers`;
   return (
     <StaticFigure figure="counts-explored" className="dlg-thin-miss dlg-counts-x">
       <div className="dlg-match__half">
@@ -573,6 +573,7 @@ export default function DialogueChartLibrary({
   templates = false,
   thinNearMiss = false,
   countsExplored = false,
+  countsCompact = false,
   countsNotes,
   answerRows = false,
   templatesHeader = true,
@@ -587,6 +588,8 @@ export default function DialogueChartLibrary({
   answerRows?: boolean;
   /** Round 13: the two standard two-bar charts explored before the single bar. */
   countsExplored?: boolean;
+  /** r1217 pass 4: omit repeated card titles and notes in compact visual-first comparisons. */
+  countsCompact?: boolean;
   /** r1214: a line under each explored chart. */
   countsNotes?: readonly [string, string];
   showTech?: boolean;
@@ -596,8 +599,8 @@ export default function DialogueChartLibrary({
   scenarios?: boolean;
 }) {
   if (templates) return <ChartTemplates header={templatesHeader} />;
-  if (thinNearMiss) return <ThinNearMiss />;
-  if (countsExplored) return <CountsExplored notes={countsNotes} />;
+  if (thinNearMiss) return <ThinNearMiss compact={countsCompact} />;
+  if (countsExplored) return <CountsExplored notes={countsNotes} compact={countsCompact} />;
   if (answerRows) return <AnswerRows />;
   const entries = only ? ENTRIES.filter((e) => e.id === only) : segmentsFirst ? [...ENTRIES].reverse() : ENTRIES;
   return (

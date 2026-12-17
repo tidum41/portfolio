@@ -1,6 +1,6 @@
 "use client";
 
-/* r1214 part 3: the Paper images (crops in public/dialogue/iterations/) and the two live stills cropped for 2.2. Every Paper image is a real
+/* r1217 pass 2: the Paper images (crops in public/dialogue/iterations/) and the two live stills cropped for 2.2. Every Paper image is a real
    button that opens the existing CaseStudyLightbox, with alt text that says what the frame shows, width and height set, and lazy loading. */
 
 import Image from "next/image";
@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
-import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, DEPTH_STRIP_FRAMES, DEPTH_STRIP_MARKS, DEPTH_STRIP_NOTES, EDGE_STATES, EDGE_STATE_NOTES } from "@/components/dialogue/short/shortCopy";
+import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, EDGE_STATES } from "@/components/dialogue/short/shortCopy";
 import { FigHead } from "@/components/dialogue/short/ShortParts";
 
 const DIR = "/dialogue/iterations/";
@@ -86,7 +86,7 @@ export function DroppedPairFigure() {
       <div className="dlg-fig__two">
         <div className="dlg-fig__col">
           {head(a.tag, a.line)}
-          <CroppedStill demo="picker" label="The composer with a depth picker: Insight, Chart and People, with Chart picked, above the sent question and the answer's first line." from=".dp-user-bubble" to=".dp-study-chat__composer-box" />
+          <CroppedStill demo="picker" label="The composer with a depth picker: Insight, Chart and People, with Chart picked." from=".dlg-depth__opt" to=".dp-study-chat__composer-box" />
         </div>
         <div className="dlg-fig__col">
           {head(b.tag, b.line)}
@@ -97,64 +97,29 @@ export function DroppedPairFigure() {
   );
 }
 
-const STRIP = [
-  { file: "underline-closed", alt: "Paper frame, lands closed: the chat with the count in the finding dotted underlined, a split bar in blue and brown, and a legend with 225 and 75, and no people showing." },
-  { file: "underline-225", alt: "Paper frame, the 225 open: the count in the finding underlined, a line under the blue segment of the bar, source pills for Ana, Dev and plus 223 more, and Ana's quote." },
-  { file: "underline-75", alt: "Paper frame, the 75 open: a line under the brown Unsure segment, source pills for Mei, Owen and plus 73 more, and Mei's quote." },
-  { file: "underline-clip", alt: "Paper frame, clip in place: the bar and its underline pinned at the top of the card while Ana's quote and her video player play below it." },
-];
-/* Where each mark lands in its panel, as a share of the image: the end of the underline under the count, and the end of the line under the pinned bar. */
-const STRIP_MARK: Record<number, { x: number; y: number; text: string }> = {
-  1: { x: 39.2, y: 27.1, text: DEPTH_STRIP_MARKS.open225 },
-  3: { x: 70.5, y: 19.8, text: DEPTH_STRIP_MARKS.clip },
-};
-
-/* D7c: the four Paper panels, 2x2. The radius scales with the width and the panel's shadow is drawn in CSS. A mark is a ring on its target and the same ring before its label. */
-export function UnderlineStripFigure() {
-  return (
-    <Frame name="depth-strip" className="dlg-fig--strip">
-      <ul className="dlg-strip">
-        {STRIP.map((s, i) => {
-          const m = STRIP_MARK[i];
-          return (
-            <li key={s.file} className="dlg-strip__item">
-              <div className="dlg-strip__frame">
-                <PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" />
-                {m ? <span className="dlg-ring" style={{ left: `${m.x}%`, top: `${m.y}%` }} aria-hidden /> : null}
-              </div>
-              <p className="dlg-strip__label" data-copy-status={P}>{DEPTH_STRIP_FRAMES[i]}</p>
-              {m ? <p className="dlg-strip__mark" data-copy-status={P}><span className="dlg-ring dlg-ring--key" aria-hidden /><FigHeadText>{m.text}</FigHeadText></p> : DEPTH_STRIP_NOTES[i] ? <p className="dlg-strip__note" data-copy-status={P}>{DEPTH_STRIP_NOTES[i]}</p> : <p className="dlg-strip__mark" aria-hidden />}
-            </li>
-          );
-        })}
-      </ul>
-    </Frame>
-  );
-}
-
-/** "Dropped: underline as the button": the step word in medium, the rest in muted (the one figure head style). */
-function FigHeadText({ children }: { children: string }) {
-  const [a, b] = children.split(": ");
-  return <span><span className="dlg-short-fighead__tag">{a}:</span> <span className="dlg-short-fighead__text">{b}</span></span>;
-}
-
 const ENTRY_IMG = [
-  { file: "entry-rows", alt: "Paper frame, lane rows: the answer card with its bar and two legend rows, the 225 row open with a chevron, and Ana\u2019s quote under the card." },
-  { file: "entry-peek", alt: "Paper frame, peek on hover: a floating card under the 225 legend with Ana, Dev and a plus 223 more pill, over the chat composer." },
-  { file: "entry-page", alt: "Paper frame, evidence page: a back button and the path Study chat, Read it as this Friday, then the bar and the quotes from Ana and Dev filling the panel." },
+  { file: "underline-225", alt: "Dropped underline count: the count in the finding underlined as a button, with a line under the blue segment and Ana's quote below." },
+  { file: "entry-peek", alt: "Dropped peek on hover: a floating card under the 225 legend with Ana, Dev and a plus 223 more pill, over the chat composer." },
+  { file: "entry-page", alt: "Dropped evidence page: a back button and the path Study chat, Read it as this Friday, then the bar and quotes filling the panel." },
 ];
-const ENTRY_DIM: Record<string, [number, number]> = { "entry-rows": [928, 628], "entry-peek": [928, 612], "entry-page": [928, 620] };
+const ENTRY_DIM: Record<string, [number, number]> = { "underline-225": [896, 1216], "entry-peek": [928, 612], "entry-page": [928, 620] };
 
-/* D7d: three rows, the Paper frame at left and tag, name and line at right. */
+/* Unified 3-column dropped entry explorations (Underline count, Peek on hover, Evidence page), each opening full frame in lightbox. */
 export function EntriesFigure() {
   return (
     <Frame name="depth-entries" className="dlg-fig--entries">
       <ul className="dlg-entries">
         {DEPTH_ENTRIES.map((e, i) => (
           <li key={e.name} className="dlg-entries__row">
-            <PaperImage file={ENTRY_IMG[i].file} alt={ENTRY_IMG[i].alt} width={ENTRY_DIM[ENTRY_IMG[i].file][0]} height={ENTRY_DIM[ENTRY_IMG[i].file][1]} className="dlg-paper--card" sizes="(max-width: 600px) calc(100vw - 80px), 300px" />
+            <PaperImage
+              file={ENTRY_IMG[i].file}
+              alt={ENTRY_IMG[i].alt}
+              width={ENTRY_DIM[ENTRY_IMG[i].file][0]}
+              height={ENTRY_DIM[ENTRY_IMG[i].file][1]}
+              className="dlg-paper--card dlg-paper--thumb"
+              sizes="(max-width: 600px) calc(100vw - 80px), 200px"
+            />
             <div className="dlg-entries__text">
-              <span className="dlg-entries__tag" data-copy-status={P}>{e.tag}</span>
               <span className="dlg-fig__title" data-copy-status={P}>{e.name}</span>
               <span className="dlg-fig__sub" data-copy-status={P}>{e.line}</span>
             </div>
@@ -166,22 +131,21 @@ export function EntriesFigure() {
 }
 
 const STATE_IMG = [
-  { file: "state-thin", alt: "Paper frame, thin data: a note that two people give an early signal, a suggestion to ask about repeat shoppers, and the follow-up split bar of 88 and 37 in blue and brown." },
-  { file: "state-mixed", alt: "Paper frame, two questions in one: a question that asks two things, a split bar for the first, and a button for the second question." },
-  { file: "state-empty", alt: "Paper frame, no interviews yet: the chat says this study has no interviews yet, and its composer asks to add interviews." },
-  { file: "state-clip-failed", alt: "Paper frame, clip failed: Ana\u2019s quote with a message that the clip could not be played and a Try again button." },
+  { file: "state-thin", alt: "Edge state, thin data: a note that two people give an early signal, a suggestion to ask about repeat shoppers, and the follow-up split bar of 88 and 37 in blue and brown." },
+  { file: "state-mixed", alt: "Edge state, two questions in one: a question that asks two things, a split bar for the first, and a button for the second question." },
+  { file: "state-empty", alt: "Edge state, no interviews yet: the chat says this study has no interviews yet, and its composer asks to add interviews." },
+  { file: "state-clip-failed", alt: "Edge state, clip failed: Ana\u2019s quote with a message that the clip could not be played and a Try again button." },
 ];
 
-/* D9: the edge states board, 2x2 (one column when the text would fall under 9px). */
+/* D9: the edge states board, 4-across single row on desktop (1 column at <= 600px), clickable to enlarge. */
 export function EdgeStatesFigure() {
   return (
     <Frame name="edge-states" className="dlg-fig--strip">
       <ul className="dlg-strip dlg-strip--states">
         {STATE_IMG.map((s, i) => (
           <li key={s.file} className="dlg-strip__item">
-            <div className="dlg-strip__frame"><PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" /></div>
+            <div className="dlg-strip__frame"><PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" sizes="(max-width: 600px) calc(100vw - 80px), 150px" /></div>
             <p className="dlg-strip__label" data-copy-status={P}>{EDGE_STATES[i]}</p>
-            <p className="dlg-strip__note" data-copy-status={P}>{EDGE_STATE_NOTES[i]}</p>
           </li>
         ))}
       </ul>

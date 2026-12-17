@@ -1,20 +1,19 @@
 "use client";
 
-/* r1214 part 2: the interactive demo, Learnings and the takeaway. */
+/* r1217 pass 4 (Mudit 8:00 PM steer, <=600 words visual-first): Interactive demo, Learnings and Takeaway. */
 
 import { EdgeStatesFigure } from "@/components/dialogue/short/ShortPaper";
 import ShortAskDemo from "@/components/dialogue/short/ShortAskDemo";
 import { MEASURES } from "@/components/dialogue/short/shortCopy";
-import { Body, Caption, ClaimH2, FigHead, FigureSlot, Kicker, LeadHead, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
+import { ClaimH2, FigureSlot, Kicker, LeadHead, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 export function AskSection() {
   return (
     <Section id="ask">
       <Kicker>Interactive demo</Kicker>
-      <ClaimH2>Try it: ask the sample study a question</ClaimH2>
+      <ClaimH2>Ask the study</ClaimH2>
       <StatusLine keep>Concept</StatusLine>
-      <Body>Pick a prompt or type your own question below. Open any count row to inspect the people behind it, then page through their quotes.</Body>
       <ShortAskDemo />
     </Section>
   );
@@ -24,23 +23,14 @@ export function LearningsSection() {
   return (
     <Section id="learnings">
       <Kicker>Learnings</Kicker>
-      <ClaimH2>Building it in code showed me what a still frame couldn’t</ClaimH2>
-      <LeadHead>I found the lost count by using my own build</LeadHead>
-      <Body>Playing a clip in the running chat pushed the count off screen, and that changed the whole depth decision.</Body>
-      <LeadHead>Edge states kept the answers honest</LeadHead>
-      <Body>A thin sample, a two-part question, an empty study and a failed clip each need an answer that says what it doesn’t know.</Body>
-      <FigHead>Paper working file: edge states</FigHead>
+      <ClaimH2>Code caught scroll and edge states</ClaimH2>
       <FigureSlot name="edge-states"><EdgeStatesFigure /></FigureSlot>
-      <Caption>Edge-state frames showing when the answer refuses a chart, splits a prompt, disables input, or falls back cleanly. Illustrative data.</Caption>
 
       <div className="dlg-short-measure">
         <LeadHead>Measuring success</LeadHead>
-        <Body>Study-wide counts shipped. Everything past the count is a concept, and none of it has been tested with a research team.</Body>
-        <p className="cs-kicker dialogue-caption__label dlg-short-measure__kicker" data-copy-status="proposal">I would measure</p>
         <ol className="dlg-short-tiles" aria-label="I would measure">
           {MEASURES.map((m) => <li key={m} className="dlg-short-tile"><span data-copy-status="proposal">{m}</span></li>)}
         </ol>
-        <Body>None of these says whether a checked answer changed a decision, so I would ask teams that directly.</Body>
       </div>
     </Section>
   );

@@ -83,7 +83,7 @@
 /* Round 1211 C: the Before panel moves left so four notes fit in a 157px gutter, two lines or fewer each (TASTE sprint 4
    fixes). The still centres its 535px stage (423 panel, 56 gutters) by transform, so the still takes the stage's width and
    moves 32 left, which puts the panel 24 from the well's edge. Desktop only; phones keep the centred panel and no notes. */
-@media (min-width: 680px) { .dlg-short .dlg-short-before .dlg-live-still { width: calc(423px + 2 * 56px); margin-left: -32px; } }
+@media (min-width: 680px) { .dlg-short .dlg-short-before .dlg-live-still { width: calc(423px + 2 * 56px); margin-inline: auto; } }
 /* Notes use P15's muted ink (violet is not approved, OQ 79). The doubled attribute outranks the violet default in s2-options.css. */
 .dlg-short.dialogue-case-study[data-s4][data-s4] { --dlg-annot-ink: var(--color-text-secondary); }
 /* A two-line note centres on its anchor, with the leader at its middle. */
@@ -103,6 +103,8 @@
 /* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
 .dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
 .dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-share { opacity: 0; }
+/* TASTE Dec 9: counts stay at all times (never swap to percents); display:none also keeps invisible percent text out of innerText. */
+.dlg-short .dp-chart-bars__v-share, .dlg-short .dp-chart-stack__lane-share { display: none; }
 /* Round 1211 D1: the live Study chat in its well. Fit height, so an opened side grows the panel downward only. */
 .dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { width: 100%; }
 .dlg-short.dialogue-case-study .dlg-short-lanes__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
@@ -459,8 +461,9 @@ html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-da
   .dlg-short .dlg-flow4__ret { display: block; }
 }
 
-/* D2: four findings (2 x 2) and the map from what customers asked to what an answer needs. */
-.dlg-short .dlg-tiles4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+/* D2: three compact research findings (1 x 3 on desktop, stacked on mobile). */
+.dlg-short .dlg-tiles4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+@media (max-width: 600px) { .dlg-short .dlg-tiles4 { grid-template-columns: minmax(0, 1fr); } }
 .dlg-short .dlg-tiles4__tile { display: flex; flex-direction: column; gap: 4px; padding: var(--space-2); }
 .dlg-short .dlg-tiles4__num { font-family: Georgia, serif; font-weight: 500; font-size: var(--dlg-fs-28); line-height: 34px; color: var(--color-text-primary); }
 .dlg-short .dlg-tiles4__text { font-size: var(--fs-meta); line-height: 1.4; color: var(--color-text-secondary); }
@@ -516,6 +519,7 @@ html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-da
 
 /* D7b: a live still, scaled to its column and cut between lines of text, to the control and the answer head. */
 .dlg-short .dlg-crop { --cut-h: 240px; position: relative; height: var(--cut-h); overflow: hidden; border-radius: var(--radius-control); background: var(--color-badge-bg); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-crop .dp-side-sample, .dlg-short .dlg-crop .dp-chart-title, .dlg-short .dlg-crop .dp-user-bubble { display: none; }
 .dlg-short .dlg-crop__inner { width: calc(100% * 535 / 423); margin-left: calc(-100% * 56 / 423); margin-top: var(--cut-top, 0px); }
 .dlg-short .dlg-crop:not([data-cut]) { visibility: hidden; }
 
@@ -526,6 +530,7 @@ html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-da
 .dlg-short .dlg-paper--panel { border-radius: 3.125% / 2.3%; overflow: hidden; box-shadow: var(--shadow-chat); }
 .dlg-short .dlg-paper--card { border-radius: 2.6% / 3.9%; overflow: hidden; box-shadow: 0 0 0 1px var(--node-line); }
 .dlg-short .dlg-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.dlg-short .dlg-strip--states { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 .dlg-short .dlg-strip__item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dlg-short .dlg-strip__frame { position: relative; margin-bottom: 4px; }
 .dlg-short .dlg-strip__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
@@ -534,13 +539,15 @@ html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-da
 .dlg-short .dlg-ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 1.5px solid var(--color-text-primary); border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-bg) 85%, transparent); pointer-events: none; }
 html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color: var(--color-bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-text-primary) 85%, transparent); }
 .dlg-short .dlg-ring--key { position: static; flex: 0 0 16px; margin: 0; border-color: var(--color-text-primary); box-shadow: none; }
-@media (max-width: 600px) { .dlg-short .dlg-strip { grid-template-columns: minmax(0, 1fr); } }
-/* D7d: the Paper frame at about 300 wide, then tag, name and line. */
-.dlg-short .dlg-entries { display: flex; flex-direction: column; gap: var(--space-3); }
-.dlg-short .dlg-entries__row { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--space-3); align-items: center; }
-.dlg-short .dlg-entries__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-strip, .dlg-short .dlg-strip--states { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+/* D7d: three dropped entry explorations side by side, uniform thumbnail crop opening full Paper frame in lightbox. */
+.dlg-short .dlg-entries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-entries__row { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dlg-short .dlg-paper--thumb { aspect-ratio: 928 / 620; background: var(--color-badge-bg); }
+.dlg-short .dlg-paper--thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.dlg-short .dlg-entries__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dlg-short .dlg-entries__tag { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
-@media (max-width: 600px) { .dlg-short .dlg-entries__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+@media (max-width: 600px) { .dlg-short .dlg-entries { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 
 /* D4: four chart templates. A mini chart from the chart tokens, the form and its question, then the basis. */
 .dlg-short .dlg-tpl { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -585,28 +592,20 @@ html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color:
 .dlg-short .dlg-jump__link:hover { color: var(--color-text-secondary); }
 .dlg-short .dlg-jump__link:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; border-radius: var(--radius-control); }
 
-/* D7-arc: 5-step depth iteration arc at the top of #depth. */
-.dlg-short .dlg-arc { display: flex; flex-direction: column; gap: var(--space-1); }
-.dlg-short .dlg-arc__node { display: flex; align-items: flex-start; gap: 12px; padding: 12px; }
+/* D7-arc: compact 5-step horizontal visual strip at the top of #depth (step numbers via CSS counter). */
+.dlg-short .dlg-arc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; counter-reset: arc; }
+.dlg-short .dlg-arc__node { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px; counter-increment: arc; }
+.dlg-short .dlg-arc__node::before { content: counter(arc); width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--figure-well-dialogue); border: 1px solid var(--node-line); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
 .dlg-short .dlg-arc__node[data-kept] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
-.dlg-short .dlg-arc__num { flex: 0 0 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--figure-well-dialogue); border: 1px solid var(--node-line); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
-.dlg-short .dlg-arc__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-arc { grid-template-columns: minmax(0, 1fr); }
+}
 
-/* 2.1 First try: 2-column callout notes under the flow. */
-.dlg-short .dlg-short-every-notes { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); max-width: 640px; }
-.dlg-short .dlg-short-every-notes li { margin: 0 !important; padding-top: var(--space-1); border-top: 1px solid var(--dlg-guide-rule); display: flex; flex-direction: column; gap: 2px; }
-.dlg-short .dlg-short-every-notes__title { font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
-.dlg-short .dlg-short-every-notes__sub { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); }
-@media (max-width: 600px) { .dlg-short .dlg-short-every-notes { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
-
-/* D7e: Scrapped Accordion A and B vs kept Accordion C schematic cards. */
-.dlg-short .dlg-fig--acc { display: flex; flex-direction: column; gap: var(--space-3); }
-.dlg-short .dlg-fig--acc .dlg-fig__two { align-items: stretch; }
-.dlg-short .dlg-acc-card { display: flex; flex-direction: column; }
-.dlg-short .dlg-acc-card--final { margin-top: var(--space-3); }
+/* D7e: Scrapped Accordion A and B vs kept Accordion C in one 3-column comparison row. */
+.dlg-short .dlg-acc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); align-items: stretch; }
+.dlg-short .dlg-acc-card { display: flex; flex-direction: column; min-width: 0; }
 .dlg-short .dlg-acc-card__box { display: flex; flex-direction: column; gap: var(--space-1); padding: 12px; flex: 1 1 auto; }
-.dlg-short .dlg-acc-card__box--final { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-2); align-items: center; background: var(--color-warm-bg); border-color: var(--color-text-primary); }
-.dlg-short .dlg-acc-card__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-acc-card__box--final { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
 .dlg-short .dlg-acc-wire { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--node-line); }
 .dlg-short .dlg-acc-wire__pin { padding-bottom: 6px; border-bottom: 1px solid var(--node-line); }
 .dlg-short .dlg-acc-wire__bar { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-control); overflow: hidden; }
@@ -620,7 +619,7 @@ html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color:
 .dlg-short .dlg-acc-wire__q { height: 20px; border-radius: var(--radius-control); background: var(--node-bg); border: 1px solid var(--node-line); }
 .dlg-short .dlg-acc-wire__pill { align-self: flex-start; padding: 2px 8px; border-radius: var(--radius-control); border: 1px solid var(--node-line); font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
 .dlg-short .dlg-acc-wire__pager { display: flex; justify-content: space-between; align-items: center; font-size: var(--dlg-fs-13); line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
-@media (max-width: 600px) { .dlg-short .dlg-acc-card__box--final { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .dlg-short .dlg-acc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 
 /* Edge-state guardrail 1-line note under each Paper panel title. */
 .dlg-short .dlg-strip__note { margin: 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }

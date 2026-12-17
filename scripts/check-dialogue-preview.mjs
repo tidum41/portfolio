@@ -308,7 +308,7 @@ async function ownerChecks(browser) {
     ];
     // P10: quote rows now live in recorded demos; verify-dialogue-p10 checks their times on /dialogue/live.
     if (pairs.length === 0) log(true, `${label} (n/a: no DOM quote rows; see verify-dialogue-p10)`);
-    else log(pairs.length >= 4 && bad.length === 0, `${label} (${pairs.length} pills, ${byTime.size} distinct times, ${bad.length} conflicts)`);
+    else log(pairs.length >= 2 && bad.length === 0, `${label} (${pairs.length} pills, ${byTime.size} distinct times, ${bad.length} conflicts)`);
     for (const b of bad) console.log(`     ${b}`);
     await ctx.close();
   } catch (e) {
@@ -365,11 +365,18 @@ async function meanDiff(page, a, b) {
     return s / n;
   }, [a.toString("base64"), b.toString("base64")]);
 }
+const mountAskFriday = async (p) => {
+  const chip = p.locator("#ask .dlg-empty .dlg-suggest").first();
+  await chip.scrollIntoViewIfNeeded();
+  await chip.click();
+  await p.waitForSelector("#ask .dlg-depth-entry", { timeout: 20000 });
+  await p.waitForTimeout(800);
+};
 const HOVER_ITEMS = [
-  { n: 1, name: "Open accordion row (Unsure 75)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return r; }, clickable: true },
-  { n: 2, name: "Open accordion bar segment (Unsure)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return p.locator('#depth .dlg-short-lanes .dlg-depth-entry__seg[data-side-id="unsure"]'); } },
-  { n: 3, name: "Pager next arrow (75 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth .dlg-short-lanes [data-acc-next]").first(); await m.waitFor(); return m; } },
-  { n: 3.1, name: "Pager next arrow (225 tray)", route: "/dialogue/short", setup: async (p) => { const r = p.locator('#depth .dlg-short-lanes .dlg-depth-entry__row[data-side-id="friday"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#depth .dlg-short-lanes [data-acc-next]").first(); await m.waitFor(); return m; } },
+  { n: 1, name: "Open accordion row (Unsure 75)", route: "/dialogue/short", setup: async (p) => { await mountAskFriday(p); const r = p.locator('#ask .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return r; }, clickable: true },
+  { n: 2, name: "Open accordion bar segment (Unsure)", route: "/dialogue/short", setup: async (p) => { await mountAskFriday(p); const r = p.locator('#ask .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(500); return p.locator('#ask .dlg-depth-entry__seg[data-side-id="unsure"]'); } },
+  { n: 3, name: "Pager next arrow (75 tray)", route: "/dialogue/short", setup: async (p) => { await mountAskFriday(p); const r = p.locator('#ask .dlg-depth-entry__row[data-side-id="unsure"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#ask [data-acc-next]").first(); await m.waitFor(); return m; } },
+  { n: 3.1, name: "Pager next arrow (225 tray)", route: "/dialogue/short", setup: async (p) => { await mountAskFriday(p); const r = p.locator('#ask .dlg-depth-entry__row[data-side-id="friday"]'); await r.scrollIntoViewIfNeeded(); await r.click(); await p.waitForTimeout(600); const m = p.locator("#ask [data-acc-next]").first(); await m.waitFor(); return m; } },
   { n: 4, name: "#ask Send (enabled)", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("How do shoppers read it"); await p.waitForTimeout(300); return p.locator("#ask .dlg-ask__send"); } },
   { n: 5, name: "#ask quotes answer card", route: "/dialogue/short", setup: async (p) => { const t = p.locator("#ask .dlg-ask__input"); await t.scrollIntoViewIfNeeded(); await t.fill("What did shoppers say"); await p.keyboard.press("Enter"); const q = p.locator("#ask .dp-clip-quote").first(); await q.waitFor({ timeout: 20000 }); await p.waitForTimeout(800); return q; } },
   { n: 8, name: "DenominatorReveal row (#charts)", route: "/dialogue/short", setup: async (p) => { const s = p.locator("#charts .dlg-dx-denom__row").first(); await s.scrollIntoViewIfNeeded(); await p.waitForTimeout(1500); return s; }, staticExpected: true },

@@ -19,8 +19,7 @@ export const PARAGRAPH_ANSWER_BRIEF = [
 
 /** P7 problem figure: the prose answer at study scale, vague quantifiers and no path to a person. */
 export const PARAGRAPH_ANSWER_WALL = [
-  "Across the study, shoppers talked most about the delivery date and fees at the cart. Many found \u2018Arrives by Friday\u2019 unclear, and several said they checked the date before ordering. Some read Friday as this week, while others assumed the Friday after their order shipped.",
-  "Repeat shoppers raised it less often than first-time shoppers. A few tied the confusion to free returns, and a handful said it made them hesitate at payment.",
+  "Many found it unclear.",
 ];
 
 /** Lead option: full paragraph wall for comparison. */
@@ -239,22 +238,16 @@ export const ANA_TRANSCRIPT = [
 
 /** Problem still: the shipped Study chat answer anatomy (emoji headings, a raw pipe-text table, a barred quote), drawn with Hearthside data. */
 export const PROBLEM_ANSWER = {
-  heading: "\u{1F4E6} Delivery date",
-  themesHeading: "### What shoppers asked for after checkout",
+  heading: "\u{1F4E6} Delivery",
+  themesHeading: "### Themes",
   table: [
-    "| Theme | Mentions |",
+    "|Theme|Count|",
     "|---|---|",
-    "| Show an exact calendar date | 41 of 300 |",
-    "| Say which Friday it means | 28 of 300 |",
-    "| Warn when Friday slips | 17 of 300 |",
-    "| Offer a pickup option | 11 of 300 |",
-    "| Email the day before | 8 of 300 |",
+    "|Exact date|41|",
   ],
-  quotesHeading: "\u{1F4AC} In their words",
+  quotesHeading: "\u{1F4AC} Quotes",
   quotes: [
-    { participant: "Ana", time: "04:10", quote: "It says Friday, so I planned for this Friday." },
-    { participant: "Dev", time: "11:02", quote: "Friday means the closest one to me." },
-    { participant: "Mei", time: "18:27", quote: "Friday which week?" },
+    { participant: "Ana", time: "04:10", quote: "Planned for this Friday." },
   ],
 } as const;
 

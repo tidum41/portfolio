@@ -11,20 +11,16 @@ const fails = [];
 const log = (ok, msg) => { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) fails.push(msg); };
 
 const FIGURES = [
-  ["problem", "problem-flow"], ["research", "research"], ["solution", "solution-card"], ["counts", "counts-explored"], ["counts", "counts-palette"],
-  ["depth", "depth-dropped-pairs"], ["depth", "depth-strip"], ["depth", "depth-entries"], ["charts", "chart-templates"], ["learnings", "edge-states"],
+  ["solution", "solution-layers"], ["counts", "counts-explored"], ["counts", "counts-palette"],
+  ["depth", "depth-arc"], ["depth", "depth-dropped-pairs"], ["depth", "depth-entries"], ["depth", "depth-acc-compare"], ["learnings", "edge-states"],
 ];
-const SLOTS = ["problem-flow", "research-tiles", "solution-card", "counts-explored", "counts-palette", "depth-dropped-pairs", "depth-strip", "depth-entries", "chart-templates", "edge-states"];
+const SLOTS = ["counts-explored", "counts-palette", "depth-dropped-pairs", "depth-entries", "edge-states"];
 const TEXTS = [
   "Dropped: depth picker in the composer It asks for depth before the count is seen.",
   "Dropped: toggles on the whole answer One row forces the same depth on every claim.",
-  "Dropped: first try", "Dropped: underline to select", "Dropped: underline as the button", "Kept: the bar stays pinned",
-  "Explored: two columns", "Explored: two rows", "Final: one split bar", "Dropped: single accent and stone", "Final: blue and brown",
+  "Explored: two columns", "Explored: two rows", "Final: one split bar", "Dropped: accent", "Final: equal",
   "Each side gets its own column.", "Each side gets its own track.", "Both sides share one bar, out of 300.",
-  "Lands closed", "The 225 open", "The 75 open", "Clip in place",
-  "Thin data", "Two questions in one", "No interviews yet", "Clip failed",
-  "The finding and both counts, at rest", "Quotes open under their row, two at a time", "The clip plays in place with its transcript",
-  "Back to the chat for the next question",
+  "Thin", "Two-part", "Empty", "Clip failed",
 ];
 
 const browser = await chromium.launch();
@@ -83,7 +79,7 @@ for (const width of [1440, 390, 360]) {
 
   // images
   const imgs = await page.evaluate(() => [...document.querySelectorAll("button[data-paper]")].map((b) => b.getAttribute("data-paper")));
-  log(imgs.length === 12, `${width}: twelve Paper images are buttons (${imgs.length})`);
+  log(imgs.length === 8, `${width}: eight Paper images are buttons (${imgs.length})`);
   for (const f of imgs) {
     const btn = page.locator(`button[data-paper="${f}"]`).first();
     await btn.scrollIntoViewIfNeeded();
@@ -104,33 +100,6 @@ for (const width of [1440, 390, 360]) {
   const dup = await page.evaluate(() => { const seen = new Map(); document.querySelectorAll("[id]").forEach((e) => seen.set(e.id, (seen.get(e.id) || 0) + 1)); return [...seen].filter(([, n]) => n > 1).map(([k]) => k); });
   log(dup.length === 0, `${width}: no duplicate ids${dup.length ? " -> " + dup.slice(0, 5).join(",") : ""}`);
 
-  // D3: inert card, callouts
-  const sol = await page.evaluate(() => {
-    const card = document.querySelector('[data-fig="solution-card"] .dlg-fig__card');
-    const notes = [...document.querySelectorAll('[data-fig="solution-card"] .dlg-fig-note')].map((n) => { const b = n.getBoundingClientRect(); return b.top + b.height / 2; });
-    const list = document.querySelector("#solution .dlg-short-notes--num");
-    const zone = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return [b.top, b.bottom]; };
-    return {
-      inert: !!card?.hasAttribute("inert"), w: card?.getBoundingClientRect().width, notes,
-      zones: [zone(".dlg-fig-solution .dp-chart-title"), zone(".dlg-fig-solution .dlg-depth-entry__row[aria-expanded='true']"), zone(".dlg-fig-solution .dlg-live__clip")],
-      listShown: list ? getComputedStyle(list).display !== "none" : false, items: list ? list.children.length : 0,
-      open225: !!document.querySelector(".dlg-fig-solution .dlg-depth-entry__row[data-side-id='friday'][aria-expanded='true']"),
-      pager: document.querySelector(".dlg-fig-solution .dlg-depth-entry__pager-label")?.textContent,
-      ana: !!document.querySelector(".dlg-fig-solution .dp-clip-quote--selected .dlg-live__clip"),
-      focusable: card ? card.querySelectorAll("button:not([disabled]), a, [tabindex]").length : 0,
-    };
-  });
-  log(sol.inert, `${width}: the solution card is inert`);
-  log(sol.open225 && sol.pager === "1–2 of 225" && sol.ana, `${width}: the 225 is open on page 1 (${sol.pager}) with Ana's clip open`);
-  if (width === 1440) {
-    log(sol.w >= 423 && sol.w <= 448, `1440: the card is at its natural width (${Math.round(sol.w)})`);
-    log(sol.notes.length === 3 && sol.notes.every((y, i) => sol.zones[i] && y >= sol.zones[i][0] - 1 && y <= sol.zones[i][1] + 1), `1440: three callouts level with their zones (${sol.notes.map(Math.round)})`);
-    log(!sol.listShown, "1440: the numbered list is hidden");
-  } else {
-    log(sol.listShown && sol.items === 3 && sol.notes.length === 0, `390: callouts are a numbered list of 3 (${sol.items}), none in the gutter`);
-    log(sol.w >= 300, `390: the card is full width (${Math.round(sol.w)})`);
-  }
-
   if (width === 1440) {
     // 1.2: the live bar takes the crop's width, height and legend place
     const pal = await page.evaluate(() => {
@@ -145,14 +114,10 @@ for (const width of [1440, 390, 360]) {
     // equal card heights
     const eq = await page.evaluate(() => {
       const hs = (sel) => [...document.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().height));
-      const tiles = hs('[data-fig="research"] .dlg-tiles4__tile'); const ex = hs('[data-fig="counts-explored"] .dlg-counts-x .dp-chart-viz-card');
-      const flow = hs('[data-fig="problem-flow"] .dlg-flow4__node');
-      const mapH = [document.querySelector(".dlg-map__card"), ...document.querySelectorAll(".dlg-map__right, .dlg-map__node")].filter(Boolean).map((e) => Math.round(e.getBoundingClientRect().height));
-      return { tilesRow1: tiles.slice(0, 2), tilesRow2: tiles.slice(2), ex, flow, mapH };
+      const ex = hs('[data-fig="counts-explored"] .dlg-counts-x .dp-chart-viz-card');
+      return { ex };
     });
-    log(eq.tilesRow1[0] === eq.tilesRow1[1] && eq.tilesRow2[0] === eq.tilesRow2[1], `1440: research tiles equal per row (${eq.tilesRow1}, ${eq.tilesRow2})`);
     log(eq.ex.length === 2 && eq.ex[0] === eq.ex[1], `1440: explored cards equal height (${eq.ex})`);
-    log(new Set(eq.flow).size === 1, `1440: flow nodes equal height (${eq.flow})`);
     // crops: no text cut. Every text line inside a crop is fully inside it.
     const cut = await page.evaluate(() => [...document.querySelectorAll(".dlg-crop")].map((c) => {
       const cb = c.getBoundingClientRect(); let bad = 0;
@@ -165,18 +130,12 @@ for (const width of [1440, 390, 360]) {
     log(pairTop.length === 2 && pairTop[0] === pairTop[1], `1440: the two stills start level (${pairTop})`);
   } else {
     const st = await page.evaluate(() => ({
-      flowArrows: getComputedStyle(document.querySelector(".dlg-flow4")).gridTemplateColumns.split(" ").length,
-      wire: getComputedStyle(document.querySelector(".dlg-flow4__wire")).display,
-      back: document.querySelector(".dlg-flow4__back")?.getBoundingClientRect().width,
-      strip: getComputedStyle(document.querySelector(".dlg-strip")).gridTemplateColumns.split(" ").length,
       states: getComputedStyle(document.querySelector(".dlg-strip--states")).gridTemplateColumns.split(" ").length,
-      entries: getComputedStyle(document.querySelector(".dlg-entries__row")).gridTemplateColumns.split(" ").length,
-      tpl: getComputedStyle(document.querySelector(".dlg-tpl__row")).gridTemplateColumns.split(" ").length,
-      map: getComputedStyle(document.querySelector(".dlg-map")).gridTemplateColumns.split(" ").length,
+      entries: getComputedStyle(document.querySelector(".dlg-entries")).gridTemplateColumns.split(" ").length,
+      acc: getComputedStyle(document.querySelector(".dlg-acc-grid")).gridTemplateColumns.split(" ").length,
       explored: getComputedStyle(document.querySelector(".dlg-counts-x")).gridTemplateColumns.split(" ").length,
     }));
-    log(st.flowArrows === 1 && st.wire === "none", `390: flow nodes stack and the wire is a text row (${st.flowArrows} col, wire ${st.wire})`);
-    log(st.strip === 1 && st.states === 1 && st.entries === 1 && st.tpl === 1 && st.map === 1 && st.explored === 1, `390: strip, states, entries, templates, map and explored charts are one column`);
+    log(st.states === 1 && st.entries === 1 && st.acc === 1 && st.explored === 1, `390: states, entries, accordion compare and explored charts are one column`);
   }
   await ctx.close();
 }
