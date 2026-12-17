@@ -14,6 +14,13 @@ import {
 import CopyEmail from "@/components/CopyEmail";
 import AboutPlayerR7, { type R7PlayerVariant } from "@/components/AboutPlayerR7";
 import AboutPlayerR8, { type R8PlayerVariant } from "@/components/AboutPlayerR8";
+import AboutPlayerR9, { type R9PlayerVariant } from "@/components/AboutPlayerR9";
+import AboutAmbientField, {
+  readStoredAmbientStrength,
+  writeStoredAmbientStrength,
+  type AmbientStrength,
+} from "@/components/AboutAmbientField";
+import type { PS3SilkAmbientPointer } from "@/components/PS3Silk";
 import { createTocTrail } from "@/components/tocTrail";
 import {
   FRAME_RECTS,
@@ -79,7 +86,7 @@ const CONTACT_PHOTOS: readonly ContactPhoto[] = [
   },
 ];
 
-type PlayerConcept = "a" | "b" | R7PlayerVariant | R8PlayerVariant;
+type PlayerConcept = "a" | "b" | R7PlayerVariant | R8PlayerVariant | R9PlayerVariant;
 
 const RABBIT_TARGET = "rabbit holes";
 const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
@@ -453,13 +460,36 @@ function HairlineScrubber({
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
   // Player concepts: default "a" (r6 Crate Deck), ?player=b (r6 TP-7 Deck),
   // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals),
-  // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder)
+  // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder),
+  // ?player=i|j (r9 Zune + tactile click-and-drag + subtle full-page About ambient visualizer)
   const [playerConcept, setPlayerConcept] = useState<PlayerConcept>("a");
+  const [ambientStrength, setAmbientStrength] = useState<AmbientStrength>("subtle");
+  const [ambientAccentHex, setAmbientAccentHex] = useState<string>("#6D56B8");
+  const ambientPointerRef = useRef<PS3SilkAmbientPointer | null>(null);
+
+  useEffect(() => {
+    setAmbientStrength(readStoredAmbientStrength());
+  }, []);
+
+  const handleAmbientStrengthChange = useCallback((level: AmbientStrength) => {
+    setAmbientStrength(level);
+    writeStoredAmbientStrength(level);
+  }, []);
 
   useEffect(() => {
     const readPlayer = () => {
       const p = new URLSearchParams(window.location.search).get("player")?.toLowerCase();
-      if (p === "b" || p === "c" || p === "d" || p === "e" || p === "f" || p === "g" || p === "h") {
+      if (
+        p === "b" ||
+        p === "c" ||
+        p === "d" ||
+        p === "e" ||
+        p === "f" ||
+        p === "g" ||
+        p === "h" ||
+        p === "i" ||
+        p === "j"
+      ) {
         setPlayerConcept(p);
       } else {
         setPlayerConcept("a");
@@ -817,8 +847,25 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   // Concept B TP-7 wheel angle derived cleanly from progress (plus slow spin class when playing)
   const tp7WheelAngle = Math.round(visibleProgress * 360 * 3);
 
+  const isR9Ambient = playerConcept === "i" || playerConcept === "j";
+
   return (
-    <div className="about-h-root" data-about-variant="h" data-player-concept={playerConcept}>
+    <div
+      className="about-h-root"
+      data-about-variant="h"
+      data-player-concept={playerConcept}
+      data-ambient-active={isR9Ambient ? "true" : undefined}
+    >
+      {isR9Ambient ? (
+        <AboutAmbientField
+          visible={visible}
+          strength={ambientStrength}
+          accentHex={ambientAccentHex}
+          isPlaying={isPlaying}
+          analyserRef={analyserRef}
+          externalPointerRef={ambientPointerRef}
+        />
+      ) : null}
       <div className="about-h-sheet">
         {/* ── 1. Intro (Who & What I Care About — zero dividers, zero numbered lists) ── */}
         <section
@@ -988,7 +1035,11 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
             <h2 id="about-h-music-title" className="about-h-section-heading">
               Listening
             </h2>
-            {playerConcept === "f" || playerConcept === "g" || playerConcept === "h" ? (
+            {playerConcept === "f" ||
+            playerConcept === "g" ||
+            playerConcept === "h" ||
+            playerConcept === "i" ||
+            playerConcept === "j" ? (
               <p className="about-h-music-copy">
                 I&apos;m a{" "}
                 <a
@@ -1361,6 +1412,30 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                 durationSec={durationSec}
                 showTime={showTime}
                 analyserRef={analyserRef}
+                onSelectTrack={selectTrack}
+                onTogglePlay={togglePlay}
+                onStepTrack={stepTrack}
+                onSeek={commitSeek}
+                onScrubStart={onScrubStart}
+                onScrubMove={onScrubMove}
+                onScrubEnd={onScrubEnd}
+              />
+            ) : null}
+            {/* ═══ CONCEPTS I, J (?player=i|j): Round 9 Zune + Tactile Click-and-Drag + Subtle Ambient Visualizer ═══ */}
+            {playerConcept === "i" || playerConcept === "j" ? (
+              <AboutPlayerR9
+                variant={playerConcept}
+                visible={visible}
+                tracks={ABOUT_D_TRACKS}
+                selectedIdx={selectedIdx}
+                isPlaying={isPlaying}
+                visibleProgress={visibleProgress}
+                elapsedSec={elapsedSec}
+                durationSec={durationSec}
+                ambientStrength={ambientStrength}
+                onAmbientStrengthChange={handleAmbientStrengthChange}
+                onAccentHexChange={setAmbientAccentHex}
+                externalPointerRef={ambientPointerRef}
                 onSelectTrack={selectTrack}
                 onTogglePlay={togglePlay}
                 onStepTrack={stepTrack}

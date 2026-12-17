@@ -15,6 +15,16 @@
   --about-h-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.about-h-root[data-ambient-active="true"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.about-h-root[data-ambient-active="true"] .about-h-sheet {
+  position: relative;
+  z-index: 1;
+}
+
 .about-h-sheet {
   width: 100%;
   max-width: 1000px;

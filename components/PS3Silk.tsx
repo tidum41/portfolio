@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { introTimings } from "@/lib/introTimings";
 import { SILK_DEFAULTS, type SilkTuning } from "@/lib/silkTuning";
@@ -240,6 +240,15 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+export interface PS3SilkAmbientPointer {
+  /** Viewport clientX / clientY while dragging or interacting on a stage */
+  clientX: number;
+  clientY: number;
+  active: boolean;
+  /** Extra eased-lens pull multiplier (0..1.5, zero ripples) */
+  boost: number;
+}
+
 export interface PS3SilkProps {
   intensity?: number;
   mouseStrength?: number;
@@ -248,12 +257,23 @@ export interface PS3SilkProps {
   style?: React.CSSProperties;
   /** "hero" (default) runs the homepage intro fade + top-of-page scroll pause.
    *  "section" embeds the same WebGL2 halftone silk inside a mid-page section,
-   *  pausing via IntersectionObserver + tab visibility instead of scrollY. */
-  mode?: "hero" | "section";
+   *  pausing via IntersectionObserver + tab visibility instead of scrollY.
+   *  "ambient" reuses the exact same WebGL2 field + halftone dot shaders as a
+   *  calm full-page audio-reactive background with optional strand/tuning overrides. */
+  mode?: "hero" | "section" | "ambient";
   /** When false (work shell hidden via display:none), pause rendering and
    *  never write a 0×0 drawing buffer — that path is what flattened the
    *  pattern after navigating away from "/" and coming back. */
   active?: boolean;
+  /** Ambient-only optional overrides (never affect hero/section defaults). */
+  tuningOverride?: Partial<SilkTuning>;
+  strandsOverride?: Float32Array;
+  wrapperOpacity?: number;
+  aspectReferenceHeight?: number;
+  analyserRef?: RefObject<AnalyserNode | null>;
+  audioPlaying?: boolean;
+  audioReactivity?: number;
+  externalPointerRef?: RefObject<PS3SilkAmbientPointer | null>;
 }
 
 export default function PS3Silk({
@@ -264,14 +284,33 @@ export default function PS3Silk({
   style,
   mode = "hero",
   active = true,
+  tuningOverride,
+  strandsOverride,
+  wrapperOpacity,
+  aspectReferenceHeight,
+  analyserRef,
+  audioPlaying = false,
+  audioReactivity = 0,
+  externalPointerRef,
 }: PS3SilkProps) {
-  const isSection = mode === "section";
+  const isAmbient = mode === "ambient";
+  const isSection = mode === "section" || isAmbient;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const activeRef = useRef(active);
   const lifecycleRef = useRef<{ wake: () => void; pause: () => void; redraw: () => void } | null>(null);
   const [dialMode, setDialMode] = useState(false);
-  const tuneRef = useRef<SilkTuning>(SILK_DEFAULTS);
+  const tuneRef = useRef<SilkTuning>(
+    tuningOverride ? { ...SILK_DEFAULTS, ...tuningOverride } : SILK_DEFAULTS,
+  );
+  const strandsRef = useRef<Float32Array>(strandsOverride ?? STRAND_UNIFORM_DATA);
+  const aspectRefHeightRef = useRef<number | undefined>(aspectReferenceHeight);
+  const audioPlayingRef = useRef<boolean>(audioPlaying);
+  const audioReactivityRef = useRef<number>(audioReactivity);
+  const analyserPropRef = useRef<RefObject<AnalyserNode | null> | undefined>(analyserRef);
+  const externalPointerPropRef = useRef<RefObject<PS3SilkAmbientPointer | null> | undefined>(externalPointerRef);
+  const dprRef = useRef<number>(1);
+  const smoothWaveColorRef = useRef<[number, number, number]>(hexToRgb(waveColor));
 
   useEffect(() => {
     if (isSection) return;
@@ -284,13 +323,36 @@ export default function PS3Silk({
   const mouseStrRef   = useRef(mouseStrength);
   const yOffsetRef    = useRef(yOffset);
   const waveColorRef  = useRef<[number, number, number]>(hexToRgb(waveColor));
-  const pitchRef      = useRef(SILK_DEFAULTS.pitch);
-  const speedRef      = useRef(SILK_DEFAULTS.speed);
+  const pitchRef      = useRef(tuningOverride?.pitch ?? SILK_DEFAULTS.pitch);
+  const speedRef      = useRef(tuningOverride?.speed ?? SILK_DEFAULTS.speed);
 
   useEffect(() => { intensityRef.current = intensity; lifecycleRef.current?.redraw(); }, [intensity]);
   useEffect(() => { mouseStrRef.current = mouseStrength; }, [mouseStrength]);
   useEffect(() => { yOffsetRef.current = yOffset; lifecycleRef.current?.redraw(); }, [yOffset]);
-  useEffect(() => { waveColorRef.current = hexToRgb(waveColor); lifecycleRef.current?.redraw(); }, [waveColor]);
+  useEffect(() => {
+    const rgb = hexToRgb(waveColor);
+    waveColorRef.current = rgb;
+    if (!isAmbient) {
+      smoothWaveColorRef.current = rgb;
+    }
+    lifecycleRef.current?.redraw();
+  }, [waveColor, isAmbient]);
+  useEffect(() => {
+    if (!isAmbient) return;
+    const merged = tuningOverride ? { ...SILK_DEFAULTS, ...tuningOverride } : SILK_DEFAULTS;
+    tuneRef.current = merged;
+    if (tuningOverride?.pitch !== undefined) pitchRef.current = tuningOverride.pitch;
+    if (tuningOverride?.speed !== undefined) speedRef.current = tuningOverride.speed;
+    lifecycleRef.current?.redraw();
+  }, [isAmbient, tuningOverride]);
+  useEffect(() => {
+    strandsRef.current = strandsOverride ?? STRAND_UNIFORM_DATA;
+  }, [strandsOverride]);
+  useEffect(() => { aspectRefHeightRef.current = aspectReferenceHeight; }, [aspectReferenceHeight]);
+  useEffect(() => { audioPlayingRef.current = audioPlaying; lifecycleRef.current?.redraw(); }, [audioPlaying]);
+  useEffect(() => { audioReactivityRef.current = audioReactivity; lifecycleRef.current?.redraw(); }, [audioReactivity]);
+  useEffect(() => { analyserPropRef.current = analyserRef; }, [analyserRef]);
+  useEffect(() => { externalPointerPropRef.current = externalPointerRef; }, [externalPointerRef]);
 
   // Wake immediately on return so soft-nav back to work doesn't blank the
   // pattern for a couple of frames. Pause stops RAF only.
@@ -357,7 +419,11 @@ export default function PS3Silk({
 
     const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
     // Reactivity cursor: separate smoothing, plus presence so it eases out off-hero
-    const react = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, p: 0, tp: 0 };
+    const react = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, p: 0, tp: 0, boost: 0, tboost: 0 };
+    // Ambient audio-reactive smoothed bands (unused in hero/section)
+    const audioEnv = { bass: 0, mid: 0, rms: 0, playE: 0 };
+    let freqBuf: Uint8Array<ArrayBuffer> | null = null;
+    let timeBuf: Uint8Array<ArrayBuffer> | null = null;
 
     let rafId = 0, lastT = 0;
     let currentOpacity = 0, targetOpacity = START_OPACITY;
@@ -512,7 +578,7 @@ export default function PS3Silk({
       // side, capped at MAX_POINTS), trimmed to the points that land on the
       // field. Recomputed only when the size or pitch changes.
       function computeGrid(w: number, h: number) {
-        const pitch = pitchRef.current;
+        const pitch = pitchRef.current * dprRef.current;
         if (grid.w === w && grid.h === h && grid.pitch === pitch) return;
         let cellSize = Math.max(1.0, pitch);
         const dims = (cs: number) => {
@@ -608,7 +674,7 @@ export default function PS3Silk({
         fieldUniforms = locate(fp, FIELD_UNIFORMS);
         pointUniforms = locate(pp, POINT_UNIFORMS);
         gl.useProgram(fp);
-        gl.uniform4fv(fieldUniforms.uStrands, STRAND_UNIFORM_DATA);
+        gl.uniform4fv(fieldUniforms.uStrands, strandsRef.current);
         gl.useProgram(pp);
         gl.uniform1i(pointUniforms.uFieldTex, 0);
         return true;
@@ -662,11 +728,19 @@ export default function PS3Silk({
         if (!ensureFieldTarget(fc, fr)) return;
 
         const t = tuneRef.current;
-        const wc = t.colorSource === "Custom" ? hexToRgb(t.customColor) : waveColorRef.current;
+        const dpr = dprRef.current;
+        const wc = t.colorSource === "Custom"
+          ? hexToRgb(t.customColor)
+          : (isAmbient ? smoothWaveColorRef.current : waveColorRef.current);
         const motion = !reducedMotion;
+        const audioScale = isAmbient && motion ? audioReactivityRef.current * audioEnv.playE : 0;
+        const bassSw = audioEnv.bass * audioScale;
+        const rmsSw = audioEnv.rms * audioScale;
         const warp = motion ? mouseStrRef.current * t.liveWarp : 0;
-        const reactAmt = motion && t.reactivity !== "Off" ? t.strength * react.p : 0;
-        const driftPx = reactAmt * PARALLAX_MAX_PX;
+        const reactAmt = motion && t.reactivity !== "Off"
+          ? t.strength * react.p * (1 + react.boost)
+          : 0;
+        const driftPx = reactAmt * PARALLAX_MAX_PX * dpr;
 
         gl.bindVertexArray(glVao);
 
@@ -682,16 +756,21 @@ export default function PS3Silk({
         gl.uniform1f(f.uTime, motion ? ms * 0.001 : 0);
         gl.uniform2f(f.uResolution, w, h);
         gl.uniform2f(f.uMouse, mouse.x, mouse.y);
-        gl.uniform1f(f.uIntensity, intensityRef.current);
+        gl.uniform1f(f.uIntensity, intensityRef.current * (1 + rmsSw * 0.42 + bassSw * 0.28));
         gl.uniform1f(f.uWarp, warp);
-        gl.uniform1f(f.uAspect, w / h);
-        gl.uniform1f(f.uYOffsetPx, yOffsetRef.current);
+        gl.uniform1f(
+          f.uAspect,
+          isAmbient && aspectRefHeightRef.current
+            ? w / (aspectRefHeightRef.current * dpr)
+            : w / h,
+        );
+        gl.uniform1f(f.uYOffsetPx, yOffsetRef.current * dpr);
         gl.uniform1f(f.uCellSize, cellSize);
         gl.uniform3f(f.uWaveColor, wc[0], wc[1], wc[2]);
         gl.uniform1f(f.uSpeed, speedRef.current);
-        gl.uniform1f(f.uAmplitude, t.amplitude);
+        gl.uniform1f(f.uAmplitude, t.amplitude * (1 + bassSw * 0.55 + audioEnv.mid * audioScale * 0.2));
         gl.uniform1f(f.uFrequency, t.frequency);
-        gl.uniform1f(f.uThickness, t.thickness);
+        gl.uniform1f(f.uThickness, t.thickness * (1 + bassSw * 0.22));
         gl.uniform2f(f.uGroupGain, Math.min(1, 2 - 2 * t.layerMix), Math.min(1, 2 * t.layerMix));
         gl.uniform2f(f.uDrift, (react.x - 0.5) * 2 * driftPx / w, (react.y - 0.5) * 2 * driftPx * PARALLAX_Y_SCALE / h);
         gl.uniform1i(f.uClampField, useFloatField ? 0 : 1);
@@ -706,9 +785,10 @@ export default function PS3Silk({
         gl.clear(gl.COLOR_BUFFER_BIT);
 
         const p = pointUniforms;
-        const softness = Math.max(0.05, t.softness);
+        const softness = Math.max(0.05, t.softness) * dpr;
+        const liveDotSize = t.dotSize * (1 + bassSw * 0.34 + rmsSw * 0.18);
         // Cell clip widened for oversized or soft dots
-        const spread = Math.max(1.0, t.dotSize) + Math.max(0.0, softness - 0.8) / cellSize * 2.0;
+        const spread = Math.max(1.0, liveDotSize) + Math.max(0.0, softness - 0.8 * dpr) / cellSize * 2.0;
         gl.useProgram(pointProg);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, fieldTex);
@@ -719,7 +799,7 @@ export default function PS3Silk({
         gl.uniform1i(p.uCols, cols);
         gl.uniform3f(p.uWaveColor, wc[0], wc[1], wc[2]);
         gl.uniform1f(p.uOpacity, clamp(currentOpacity / START_OPACITY, 0, 1));
-        gl.uniform1f(p.uDotSize, t.dotSize);
+        gl.uniform1f(p.uDotSize, liveDotSize);
         gl.uniform1f(p.uSoftness, softness);
         gl.uniform1f(p.uGamma, t.gamma);
         gl.uniform1f(p.uBrightness, t.brightness);
@@ -728,8 +808,8 @@ export default function PS3Silk({
         gl.uniform1f(p.uToneContrast, t.toneContrast);
         gl.uniform1f(p.uHalfCell, cellSize * 0.5 * spread);
         gl.uniform2f(p.uReactPx, react.x * w, react.y * h);
-        gl.uniform1f(p.uPull, reactAmt * POINT_PULL_PX);
-        gl.uniform1f(p.uReactRadius, Math.max(1, t.radius));
+        gl.uniform1f(p.uPull, reactAmt * POINT_PULL_PX * dpr);
+        gl.uniform1f(p.uReactRadius, Math.max(1, t.radius) * dpr);
         gl.drawArrays(gl.POINTS, 0, cols * rows);
       }
 
@@ -740,9 +820,15 @@ export default function PS3Silk({
         // Drawing buffer stays at CSS pixel size (no DPR upscale) to match the
         // halftone pixel scale and keep point counts tight.
         // Never write a drawing buffer smaller than 2x2 (display:none 0x0 guard).
-        const w = Math.max(0, Math.floor(rect.width));
-        const h = Math.max(0, Math.floor(rect.height));
-        if (w < 2 || h < 2) return;
+        const wCss = Math.max(0, Math.floor(rect.width));
+        const hCss = Math.max(0, Math.floor(rect.height));
+        if (wCss < 2 || hCss < 2) return;
+        const dpr = isAmbient
+          ? Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(wCss, hCss, 1))
+          : 1;
+        dprRef.current = dpr;
+        const w = Math.max(2, Math.floor(wCss * dpr));
+        const h = Math.max(2, Math.floor(hCss * dpr));
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;
@@ -863,8 +949,20 @@ export default function PS3Silk({
           return;
         }
 
-        // 30fps at rest, 60fps while the cursor shapes the silk, never above 60.
-        const reacting = react.tp > 0 || react.p > 0.01;
+        // 30fps at rest, 60fps while the cursor shapes the silk (or vivid audio plays), never above 60.
+        const extPtr = isAmbient ? externalPointerPropRef.current?.current : null;
+        if (extPtr && extPtr.active && wrapperRect && wrapperRect.width >= 2 && wrapperRect.height >= 2) {
+          const enx = clamp((extPtr.clientX - wrapperRect.left) / wrapperRect.width, 0, 1);
+          const eny = clamp(1.0 - (extPtr.clientY - wrapperRect.top) / wrapperRect.height, 0, 1);
+          if (react.p < 0.01) { react.x = enx; react.y = eny; }
+          react.tx = enx;
+          react.ty = eny;
+          react.tp = 1;
+          react.tboost = clamp(extPtr.boost, 0, 1.5);
+        } else {
+          react.tboost = 0;
+        }
+        const reacting = react.tp > 0 || react.p > 0.01 || (isAmbient && audioPlayingRef.current && audioReactivityRef.current >= 0.6);
         const minGap = (reacting ? ACTIVE_FRAME_MS : IDLE_FRAME_MS) - FRAME_TOLERANCE_MS;
         if (lastT !== 0 && ms - lastT < minGap) return;
         // Damping is normalized to a 30fps tick
@@ -879,6 +977,63 @@ export default function PS3Silk({
         react.x += (react.tx - react.x) * follow;
         react.y += (react.ty - react.y) * follow;
         react.p += (react.tp - react.p) * follow;
+        react.boost += (react.tboost - react.boost) * follow;
+
+        if (isAmbient) {
+          // Smoothly lerp ambient wave color (320ms feel)
+          const cLerp = 1 - Math.pow(1 - 0.14, dtSteps);
+          const sc = smoothWaveColorRef.current;
+          const tc = waveColorRef.current;
+          sc[0] += (tc[0] - sc[0]) * cLerp;
+          sc[1] += (tc[1] - sc[1]) * cLerp;
+          sc[2] += (tc[2] - sc[2]) * cLerp;
+
+          // Sample shared Web Audio AnalyserNode without creating a second MediaElementSource
+          let rawBass = 0;
+          let rawMid = 0;
+          let rawRms = 0;
+          const playing = audioPlayingRef.current;
+          if (playing && !reducedMotion) {
+            const analyser = analyserPropRef.current?.current ?? null;
+            if (analyser) {
+              if (!freqBuf || freqBuf.length !== analyser.frequencyBinCount) {
+                freqBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+              }
+              if (!timeBuf || timeBuf.length !== analyser.fftSize) {
+                timeBuf = new Uint8Array(new ArrayBuffer(analyser.fftSize));
+              }
+              analyser.getByteFrequencyData(freqBuf);
+              analyser.getByteTimeDomainData(timeBuf);
+              const bEnd = Math.min(12, freqBuf.length);
+              let bSum = 0;
+              for (let i = 1; i < bEnd; i++) bSum += freqBuf[i];
+              rawBass = bEnd > 1 ? bSum / ((bEnd - 1) * 255) : 0;
+
+              const mEnd = Math.min(44, freqBuf.length);
+              let mSum = 0;
+              for (let i = bEnd; i < mEnd; i++) mSum += freqBuf[i];
+              rawMid = mEnd > bEnd ? mSum / ((mEnd - bEnd) * 255) : 0;
+
+              let sq = 0;
+              for (let i = 0; i < timeBuf.length; i++) {
+                const v = (timeBuf[i] - 128) / 128;
+                sq += v * v;
+              }
+              rawRms = Math.sqrt(sq / timeBuf.length);
+            }
+            // Gentle sub-floor only if audio device hasn't started pushing non-zero PCM yet
+            const sec = ms * 0.001;
+            const organicFloor = 0.22 + 0.12 * Math.sin(sec * 2.5) + 0.06 * Math.cos(sec * 4.1);
+            rawBass = Math.max(rawBass, organicFloor);
+            rawMid = Math.max(rawMid, 0.16 + 0.08 * Math.sin(sec * 3.3 + 1.2));
+            rawRms = Math.max(rawRms, 0.14 + 0.06 * Math.sin(sec * 2.9));
+          }
+          const aLerp = 1 - Math.pow(1 - 0.18, dtSteps);
+          audioEnv.bass += (rawBass - audioEnv.bass) * aLerp;
+          audioEnv.mid += (rawMid - audioEnv.mid) * aLerp;
+          audioEnv.rms += (rawRms - audioEnv.rms) * aLerp;
+          audioEnv.playE += ((playing ? 1 : 0) - audioEnv.playE) * (1 - Math.pow(1 - 0.1, dtSteps));
+        }
 
         updateScrollTarget();
         if (introActive) {
@@ -1064,7 +1219,8 @@ export default function PS3Silk({
           top: 0, left: 0,
           width: "100%", height: "100%",
           pointerEvents: "none",
-          opacity: START_OPACITY,
+          opacity: isAmbient && wrapperOpacity !== undefined ? wrapperOpacity : START_OPACITY,
+          transition: isAmbient ? "opacity 360ms cubic-bezier(0.22, 1, 0.36, 1)" : undefined,
         }}
       >
         <canvas id={isSection ? undefined : "ps3-silk-canvas"} ref={canvasRef} style={{ display: "block", width: "100%", height: "100%", background: "transparent" }} />

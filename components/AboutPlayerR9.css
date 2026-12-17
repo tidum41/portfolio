@@ -1,0 +1,936 @@
+/* About Round 9 Listening Players (?about=h&player=i | ?about=h&player=j)
+ * Concept I: Zune Inspect Index (r8 G editorial base + Zune kinetic typography + weighted drag ribbon)
+ * Concept J: Tactile Zune Stage (direct grab-drag-flick cover carousel + Zune parallax + TP-7 rotary catch-scrub)
+ *
+ * Hard rules enforced:
+ *  - ZERO hash marks, ZERO corner brackets, ZERO vernier ticks, ZERO center reticles/crosshairs
+ *  - ZERO heavy grey container boxes, ZERO numbered lists, ZERO row dividers
+ *  - ZERO layout shift on hover, ZERO rotated/tilted covers or photos, ZERO outward ripples
+ *  - Georgia headings + Helvetica Neue body/UI, max font-weight 500
+ */
+
+.r9-root {
+  --r9-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r9-ink: var(--color-text-1, var(--color-text-primary));
+  --r9-ink-2: var(--color-text-2, var(--color-text-secondary));
+  --r9-ink-3: var(--color-text-3, var(--color-text-muted));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  color: var(--r9-ink);
+  font-family: var(--font-sans);
+}
+
+.r9-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Zune Kinetic Typography Header (Georgia display title + Metro horizontal glide) ── */
+.r9-zune-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.r9-zune-head--stage {
+  margin-bottom: 14px;
+}
+
+.r9-zune-title-mask {
+  position: relative;
+  overflow: hidden;
+  padding-left: 14px;
+  margin-left: -14px;
+  min-height: 40px;
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 88%, transparent 100%);
+  mask-image: linear-gradient(to right, black 0%, black 88%, transparent 100%);
+}
+
+.r9-zune-head--stage .r9-zune-title-mask {
+  min-height: 46px;
+}
+
+@keyframes r9-zune-pivot-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.r9-zune-title {
+  font-family: var(--font-page-title);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  color: var(--r9-ink);
+  margin: 0;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  animation: r9-zune-pivot-in 260ms var(--r9-ease) both;
+}
+
+.r9-zune-title--large {
+  font-size: 38px;
+  line-height: 1.14;
+  letter-spacing: -0.032em;
+}
+
+.r9-root[data-dragging="true"] .r9-zune-title--large {
+  animation: none;
+  transition: none;
+}
+
+.r9-zune-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+}
+
+.r9-zune-artist {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--r9-ink-2);
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 220ms var(--r9-ease);
+}
+
+.r9-root[data-inspecting="true"] .r9-zune-artist,
+.r9-root[data-playing="true"] .r9-zune-artist {
+  color: var(--r9-accent-strong);
+}
+
+/* ── Wordless 3-Dot Ambient Visualizer Strength Control (subtle / medium / vivid) ── */
+.r9-strength-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.r9-strength-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--r9-ink-3);
+  transition: color 180ms var(--r9-ease), background-color 180ms var(--r9-ease);
+}
+
+.r9-strength-btn:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: 1px;
+}
+
+.r9-strength-dot {
+  display: block;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.34;
+  transition: opacity 180ms var(--r9-ease), transform 200ms var(--r9-ease), background-color 220ms var(--r9-ease);
+}
+
+.r9-strength-btn[data-active="true"] .r9-strength-dot {
+  background: var(--r9-accent);
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r9-strength-btn:hover .r9-strength-dot {
+    opacity: 0.85;
+  }
+}
+
+/* ── Quiet 3-bar Playing Level Glyph ── */
+.r9-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.r9-eq-bar {
+  width: 2px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--r9-equipped);
+  transform-origin: bottom;
+}
+
+.r9-eq-bars[data-playing="true"] .r9-eq-bar:nth-child(1) {
+  animation: r9-eq 780ms ease-in-out infinite;
+}
+.r9-eq-bars[data-playing="true"] .r9-eq-bar:nth-child(2) {
+  animation: r9-eq 620ms ease-in-out 140ms infinite;
+}
+.r9-eq-bars[data-playing="true"] .r9-eq-bar:nth-child(3) {
+  animation: r9-eq 880ms ease-in-out 260ms infinite;
+}
+
+@keyframes r9-eq {
+  0%, 100% { height: 3px; }
+  50% { height: 11px; }
+}
+
+/* ── Frameless Live Concert Photo Plate (ZERO brackets, ZERO reticles, ZERO borders) ── */
+.r9-plate {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card, 4px);
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.955);
+  transition:
+    opacity 230ms var(--r9-ease),
+    transform 260ms var(--r9-ease);
+  pointer-events: none;
+  box-shadow: 0 16px 34px -18px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme="dark"] .r9-plate {
+  box-shadow: 0 18px 38px -14px rgba(0, 0, 0, 0.62);
+}
+
+.r9-plate[data-open="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.r9-plate-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.r9-plate-standin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, var(--r9-accent) 7%, var(--color-bg));
+}
+
+.r9-halftone-standin-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Shared Bare Editorial Transport Buttons ── */
+.r9-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.r9-bare-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--r9-ink-2);
+  cursor: pointer;
+  transition: color 180ms var(--r9-ease), background-color 180ms var(--r9-ease), transform 140ms var(--r9-ease);
+}
+
+.r9-bare-btn:active {
+  transform: scale(0.93);
+}
+
+.r9-bare-btn:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: 1px;
+}
+
+.r9-bare-btn--play {
+  width: 38px;
+  height: 38px;
+  color: var(--r9-ink);
+  background: var(--r9-accent-tint);
+}
+
+.r9-bare-btn--play[data-playing="true"] {
+  background: var(--r9-accent);
+  color: #fbfbfb;
+}
+
+:root[data-theme="dark"] .r9-bare-btn--play[data-playing="true"] {
+  color: #101214;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r9-bare-btn:hover {
+    color: var(--r9-ink);
+    background: var(--r9-accent-tint);
+  }
+  .r9-bare-btn--play[data-playing="true"]:hover {
+    background: var(--r9-accent-strong);
+    color: #fbfbfb;
+  }
+  :root[data-theme="dark"] .r9-bare-btn--play[data-playing="true"]:hover {
+    color: #101214;
+  }
+}
+
+/* ── Weighted Tactile Kinetic Scrub Ribbon (zero tick marks, zero hash marks) ── */
+.r9-ribbon-hit {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 110px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.r9-ribbon-hit[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.r9-ribbon-hit:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.r9-ribbon-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--r9-ink) 10%, transparent);
+  transition: height 200ms var(--r9-ease), transform 260ms var(--r9-ease);
+}
+
+.r9-ribbon-hit[data-dragging="true"] .r9-ribbon-track {
+  height: 9px;
+  transition: height 180ms var(--r9-ease);
+}
+
+.r9-ribbon-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--r9-accent);
+  pointer-events: none;
+}
+
+.r9-ribbon-puck {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--r9-ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition:
+    width 180ms var(--r9-ease),
+    height 180ms var(--r9-ease),
+    background-color 200ms var(--r9-ease);
+  pointer-events: none;
+}
+
+.r9-ribbon-hit[data-dragging="true"] .r9-ribbon-puck {
+  width: 28px;
+  height: 16px;
+  background: var(--r9-accent);
+  box-shadow: 0 4px 14px -2px var(--r9-accent-mid);
+}
+
+.r9-ribbon-time {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--r9-accent-strong);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r9-ribbon-hit:hover .r9-ribbon-track {
+    height: 7px;
+  }
+  .r9-ribbon-hit:hover .r9-ribbon-puck {
+    background: var(--r9-accent);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * CONCEPT I (?player=i): Zune Inspect Index
+ * ══════════════════════════════════════════════════════════════════════════ */
+.r9-i-body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+}
+
+.r9-i-stage {
+  position: relative;
+  width: 200px;
+  height: 244px; /* Fixed height = 0px layout shift on 4:5 live photo reveal */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r9-i-cover-btn {
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  width: 192px;
+  height: 192px;
+  border-radius: var(--radius-card, 4px);
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 260ms var(--r9-ease),
+    opacity 240ms var(--r9-ease),
+    box-shadow 240ms var(--r9-ease);
+}
+
+:root[data-theme="dark"] .r9-i-cover-btn {
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6);
+}
+
+.r9-i-cover-btn[data-receded="true"] {
+  transform: scale(0.92);
+  opacity: 0.14;
+}
+
+.r9-i-plate-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.r9-plate--index {
+  width: 190px;
+  height: auto;
+  max-height: 238px;
+}
+
+/* Right Borderless Zune Tracklist */
+.r9-i-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 14px;
+  min-width: 0;
+}
+
+.r9-i-focus-bar {
+  position: absolute;
+  left: 8px;
+  right: -6px;
+  top: 0;
+  border-radius: 5px;
+  background: var(--r9-accent-tint);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--r9-ease), background-color 220ms var(--r9-ease);
+}
+
+.r9-i-focus-bar[data-visible="true"] {
+  opacity: 1;
+}
+
+.r9-i-equipped-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--r9-equipped);
+  pointer-events: none;
+  transition: background-color 220ms var(--r9-ease), transform 200ms var(--r9-ease);
+}
+
+.r9-i-equipped-dot[data-playing="true"] {
+  box-shadow: 0 0 0 3px var(--r9-accent-soft);
+}
+
+.r9-i-row {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  padding: 6px 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--r9-ink-2);
+  transition: opacity 180ms var(--r9-ease), color 180ms var(--r9-ease);
+}
+
+.r9-i-row:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: -1px;
+  border-radius: 5px;
+}
+
+.r9-i-row[data-dimmed="true"] {
+  opacity: 0.5;
+}
+
+.r9-i-row[data-equipped="true"],
+.r9-i-row[data-focused="true"] {
+  color: var(--r9-ink);
+  opacity: 1;
+}
+
+.r9-i-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 20px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.r9-i-row[data-equipped="true"] .r9-i-row-title {
+  font-weight: 500;
+}
+
+.r9-i-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 44%;
+}
+
+.r9-i-row-artist {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--r9-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.r9-i-row[data-focused="true"] .r9-i-row-artist {
+  color: var(--r9-accent-strong);
+}
+
+/* Tiny round halftone dot cue for photographed tracks (pure circle, zero brackets/icons) */
+.r9-photo-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color 200ms var(--r9-ease), border-color 200ms var(--r9-ease), opacity 200ms var(--r9-ease);
+}
+
+.r9-photo-dot[data-state="none"] {
+  opacity: 0;
+}
+
+.r9-photo-dot[data-state="live"] {
+  background: var(--r9-accent);
+  opacity: 0.72;
+}
+
+.r9-photo-dot[data-state="pending"] {
+  border: 1px solid currentColor;
+  opacity: 0.28;
+}
+
+.r9-i-row[data-focused="true"] .r9-photo-dot[data-state="live"],
+.r9-i-row[data-focused="true"] .r9-photo-dot[data-state="pending"] {
+  opacity: 1;
+}
+
+/* Concept I Bottom Tactile Playback Deck */
+.r9-i-deck {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+ * CONCEPT J (?player=j): Tactile Zune Stage
+ * ══════════════════════════════════════════════════════════════════════════ */
+.r9-j-stage {
+  position: relative;
+  width: 100%;
+  height: 256px; /* Fixed height = 0px layout shift on 4:5 live photo reveal */
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%);
+}
+
+.r9-root[data-dragging="true"] .r9-j-stage {
+  cursor: grabbing;
+}
+
+.r9-j-carousel {
+  position: absolute;
+  inset: 0;
+}
+
+.r9-j-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 184px;
+  height: 184px;
+  will-change: transform, opacity;
+  transition: transform 280ms var(--r9-ease), opacity 240ms var(--r9-ease);
+}
+
+.r9-root[data-dragging="true"] .r9-j-slot {
+  transition: none;
+}
+
+.r9-j-sleeve {
+  appearance: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card, 4px);
+  overflow: hidden;
+  cursor: inherit;
+  box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.28);
+  transition: box-shadow 220ms var(--r9-ease);
+}
+
+:root[data-theme="dark"] .r9-j-sleeve {
+  box-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.64);
+}
+
+.r9-j-slot[data-center="true"] .r9-j-sleeve {
+  box-shadow: 0 18px 36px -14px color-mix(in srgb, var(--r9-accent) 34%, rgba(0, 0, 0, 0.3));
+}
+
+.r9-j-plate-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.r9-j-plate-layer[data-open="true"] {
+  pointer-events: auto;
+}
+
+.r9-plate--stage {
+  width: 196px;
+  height: auto;
+  max-height: 245px;
+}
+
+/* Concept J Tactile Controls Row (Rotary Catch Dial + Transport + Ribbon) */
+.r9-j-controls {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* TP-7 / iPod Rotary Catch-Scrub Dial (flat minimal geometry, zero ticks) */
+.r9-dial {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background: color-mix(in srgb, var(--r9-accent) 4%, transparent);
+  transition: background-color 200ms var(--r9-ease), transform 180ms var(--r9-ease);
+}
+
+.r9-dial:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: 2px;
+}
+
+.r9-dial[data-dragging="true"] {
+  cursor: grabbing;
+  background: var(--r9-accent-tint);
+  transform: scale(1.06);
+}
+
+.r9-dial-svg {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+.r9-dial-track {
+  stroke: color-mix(in srgb, var(--r9-ink) 12%, transparent);
+}
+
+.r9-dial-arc {
+  stroke: var(--r9-accent);
+  transition: stroke 220ms var(--r9-ease);
+}
+
+.r9-dial-dot {
+  fill: var(--r9-ink);
+  transition: fill 180ms var(--r9-ease);
+}
+
+.r9-dial[data-dragging="true"] .r9-dial-dot,
+.r9-dial[data-playing="true"] .r9-dial-dot {
+  fill: var(--r9-accent);
+}
+
+.r9-dial-hub {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--r9-ink) 22%, transparent);
+  transition: background-color 220ms var(--r9-ease), transform 220ms var(--r9-ease);
+}
+
+.r9-dial[data-playing="true"] .r9-dial-hub {
+  background: var(--r9-accent);
+  transform: scale(1.15);
+}
+
+.r9-dial-time {
+  position: absolute;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--r9-accent-strong);
+  pointer-events: none;
+}
+
+/* Concept J 9-Track Frameless Mini-Sleeve Hover Strip */
+.r9-j-strip {
+  position: relative;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.r9-j-mini {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  opacity: 0.64;
+  transition: opacity 180ms var(--r9-ease), transform 200ms var(--r9-ease);
+}
+
+.r9-j-mini:focus-visible {
+  outline: 1.5px solid var(--r9-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.r9-j-mini[data-equipped="true"],
+.r9-j-mini[data-focused="true"] {
+  opacity: 1;
+}
+
+.r9-j-mini[data-focused="true"] {
+  transform: translateY(-2px);
+}
+
+.r9-j-mini-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.25);
+}
+
+.r9-j-mini-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--r9-equipped);
+  opacity: 0;
+  transition: opacity 180ms var(--r9-ease);
+}
+
+.r9-j-mini-dot[data-equipped="true"] {
+  opacity: 1;
+}
+
+.r9-j-strip-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--r9-accent);
+  pointer-events: none;
+  transition: background-color 220ms var(--r9-ease);
+}
+
+/* ── Mobile / Phone Responsive (<= 680px, incl. 390px) ── */
+@media (max-width: 680px) {
+  .r9-zune-title {
+    font-size: 25px;
+  }
+  .r9-zune-title--large {
+    font-size: 28px;
+  }
+  .r9-zune-title-mask {
+    min-height: 32px;
+  }
+  .r9-zune-head--stage .r9-zune-title-mask {
+    min-height: 36px;
+  }
+
+  .r9-i-body {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 18px;
+  }
+  .r9-i-stage {
+    width: 100%;
+    height: 224px;
+  }
+  .r9-i-cover-btn {
+    width: 176px;
+    height: 176px;
+  }
+  .r9-plate--index {
+    width: 176px;
+    max-height: 220px;
+  }
+  .r9-i-list {
+    padding-left: 12px;
+  }
+  .r9-i-row {
+    padding: 7px 6px;
+    min-height: 38px;
+  }
+  .r9-i-deck {
+    gap: 12px;
+  }
+
+  .r9-j-stage {
+    height: 232px;
+  }
+  .r9-j-slot {
+    width: 162px;
+    height: 162px;
+  }
+  .r9-plate--stage {
+    width: 180px;
+    max-height: 225px;
+  }
+  .r9-j-controls {
+    gap: 10px;
+  }
+  .r9-j-strip {
+    gap: 5px;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .r9-zune-title,
+  .r9-plate,
+  .r9-i-cover-btn,
+  .r9-j-slot,
+  .r9-j-mini,
+  .r9-ribbon-track,
+  .r9-ribbon-puck,
+  .r9-dial,
+  .r9-strength-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+  .r9-eq-bars[data-playing="true"] .r9-eq-bar {
+    animation: none !important;
+    height: 7px;
+  }
+}
