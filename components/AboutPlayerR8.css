@@ -1,0 +1,1436 @@
+/* About Round 8 Player Concepts (?about=h&player=f|g|h).
+ * Apple design language x Video game UI mechanics x Mudit's real concert photography x Colored TD halftone.
+ * Unboxed directly on --color-bg (#FBFBFB light / #101214 dark). Zero heavy grey boxes.
+ * Fonts strictly inherited (Georgia headings, Helvetica Neue body, max weight 500).
+ */
+
+.r8-root {
+  --r8-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r8-glass-bg: rgba(251, 251, 251, 0.72);
+  --r8-glass-border: rgba(18, 18, 18, 0.085);
+  --r8-glass-highlight: rgba(255, 255, 255, 0.85);
+  --r8-glass-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --r8-vf-bracket: rgba(255, 255, 255, 0.94);
+  --r8-vf-bracket-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  --r8-cover-shadow: 0 16px 34px -14px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.08);
+  position: relative;
+  width: 100%;
+  font-family: var(--font-sans);
+}
+
+:root[data-theme="dark"] .r8-root {
+  --r8-glass-bg: rgba(24, 27, 32, 0.72);
+  --r8-glass-border: rgba(255, 255, 255, 0.11);
+  --r8-glass-highlight: rgba(255, 255, 255, 0.12);
+  --r8-glass-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.62), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --r8-cover-shadow: 0 20px 42px -14px rgba(0, 0, 0, 0.68), 0 2px 8px rgba(0, 0, 0, 0.42);
+}
+
+.r8-halftone-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  display: block;
+}
+
+.r8-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ── Shared Typography (Helvetica Neue, max weight 500) ── */
+.r8-title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  letter-spacing: -0.012em;
+  color: var(--color-text-1, var(--color-text-primary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.r8-title--compact {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.r8-artist {
+  margin: 2px 0 0;
+  font-size: var(--type-sm, 14px);
+  font-weight: 400;
+  line-height: 19px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.r8-artist--compact {
+  font-size: 13px;
+  line-height: 17px;
+  margin-top: 1px;
+}
+
+/* Quiet 3-bar optical playing bars (pure geometry, zero text) */
+.r8-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.r8-eq-bar {
+  width: 1.75px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--r8-equipped);
+  transform-origin: bottom;
+}
+
+.r8-eq-bars[data-playing="true"] .r8-eq-bar:nth-child(1) {
+  animation: r8-eq 0.9s ease-in-out infinite alternate;
+}
+.r8-eq-bars[data-playing="true"] .r8-eq-bar:nth-child(2) {
+  animation: r8-eq 0.68s ease-in-out 0.16s infinite alternate;
+}
+.r8-eq-bars[data-playing="true"] .r8-eq-bar:nth-child(3) {
+  animation: r8-eq 0.82s ease-in-out 0.32s infinite alternate;
+}
+
+@keyframes r8-eq {
+  0% { height: 3px; }
+  100% { height: 10px; }
+}
+
+/* ── Shared Apple Liquid Glass Floating Transport Capsule ── */
+.r8-glass-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--r8-glass-bg);
+  border: 1px solid var(--r8-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--r8-glass-highlight),
+    var(--r8-glass-shadow);
+  backdrop-filter: blur(16px) saturate(165%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  flex-shrink: 0;
+}
+
+.r8-glass-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-2, var(--color-text-secondary));
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--r8-ease);
+}
+
+.r8-glass-btn:hover {
+  color: var(--color-text-1, var(--color-text-primary));
+  background: color-mix(in srgb, var(--color-text-1, #111) 6%, transparent);
+}
+
+.r8-glass-btn:active {
+  transform: scale(0.92);
+}
+
+.r8-glass-btn--play {
+  color: var(--color-text-1, var(--color-text-primary));
+  background: color-mix(in srgb, var(--color-text-1, #111) 5%, transparent);
+}
+
+.r8-glass-btn--play[data-playing="true"] {
+  background: var(--r8-equipped);
+  color: #ffffff;
+}
+
+.r8-glass-btn--play[data-playing="true"]:hover {
+  filter: brightness(1.06);
+  background: var(--r8-equipped);
+  color: #ffffff;
+}
+
+/* Bare Apple transport buttons (Concept G) */
+.r8-bare-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-2, var(--color-text-secondary));
+  cursor: pointer;
+  padding: 0;
+  transition: color 150ms ease, background-color 150ms ease, transform 120ms var(--r8-ease);
+}
+
+.r8-bare-btn:hover {
+  color: var(--color-text-1, var(--color-text-primary));
+  background: var(--r8-accent-tint);
+}
+
+.r8-bare-btn:active {
+  transform: scale(0.92);
+}
+
+.r8-bare-btn--play {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r8-bare-btn--play[data-playing="true"] {
+  color: var(--r8-equipped);
+}
+
+.r8-glass-btn:focus-visible,
+.r8-bare-btn:focus-visible,
+.r8-f-tile:focus-visible,
+.r8-g-row:focus-visible,
+.r8-h-sleeve:focus-visible,
+.r8-h-vernier-tick:focus-visible,
+.r8-scrub-hit:focus-visible {
+  outline: 1.5px solid var(--r8-accent-strong);
+  outline-offset: 2px;
+}
+
+/* ── Shared Hairline Scrubber ── */
+.r8-scrub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+
+/* Concept F: no divider-like grey rule when idle; reveals smoothly as a real
+   album-tinted progress bar when playing, scrubbing, or hovered/focused (0px shift). */
+.r8-f .r8-scrub[data-active="false"] .r8-scrub-track {
+  opacity: 0;
+  transition: opacity 180ms ease, height 140ms ease;
+}
+
+.r8-f .r8-scrub[data-active="false"]:hover .r8-scrub-track,
+.r8-f .r8-scrub[data-active="false"]:focus-within .r8-scrub-track,
+.r8-f .r8-scrub[data-active="true"] .r8-scrub-track {
+  opacity: 1;
+}
+
+.r8-f .r8-scrub[data-active="true"] .r8-scrub-track {
+  height: 3px;
+  background: color-mix(in srgb, var(--r8-equipped) 18%, transparent);
+}
+
+.r8-f .r8-scrub[data-active="true"] .r8-scrub-head {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.r8-scrub-hit {
+  position: relative;
+  width: 100%;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.r8-scrub--compact .r8-scrub-hit {
+  height: 14px;
+}
+
+.r8-scrub-track {
+  position: relative;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-1, #111) 11%, transparent);
+  transition: height 140ms ease;
+}
+
+.r8-scrub-hit:hover .r8-scrub-track {
+  height: 3px;
+}
+
+.r8-scrub-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--r8-equipped);
+  transition: background-color 280ms ease;
+}
+
+.r8-scrub-head {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--r8-equipped);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 140ms var(--r8-ease), background-color 280ms ease;
+}
+
+.r8-scrub-hit:hover .r8-scrub-head,
+.r8-scrub-hit:focus-visible .r8-scrub-head {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.r8-scrub-times {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transition: opacity 180ms ease;
+  height: 14px;
+}
+
+.r8-scrub-times[data-visible="true"] {
+  opacity: 1;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   SHARED FUJIFILM OVF / GT7 SCAPES OPTICAL VIEWFINDER FRAME
+   Natural aspect ratio, crisp 1px optical corner brackets, zero placeholder text.
+   ════════════════════════════════════════════════════════════════════════ */
+.r8-vf {
+  position: relative;
+  height: 100%;
+  max-width: 100%;
+  opacity: 0;
+  transform: scale(0.955);
+  pointer-events: none;
+  transition:
+    opacity 220ms var(--r8-ease),
+    transform 260ms var(--r8-ease);
+}
+
+.r8-vf[data-open="true"] {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.r8-vf-aperture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-bg);
+  box-shadow:
+    0 20px 44px -16px rgba(0, 0, 0, 0.34),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.r8-vf[data-has-photo="false"] .r8-vf-aperture {
+  box-shadow:
+    0 14px 32px -16px rgba(0, 0, 0, 0.18),
+    0 0 0 1px color-mix(in srgb, var(--r8-accent) 22%, transparent);
+}
+
+:root[data-theme="dark"] .r8-vf-aperture {
+  box-shadow:
+    0 24px 52px -14px rgba(0, 0, 0, 0.74),
+    0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="dark"] .r8-vf[data-has-photo="false"] .r8-vf-aperture {
+  box-shadow:
+    0 18px 40px -14px rgba(0, 0, 0, 0.65),
+    0 0 0 1px color-mix(in srgb, var(--r8-accent) 30%, transparent);
+}
+
+.r8-vf-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Crisp colored-halftone cover plate stand-in for the 6 photographed artists awaiting real photos.
+   Exact r7/r8 halftone dot language on --color-bg, zero blur mush, zero placeholder text. */
+.r8-vf-standin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.r8-vf-halftone-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Fujifilm X100VI OVF horizontal level ticks flanking center AF square (—  □  —) */
+.r8-vf-horizon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.r8-vf-tick {
+  width: 22px;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text-1, #111) 62%, transparent);
+  box-shadow: 0 0 6px var(--color-bg);
+}
+
+.r8-vf-af-box {
+  width: 18px;
+  height: 18px;
+  border: 1.25px solid color-mix(in srgb, var(--color-text-1, #111) 82%, transparent);
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--color-bg) 35%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-bg) 75%, transparent);
+}
+
+/* Delicate 1px Fujifilm OVF / GT7 Scapes corner brackets */
+.r8-vf-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  transition: transform 240ms var(--r8-ease), opacity 200ms ease;
+}
+
+/* On light-mode halftone stand-ins, brackets use crisp dark ink so they read cleanly on #FBFBFB */
+.r8-vf[data-has-photo="false"] .r8-vf-corner {
+  --r8-vf-bracket: color-mix(in srgb, var(--color-text-1, #111) 76%, transparent);
+  filter: drop-shadow(0 0 3px var(--color-bg));
+}
+
+:root[data-theme="dark"] .r8-vf[data-has-photo="false"] .r8-vf-corner {
+  --r8-vf-bracket: rgba(255, 255, 255, 0.88);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+
+.r8-vf-corner--tl {
+  top: 8px;
+  left: 8px;
+  border-top: 1.25px solid var(--r8-vf-bracket);
+  border-left: 1.25px solid var(--r8-vf-bracket);
+  transform: translate(-3px, -3px);
+}
+
+.r8-vf-corner--tr {
+  top: 8px;
+  right: 8px;
+  border-top: 1.25px solid var(--r8-vf-bracket);
+  border-right: 1.25px solid var(--r8-vf-bracket);
+  transform: translate(3px, -3px);
+}
+
+.r8-vf-corner--bl {
+  bottom: 8px;
+  left: 8px;
+  border-bottom: 1.25px solid var(--r8-vf-bracket);
+  border-left: 1.25px solid var(--r8-vf-bracket);
+  transform: translate(-3px, 3px);
+}
+
+.r8-vf-corner--br {
+  bottom: 8px;
+  right: 8px;
+  border-bottom: 1.25px solid var(--r8-vf-bracket);
+  border-right: 1.25px solid var(--r8-vf-bracket);
+  transform: translate(3px, 3px);
+}
+
+.r8-vf[data-open="true"] .r8-vf-corner {
+  transform: translate(0, 0);
+}
+
+/* Whisper-quiet AF focus lock square on real live photo (never covers artist's face; sits softly off-center bottom-right) */
+.r8-vf-focus-point {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 1px;
+  opacity: 0;
+  transform: scale(1.35);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  transition: opacity 260ms var(--r8-ease), transform 260ms var(--r8-ease);
+}
+
+.r8-vf[data-open="true"] .r8-vf-focus-point {
+  opacity: 0.52;
+  transform: scale(1);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONCEPT F (?player=f): RANGEFINDER DECK
+   Nintendo Switch gliding reticle + Fujifilm OVF side-by-side + Apple Liquid Glass + Silk Halftone
+   ════════════════════════════════════════════════════════════════════════ */
+.r8-f {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.r8-f-stage {
+  position: relative;
+  width: 100%;
+  height: 292px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.r8-f-optical-plane {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Equipped Album Cover + Translucent Optical Disc */
+.r8-f-equipped-pair {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  position: relative;
+  width: 184px;
+  height: 184px;
+  cursor: pointer;
+  z-index: 2;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 340ms var(--r8-ease),
+    opacity 260ms ease;
+}
+
+.r8-f-equipped-pair[data-playing="true"] {
+  transform: translate3d(-18px, 0, 0) scale(1);
+}
+
+.r8-f-equipped-pair[data-shifted="true"] {
+  transform: translate3d(-108px, 0, 0) scale(0.84);
+}
+
+.r8-f-equipped-pair[data-shifted="true"] .r8-f-cover {
+  filter: brightness(0.84) saturate(0.76);
+}
+
+:root[data-theme="dark"] .r8-f-equipped-pair[data-shifted="true"] .r8-f-cover {
+  filter: brightness(0.72) saturate(0.76);
+}
+
+.r8-f-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  box-shadow: var(--r8-cover-shadow);
+  z-index: 2;
+  background: var(--color-surface-1, #f3f3f2);
+  transition: filter 260ms ease;
+}
+
+.r8-disc-wrap {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 174px;
+  height: 174px;
+  z-index: 1;
+  color: var(--color-text-1, var(--color-text-primary));
+  transform: translate3d(34px, 0, 0);
+  transition: transform 380ms var(--r8-ease), opacity 240ms ease;
+}
+
+.r8-f-equipped-pair:hover .r8-disc-wrap {
+  transform: translate3d(44px, 0, 0);
+}
+
+.r8-f-equipped-pair[data-playing="true"] .r8-disc-wrap {
+  transform: translate3d(68px, 0, 0);
+}
+
+.r8-f-equipped-pair[data-shifted="true"] .r8-disc-wrap {
+  transform: translate3d(18px, 0, 0);
+  opacity: 0.45;
+}
+
+.r8-disc-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.r8-disc-wrap[data-playing="true"] .r8-disc-svg {
+  animation: r8-spin 11s linear infinite;
+}
+
+@keyframes r8-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Side-by-side Optical Viewfinder Reveal Slot (absolute within fixed-height stage = 0px shift) */
+.r8-f-vf-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 244px;
+  transform: translate3d(-10px, -50%, 0);
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r8-f-vf-slot[data-open="true"] {
+  pointer-events: auto;
+}
+
+.r8-vf--deck {
+  height: 244px;
+}
+
+/* Meta + Liquid Glass Transport Bar */
+.r8-f-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.r8-f-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+/* Nintendo Switch-inspired 9-cover Contact Strip + Gliding Outer Focus Reticle */
+.r8-f-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 10px;
+  padding: 6px 4px 10px;
+}
+
+.r8-f-reticle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 7px;
+  pointer-events: none;
+  z-index: 3;
+  border: 1.5px solid var(--r8-accent-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--r8-accent) 16%, transparent);
+  transition: border-color 220ms ease, opacity 180ms ease;
+}
+
+.r8-f-reticle[data-active="equipped"] {
+  border-color: color-mix(in srgb, var(--r8-equipped) 52%, transparent);
+}
+
+.r8-reticle-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: var(--r8-accent-strong);
+  opacity: 0;
+  transition: opacity 160ms ease, border-color 220ms ease;
+}
+
+.r8-f-reticle[data-active="inspect"] .r8-reticle-corner {
+  opacity: 1;
+}
+
+.r8-reticle-corner--tl {
+  top: -2px;
+  left: -2px;
+  border-top: 2px solid var(--r8-accent-strong);
+  border-left: 2px solid var(--r8-accent-strong);
+  border-top-left-radius: 3px;
+}
+
+.r8-reticle-corner--tr {
+  top: -2px;
+  right: -2px;
+  border-top: 2px solid var(--r8-accent-strong);
+  border-right: 2px solid var(--r8-accent-strong);
+  border-top-right-radius: 3px;
+}
+
+.r8-reticle-corner--bl {
+  bottom: -2px;
+  left: -2px;
+  border-bottom: 2px solid var(--r8-accent-strong);
+  border-left: 2px solid var(--r8-accent-strong);
+  border-bottom-left-radius: 3px;
+}
+
+.r8-reticle-corner--br {
+  bottom: -2px;
+  right: -2px;
+  border-bottom: 2px solid var(--r8-accent-strong);
+  border-right: 2px solid var(--r8-accent-strong);
+  border-bottom-right-radius: 3px;
+}
+
+.r8-f-tile {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.r8-f-tile-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-surface-1, #f3f3f2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  transition: transform 200ms var(--r8-ease), opacity 180ms ease;
+}
+
+.r8-f-tile[data-focused="true"] .r8-f-tile-frame {
+  transform: scale(1.03);
+}
+
+.r8-f[data-inspecting="true"] .r8-f-tile[data-focused="false"][data-equipped="false"] .r8-f-tile-frame {
+  opacity: 0.72;
+}
+
+/* Tiny top-right optical indicator on photographed tracks (absent on Ecco2K) */
+.r8-f-tile-pip-vf {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  opacity: 0.78;
+}
+
+.r8-f-tile-pip-vf[data-live="true"] {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* Persistent Equipped square pip below active track (never jumps on hover) */
+.r8-f-equipped-pip {
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  margin-top: 6px;
+  background: var(--r8-equipped);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 180ms ease, transform 200ms var(--r8-ease), background-color 280ms ease;
+}
+
+.r8-f-tile[data-equipped="true"] .r8-f-equipped-pip {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONCEPT G (?player=g): INSPECT INDEX
+   NieR:Automata / PS3 XMB Two-Pane Roster + In-Place Bright-Frame Aperture + Curl-Flow Bloom
+   ════════════════════════════════════════════════════════════════════════ */
+.r8-g {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+}
+
+.r8-g-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Fixed-height optical specimen stage (0px layout shift on inspect reveal) */
+.r8-g-stage {
+  position: relative;
+  width: 248px;
+  height: 292px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r8-g-cover-btn {
+  appearance: none;
+  border: none;
+  background: var(--color-surface-1, #f3f3f2);
+  padding: 0;
+  position: relative;
+  z-index: 2;
+  width: 192px;
+  height: 192px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--r8-cover-shadow);
+  transition:
+    transform 280ms var(--r8-ease),
+    opacity 220ms ease,
+    filter 240ms ease;
+}
+
+.r8-g-cover-btn[data-receded="true"] {
+  transform: scale(0.88);
+  opacity: 0.16;
+  filter: blur(4px);
+}
+
+.r8-g-vf-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.r8-g-vf-layer[data-open="true"] {
+  pointer-events: auto;
+}
+
+.r8-vf--index {
+  height: 238px;
+  max-width: 214px;
+}
+
+.r8-g-controls {
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.r8-g-transport {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* NieR:Automata / PS3 XMB Borderless Track Index */
+.r8-g-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+/* Gliding NieR Focus Bar (tocTrail critically damped spring) */
+.r8-g-focus-bar {
+  position: absolute;
+  top: 0;
+  left: -10px;
+  right: -8px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--r8-accent-tint);
+  border-top: 1px solid color-mix(in srgb, var(--r8-accent) 26%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--r8-accent) 26%, transparent);
+  opacity: 0;
+  transition: opacity 150ms ease, background-color 240ms ease, border-color 240ms ease;
+}
+
+.r8-g-focus-bar[data-visible="true"] {
+  opacity: 1;
+}
+
+/* Persistent Equipped TOC Square (anchored to currently playing/equipped track) */
+.r8-g-equipped-sq {
+  position: absolute;
+  top: 0;
+  left: -16px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--r8-equipped);
+  pointer-events: none;
+  z-index: 2;
+  transition: background-color 280ms ease;
+}
+
+.r8-g-equipped-sq[data-playing="true"] {
+  animation: r8-pip-breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes r8-pip-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.r8-g-row {
+  appearance: none;
+  border: none;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 2px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+.r8-g-row[data-dimmed="true"] {
+  opacity: 0.48;
+}
+
+.r8-g-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--color-text-2, var(--color-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 150ms ease;
+}
+
+.r8-g-row[data-equipped="true"] .r8-g-row-title {
+  font-weight: 500;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r8-g-row[data-focused="true"] .r8-g-row-title {
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r8-g-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.r8-g-row-artist {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.r8-g-row[data-focused="true"] .r8-g-row-artist {
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+.r8-g-row-vf {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0.55;
+  transition: color 180ms ease, opacity 180ms ease, transform 180ms var(--r8-ease);
+}
+
+.r8-g-row[data-equipped="true"] .r8-g-row-vf {
+  color: var(--r8-equipped);
+  opacity: 0.88;
+}
+
+.r8-g-row[data-focused="true"] .r8-g-row-vf {
+  color: var(--r8-accent-strong);
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   CONCEPT H (?player=h): CROSSBAR APERTURE
+   PS3 XMB / iPod Cover Flow Spatial Crossbar + Polar Orbital TD Halftone + Dynamic Island Glass Pill
+   ════════════════════════════════════════════════════════════════════════ */
+.r8-h {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Top Vernier Index Rail (hoverable & spring-gliding reticle) */
+.r8-h-vernier {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+
+.r8-h-vernier-reticle {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 14px;
+  height: 16px;
+  border-radius: 2px;
+  border: 1.25px solid var(--r8-accent-strong);
+  background: var(--r8-accent-tint);
+  pointer-events: none;
+  z-index: 2;
+  transition: border-color 220ms ease, background-color 220ms ease;
+}
+
+.r8-h-vernier-tick {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.r8-h-vernier-line {
+  width: 1.25px;
+  height: 10px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--color-text-1, #111) 24%, transparent);
+  transition: height 180ms var(--r8-ease), background-color 180ms ease;
+}
+
+.r8-h-vernier-tick[data-equipped="true"] .r8-h-vernier-line {
+  height: 14px;
+  background: var(--r8-equipped);
+}
+
+.r8-h-vernier-tick[data-focused="true"] .r8-h-vernier-line {
+  height: 14px;
+  background: var(--r8-accent-strong);
+}
+
+/* Spatial Crossbar Stage (fixed height = 0px layout shift) */
+.r8-h-stage {
+  position: relative;
+  width: 100%;
+  height: 298px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.r8-h-crossbar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r8-h-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 184px;
+  height: 184px;
+  transition:
+    transform 360ms var(--r8-ease),
+    opacity 260ms ease,
+    filter 280ms ease;
+}
+
+.r8-h-slot[data-offset="0"] {
+  z-index: 4;
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.r8-h-slot[data-offset="-1"] {
+  z-index: 3;
+  transform: translate(calc(-50% - 148px), -50%) scale(0.76);
+  filter: brightness(0.95) saturate(0.82);
+}
+
+.r8-h-slot[data-offset="1"] {
+  z-index: 3;
+  transform: translate(calc(-50% + 148px), -50%) scale(0.76);
+  filter: brightness(0.95) saturate(0.82);
+}
+
+.r8-h-slot[data-offset="-2"] {
+  z-index: 2;
+  transform: translate(calc(-50% - 244px), -50%) scale(0.56);
+  opacity: 0.36;
+  filter: blur(1px);
+}
+
+.r8-h-slot[data-offset="2"] {
+  z-index: 2;
+  transform: translate(calc(-50% + 244px), -50%) scale(0.56);
+  opacity: 0.36;
+  filter: blur(1px);
+}
+
+/* When the center optical viewfinder loupe opens, spatial covers gracefully part outward */
+.r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="0"] {
+  transform: translate(-50%, -50%) scale(0.86);
+  opacity: 0.16;
+  filter: blur(4px);
+}
+
+.r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="-1"] {
+  transform: translate(calc(-50% - 178px), -50%) scale(0.72);
+  opacity: 0.56;
+}
+
+.r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="1"] {
+  transform: translate(calc(-50% + 178px), -50%) scale(0.72);
+  opacity: 0.56;
+}
+
+.r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="-2"] {
+  transform: translate(calc(-50% - 268px), -50%) scale(0.52);
+  opacity: 0.24;
+}
+
+.r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="2"] {
+  transform: translate(calc(-50% + 268px), -50%) scale(0.52);
+  opacity: 0.24;
+}
+
+.r8-h-sleeve {
+  appearance: none;
+  border: none;
+  background: var(--color-surface-1, #f3f3f2);
+  padding: 0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--r8-cover-shadow);
+  transition: transform 200ms var(--r8-ease), box-shadow 200ms ease;
+}
+
+.r8-h-slot[data-focused="true"] .r8-h-sleeve {
+  box-shadow:
+    0 0 0 1.5px var(--r8-accent-strong),
+    var(--r8-cover-shadow);
+}
+
+.r8-h-slot-vf-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.r8-h-slot-vf-dot[data-live="true"] {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* Center Viewfinder Loupe inside the parted crossbar */
+.r8-h-loupe {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.r8-h-loupe[data-open="true"] .r8-vf {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.r8-vf--loupe {
+  height: 256px;
+}
+
+/* Apple Dynamic Island-inspired Compact Floating Liquid Glass Pill */
+.r8-h-island {
+  width: 100%;
+  max-width: 416px;
+  padding: 10px 14px 8px 16px;
+  border-radius: 20px;
+  background: var(--r8-glass-bg);
+  border: 1px solid var(--r8-glass-border);
+  box-shadow:
+    inset 0 1px 0 var(--r8-glass-highlight),
+    var(--r8-glass-shadow);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.r8-h-island-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.r8-h-island-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.r8-h-island-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   RESPONSIVE — 390px PHONE & TABLET
+   Zero cut-off text, zero horizontal overflow, clean tap-to-inspect viewfinder.
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 680px) {
+  /* Concept F mobile */
+  .r8-f-stage {
+    height: 256px;
+  }
+
+  .r8-f-equipped-pair {
+    width: 152px;
+    height: 152px;
+  }
+
+  .r8-disc-wrap {
+    width: 142px;
+    height: 142px;
+    transform: translate3d(26px, 0, 0);
+  }
+
+  .r8-f-equipped-pair[data-playing="true"] {
+    transform: translate3d(-14px, 0, 0) scale(1);
+  }
+
+  .r8-f-equipped-pair[data-playing="true"] .r8-disc-wrap {
+    transform: translate3d(52px, 0, 0);
+  }
+
+  .r8-f-equipped-pair[data-shifted="true"] {
+    transform: translate3d(-74px, 0, 0) scale(0.76);
+  }
+
+  .r8-f-equipped-pair[data-shifted="true"] .r8-f-cover {
+    filter: brightness(0.76) saturate(0.7);
+  }
+
+  .r8-f-vf-slot {
+    height: 214px;
+    transform: translate3d(-24px, -50%, 0);
+  }
+
+  .r8-vf--deck {
+    height: 214px;
+  }
+
+  .r8-f-strip {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 5px;
+    padding: 5px 2px 8px;
+  }
+
+  .r8-f-tile-pip-vf {
+    width: 4px;
+    height: 4px;
+    top: 2px;
+    right: 2px;
+  }
+
+  /* Concept G mobile */
+  .r8-g {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .r8-g-left {
+    width: 100%;
+  }
+
+  .r8-g-stage {
+    width: 100%;
+    height: 258px;
+  }
+
+  .r8-g-cover-btn {
+    width: 168px;
+    height: 168px;
+  }
+
+  .r8-vf--index {
+    height: 218px;
+  }
+
+  .r8-g-controls {
+    width: 224px;
+  }
+
+  .r8-g-list {
+    padding-left: 14px;
+  }
+
+  .r8-g-equipped-sq {
+    left: 2px;
+  }
+
+  .r8-g-focus-bar {
+    left: 0;
+    right: 0;
+  }
+
+  .r8-g-row {
+    min-height: 40px;
+    padding: 7px 6px 7px 10px;
+  }
+
+  /* Concept H mobile */
+  .r8-h-stage {
+    height: 262px;
+  }
+
+  .r8-h-slot {
+    width: 156px;
+    height: 156px;
+  }
+
+  .r8-h-slot[data-offset="-1"] {
+    transform: translate(calc(-50% - 104px), -50%) scale(0.72);
+  }
+
+  .r8-h-slot[data-offset="1"] {
+    transform: translate(calc(-50% + 104px), -50%) scale(0.72);
+  }
+
+  .r8-h-slot[data-offset="-2"],
+  .r8-h-slot[data-offset="2"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="-1"] {
+    transform: translate(calc(-50% - 118px), -50%) scale(0.68);
+    opacity: 0.42;
+  }
+
+  .r8-h-crossbar[data-parted="true"] .r8-h-slot[data-offset="1"] {
+    transform: translate(calc(-50% + 118px), -50%) scale(0.68);
+    opacity: 0.42;
+  }
+
+  .r8-vf--loupe {
+    height: 224px;
+  }
+
+  .r8-h-island {
+    max-width: 100%;
+  }
+}
+
+/* ── Reduced Motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .r8-disc-wrap[data-playing="true"] .r8-disc-svg,
+  .r8-eq-bars[data-playing="true"] .r8-eq-bar,
+  .r8-g-equipped-sq[data-playing="true"] {
+    animation: none !important;
+  }
+
+  .r8-vf,
+  .r8-vf-corner,
+  .r8-vf-focus-point,
+  .r8-f-equipped-pair,
+  .r8-disc-wrap,
+  .r8-g-cover-btn,
+  .r8-h-slot {
+    transition: none !important;
+  }
+}

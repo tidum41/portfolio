@@ -13,6 +13,7 @@ import {
 } from "react";
 import CopyEmail from "@/components/CopyEmail";
 import AboutPlayerR7, { type R7PlayerVariant } from "@/components/AboutPlayerR7";
+import AboutPlayerR8, { type R8PlayerVariant } from "@/components/AboutPlayerR8";
 import { createTocTrail } from "@/components/tocTrail";
 import {
   FRAME_RECTS,
@@ -78,7 +79,7 @@ const CONTACT_PHOTOS: readonly ContactPhoto[] = [
   },
 ];
 
-type PlayerConcept = "a" | "b" | R7PlayerVariant;
+type PlayerConcept = "a" | "b" | R7PlayerVariant | R8PlayerVariant;
 
 const RABBIT_TARGET = "rabbit holes";
 const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
@@ -451,13 +452,14 @@ function HairlineScrubber({
 
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
   // Player concepts: default "a" (r6 Crate Deck), ?player=b (r6 TP-7 Deck),
-  // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals)
+  // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals),
+  // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder)
   const [playerConcept, setPlayerConcept] = useState<PlayerConcept>("a");
 
   useEffect(() => {
     const readPlayer = () => {
       const p = new URLSearchParams(window.location.search).get("player")?.toLowerCase();
-      if (p === "b" || p === "c" || p === "d" || p === "e") {
+      if (p === "b" || p === "c" || p === "d" || p === "e" || p === "f" || p === "g" || p === "h") {
         setPlayerConcept(p);
       } else {
         setPlayerConcept("a");
@@ -977,7 +979,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           </div>
         </section>
 
-        {/* ── 4. Listening (Personal Signature Music Instrument — 2 Concepts) ── */}
+        {/* ── 4. Listening (Personal Signature Music Instrument) ── */}
         <section
           aria-labelledby="about-h-music-title"
           className="about-h-row about-h-music-section"
@@ -986,29 +988,46 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
             <h2 id="about-h-music-title" className="about-h-section-heading">
               Listening
             </h2>
-            <p className="about-h-music-copy">
-              I&apos;m a{" "}
-              <a
-                href={ARCHIVE_IG_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="about-h-music-copy-link"
-              >
-                music photographer
-              </a>
-              , working with my favorite artists and venues.
-            </p>
-            {/* Easter Egg #2: Quiet spotlight toggle on photographed-live count */}
-            <button
-              type="button"
-              className="about-h-music-filter"
-              aria-pressed={photoFilterOn}
-              data-active={photoFilterOn ? "true" : "false"}
-              data-ui-sound={photoFilterOn ? "cancel" : "confirm"}
-              onClick={() => setPhotoFilterOn((v) => !v)}
-            >
-              {photographedCount} of {ABOUT_D_TRACKS.length} artists photographed live.
-            </button>
+            {playerConcept === "f" || playerConcept === "g" || playerConcept === "h" ? (
+              <p className="about-h-music-copy">
+                I&apos;m a{" "}
+                <a
+                  href={ARCHIVE_IG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="about-h-music-copy-link"
+                >
+                  music photographer
+                </a>{" "}
+                working with my favorite artists and venues. Hover over tracks to see photos I&apos;ve taken!
+              </p>
+            ) : (
+              <>
+                <p className="about-h-music-copy">
+                  I&apos;m a{" "}
+                  <a
+                    href={ARCHIVE_IG_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="about-h-music-copy-link"
+                  >
+                    music photographer
+                  </a>
+                  , working with my favorite artists and venues.
+                </p>
+                {/* Easter Egg #2: Quiet spotlight toggle on photographed-live count */}
+                <button
+                  type="button"
+                  className="about-h-music-filter"
+                  aria-pressed={photoFilterOn}
+                  data-active={photoFilterOn ? "true" : "false"}
+                  data-ui-sound={photoFilterOn ? "cancel" : "confirm"}
+                  onClick={() => setPhotoFilterOn((v) => !v)}
+                >
+                  {photographedCount} of {ABOUT_D_TRACKS.length} artists photographed live.
+                </button>
+              </>
+            )}
           </div>
 
           <div
@@ -1319,6 +1338,28 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                 durationSec={durationSec}
                 showTime={showTime}
                 photoFilterOn={photoFilterOn}
+                analyserRef={analyserRef}
+                onSelectTrack={selectTrack}
+                onTogglePlay={togglePlay}
+                onStepTrack={stepTrack}
+                onSeek={commitSeek}
+                onScrubStart={onScrubStart}
+                onScrubMove={onScrubMove}
+                onScrubEnd={onScrubEnd}
+              />
+            ) : null}
+            {/* ═══ CONCEPTS F, G, H (?player=f|g|h): Round 8 Apple x Video Game UI + Live Concert Viewfinder ═══ */}
+            {playerConcept === "f" || playerConcept === "g" || playerConcept === "h" ? (
+              <AboutPlayerR8
+                variant={playerConcept}
+                visible={visible}
+                tracks={ABOUT_D_TRACKS}
+                selectedIdx={selectedIdx}
+                isPlaying={isPlaying}
+                visibleProgress={visibleProgress}
+                elapsedSec={elapsedSec}
+                durationSec={durationSec}
+                showTime={showTime}
                 analyserRef={analyserRef}
                 onSelectTrack={selectTrack}
                 onTogglePlay={togglePlay}
