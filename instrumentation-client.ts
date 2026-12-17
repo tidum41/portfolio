@@ -54,39 +54,44 @@ if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   const host = process.env.NEXT_PUBLIC_POSTHOG_HOST;
   const uiHost = resolveUiHost(host);
-  afterIntroIdle(() => {
-    whenInputQuiet(() => {
-      import("posthog-js").then(({ default: posthog }) => {
-        // Yield once after dynamic module evaluation so chunk eval and
-        // posthog.init() never stack into a single main-thread long task.
-        window.setTimeout(() => {
-          posthog.init(key, {
-            // First-party reverse proxy via next.config.mjs rewrites (/ingest -> PostHog).
-            api_host: "/ingest",
-            ui_host: uiHost,
-            defaults: "2026-05-30",
-            disable_surveys: true,
-            capture_dead_clicks: false,
-            __preview_deferred_init_extensions: true,
-            // Keep full session replay ON, but start the lazy recorder in an idle
-            // callback after init so SDK bootstrap and rrweb snapshot never stack
-            // into a single long task.
-            disable_session_recording: true,
-            session_recording: {
-              blockClass: "ph-no-capture",
-              blockSelector: REPLAY_BLOCK_SELECTOR,
-              slimDOMOptions: "all",
-              // Stylesheets are public first-party URLs; skip synchronous cssRules
-              // serialization on the main thread (~30–36ms saved on 4x CPU mobile).
-              inlineStylesheet: false,
-              // Keep compress_events at default (true): posthog-js 1.402+ uses native
-              // async CompressionStream off the snapshot task; disabling it falls back
-              // to synchronous estimateSize() (JSON.stringify + Blob) inside onRRwebEmit.
-              captureCanvas: { recordCanvas: false },
-              recordCrossOriginIframes: false,
-              collectFonts: false,
-            },
-          });
+  // Load and init posthog-js right away so $pageview and early clicks
+  // ($autocapture) are captured from the first seconds of the visit. The
+  // recorder stays off here (disable_session_recording) and only starts in
+  // the deferred block below, so the ~300ms rrweb snapshot never lands
+  // during the intro.
+  import("posthog-js").then(({ default: posthog }) => {
+    // Yield once after dynamic module evaluation so chunk eval and
+    // posthog.init() never stack into a single main-thread long task.
+    window.setTimeout(() => {
+      posthog.init(key, {
+        // First-party reverse proxy via next.config.mjs rewrites (/ingest -> PostHog).
+        api_host: "/ingest",
+        ui_host: uiHost,
+        defaults: "2026-05-30",
+        disable_surveys: true,
+        capture_dead_clicks: false,
+        __preview_deferred_init_extensions: true,
+        // Keep full session replay ON, but start the lazy recorder in an idle
+        // callback after init so SDK bootstrap and rrweb snapshot never stack
+        // into a single long task.
+        disable_session_recording: true,
+        session_recording: {
+          blockClass: "ph-no-capture",
+          blockSelector: REPLAY_BLOCK_SELECTOR,
+          slimDOMOptions: "all",
+          // Stylesheets are public first-party URLs; skip synchronous cssRules
+          // serialization on the main thread (~30–36ms saved on 4x CPU mobile).
+          inlineStylesheet: false,
+          // Keep compress_events at default (true): posthog-js 1.402+ uses native
+          // async CompressionStream off the snapshot task; disabling it falls back
+          // to synchronous estimateSize() (JSON.stringify + Blob) inside onRRwebEmit.
+          captureCanvas: { recordCanvas: false },
+          recordCrossOriginIframes: false,
+          collectFonts: false,
+        },
+      });
+      afterIntroIdle(() => {
+        whenInputQuiet(() => {
           const startReplay = () => {
             posthog.startSessionRecording();
           };
@@ -95,8 +100,8 @@ if (process.env.NEXT_PUBLIC_POSTHOG_KEY) {
           } else {
             window.setTimeout(startReplay, 50);
           }
-        }, 0);
-      });
-    });
-  }, 6000);
+        });
+      }, 6000);
+    }, 0);
+  });
 }
