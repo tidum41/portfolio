@@ -17,9 +17,9 @@ export const PARAGRAPH_ANSWER_BRIEF = [
   "Many found \u2018Arrives by Friday\u2019 unclear, and some checked the date before ordering.",
 ];
 
-/** P7 problem figure: the prose answer at study scale, vague quantifiers and no path to a person. */
+/** r1218 in-between problem figure: vague prose with "Many found", no count, raw pipe table, and two conflicting unlinked quotes. */
 export const PARAGRAPH_ANSWER_WALL = [
-  "Many found it unclear.",
+  "Many found \u2018Arrives by Friday\u2019 unclear.",
 ];
 
 /** Lead option: full paragraph wall for comparison. */
@@ -236,18 +236,20 @@ export const ANA_TRANSCRIPT = [
   { speaker: "Ana", time: "04:10", text: "It says Friday, so I planned for this Friday.", active: true, role: "participant" },
 ] as const;
 
-/** Problem still: the shipped Study chat answer anatomy (emoji headings, a raw pipe-text table, a barred quote), drawn with Hearthside data. */
+/** Problem still: the shipped Study chat answer anatomy (emoji headings, a raw pipe-text table, unlinked quotes), drawn with Hearthside data. */
 export const PROBLEM_ANSWER = {
   heading: "\u{1F4E6} Delivery",
-  themesHeading: "### Themes",
+  themesHeading: "### Asks",
   table: [
-    "|Theme|Count|",
+    "|Theme|Mentions|",
     "|---|---|",
     "|Exact date|41|",
+    "|Which Friday|28|",
   ],
   quotesHeading: "\u{1F4AC} Quotes",
   quotes: [
     { participant: "Ana", time: "04:10", quote: "Planned for this Friday." },
+    { participant: "Mei", time: "18:27", quote: "Friday which week?" },
   ],
 } as const;
 

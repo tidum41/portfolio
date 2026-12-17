@@ -1,11 +1,12 @@
 "use client";
 
-/* r1217 pass 4 (Mudit 8:00 PM steer, <=600 words visual-first): Interactive demo, Learnings and Takeaway. */
+/* r1218: Interactive demo, Learnings (product thinking grounded in Wayfair/Kalshi/Doctronic + large 2x2 edge states, ?learn=a|b|c), and Takeaway. */
 
 import { EdgeStatesFigure } from "@/components/dialogue/short/ShortPaper";
 import ShortAskDemo from "@/components/dialogue/short/ShortAskDemo";
-import { MEASURES } from "@/components/dialogue/short/shortCopy";
-import { ClaimH2, FigureSlot, Kicker, LeadHead, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
+import { LEARNING_CARDS, LEARNING_LEAD, MEASURE_NOTE, MEASURES } from "@/components/dialogue/short/shortCopy";
+import { Body, ClaimH2, FigureSlot, Kicker, LeadHead, Line, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
+import { useShortOpts } from "@/components/dialogue/short/useShortOpts";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 export function AskSection() {
@@ -20,16 +21,39 @@ export function AskSection() {
 }
 
 export function LearningsSection() {
+  const { learn } = useShortOpts();
   return (
     <Section id="learnings">
       <Kicker>Learnings</Kicker>
-      <ClaimH2>Code caught scroll and edge states</ClaimH2>
+      <ClaimH2>Research chat serves two readers</ClaimH2>
+
+      {learn === "c" ? (
+        <Body>{LEARNING_LEAD}</Body>
+      ) : (
+        <ul className="dlg-learn-cards" aria-label="Product thinking learnings">
+          {LEARNING_CARDS.map((card) => (
+            <li key={card.title} className="dlg-learn-card">
+              <p className="dlg-learn-card__title" data-copy-status="proposal">{card.title}</p>
+              <p className="dlg-learn-card__body" data-copy-status="proposal">{card.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
       <FigureSlot name="edge-states"><EdgeStatesFigure /></FigureSlot>
 
       <div className="dlg-short-measure">
         <LeadHead>Measuring success</LeadHead>
+        <Line>{MEASURE_NOTE}</Line>
         <ol className="dlg-short-tiles" aria-label="I would measure">
-          {MEASURES.map((m) => <li key={m} className="dlg-short-tile"><span data-copy-status="proposal">{m}</span></li>)}
+          {MEASURES.map((m) => (
+            <li key={m.label} className="dlg-short-tile">
+              <span className="dlg-short-tile__body">
+                <span className="dlg-short-tile__label" data-copy-status="proposal">{m.label}</span>
+                <span className="dlg-short-tile__why" data-copy-status="proposal">{m.why}</span>
+              </span>
+            </li>
+          ))}
         </ol>
       </div>
     </Section>

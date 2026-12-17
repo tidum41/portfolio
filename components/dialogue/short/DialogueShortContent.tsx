@@ -13,6 +13,7 @@ import { ChartsSection, CountsSection, DepthSection } from "@/components/dialogu
 import { ShortFlowProvider, ShortFlowSlot } from "@/components/dialogue/short/ShortFlowSlot";
 import ShortHoverSwitch from "@/components/dialogue/short/ShortHoverSwitch";
 import { Caption, PartHeading } from "@/components/dialogue/short/ShortParts";
+import { ShortOptionsProvider } from "@/components/dialogue/short/useShortOpts";
 import { SHORT_TOC_ITEMS } from "@/components/dialogue/short/shortCopy";
 import { DIALOGUE_TITLE } from "@/lib/caseStudies/dialogue";
 import "@/components/dialogue/s2-options.css";
@@ -21,6 +22,7 @@ const CaseStudyTOC = dynamic(() => import("@/components/CaseStudyTOC"));
 
 export default function DialogueShortContent() {
   return (
+    <ShortOptionsProvider>
     <ShortFlowProvider>
       {/* data-pal is the literal "1": Palette 1 is the official chart palette (TASTE line 85), so no query switches it. */}
       <div className="dialogue-case-study dlg-short" data-pal="1" data-s4="short" data-qhover="a" data-loop="a" data-acc="c" style={{ fontFamily: "var(--font-sans)" }}>
@@ -48,7 +50,7 @@ export default function DialogueShortContent() {
                   <ShortFlowSlot id="hero" depth="lanes" label="The question is typed and sent, the count arrives, and tapping the 225 row opens that group's quotes right under it, with Ana's first" />
                 </figure>
               </div>
-              <Caption>Counts shipped; depth is concept. Sample data.</Caption>
+              <Caption>Counts shipped; depth concept. Sample data.</Caption>
             </CaseStudyOpen>
 
             <article style={{ minWidth: 0 }}>
@@ -56,12 +58,12 @@ export default function DialogueShortContent() {
               <ProblemSection />
               <SolutionSection />
 
-              <PartHeading>Design decisions</PartHeading>
+              <PartHeading>Decisions</PartHeading>
               <CountsSection />
               <DepthSection />
               <ChartsSection />
 
-              <PartHeading>Interactive demo</PartHeading>
+              <PartHeading>Demo</PartHeading>
               <AskSection />
               <LearningsSection />
               <TakeawaySection />
@@ -74,5 +76,6 @@ export default function DialogueShortContent() {
         </Suspense>
       </div>
     </ShortFlowProvider>
+    </ShortOptionsProvider>
   );
 }

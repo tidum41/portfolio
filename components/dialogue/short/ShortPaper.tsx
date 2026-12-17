@@ -8,8 +8,9 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import DialogueRachelFrame from "@/components/dialogue/DialogueRachelFrame";
 import { DialogueDemoStill } from "@/components/dialogue/motion/DialogueDemoVideo";
-import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, EDGE_STATES } from "@/components/dialogue/short/shortCopy";
+import { DEPTH_DROPPED_PAIRS, DEPTH_ENTRIES, EDGE_NOTES, EDGE_STATES } from "@/components/dialogue/short/shortCopy";
 import { FigHead } from "@/components/dialogue/short/ShortParts";
+import { useShortOpts } from "@/components/dialogue/short/useShortOpts";
 
 const DIR = "/dialogue/iterations/";
 const P = "proposal";
@@ -104,11 +105,53 @@ const ENTRY_IMG = [
 ];
 const ENTRY_DIM: Record<string, [number, number]> = { "underline-225": [896, 1216], "entry-peek": [928, 612], "entry-page": [928, 620] };
 
-/* Unified 3-column dropped entry explorations (Underline count, Peek on hover, Evidence page), each opening full frame in lightbox. */
+/* D7d: dropped entry explorations (?d2=a: spacious horizontal rows with ~272px readable frames;
+   ?d2=b: 448px interactive tabbed viewer; ?d2=c: 2-up large cards). */
 export function EntriesFigure() {
+  const { d2 } = useShortOpts();
+  const [idx, setIdx] = useState(0);
+
+  if (d2 === "b") {
+    const e = DEPTH_ENTRIES[idx];
+    const img = ENTRY_IMG[idx];
+    return (
+      <Frame name="depth-entries" className="dlg-fig--entries dlg-fig--entries-tabs">
+        <div className="dlg-d2-stage">
+          <div className="dlg-seg-bar" role="group" aria-label="Dropped depth entry patterns">
+            {DEPTH_ENTRIES.map((item, i) => (
+              <button
+                key={item.name}
+                type="button"
+                className="dlg-seg-bar__btn"
+                aria-pressed={idx === i}
+                onClick={() => setIdx(i)}
+              >
+                <span data-copy-status={P}>{item.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="dlg-entries-focus">
+            <PaperImage
+              file={img.file}
+              alt={img.alt}
+              width={ENTRY_DIM[img.file][0]}
+              height={ENTRY_DIM[img.file][1]}
+              className="dlg-paper--card dlg-paper--thumb"
+              sizes="(max-width: 600px) calc(100vw - 80px), 448px"
+            />
+            <div className="dlg-entries__text">
+              <span className="dlg-fig__title" data-copy-status={P}>{e.name}</span>
+              <span className="dlg-fig__sub" data-copy-status={P}>{e.line}</span>
+            </div>
+          </div>
+        </div>
+      </Frame>
+    );
+  }
+
   return (
-    <Frame name="depth-entries" className="dlg-fig--entries">
-      <ul className="dlg-entries">
+    <Frame name="depth-entries" className={`dlg-fig--entries ${d2 === "c" ? "dlg-fig--entries-2up" : "dlg-fig--entries-rows"}`}>
+      <ul className={`dlg-entries ${d2 === "c" ? "dlg-entries--2up" : "dlg-entries--rows"}`}>
         {DEPTH_ENTRIES.map((e, i) => (
           <li key={e.name} className="dlg-entries__row">
             <PaperImage
@@ -117,7 +160,7 @@ export function EntriesFigure() {
               width={ENTRY_DIM[ENTRY_IMG[i].file][0]}
               height={ENTRY_DIM[ENTRY_IMG[i].file][1]}
               className="dlg-paper--card dlg-paper--thumb"
-              sizes="(max-width: 600px) calc(100vw - 80px), 200px"
+              sizes="(max-width: 600px) calc(100vw - 80px), 280px"
             />
             <div className="dlg-entries__text">
               <span className="dlg-fig__title" data-copy-status={P}>{e.name}</span>
@@ -137,15 +180,56 @@ const STATE_IMG = [
   { file: "state-clip-failed", alt: "Edge state, clip failed: Ana\u2019s quote with a message that the clip could not be played and a Try again button." },
 ];
 
-/* D9: the edge states board, 4-across single row on desktop (1 column at <= 600px), clickable to enlarge. */
+/* D9: edge states board (?learn=a: large 2x2 readable panels ~288px wide; ?learn=b: interactive 448px inspector; ?learn=c: 2x2 with guardrail notes). */
 export function EdgeStatesFigure() {
+  const { learn } = useShortOpts();
+  const [idx, setIdx] = useState(0);
+
+  if (learn === "b") {
+    const s = STATE_IMG[idx];
+    return (
+      <Frame name="edge-states" className="dlg-fig--strip dlg-fig--edge-tabs">
+        <div className="dlg-d2-stage">
+          <div className="dlg-seg-bar" role="group" aria-label="Edge states caught in code">
+            {EDGE_STATES.map((label, i) => (
+              <button
+                key={label}
+                type="button"
+                className="dlg-seg-bar__btn"
+                aria-pressed={idx === i}
+                onClick={() => setIdx(i)}
+              >
+                <span data-copy-status={P}>{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="dlg-edge-focus">
+            <PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" sizes="(max-width: 600px) calc(100vw - 80px), 448px" />
+            <p className="dlg-strip__label" data-copy-status={P}>{EDGE_STATES[idx]}</p>
+            <p className="dlg-strip__note" data-copy-status={P}>{EDGE_NOTES[idx]}</p>
+          </div>
+        </div>
+      </Frame>
+    );
+  }
+
   return (
     <Frame name="edge-states" className="dlg-fig--strip">
       <ul className="dlg-strip dlg-strip--states">
         {STATE_IMG.map((s, i) => (
           <li key={s.file} className="dlg-strip__item">
-            <div className="dlg-strip__frame"><PaperImage file={s.file} alt={s.alt} width={896} height={1216} className="dlg-paper--panel" sizes="(max-width: 600px) calc(100vw - 80px), 150px" /></div>
+            <div className="dlg-strip__frame">
+              <PaperImage
+                file={s.file}
+                alt={s.alt}
+                width={896}
+                height={1216}
+                className="dlg-paper--panel"
+                sizes="(max-width: 600px) calc(100vw - 80px), 288px"
+              />
+            </div>
             <p className="dlg-strip__label" data-copy-status={P}>{EDGE_STATES[i]}</p>
+            <p className="dlg-strip__note" data-copy-status={P}>{EDGE_NOTES[i]}</p>
           </li>
         ))}
       </ul>

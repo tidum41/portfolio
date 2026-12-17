@@ -11,14 +11,14 @@ const fails = [];
 const log = (ok, msg) => { console.log(`${ok ? "PASS" : "FAIL"} ${msg}`); if (!ok) fails.push(msg); };
 
 const FIGURES = [
-  ["solution", "solution-layers"], ["counts", "counts-explored"], ["counts", "counts-palette"],
+  ["solution", "solution-layers"], ["counts", "counts-explored"],
   ["depth", "depth-arc"], ["depth", "depth-dropped-pairs"], ["depth", "depth-entries"], ["depth", "depth-acc-compare"], ["learnings", "edge-states"],
 ];
-const SLOTS = ["counts-explored", "counts-palette", "depth-dropped-pairs", "depth-entries", "edge-states"];
+const SLOTS = ["counts-explored", "depth-dropped-pairs", "depth-entries", "edge-states"];
 const TEXTS = [
   "Dropped: depth picker in the composer It asks for depth before the count is seen.",
   "Dropped: toggles on the whole answer One row forces the same depth on every claim.",
-  "Explored: two columns", "Explored: two rows", "Final: one split bar", "Dropped: accent", "Final: equal",
+  "Explored: two columns", "Explored: two rows", "Final: one split bar",
   "Each side gets its own column.", "Each side gets its own track.", "Both sides share one bar, out of 300.",
   "Thin", "Two-part", "Empty", "Clip failed",
 ];
@@ -77,9 +77,9 @@ for (const width of [1440, 390, 360]) {
   for (const t of TEXTS) log(heads.includes(t), `${width}: reads exactly "${t}"`);
   void text;
 
-  // images
+  // images (r1218: 7 Paper images after Decision 1.2 Color / palette-dropped removed per Mudit Dec 17)
   const imgs = await page.evaluate(() => [...document.querySelectorAll("button[data-paper]")].map((b) => b.getAttribute("data-paper")));
-  log(imgs.length === 8, `${width}: eight Paper images are buttons (${imgs.length})`);
+  log(imgs.length === 7, `${width}: seven Paper images are buttons (${imgs.length})`);
   for (const f of imgs) {
     const btn = page.locator(`button[data-paper="${f}"]`).first();
     await btn.scrollIntoViewIfNeeded();
@@ -101,17 +101,7 @@ for (const width of [1440, 390, 360]) {
   log(dup.length === 0, `${width}: no duplicate ids${dup.length ? " -> " + dup.slice(0, 5).join(",") : ""}`);
 
   if (width === 1440) {
-    // 1.2: the live bar takes the crop's width, height and legend place
-    const pal = await page.evaluate(() => {
-      const img = document.querySelector('[data-fig="counts-palette"] .dlg-pal__crop img'); const bar = document.querySelector('[data-fig="counts-palette"] .dlg-pal__live .dp-chart-stack__bar');
-      const lane = document.querySelector('[data-fig="counts-palette"] .dlg-pal__live .dp-chart-stack__lanes');
-      const i = img.getBoundingClientRect(), b = bar.getBoundingClientRect(), l = lane.getBoundingClientRect();
-      const k = i.width / 812;
-      return { cropBarW: 748 * k, barW: b.width, cropBarH: 47 * k, barH: b.height, cropLegendY: 124 * k, legendY: l.top + l.height / 2 - document.querySelector('[data-fig="counts-palette"] .dlg-pal__livewrap').getBoundingClientRect().top, left: b.left - document.querySelector('[data-fig="counts-palette"] .dlg-pal__livewrap').getBoundingClientRect().left, cropLeft: 32 * k };
-    });
-    log(Math.abs(pal.cropBarW - pal.barW) <= 2 && Math.abs(pal.cropBarH - pal.barH) <= 1.5 && Math.abs(pal.cropLeft - pal.left) <= 2, `1440: palette bars share width and height (${pal.cropBarW.toFixed(1)}x${pal.cropBarH.toFixed(1)} vs ${pal.barW.toFixed(1)}x${pal.barH.toFixed(1)})`);
-    log(Math.abs(pal.cropLegendY - pal.legendY) <= 4, `1440: palette legend sits where the crop's does (${pal.cropLegendY.toFixed(1)} vs ${pal.legendY.toFixed(1)})`);
-    // equal card heights
+    // equal card heights (r1218: Decision 1.2 Color removed per Mudit Dec 17)
     const eq = await page.evaluate(() => {
       const hs = (sel) => [...document.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().height));
       const ex = hs('[data-fig="counts-explored"] .dlg-counts-x .dp-chart-viz-card');

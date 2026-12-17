@@ -3687,12 +3687,14 @@ html:not(:has(#agentation-cursor)) .dialogue-product-block--static [data-interac
 }
 .dlg-empty { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 8px; }
 .dlg-empty__lead { margin: 0 0 4px; font-size: var(--text-body-size); line-height: 20px; color: var(--dp-ink); }
+/* r1218 (Mudit pinned note 3): original Dialogue preset suggestion chip uses 8px chip radius and 8x12 padding
+   (verified in design/briefs/dialogue-ds-tokens.md:45, playground-r2/default@2x.png, and live-css-crops/firstrun-top.png). */
 .dlg-suggest {
   margin: 0;
   display: inline-block;
-  padding: 4px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--dp-border);
-  border-radius: var(--dp-radius-pill);
+  border-radius: var(--dp-radius-chip);
   font-size: var(--text-meta-size);
   line-height: 20px;
   color: var(--dp-muted);

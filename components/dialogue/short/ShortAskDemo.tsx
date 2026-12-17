@@ -176,6 +176,7 @@ export default function ShortAskDemo() {
                     <span className="dlg-ask-bar__dot" aria-hidden="true" />
                     Try it live
                   </span>
+                  <span className="dlg-ask-bar__cue" data-copy-status="proposal">Ask, tap a row for quotes, clips.</span>
                 </div>
                 {last ? (
                   <button type="button" className="dlg-ask-bar__reset" data-copy-status="proposal" onClick={resetAll}>

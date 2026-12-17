@@ -121,7 +121,7 @@ try {
       carbon: /Carbon[^.]{0,80}counts people out of their own group/.test(document.querySelector("#charts")?.textContent || ""),
       final: document.body.textContent.includes("The final answer"),
     }));
-    log(d.s3 === null && d.rules === 2, `s3 default: no data-s3, two numbered heads 1.1 and 1.2 (${d.s3}, ${d.rules})`);
+    log(d.s3 === null && d.rules === 0, `s3 default: no data-s3, Decision 1.2 Color removed per Mudit Dec 17 (${d.s3}, ${d.rules})`);
     log(d.h2 === "Depth opens from each row", `s3 default: the Depth h2 matches pass 4 ("${d.h2}")`);
     log(d.lede, "s3 default: the what-I-did line sits in the open, above the hero");
     log(!d.carbon, "s3: the Charts lead does not credit Carbon with the own-group rule");
