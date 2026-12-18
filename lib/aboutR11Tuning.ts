@@ -84,45 +84,45 @@ export type R11Tuning = {
 };
 
 export const R11_TUNING_DEFAULTS: R11Tuning = {
-  gain: 1,
+  gain: 0.72,
   bassGain: 1,
   midGain: 1,
   trebleGain: 0.9,
-  attackMs: 45,
-  releaseMs: 300,
+  attackMs: 120,
+  releaseMs: 520,
   reactive: true,
-  contrast: 1.55,
-  fluxGain: 1,
+  contrast: 1.25,
+  fluxGain: 0.45,
 
-  kickThreshold: 0.58,
+  kickThreshold: 0.72,
   kickDecayMs: 420,
-  snapThreshold: 0.55,
+  snapThreshold: 0.78,
 
-  trailMs: 520,
-  idleSpeed: 1,
-  curl: 1.4,
-  ridgeSpeed: 1,
-  kickBurst: 0.9,
-  shear: 1,
+  trailMs: 680,
+  idleSpeed: 0.65,
+  curl: 0.75,
+  ridgeSpeed: 0.65,
+  kickBurst: 0.42,
+  shear: 0.45,
 
   pitch: 6,
   dotSize: 0.84,
   minDot: 0.12,
 
-  albumIntensity: 1,
+  albumIntensity: 0.74,
   albumReach: 34,
   albumSpectrum: true,
   albumKickRing: true,
-  albumLobes: 1,
-  albumGlint: 1,
+  albumLobes: 0.55,
+  albumGlint: 0.2,
 
   patchesVisible: true,
-  patchOpacity: 0.8,
-  patchReactivity: 0.8,
+  patchOpacity: 0.42,
+  patchReactivity: 0.4,
   pointerLens: true,
 
-  mobileGain: 1.35,
-  mobileDot: 1.15,
+  mobileGain: 0.85,
+  mobileDot: 0.95,
 };
 
 /** Shape of the DialKit 3 panel values (see components/AboutR11Dial.tsx). */
