@@ -402,7 +402,11 @@ export default function AboutAlbumHalftone({
           if (tone < 0.05) continue;
 
           let dia = minD + (maxD - minD) * Math.sqrt(tone) * Math.min(1.3, intensity);
-          if (glint > 0.05) dia = Math.max(dia, maxD * (1 + 0.45 * Math.min(1, glint)));
+          if (glint > 0.05) {
+            // The jump to an oversized dot scales with albumGlint too (full at >= 1).
+            const spark = maxD * (1 + 0.45 * Math.min(1, glint));
+            if (spark > dia) dia += (spark - dia) * Math.min(1, tune.albumGlint);
+          }
           if (dia < 0.6) continue;
 
           // Sub-cell displacement: rows ripple with the shear, crests ride outward,

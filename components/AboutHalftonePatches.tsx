@@ -22,6 +22,8 @@ const PATCH_SHAPE: Record<
 /** A kick's sweep: a crest that travels across the patch along its own heading. */
 type Sweep = { age: number; life: number; strength: number; ca: number; sa: number };
 const MAX_SWEEPS = 3;
+/** Extra dimming on phones, where the patches sit close to text. */
+const COMPACT_PATCH_ATTENUATION = 0.6;
 
 function hash(n: number): number {
   const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
@@ -44,7 +46,8 @@ function hash(n: number): number {
  *                 a new heading, and hi-hat / snare transients spark a sprinkle of
  *                 oversized dots.
  *   Feedback TOP  the audio-driven part of each dot decays over `trailMs`.
- * Under 780px the phone calibration (tuning.mobileGain / mobileDot) applies.
+ * Under 780px the phone calibration (tuning.mobileGain / mobileDot) applies, and the
+ * whole patch is dimmed further so it stays behind the text.
  * The pointer is a soft local light inside the mask; nothing ripples outward.
  */
 export default function AboutHalftonePatch({
@@ -200,6 +203,8 @@ export default function AboutHalftonePatch({
       const minD = Math.min(maxD, pitch * tune.minDot * dotM);
       const opacity = Math.min(1, tune.patchOpacity * (compact ? 1 + (dotM - 1) * 1.5 : 1));
       const trailK = Math.exp(-dt / Math.max(0.02, tune.trailMs / 1000));
+      // Applied to the final alpha, so treble and spark highlights are dimmed too.
+      const dim = compact ? COMPACT_PATCH_ATTENUATION : 1;
       const ca = Math.cos(shape.angle);
       const sa = Math.sin(shape.angle);
       // Mask centre: idle drift, pulled further off-centre by the low-mids.
@@ -300,10 +305,8 @@ export default function AboutHalftonePatch({
           else if (nx < -nudgeMax) nx = -nudgeMax;
           if (ny > nudgeMax) ny = nudgeMax;
           else if (ny < -nudgeMax) ny = -nudgeMax;
-          ctx.globalAlpha = Math.min(
-            1,
-            opacity * (0.42 + 0.5 * tone) + treble * 0.24 * band * mask * play + spark * 0.3,
-          );
+          ctx.globalAlpha =
+            dim * Math.min(1, opacity * (0.42 + 0.5 * tone) + treble * 0.24 * band * mask * play + spark * 0.3);
           ctx.beginPath();
           ctx.arc(x + nx, y + ny, dia / 2, 0, Math.PI * 2);
           ctx.fill();

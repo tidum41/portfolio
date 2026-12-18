@@ -7,10 +7,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
+  type ComponentType,
   type CSSProperties,
   type KeyboardEvent,
 } from "react";
-import dynamic from "next/dynamic";
 import CopyEmail from "@/components/CopyEmail";
 import AboutHalftonePatch from "@/components/AboutHalftonePatches";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
@@ -27,8 +28,33 @@ import { useR11AudioBands } from "@/lib/aboutR11Audio";
 import { adaptAlbumRgb } from "@/lib/aboutR11Color";
 import { R11_TUNING_DEFAULTS, type R11Tuning } from "@/lib/aboutR11Tuning";
 
-// DialKit 3 tuning panel (collapsed by default); its code loads only after hydration.
-const AboutR11Dial = dynamic(() => import("@/components/AboutR11Dial"), { ssr: false });
+type R11DialProps = ComponentProps<typeof import("@/components/AboutR11Dial").default>;
+
+/**
+ * DialKit 3 tuning panel, for local dev, Vercel previews and `?dial=1` only. The
+ * check runs before the dynamic import, so public visitors never request its chunk.
+ * It starts empty on the server and the first client render (no hydration mismatch).
+ */
+function R11DialGate(props: R11DialProps) {
+  const [Dial, setDial] = useState<ComponentType<R11DialProps> | null>(null);
+
+  useEffect(() => {
+    const allowed =
+      process.env.NODE_ENV === "development" ||
+      process.env.NEXT_PUBLIC_VERCEL_ENV === "preview" ||
+      new URLSearchParams(window.location.search).get("dial") === "1";
+    if (!allowed) return;
+    let cancelled = false;
+    void import("@/components/AboutR11Dial").then((mod) => {
+      if (!cancelled) setDial(() => mod.default);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return Dial ? <Dial {...props} /> : null;
+}
 
 /** Plain editorial interest lines (exact existing facts, unnumbered, no emojis). */
 const EDITORIAL_INTERESTS = [
@@ -722,7 +748,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
         returnFocusRef={r11LightboxReturnRef}
       />
 
-      {visible ? <AboutR11Dial onChange={handleR11Tuning} bandsRef={r11BandsRef} /> : null}
+      {visible ? <R11DialGate onChange={handleR11Tuning} bandsRef={r11BandsRef} /> : null}
     </div>
   );
 }

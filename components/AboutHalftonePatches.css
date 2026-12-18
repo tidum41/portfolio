@@ -59,15 +59,16 @@
 
 /* Phones: both patches return, sized for a 390px screen. The intro patch sits
  * above the title's right edge; the career patch bleeds out under the photo grid's
- * bottom-right corner into the gap before Experience. Opacity stays high enough
- * that the motion reads (the phone dot / gain calibration lives in the tuning). */
+ * bottom-right corner into the gap before Experience. They stay very quiet here:
+ * the dimming is done once, on the canvas (COMPACT_PATCH_ATTENUATION), so CSS
+ * opacity is 1 to avoid attenuating twice. */
 @media (max-width: 780px) {
   .r11-patch--intro {
     top: -88px;
     right: -72px;
     width: 248px;
     height: 216px;
-    opacity: 0.8;
+    opacity: 1;
   }
 
   .r11-patch--career {
@@ -78,6 +79,6 @@
     right: -64px;
     width: 220px;
     height: 176px;
-    opacity: 0.75;
+    opacity: 1;
   }
 }

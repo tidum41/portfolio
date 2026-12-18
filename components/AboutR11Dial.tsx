@@ -6,11 +6,11 @@
  * DialKit 3 is vendored at vendor/dialkit3 (React adapter + styles, MIT) and
  * imported by path, so the repo's dialkit@1.4.3 dependency, its production stub
  * alias (`dialkit$` -> lib/dialkit-prod.tsx) and every existing panel stay as
- * they are. This file is loaded with next/dynamic from AboutDirectionH, so the
- * panel code only ships to /about, after hydration.
+ * they are. This file is loaded with a gated import() from AboutDirectionH (local
+ * dev, Vercel previews, or `?dial=1`), so public visitors never download it.
  *
- * `productionEnabled` is set on purpose: Vercel previews are production builds,
- * and Mudit tunes the visuals there.
+ * `productionEnabled` is set on purpose: Vercel previews and `?dial=1` on the live
+ * site are production builds, and Mudit tunes the visuals there.
  *
  * Folders follow the TouchDesigner network in signal order: Audio (Math + Lag +
  * Lookup CHOP) -> Kick (trigger) -> Transient (hat / snare flux) -> Feedback &
