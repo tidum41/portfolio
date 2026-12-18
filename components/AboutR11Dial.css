@@ -1,0 +1,26 @@
+/* About r11 DialKit 3 root: placement only (the vendored styles stay untouched).
+ *
+ * Phones: the page has a 20px side margin, and DialKit's 42px collapsed bubble at a
+ * 16px inset covered photo tiles while scrolling. Collapsed, it docks as a slim tab
+ * flush with the right edge that fits inside that margin (18px wide, 44px tall
+ * tap height). It is still one tap to open, and the opened panel is unchanged. */
+@media (max-width: 780px) {
+  .dialkit-root .dialkit-panel[data-position="bottom-right"]:has(> .dialkit-panel-wrapper > .dialkit-panel-inner[data-collapsed="true"]),
+  .dialkit-root .dialkit-panel[data-position="bottom-right"]:has(> .dialkit-panel-inner[data-collapsed="true"]) {
+    right: 0;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dialkit-root .dialkit-panel[data-position="bottom-right"] .dialkit-panel-inner[data-collapsed="true"] {
+    width: 18px !important;
+    height: 44px !important;
+    max-height: 44px !important;
+    border-radius: 8px 0 0 8px !important;
+    padding: 16px 0 !important;
+  }
+
+  .dialkit-root .dialkit-panel[data-position="bottom-right"] .dialkit-panel-inner[data-collapsed="true"] .dialkit-panel-icon {
+    width: 12px;
+    height: 12px;
+  }
+}

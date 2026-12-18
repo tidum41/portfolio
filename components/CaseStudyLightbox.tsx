@@ -51,6 +51,8 @@ type Props = {
   previewSrc?: string;
   /** Element that opened the lightbox; focus returns here on close. */
   returnFocusRef?: RefObject<HTMLElement | null>;
+  /** Optional caption, pinned bottom-center over the backdrop. */
+  caption?: string;
 };
 
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -65,7 +67,7 @@ export default function CaseStudyLightbox({ open, ...rest }: Props) {
   return createPortal(<LightboxDialog {...rest} />, document.body);
 }
 
-function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<Props, "open">) {
+function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc, caption }: Omit<Props, "open">) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -149,6 +151,7 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
       role="dialog"
       aria-modal="true"
       aria-label={alt}
+      aria-describedby={caption ? "cs-lightbox-caption" : undefined}
       tabIndex={-1}
       onKeyDown={onDialogKeyDown}
     >
@@ -178,6 +181,11 @@ function LightboxDialog({ src, alt, onClose, returnFocusRef, previewSrc }: Omit<
           />
         </div>
       </div>
+      {caption ? (
+        <p id="cs-lightbox-caption" className="cs-lightbox-caption">
+          {caption}
+        </p>
+      ) : null}
       <button
         ref={closeRef}
         type="button"
