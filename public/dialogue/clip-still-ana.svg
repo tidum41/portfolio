@@ -4,8 +4,8 @@
   <rect x="0" y="138" width="320" height="42" fill="#b9c1b8"/>
   <rect x="22" y="30" width="70" height="106" rx="2" fill="#a7b0a6"/>
   <rect x="28" y="40" width="58" height="3" fill="#8f988e"/><rect x="28" y="72" width="58" height="3" fill="#8f988e"/><rect x="28" y="104" width="58" height="3" fill="#8f988e"/>
-  <rect x="31" y="50" width="7" height="22" fill="#c48f6a"/><rect x="40" y="54" width="6" height="18" fill="#6f8aa3"/><rect x="48" y="48" width="8" height="24" fill="#d9c48f"/>
-  <rect x="33" y="84" width="9" height="20" fill="#8e5a6e"/><rect x="44" y="86" width="6" height="18" fill="#e3ddd2"/><rect x="62" y="82" width="10" height="22" fill="#6f8aa3"/>
+  <rect x="31" y="50" width="7" height="22" fill="#c48f6a"/><rect x="40" y="54" width="6" height="18" fill="#5c88c1"/><rect x="48" y="48" width="8" height="24" fill="#d9c48f"/>
+  <rect x="33" y="84" width="9" height="20" fill="#9c6a4e"/><rect x="44" y="86" width="6" height="18" fill="#e3ddd2"/><rect x="62" y="82" width="10" height="22" fill="#5c88c1"/>
   <circle cx="262" cy="52" r="18" fill="#e6e1d5"/><path d="M262 34v18l10 6" stroke="#8f988e" stroke-width="3" fill="none" stroke-linecap="round"/>
   <path d="M106 180c2-32 22-52 54-52s52 20 54 52z" fill="#5f7d68"/>
   <path d="M147 114h26v16c0 8-26 8-26 0z" fill="#b98466"/>

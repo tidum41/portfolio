@@ -2,7 +2,6 @@ import StudyChatShell from "@/components/dialogue/product/StudyChatShell";
 import UserMessageBubble from "@/components/dialogue/product/UserMessageBubble";
 import {
   CHECKOUT_QUESTION,
-  PARAGRAPH_ANSWER,
   PARAGRAPH_ANSWER_BRIEF,
   PARAGRAPH_ANSWER_WALL,
 } from "@/lib/dialogue/product/sampleData";

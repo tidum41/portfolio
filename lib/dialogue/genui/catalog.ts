@@ -3,7 +3,7 @@
    Output is validated three ways before anything renders (zod shape, template-to-data fit, number guard); any failure
    falls back to a text answer. Shared by the client page and the server route. */
 import { z } from "zod";
-import { BY_GROUP, BY_GROUP_TITLE, CHOSEN_STEPS, FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
+import { BY_GROUP, PREFERENCE, PREF_SORTED, PREF_TITLE, BY_GROUP_TITLE, CHOSEN_STEPS, FRIDAY_SIDES, FRIDAY_TOTAL } from "@/components/dialogue/depth/hearthside";
 
 /** The catalog: each id maps to an existing approved chart component (see GenUiAnswer.tsx). */
 export const TEMPLATES = {
@@ -34,7 +34,7 @@ const sideRows = (["friday", "unsure"] as const).flatMap((side) =>
   FRIDAY_SIDES[side].people.map((p) => ({ name: p.name, time: `${p.time}-${p.end}`, quote: p.quote, side: FRIDAY_SIDES[side].label })),
 );
 
-export const DATASET_IDS = ["friday_read", "asks_top5", "by_group", "missed_delivery"] as const;
+export const DATASET_IDS = ["friday_read", "asks_top5", "by_group", "missed_delivery", "badge_pref"] as const;
 export type DatasetId = (typeof DATASET_IDS)[number];
 export const DATASETS: Record<DatasetId, Dataset> = {
   friday_read: {
@@ -69,6 +69,14 @@ export const DATASETS: Record<DatasetId, Dataset> = {
     base: missedStep.total,
     groups: missedStep.groups.map((g) => ({ label: g.label, value: g.value })),
     sumsToBase: false,
+  },
+  badge_pref: {
+    id: "badge_pref",
+    about: "Which delivery badge most changed confidence to add to cart. Each shopper picked one badge.",
+    title: PREF_TITLE,
+    base: FRIDAY_TOTAL,
+    groups: PREF_SORTED.map((id) => PREFERENCE.find((p) => p.id === id)!).map((p) => ({ label: p.label, value: p.count })),
+    sumsToBase: true,
   },
 };
 

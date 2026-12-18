@@ -1,0 +1,1001 @@
+/* r1218: unified 640px outer figure rail across Hero and all body figures at >= 768px (100% on narrow viewports). */
+.dlg-short .cs-hero-media-frame,
+.dlg-short .cs-hero-media-frame .cs-figure { max-width: 640px; }
+/* The flow's own frame sits inside the 640 well, centered, with no second surface or border. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well { display: flex; justify-content: center; align-items: flex-start; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare { width: auto; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__main { display: block; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__viewport { justify-content: center; }
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage { background: transparent; box-shadow: none; border-radius: 0; }
+/* Let the play button anchor to the well (8px from its top right, TASTE Oct 28), not to the 535 stage. */
+:is(.dlg-short, .dlg-live-scope) .dlg-flow--bare .dlg-flow__stage-wrap { position: static; }
+/* The poster's panel lands where the live panel will (top gutter 24 for hero and clip), so the swap moves nothing.
+   !important because the live still sets margin: 0 inline. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-demo { width: 100%; margin-top: var(--poster-shift, 0px) !important; }
+/* The well adds no padding of its own (the stage carries its gutters). Its pad fills the well for poster and flow
+   alike, so the swap between them registers no layout shift. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-well > .dialogue-rachel-frame__pad { padding: 0; width: 100%; }
+/* Well and poster panel sizes come from CSS, so the first paint is already final (no load shift). Live panel heights: stageBox panelH, and 552 for clip (DialogueFlow.tsx:63). */
+:is(.dlg-short, .dlg-live-scope) [data-short-slot] { container-type: inline-size; }
+/* The hero's two posters: the answer below 535px, the empty chat (the flow's first frame) from 535px. */
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still { display: contents; }
+:is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
+@container (min-width: 535px) {
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: contents; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: none; }
+  /* r1214: hero and side hold the accordion's paged tray, so they are taller than the underline version (hero 563, side 447). Keep in step with LANES_PANEL_H in DialogueFlow. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --well-h: 761px; --poster-shift: -32px; --panel-h: 713px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --well-h: 629px; --poster-shift: 0px; --panel-h: 517px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --well-h: 559px; --poster-shift: 0px; --panel-h: 447px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --well-h: 600px; --poster-shift: -32px; --panel-h: 552px; }
+  /* /dialogue only: stageBox heights (stages.ts EXTRA_H): picker 539, toggles 615, thin 535, each with a 56px top gutter. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --well-h: 539px; --poster-shift: 0px; --panel-h: 427px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --well-h: 615px; --poster-shift: 0px; --panel-h: 503px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --well-h: 535px; --poster-shift: 0px; --panel-h: 423px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { height: var(--well-h); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+}
+/* Reduced motion never mounts the hero flow, so the empty chat would be all those readers get: show the answer instead,
+   in the same box (the beat still takes the same well, panel height and shift). */
+@media (prefers-reduced-motion: reduce) {
+  @container (min-width: 535px) {
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--wide { display: none; }
+    :is(.dlg-short, .dlg-live-scope) .dlg-short-still--narrow { display: contents; }
+  }
+}
+/* Phones see only posters. Each poster's height is set before hydration, so nothing below it moves (390 CLS).
+   --still-h: the poster's measured height at a 320px panel; --still-k = --still-h / 320, for slots narrower than 320. */
+@container (max-width: 534.98px) {
+  /* r1214: re-measured with the paged tray open (the stage's natural height at a 320px panel). */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--hero { --still-h: 871px; --still-k: 2.7219; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--side { --still-h: 565px; --still-k: 1.7656; }
+  /* every is cut to 396 (not its 544 content height) so the body scrolls 218 and the count leaves the view, as the caption
+     says: the count card's bottom meets the body top, as at 1440, and Mei's player stays whole below "Unsure 75". */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every { --still-h: 396px; --still-k: 1.2375; --panel-h: 396px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--clip { --still-h: 846px; --still-k: 2.6438; }
+  /* /dialogue only: natural heights of the picker, toggles and thin posters at a 320px panel. */
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--picker { --still-h: 290px; --still-k: 0.90625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--toggles { --still-h: 562px; --still-k: 1.75625; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--thin { --still-h: 440px; --still-k: 1.375; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still { height: min(var(--still-h), calc(100cqw * var(--still-k))) !important; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--every.dlg-short-well--poster .dlg-live-still__panel { height: var(--panel-h); overflow: hidden; }
+}
+/* The takeaway claim is followed by a body here, so it keeps the 16px h2-to-body gap every section uses. */
+.dlg-short.dialogue-case-study .cs-takeaway__claim { margin-bottom: 16px; }
+/* Beat posters: the body clips and scrolls like the live stage (DialogueMotionStage scrolls it to the beat). The clip
+   body matches the live one (dialogue-product.css .dlg-stage--clip:not(.dlg-stage--still) .dlg-stage__body). */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body { overflow: hidden; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__body > * { flex-shrink: 0; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-stage__body { padding-top: 0; }
+/* The typed question keeps the placeholder's line height, so the composer holds y432 h134 while it is typed (was 138). */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage .dp-study-chat__composer-text { line-height: var(--text-meta-leading); }
+/* The flow stage restyles three things at rest (flows.css: no ring on the open segment, series-colored sample key, 16px
+   under the pinned count). The beat poster takes the same three, so it matches the frame its flow stops on. */
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-live__bar .dp-chart-stack__seg:not(.dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]) { box-shadow: none !important; }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="friday"] .dlg-sample-key { background: var(--dp-series-1); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--beat .dlg-stage__sample[data-side="unsure"] .dlg-sample-key { background: var(--dp-series-2); }
+:is(.dlg-short, .dlg-live-scope) .dlg-stage--clip.dlg-stage--beat .dlg-clip-sample { gap: 16px; }
+/* Desktop, before hydration: the poster is not yet measured, so center it at full height (the 112px is the stage's two
+   56px gutters) and the first paint is the final one. Not on narrow slots: the server renders the wide layout there, and
+   re-laying it out early counts as layout shift. */
+@container (min-width: 535px) {
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well { --still-pad: 112px; }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) { height: calc(var(--panel-h) + var(--still-pad)); }
+  :is(.dlg-short, .dlg-live-scope) .dlg-short-well--poster .dlg-live-still:not([data-measured]) .dlg-live-still__inner { right: 0; margin-inline: auto; }
+}
+/* Round 1211 C / r1218 ?prob=a: the Before panel moves left so three notes fit in a 157px gutter, two lines or fewer each.
+   Desktop only; phones keep the centred panel and show the list below. ?prob=b keeps the panel centered above a 3-step strip. */
+@media (min-width: 680px) {
+  .dlg-short .dlg-short-before--a .dlg-live-still { width: calc(423px + 2 * 56px); margin-left: -32px; }
+  .dlg-short .dlg-short-before--b .dlg-live-still { width: calc(423px + 2 * 56px); margin-inline: auto; }
+}
+.dlg-short .dlg-short-before--b > .dialogue-rachel-frame__pad { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: 20px; }
+.dlg-short .dlg-prob-strip { list-style: none; margin: 0 20px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+.dlg-short .dlg-prob-strip__item { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+.dlg-short .dlg-short-before--c > .dialogue-rachel-frame__pad { padding: 20px; }
+.dlg-short .dlg-prob-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--space-2); align-items: center; }
+.dlg-short .dlg-prob-split__panel { min-width: 0; }
+.dlg-short .dlg-prob-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.dlg-short .dlg-prob-rail__item { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-prob-strip { grid-template-columns: minmax(0, 1fr); margin: 0 12px; }
+  .dlg-short .dlg-prob-split { grid-template-columns: minmax(0, 1fr); }
+}
+/* Notes use P15's muted ink (violet is not approved, OQ 79). The doubled attribute outranks the violet default in s2-options.css. */
+.dlg-short.dialogue-case-study[data-s4][data-s4] { --dlg-annot-ink: var(--color-text-secondary); }
+/* A two-line note centres on its anchor, with the leader at its middle. */
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note { transform: translateY(-50%); }
+.dlg-short.dialogue-case-study[data-s4] .dlg-fig-note__leader { top: 50%; }
+/* Round 1211 D2: a question, then the ruled-out card and the kept card side by side, hairline between rows. */
+.dlg-short .dlg-short-pair { display: flex; flex-direction: column; gap: 16px; }
+.dlg-short .dlg-short-pair + .dlg-short-pair { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--color-border-subtle); }
+/* The pair borrows /dialogue's thin-miss and counts classes, then takes the whole 640 as two columns, 48 apart, at 1:1. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss { max-width: none; margin: 0; zoom: 1; }
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-thin-miss .dlg-match__tag { zoom: 1; }
+.dlg-short .dlg-short-pair .dlg-counts-x { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; align-items: start; }
+.dlg-short .dlg-short-pair .dlg-chart-sheet { margin: 0; }
+/* Every card fills its own column: the product panel's padding would inset the kept cards from the ruled-out ones. */
+.dlg-short.dialogue-case-study .dlg-short-pair .dlg-templates__panel { padding: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-short-pair .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+/* Counts stay at all times (TASTE Dec 9): keyboard focus does not swap a count for its percent here. */
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-count { opacity: 1; }
+.dlg-short .dlg-dx-denom .dp-chart-bars__row:focus-visible .dp-chart-bars__v-share { opacity: 0; }
+/* TASTE Dec 9: counts stay at all times (never swap to percents); display:none also keeps invisible percent text out of innerText. */
+.dlg-short .dp-chart-bars__v-share, .dlg-short .dp-chart-stack__lane-share { display: none; }
+/* Round 1211 D1: the live Study chat in its well. Fit height, so an opened side grows the panel downward only. */
+.dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-lanes__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+@media (max-width: 600px) { .dlg-short .dlg-short-lanes > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+/* The depth entry (C1 lane rows). The card is warm, as in the Paper frames, with a hairline under the sentence. */
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) { background: var(--dp-bg); }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-viz-card__inner { gap: 12px; }
+.dlg-short .dlg-live .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-title { padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-depth-entry__seg { padding: 0; border: 0; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+/* 6px of extra reach above the bar and below it. */
+.dlg-short .dlg-depth-entry__seg::before { content: ""; position: absolute; inset: -6px 0; }
+.dlg-short .dlg-depth-entry .dlg-depth-entry__seg:is(:hover, [data-hover], [data-press], [aria-expanded="true"]) { box-shadow: none; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"]:is([data-hover], [aria-expanded="true"]) { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+/* Hovering an OPEN segment goes one step darker than open (78%), pressing it one more (64%); the walkthrough cursor does the same. */
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][aria-expanded="true"][data-hover] { background: color-mix(in srgb, var(--dp-series-1) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][aria-expanded="true"][data-hover] { background: color-mix(in srgb, var(--dp-series-2) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="0"][aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--dp-series-1) 64%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry .dlg-depth-entry__seg[data-index="1"][aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--dp-series-2) 64%, var(--dp-ink)) !important; }
+.dlg-short .dlg-depth-entry__seg:focus-visible { outline: none; }
+/* The rows read as a plain legend at rest; they bleed 8px so their text lines up with the bar. */
+.dlg-short .dlg-depth-entry__rows { display: flex; flex-direction: column; gap: 2px; margin: 8px -8px 0; }
+.dlg-short .dlg-depth-entry__row { display: flex; align-items: center; gap: 8px; width: 100%; height: 36px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 0; border-radius: var(--dp-radius-chip); background: transparent; font-family: inherit; font-size: var(--ds-text-xs); line-height: 16px; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry__row:is([data-press], [data-flow-press]) { background: var(--dp-nav-active-bg); }
+/* An open row hovered goes one step darker than open; pressed, one more. The walkthrough cursor (data-flow-*) does the same. */
+.dlg-short .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]) { background: color-mix(in srgb, var(--dp-warm) 95%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 88%, var(--dp-ink)); }
+/* A light focus treatment: the row's own fill, the chevron and a hairline. */
+.dlg-short .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
+.dlg-short .dlg-depth-entry__swatch { width: 8px; height: 8px; flex: 0 0 8px; border-radius: var(--ds-radius-xs); }
+.dlg-short .dlg-depth-entry__label { flex: 1; min-width: 0; color: var(--dp-muted); }
+.dlg-short .dlg-depth-entry__count { font-weight: 600; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
+/* The chevron's slot is always there, so nothing moves when it appears. */
+.dlg-short .dlg-depth-entry__chev { display: inline-flex; flex: 0 0 12px; width: 12px; height: 12px; color: var(--dp-ink); opacity: 0; transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__chev svg { width: 12px; height: 12px; }
+.dlg-short .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { opacity: 1; }
+/* The walkthrough cursor hovers a row: its bar segment tints with it, as a real hover does (row and segment are one target). */
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-hover]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-hover]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 85%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 72%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-hover]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-hover]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 78%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"] { background: color-mix(in srgb, var(--dp-series-1) 64%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--dp-series-2) 64%, var(--dp-ink)) !important; }
+.dlg-short .dlg-depth-entry__sample { margin: 6px 8px 8px; }
+/* Phones and touch: 44px rows, and a faint chevron that is always there. */
+@media (hover: none), (max-width: 600px) {
+  .dlg-short .dlg-depth-entry__row { height: 44px; }
+  .dlg-short .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+  .dlg-short .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__chev { color: var(--dp-ink); }
+}
+@media (prefers-reduced-motion: reduce) { .dlg-short :is(.dlg-depth-entry__seg, .dlg-depth-entry__row, .dlg-depth-entry__chev) { transition: none; } }
+/* Round 1213 part 4 (kept for ?acc=b, which sets data-acc="b" on the root; a sets "a", c is the default and has its own block below).
+   b: a faint chevron at rest on desktop, one quiet tray around the open row and its sample, a closed hover that is lighter than open, and a live "+N more". */
+.dlg-short[data-acc="b"] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) .dlg-depth-entry__chev { color: var(--dp-ink); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__tray { border-radius: var(--dp-radius-chip); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 55%, transparent); }
+.dlg-short[data-acc="b"] .dlg-depth-entry__row[aria-expanded="true"]:not([data-hover], [data-press], [data-flow-hover], [data-flow-press]) { background: transparent; }
+.dlg-short[data-acc="b"] .dlg-depth-entry__foot { display: flex; }
+.dlg-short .dlg-depth-entry__end { margin: 0; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+
+/* Round 1214 part 1: accordion C, the default for every data type. These rules need [data-c] on .dlg-depth-entry (the split form under data-acc="c", and every
+   rows and flat form), so ?acc=a and ?acc=b keep the r1213 look. Geometry and steps are neon/HOVER.md, measured against the tokens already in use.
+   Alignment: the rows bleed 10px, the tray pads 4px and the row 6px, so the swatch, label and bar share one left edge and the chevron and bar one right edge.
+   Opening a row changes no x or y above it: the tray has the same 4px pad closed and open, and the ring paints with box-shadow only (T:79). */
+.dlg-short .dlg-depth-entry[data-c] { --acc-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__rows { gap: 2px; margin: calc(12px) calc(-1 * 10px) 0; }
+.dlg-short .dlg-depth-entry[data-c] > :not(.dlg-depth-entry__rows):not(.dlg-depth-pin):not(.dlg-live__bar) { margin-top: 12px; } /* the lead (thin flag) */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray { display: flex; flex-direction: column; padding: 4px; border-radius: var(--dp-radius-control); background: transparent; transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray[data-open] { background: var(--dp-warm); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row { height: 36px; padding: 0 6px; border-radius: var(--dp-radius-card); background: transparent; transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:focus-visible { outline: 1px solid var(--dp-border-strong); outline-offset: -1px; }
+/* Closed: hover and keyboard focus tint the row, press goes one step down to the nav fill. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-flow-hover], :focus-visible):not([aria-expanded="true"], [data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-warm) 65%, transparent); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-press], [data-flow-press]):not([aria-expanded="true"]) { background: var(--dp-nav-active-bg); }
+/* Open: the row sits on the warm tray with no fill of its own; hover is Hover A's 6% ink step, press its 12%. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"] { background: transparent; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]):not([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) { background: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-warm)); }
+/* Label, count and chevron. The chevron is there at rest on desktop and touch alike. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__label { transition: color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__chev { opacity: 1; color: var(--dp-faint); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"], :focus-visible) :is(.dlg-depth-entry__chev, .dlg-depth-entry__label) { color: var(--dp-ink); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"] .dlg-depth-entry__label { font-weight: var(--dp-weight-medium); }
+/* The open tray's sample: 6px in the sample plus the tray's 4px is the 10px under the pager and beside the cards. Quote cards are 8px inside the 14px tray. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__sample { margin: 0; padding: 6px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray .dp-clip-quote { padding: calc(10px) 12px; border-radius: var(--dp-radius-chip); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__tray .dp-clip-quote__time { white-space: nowrap; }
+.dlg-short .dlg-depth-entry[data-c] .dp-clip-quotes { padding-bottom: 0; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__end { padding: 8px 0 0; }
+/* The rows form: label, count and chevron on line 1, the row's own bar track on line 2. Long labels wrap; the count and chevron stay on line 1. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; column-gap: 8px; row-gap: 6px; align-items: start; height: auto; min-height: 44px; padding: 6px 6px 8px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__label { white-space: normal; overflow-wrap: break-word; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__count { white-space: nowrap; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row--bar .dlg-depth-entry__chev { margin-top: 2px; }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__track { grid-column: 1 / -1; display: block; height: 8px; border-radius: calc(var(--ds-radius-xs) * 2); background: var(--dp-series-track); transition: background-color var(--acc-t); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__fill { display: block; height: 8px; border-radius: calc(var(--ds-radius-xs) * 2); background: var(--row-fill); transition: background-color var(--acc-t); }
+/* The track would vanish on the warm tray, so a row that is hovered, pressed or open shows it on the surface fill. The bar follows the same steps as the segments. */
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-press], [data-flow-hover], [data-flow-press], [aria-expanded="true"]) .dlg-depth-entry__track { background: var(--dp-surface); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-hover], [data-flow-hover]):not([aria-expanded="true"], [data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 86%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:is([data-press], [data-flow-press]):not([aria-expanded="true"]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 74%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-hover], [data-flow-hover]):not([data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 84%, var(--dp-ink)); }
+.dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row[aria-expanded="true"]:is([data-press], [data-flow-press]) .dlg-depth-entry__fill { background: color-mix(in srgb, var(--row-fill) 70%, var(--dp-ink)); }
+/* Bar segments. Rest is the palette's own series fill. The open segment keeps that pure fill and gets a padded ring: 2px of the card's own fill, then a 1px ink line,
+   painted by box-shadow so nothing moves (T:79), above its neighbour. Its inner seam takes the 2px bar radius so the ring has no spikes. */
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg { --seg: var(--dp-series-1); transition: background-color var(--acc-t), box-shadow var(--acc-t); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[data-index="1"] { --seg: var(--dp-series-2); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg:is([data-hover]):not([aria-expanded="true"], [data-press]) { background: color-mix(in srgb, var(--seg) 86%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[data-press]:not([aria-expanded="true"]) { background: color-mix(in srgb, var(--seg) 74%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"] { background: var(--seg) !important; box-shadow: 0 0 0 2px var(--dp-bg), 0 0 0 3px var(--dp-ink); position: relative; z-index: 2; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]:first-child { border-radius: calc(var(--ds-radius-xs) * 2) var(--dp-radius-bar) var(--dp-radius-bar) calc(var(--ds-radius-xs) * 2); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"]:last-child { border-radius: var(--dp-radius-bar) calc(var(--ds-radius-xs) * 2) calc(var(--ds-radius-xs) * 2) var(--dp-radius-bar); }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"][data-hover]:not([data-press]) { background: color-mix(in srgb, var(--seg) 84%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg[aria-expanded="true"][data-press] { background: color-mix(in srgb, var(--seg) 70%, var(--dp-ink)) !important; }
+/* The walkthrough cursor hovers or presses a row: its segment takes the same step. */
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-hover]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-hover]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 86%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][data-flow-press]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][data-flow-press]:not([aria-expanded="true"])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 74%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-hover]:not([data-flow-press])) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-hover]:not([data-flow-press])) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 84%, var(--dp-ink)) !important; }
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="friday"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="0"],
+.dlg-short.dialogue-case-study .dlg-depth-entry[data-c]:has(.dlg-depth-entry__row[data-side-id="unsure"][aria-expanded="true"][data-flow-press]) .dlg-depth-entry__seg[data-index="1"] { background: color-mix(in srgb, var(--seg) 70%, var(--dp-ink)) !important; }
+/* The pinned header: the finding sentence and its bar stay at the top of a scrolling thread (the clip walkthrough, #ask) on the card's own fill, bleeding to the
+   card's edges so nothing shows through at the sides or above. overflow: clip (not hidden) so the card is not itself a scroller and the sticky reaches the thread. */
+.dlg-short .dp-chart-viz-card:has(.dlg-depth-entry[data-pinned]) { overflow: clip; }
+.dlg-short .dlg-depth-pin { position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 12px; margin: -16px -16px -4px; padding: 16px 16px 4px; background: var(--dp-bg); border-bottom: 1px solid transparent; transition: border-color var(--acc-t, 150ms); }
+.dlg-short .dlg-depth-pin[data-stuck] { border-bottom-color: var(--dp-border); }
+/* The paged footer: the label, then previous and next at the same x on every page. Only the active page renders, so the tray hugs it. */
+.dlg-short .dlg-depth-entry__qt { display: flex; flex-direction: column; }
+.dlg-short .dlg-depth-entry__pager { display: flex; align-items: center; gap: 4px; min-height: 28px; margin-top: 8px; font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+.dlg-short .dlg-depth-entry__pager-label { flex: 1; font-variant-numeric: tabular-nums; }
+.dlg-short .dlg-depth-entry__pager-btn { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--dp-radius-chip); background: transparent; color: var(--dp-ink); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-depth-entry__pager-btn svg { width: 12px; height: 12px; }
+.dlg-short .dlg-depth-entry__pager-btn[data-acc-prev] svg { transform: rotate(-90deg); }
+.dlg-short .dlg-depth-entry__pager-btn[data-acc-next] svg { transform: rotate(-90deg); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):is(:hover, [data-flow-hover]) { background: color-mix(in srgb, var(--dp-ink) 8%, transparent); }
+.dlg-short .dlg-depth-entry__pager-btn:not(:disabled):is(:active, [data-flow-press]) { background: var(--dp-nav-active-bg); }
+.dlg-short .dlg-depth-entry__pager-btn:disabled { color: var(--dp-faint); cursor: default; }
+.dlg-short .dlg-depth-entry__pager-btn:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+/* The thin answer's two people: plain rows, so no hover, no pointer, no pill. */
+.dlg-short .dlg-depth-entry__person { padding: calc(10px) 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-surface); cursor: default; }
+.dlg-short .dlg-depth-entry__person .dp-clip-quote__who { margin: 0; }
+@media (hover: none), (max-width: 600px) {
+  .dlg-short .dlg-depth-entry[data-c] .dlg-depth-entry__row:not(.dlg-depth-entry__row--bar) { height: 44px; }
+  .dlg-short .dlg-depth-entry__pager-btn { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short :is(.dlg-depth-entry__tray, .dlg-depth-entry__pager-btn, .dlg-depth-entry__track, .dlg-depth-entry__fill, .dlg-depth-entry__label, .dlg-depth-pin) { transition: none; }
+  .dlg-short.dialogue-case-study .dlg-depth-entry[data-c] .dlg-depth-entry__seg { transition: none; }
+}
+/* Round 1211 E: the ask demo. A fixed panel (448 x 600, or the full slot x 560 when narrow), so the page never moves as
+   answers arrive; only the thread inside scrolls. */
+.dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { width: 100%; }
+.dlg-short.dialogue-case-study .dlg-short-ask__panel { width: 100%; max-width: 448px; margin-inline: auto; background: transparent; overflow: visible; }
+.dlg-short .dlg-short-ask .dp-study-chat { height: 600px; }
+@container (max-width: 534.98px) { .dlg-short .dlg-short-ask .dp-study-chat { height: 560px; } }
+@media (max-width: 600px) { .dlg-short [data-short-slot="demo"] .dlg-short-ask > .dialogue-rachel-frame__pad { padding-inline: 0; } }
+.dlg-short .dlg-short-ask .dp-querying { white-space: nowrap; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-ask .dp-querying { gap: 4px; padding-inline: 12px; font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying :is(.dp-querying__label, .dp-querying__count) { font-size: var(--ds-text-xs); }
+  .dlg-short .dlg-short-ask .dp-querying__chev { margin: 0; }
+}
+.dlg-short .dlg-ask__input { display: block; width: 100%; padding: 0; border: 0; resize: none; background: transparent; outline: none; font-family: inherit; font-size: var(--text-body-size); line-height: var(--text-meta-leading); }
+.dlg-short .dlg-ask__input::placeholder { color: var(--dp-muted); }
+.dlg-short .dlg-ask__send { padding: 0; border: 0; cursor: pointer; }
+.dlg-short .dlg-ask__send:not(:disabled) { opacity: 1; }
+/* Enabled Send: the same hover and press as the Study composer's send (dialogue-product.css, .dlg-live__send[data-ready]). */
+.dlg-short .dlg-ask__send { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-ask__send:not(:disabled):hover { background: color-mix(in srgb, var(--dp-ink) 78%, var(--dp-surface)); }
+.dlg-short .dlg-ask__send:not(:disabled):active { background: color-mix(in srgb, var(--dp-ink) 60%, var(--dp-surface)); transform: scale(0.94); }
+.dlg-short .dlg-ask__send:disabled { cursor: default; }
+.dlg-short .dlg-ask__send:focus-visible { outline: 2px solid var(--dp-brand); outline-offset: 2px; }
+.dlg-short .dlg-ask__none { margin: 0; color: var(--dp-ink); }
+.dlg-short .dlg-ask__flag { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dlg-short .dlg-ask__flag > .dp-chart-viz-card { align-self: stretch; }
+.dlg-short .dlg-ask__label { margin: 8px 0 0; font-size: var(--ds-text-sm); line-height: 20px; color: var(--dp-muted); }
+.dlg-short.dialogue-case-study .dlg-ask__acc { background: transparent; overflow: clip; } /* clip, not hidden: the pinned finding sentence is sticky inside it */
+/* Phones: the demo takes the Paper 390 frames' 20px panel padding, so the querying row stays on one line. */
+@media (max-width: 600px) { .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 20px; } }
+@media (max-width: 374.98px) {
+  .dlg-short .dlg-short-ask .dp-study-chat.dlg-live { --dp-chat-pad: 8px; }
+  .dlg-short .dlg-short-ask .dlg-live .dp-querying { padding-inline: 8px; }
+}
+/* The thread's top edge fades, once scrolled, so a question bubble never runs hard under "Answering questions about this study". */
+.dlg-short .dlg-short-ask .dp-study-chat__scroll[data-scrolled] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 14px); mask-image: linear-gradient(to bottom, transparent 0, black 14px); }
+/* Chips never end on a lone word. */
+.dlg-short .dlg-short-ask .dlg-empty .dlg-suggest { text-wrap: pretty; }
+/* Round 1211 hover options for the quote rows and play chip, off unless ?hover=a|b|c sets data-qhover (ShortHoverSwitch).
+   The colour tokens sit on the row, not the root: --dp-* is defined inside the product root, below .dlg-short. */
+/* Option A, tonal. */
+.dlg-short[data-qhover="a"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-chip: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); --qh-chip-press: color-mix(in srgb, var(--dp-ink) 12%, var(--dp-warm)); --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { transition: background-color var(--qh-t), color var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--qh-chip); color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-nav-active-bg); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--qh-chip-press); color: var(--dp-ink); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="a"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+/* Option B, raised pill. */
+.dlg-short[data-qhover="b"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { box-shadow: inset 0 0 0 1px transparent; transition: background-color var(--qh-t), color var(--qh-t), box-shadow var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-border); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-nav-active-bg); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-ink); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="b"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+/* Option C, edge-led. */
+.dlg-short[data-qhover="c"] { --qh-t: 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote { --qh-chip-press: color-mix(in srgb, var(--dp-ink) 6%, var(--dp-warm)); --qh-ring: color-mix(in srgb, var(--dp-brand) 28%, transparent); position: relative; cursor: pointer; outline: none; transition: background-color var(--qh-t), border-color var(--qh-t), box-shadow var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote::before { content: ""; position: absolute; inset: -5px -1px; }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-dur { transition: background-color var(--qh-t), color var(--qh-t), opacity var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote .dlg-play-clip__icon { transition: opacity var(--qh-t); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) { background: var(--dp-surface); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):is(:hover, :focus-visible) .dlg-dur[data-play] { background: var(--dp-warm); color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active { background: var(--dp-warm); border-color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:not(.dp-clip-quote--selected):active .dlg-dur[data-play] { background: var(--qh-chip-press); color: var(--dp-ink); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote:focus-visible { box-shadow: 0 0 0 3px var(--qh-ring); }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected { cursor: default; }
+.dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote--selected:hover { background: var(--dp-warm); border-color: var(--dp-border); }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote,
+  .dlg-short[data-qhover="c"] :is(.dlg-live__sample, .dlg-stage:not(.dlg-stage--still)) .dp-clip-quote :is(.dlg-dur, .dlg-play-clip__icon) { transition: none; }
+}
+
+/* Round 1211: Before, the design decisions and the interactive demo read as three parts. A part heading is a hairline and one label;
+   each decision after the first is set apart by a hairline and space. */
+.dlg-short .dlg-short-part { margin: var(--space-5) 0 var(--space-6); padding-top: var(--space-2); border-top: 1px solid var(--dlg-guide-rule); }
+.dlg-short .dlg-short-part__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-22); line-height: 30px; color: var(--color-text-primary); }
+.dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-6); border-top: 1px solid var(--dlg-guide-rule); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-part { margin: var(--space-3) 0 var(--space-4); }
+  .dlg-short .dlg-short-decision + .dlg-short-decision { padding-top: var(--space-4); }
+}
+
+/* ───────── r1214 part 2: one page structure ─────────
+   One gap rule for every section (existing space tokens): kicker to h2 8, head to body 16, body to figure 24, figure to caption 16,
+   sub-decision 48 (32 at 600px and under). Every element after the first in a section sets its own margin-top, and nothing sets a bottom
+   margin, so the gap between two things is the same wherever they sit. Text is 65ch at most; figures keep the 640 lock. */
+.dlg-short.dialogue-case-study .dialogue-cs-section { --gap-head: var(--space-2); --gap-fig: var(--space-3); --gap-sub: var(--space-5); }
+@media (max-width: 600px) { .dlg-short.dialogue-case-study .dialogue-cs-section { --gap-sub: var(--space-4); } }
+.dlg-short.dialogue-case-study .dialogue-cs-section :is(.cs-kicker, .cs-claim-h2, .cs-status-line, .cs-prose, .cs-rule-head, .cs-caption, .cs-figure, .dlg-short-fighead, .dlg-short-beats, .dlg-short-key, .dlg-short-notes, .dlg-short-measure, .dlg-short-tiles) { margin-bottom: 0; }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > * + * { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-claim-h2 { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-status-line { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > :is(.cs-figure, .dlg-short-slot, .dlg-short-beats, .dlg-short-fighead, .dlg-short-key) { margin-top: var(--gap-fig); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-fighead + :is(.cs-figure, .dlg-short-slot, .dlg-short-fighead) { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > :is(.cs-rule-head, .dlg-short-measure) { margin-top: var(--gap-sub); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-lead { margin-top: var(--space-4); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .cs-caption { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dialogue-cs-section > * > .dlg-short-notes { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dlg-short-measure > * + * { margin-top: var(--gap-head); }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-lead { margin-top: 0; }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-tiles { margin-top: var(--space-1); }
+.dlg-short.dialogue-case-study .dlg-short-measure > .dlg-short-measure__kicker { margin-top: var(--gap-fig); }
+.dlg-short.dialogue-case-study :is(.cs-prose, .dlg-short-line, .cs-caption, .cs-status-line) { max-width: 65ch; }
+.dlg-short.dialogue-case-study .dialogue-cs-section .cs-rule-head { max-width: 65ch; }
+.dlg-short .dlg-short-slot:empty { display: none; }
+.dlg-short .dlg-short-lead .cs-rule-head__num { display: none; }
+
+/* The head above a figure: a tag in caption ink, then what the figure shows. */
+.dlg-short .dlg-short-fighead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); max-width: 640px; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-primary); }
+.dlg-short .dlg-short-fighead__tag { color: var(--color-text-primary); }
+/* The short line after the step word, and a reason under the head, are muted. */
+.dlg-short .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), .dlg-short .dlg-strip__mark .dlg-short-fighead__text { font-family: var(--font-sans); font-weight: 400; color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), html[data-theme="dark"] .dlg-short .dlg-strip__mark .dlg-short-fighead__text { color: var(--dlg-dark-muted); }
+.dlg-short .dlg-short-fighead__line { flex-basis: 100%; }
+
+/* Goal and Challenge: two short beats side by side, stacked at 600px and under. */
+.dlg-short .dlg-short-beats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); row-gap: var(--space-3); max-width: 640px; }
+.dlg-short .dlg-short-beat { min-width: 0; }
+.dlg-short .dlg-short-beat__label { margin: 0 0 var(--space-1); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-beat__label { color: var(--dlg-dark-muted); }
+.dlg-short.dialogue-case-study .dlg-short-beat .cs-prose { max-width: none; margin: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-short-beats { grid-template-columns: minmax(0, 1fr); } }
+
+/* The Before notes: gutter notes above 600px, a list under the figure at 600px and under. */
+.dlg-short .dlg-short-notes { display: none; list-style: none; margin: var(--space-2) 0 0; padding: 0; max-width: 65ch; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-secondary); }
+.dlg-short .dlg-short-notes li + li { margin-top: var(--space-1); }
+@media (max-width: 600px) { .dlg-short .dlg-short-notes { display: block; } }
+
+/* The key under the live card: three plain lines in caption type. */
+.dlg-short .dlg-short-key { list-style: none; padding: 0; max-width: 65ch; font-size: var(--fs-meta); line-height: 1.5; color: var(--color-text-secondary); }
+.dlg-short .dlg-short-key li + li { margin-top: var(--space-1); }
+
+/* Learnings: a lead is an h3 in the numbered head's type, without the number. */
+.dlg-short .dlg-short-lead { display: block; }
+
+/* Measuring success: four numbered tiles on the figure ground (numbers by CSS counter), 2 x 2 at 1440, one column at 600px and under. */
+.dlg-short .dlg-short-tiles { list-style: none; padding: 0; counter-reset: dlg-tile; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); max-width: 640px; }
+.dlg-short .dlg-short-tile { counter-increment: dlg-tile; display: flex; align-items: baseline; gap: var(--space-1); min-width: 0; padding: var(--space-2); border-radius: var(--radius-control); background: var(--figure-well-dialogue); box-shadow: inset 0 0 0 1px var(--figure-well-border); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.dlg-short .dlg-short-tile__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dlg-short .dlg-short-tile__label { font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-short-tile__why { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-short-tile::before { content: counter(dlg-tile); flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--caption-ink); }
+html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-dark-muted); }
+@media (max-width: 600px) { .dlg-short .dlg-short-tiles { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sections: the same section gap under each, and 96px of room above when a TOC item scrolls to one (the old inline style, now a rule). */
+.dlg-short .dialogue-cs-section { padding-bottom: 0; margin-bottom: var(--dialogue-section-gap); scroll-margin-top: var(--space-8); }
+.dlg-short .cs-takeaway { scroll-margin-top: var(--space-8); }
+
+/* ───────── r1214 part 3: diagrams and annotated visuals ─────────
+   Figure ground: the DialogueRachelFrame well. Nodes: the surface fill, a 1px hairline, an 8px radius. Arrows are inline SVG, 1.5px, fixed size heads. Text is 12px or more
+   (the Paper images and the scaled product stills are pictures of product UI, so their inner text is not diagram text). Chart marks come from the chart tokens, in the product's own chart parts. */
+.dlg-short .dlg-short-slot > .cs-figure { margin: 0; }
+/* Muted ink in a figure is the secondary text color: the caption ink falls just under 4.5:1 on the well. */
+.dlg-short .dlg-fig { --node-bg: var(--color-badge-bg); --node-line: var(--dlg-guide-rule); --ink-muted: var(--color-text-secondary); }
+.dlg-short .dlg-fig .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), .dlg-short .dlg-fig .dlg-strip__mark .dlg-short-fighead__text, html[data-theme="dark"] .dlg-short .dlg-fig .dlg-short-fighead :is(.dlg-short-fighead__text, .dlg-short-fighead__line), html[data-theme="dark"] .dlg-short .dlg-fig .dlg-strip__mark .dlg-short-fighead__text { color: var(--ink-muted); }
+.dlg-short .dlg-fig__node { box-sizing: border-box; min-width: 0; background: var(--node-bg); border: 1px solid var(--node-line); border-radius: var(--radius-control); }
+.dlg-short .dlg-fig__title { display: block; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.35; color: var(--color-text-primary); }
+.dlg-short .dlg-fig__sub { display: block; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__cardhead { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__arrow { display: block; flex: 0 0 auto; color: var(--ink-muted); }
+.dlg-short .dlg-fig .dlg-short-fighead { margin: 0 0 var(--space-1); max-width: none; }
+.dlg-short .dlg-fig ul, .dlg-short .dlg-fig ol { list-style: none; margin: 0; padding: 0; }
+
+/* D1: four nodes, arrows between, one return wire under them with its label. */
+.dlg-short .dlg-flow4 { display: grid; grid-template-columns: repeat(7, auto); grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); column-gap: var(--space-1); align-items: stretch; }
+.dlg-short .dlg-flow4__node { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+.dlg-short .dlg-flow4__node[data-accent] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-flow4__arrow { display: flex; align-items: center; justify-content: center; }
+.dlg-short .dlg-flow4__wire { position: relative; height: 24px; margin: 0 calc((100% - 120px) / 8); border: 1.5px solid var(--ink-muted); border-top: 0; border-radius: 0 0 var(--radius-control) var(--radius-control); color: var(--ink-muted); }
+.dlg-short .dlg-flow4__head { position: absolute; left: 0; top: 0; transform: translate(-7.25px, -3px); display: block; }
+.dlg-short .dlg-flow4__back { position: relative; display: flex; align-items: center; gap: var(--space-1); width: max-content; max-width: 100%; margin: calc(-1 * 10px) auto 0; padding: 0 var(--space-1); background: var(--figure-well); font-size: var(--dlg-fs-13); line-height: 20px; color: var(--ink-muted); }
+.dlg-short .dlg-flow4__ret { display: none; flex: 0 0 auto; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-flow4 { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .dlg-short .dlg-flow4__arrow { height: 28px; }
+  .dlg-short .dlg-flow4__arrow .dlg-fig__arrow { transform: rotate(90deg); }
+  .dlg-short .dlg-flow4__wire { display: none; }
+  .dlg-short .dlg-flow4__back { width: auto; margin: var(--space-2) 0 0; padding: 0; background: none; }
+  .dlg-short .dlg-flow4__ret { display: block; }
+}
+
+/* D2: three compact research findings (1 x 3 on desktop, stacked on mobile). */
+.dlg-short .dlg-tiles4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); }
+@media (max-width: 600px) { .dlg-short .dlg-tiles4 { grid-template-columns: minmax(0, 1fr); } }
+.dlg-short .dlg-tiles4__tile { display: flex; flex-direction: column; gap: 4px; padding: var(--space-2); }
+.dlg-short .dlg-tiles4__num { font-family: Georgia, serif; font-weight: 500; font-size: var(--dlg-fs-28); line-height: 34px; color: var(--color-text-primary); }
+.dlg-short .dlg-tiles4__text { font-size: var(--fs-meta); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-tiles4__src { margin-top: auto; padding-top: 4px; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-map { display: grid; grid-template-columns: minmax(0, 1.15fr) 40px minmax(0, 1fr); align-items: stretch; margin-top: var(--space-3); }
+.dlg-short .dlg-map > section { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dlg-short .dlg-map__card { padding: 12px 16px; gap: 0 !important; }
+.dlg-short .dlg-map__card .dlg-fig__cardhead { padding-bottom: 8px; }
+.dlg-short .dlg-map__rows { display: flex; flex-direction: column; }
+.dlg-short .dlg-map__row { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--node-line); }
+.dlg-short .dlg-map__q { font-size: var(--fs-meta); line-height: 1.35; color: var(--color-text-primary); }
+.dlg-short .dlg-map__who { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-map__arrow { display: flex; align-items: center; justify-content: center; padding-top: 24px; }
+.dlg-short .dlg-map__righthead { padding: 0 0 0 2px; }
+.dlg-short .dlg-map__node { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 12px 16px; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-tiles4__num { font-size: var(--dlg-fs-22); line-height: 28px; }
+  .dlg-short .dlg-map { grid-template-columns: minmax(0, 1fr); }
+  .dlg-short .dlg-map__arrow { height: 32px; padding: 0; }
+  .dlg-short .dlg-map__arrow .dlg-fig__arrow { transform: rotate(90deg); }
+}
+
+/* D3: the real answer card, static, at its natural width on the left; the callouts sit in the right gutter level with their zones. */
+.dlg-short .dlg-fig__card { width: calc(423px); max-width: 100%; }
+.dlg-short .dlg-fig__card .dialogue-product-root { background: transparent; overflow: visible; }
+.dlg-short .dlg-fig__card .dlg-depth-entry__row { cursor: default; }
+.dlg-short .dlg-short-notes--num { list-style: decimal; padding-left: 20px; }
+/* D5 and D6: the counts figures. */
+.dlg-short .dlg-fig__explored .dlg-thin-miss { max-width: none; margin: 0; zoom: 1; }
+.dlg-short .dlg-fig__explored .dlg-counts-x { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-fig__explored .dlg-counts-x { align-items: stretch; }
+.dlg-short .dlg-fig__explored .dlg-match__half { display: flex; flex-direction: column; min-width: 0; }
+.dlg-short .dlg-fig__explored .dlg-match__half > .dlg-edge__panel { flex: 1 1 auto; }
+.dlg-short .dlg-fig__explored .dlg-edge__panel > .dp-chart-viz-card { flex: 1 1 auto; }
+.dlg-short .dlg-fig__explored .dlg-templates__panel, .dlg-short .dlg-fig__explored .dlg-mini { padding: 0; }
+.dlg-short.dialogue-case-study .dlg-fig .dlg-match__tag { zoom: 1; margin: 0 0 var(--space-1); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.5; max-width: none; color: var(--color-text-primary); }
+.dlg-short .dlg-fig .dlg-match__note { margin: var(--space-1) 0 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-fig__final { max-width: 448px; margin: var(--space-3) auto 0; }
+.dlg-short .dlg-fig__final .dlg-fig__card { width: 100%; max-width: 448px; }
+@media (max-width: 600px) { .dlg-short .dlg-fig__explored .dlg-counts-x { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+.dlg-short .dlg-fig__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-fig__col { min-width: 0; }
+@media (max-width: 600px) { .dlg-short .dlg-fig__two { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+/* 1.2: the live bar takes the Paper crop's proportions (812 x 152): same bar inset, height and legend row, scaled to the column. */
+.dlg-short .dlg-pal__crop, .dlg-short .dlg-pal__livewrap { container-type: inline-size; aspect-ratio: 812 / 152; border-radius: var(--radius-control); overflow: hidden; background: var(--color-badge-bg); }
+.dlg-short .dlg-paper--flat { width: 100%; border-radius: var(--radius-control); overflow: hidden; }
+.dlg-short .dlg-pal__live { box-sizing: border-box; width: 100%; height: 100%; padding: 1.97cqw 3.94cqw 0; background: var(--dp-card); overflow: visible; }
+.dlg-short .dlg-pal__live .dp-chart-stack { gap: 0; }
+.dlg-short .dlg-pal__live .dp-chart-stack__bar { height: 5.79cqw; min-height: 0; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lanes { margin-top: 4.85cqw; flex-wrap: nowrap; gap: 8px; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lanes * { font-size: var(--ds-text-xs); line-height: 16px; }
+.dlg-short .dlg-pal__live .dp-chart-stack__lane-share { display: none; }
+
+/* D7b: a live still, scaled to its column and cut between lines of text, to the control and the answer head. */
+.dlg-short .dlg-crop { --cut-h: 240px; position: relative; height: var(--cut-h); overflow: hidden; border-radius: var(--radius-control); background: var(--color-badge-bg); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-crop .dp-side-sample, .dlg-short .dlg-crop .dp-chart-title, .dlg-short .dlg-crop .dp-user-bubble { display: none; }
+.dlg-short .dlg-crop__inner { width: calc(100% * 535 / 423); margin-left: calc(-100% * 56 / 423); margin-top: var(--cut-top, 0px); }
+.dlg-short .dlg-crop:not([data-cut]) { visibility: hidden; }
+
+/* D7c, D9: Paper panels. The radius scales with the width (28px at 896) and the shadow is the chat panel's. */
+.dlg-short .dlg-paper { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; cursor: zoom-in; }
+.dlg-short .dlg-paper img { display: block; width: 100%; height: auto; }
+.dlg-short .dlg-paper:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 3px; }
+.dlg-short .dlg-paper--panel { border-radius: 3.125% / 2.3%; overflow: hidden; box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-paper--card { border-radius: 2.6% / 3.9%; overflow: hidden; box-shadow: 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+/* r1218 (Mudit pinned note 4): 2x2 grid (~288px panels — 4x area vs old 4x1 strip) so edge states read cleanly at 1440. */
+.dlg-short .dlg-strip--states { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+.dlg-short .dlg-strip__item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-strip__frame { position: relative; margin-bottom: 4px; }
+.dlg-short .dlg-strip__label { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-strip__mark { display: flex; align-items: center; gap: 6px; min-height: 20px; margin: 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-strip__mark:empty { display: none; }
+.dlg-short .dlg-ring { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-sizing: border-box; border: 1.5px solid var(--color-text-primary); border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-bg) 85%, transparent); pointer-events: none; }
+html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color: var(--color-bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-text-primary) 85%, transparent); }
+.dlg-short .dlg-ring--key { position: static; flex: 0 0 16px; margin: 0; border-color: var(--color-text-primary); box-shadow: none; }
+@media (max-width: 600px) { .dlg-short .dlg-strip, .dlg-short .dlg-strip--states { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
+/* D7d: dropped entry explorations (?d2=a|b: compact 3-up horizontal strip with Hover-vs-Touch micro-toggle; 1 col at <=600px). */
+.dlg-short .dlg-entries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-entries--3up .dlg-entries__row { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dlg-short .dlg-entries__media { position: relative; }
+.dlg-short .dlg-entries__row[data-touch-lost] .dlg-paper img { opacity: 0.32; transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-entries__lost { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--color-text-primary); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; text-align: center; color: var(--color-text-primary); pointer-events: none; }
+.dlg-short .dlg-entries__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
+.dlg-short .dlg-mini-toggle { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-secondary); cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-mini-toggle[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); color: var(--color-text-primary); }
+.dlg-short .dlg-mini-toggle:active { transform: scale(0.97); }
+.dlg-short .dlg-mini-toggle:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-paper--thumb { aspect-ratio: 928 / 620; background: var(--color-badge-bg); }
+.dlg-short .dlg-paper--thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-entries__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-entries__tag { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-mini-toggle:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
+}
+@media (max-width: 600px) {
+  .dlg-short .dlg-entries { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+}
+
+/* D4: four chart templates. A mini chart from the chart tokens, the form and its question, then the basis. */
+.dlg-short .dlg-tpl { display: flex; flex-direction: column; gap: var(--space-1); }
+.dlg-short .dlg-tpl__row { display: grid; grid-template-columns: 224px minmax(0, 1fr) 150px; gap: var(--space-3); align-items: center; padding: var(--space-2); }
+.dlg-short .dlg-tpl__chart { box-sizing: border-box; width: 100%; padding: 8px 12px; border: 1px solid var(--dp-border); border-radius: var(--dp-radius-chip); background: var(--dp-bg); overflow: visible; pointer-events: none; }
+.dlg-short .dlg-tpl__chart .dp-chart-stack__lanes { flex-wrap: wrap; gap: 2px 12px; }
+.dlg-short .dlg-tpl__what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dlg-short .dlg-tpl__q { color: var(--color-text-secondary); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-tpl__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* 2.3 key: three short notes under the live card, each under its own hairline. */
+.dlg-short .dlg-short-key { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); max-width: 640px; }
+.dlg-short .dlg-short-key li { margin: 0 !important; padding-top: var(--space-1); border-top: 1px solid var(--dlg-guide-rule); font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--caption-ink); }
+@media (max-width: 600px) { .dlg-short .dlg-short-key { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } }
+/* The product CSS takes the padding off any frame that holds a .dlg-demo (the hero and posters); a figure frame here keeps its 20px. */
+.dlg-short.dialogue-case-study .cs-figure .dialogue-rachel-frame.dlg-fig:has(.dlg-demo) > .dialogue-rachel-frame__pad { padding: 20px; }
+.dlg-short .dlg-crop { margin-top: var(--space-1); }
+@media (min-width: 601px) { .dlg-short .dlg-fig--pairs .dlg-short-fighead { min-height: 72px; align-content: flex-start; } }
+
+/* ───────── r1216 part 2: speed-vs-depth layers, depth arc, every callouts, accordion A/B -> C, edge notes ───────── */
+.dlg-short .dlg-fig--layers { display: flex; flex-direction: column; gap: var(--space-2); }
+.dlg-short .dlg-layers__before { display: flex; align-items: baseline; gap: var(--space-1); padding: 8px 12px; border-radius: var(--radius-control); background: var(--node-bg); border: 1px solid var(--node-line); }
+.dlg-short .dlg-layers__after { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-2); }
+.dlg-short .dlg-layers__head { display: flex; align-items: baseline; gap: var(--space-1); padding: 0 2px; }
+.dlg-short .dlg-layers__tag { flex: 0 0 auto; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-layers__tag--kept { color: var(--color-text-primary); }
+.dlg-short .dlg-layers__steps { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); column-gap: var(--space-1); align-items: stretch; }
+.dlg-short .dlg-layers__arrow { display: flex; align-items: center; justify-content: center; }
+.dlg-short .dlg-layers__node { display: flex; flex-direction: column; gap: 4px; padding: 12px; }
+.dlg-short .dlg-layers__kicker { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-layers__before, .dlg-short .dlg-layers__head { flex-direction: column; gap: 2px; }
+  .dlg-short .dlg-layers__steps { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .dlg-short .dlg-layers__arrow { height: 28px; }
+  .dlg-short .dlg-layers__arrow .dlg-fig__arrow { transform: rotate(90deg); }
+}
+
+.dlg-short .dlg-jump { margin: var(--space-2) 0 0; font-size: var(--fs-meta); line-height: 1.5; }
+.dlg-short .dlg-jump__link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 4px; }
+.dlg-short .dlg-jump__link:hover { color: var(--color-text-secondary); }
+.dlg-short .dlg-jump__link:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; border-radius: var(--radius-control); }
+
+/* D7-arc: compact 4-step plain-English visual strip at the top of #depth (step numbers via CSS counter). */
+.dlg-short .dlg-arc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; counter-reset: arc; }
+.dlg-short .dlg-arc__node { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; counter-increment: arc; }
+.dlg-short .dlg-arc__node::before { content: counter(arc); width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--figure-well-dialogue); border: 1px solid var(--node-line); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.dlg-short .dlg-arc__node[data-kept] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-arc { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* D7e (r1219): Real Dialogue UI Accordion A/B vs Final C Flow Lab (zero grey wireframes). */
+.dlg-short .dlg-acc-lab { display: flex; flex-direction: column; gap: var(--space-2); }
+.dlg-short .dlg-acc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; max-width: 448px; width: 100%; margin-inline: auto; }
+.dlg-short .dlg-fig--acc-split .dlg-acc-bar { max-width: none; }
+.dlg-short .dlg-acc-status { font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-acc-status[data-pinned] { color: var(--color-text-primary); }
+.dlg-short .dlg-acc-bar__acts { display: inline-flex; align-items: center; gap: 6px; }
+.dlg-short .dlg-acc-act { padding: 4px 12px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-primary); cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-act[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-act:active { transform: scale(0.97); }
+.dlg-short .dlg-acc-act:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+
+.dlg-short .dlg-acc-lab__stage { width: 100%; max-width: 448px; margin-inline: auto; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--node-line); box-shadow: var(--shadow-chat); overflow: hidden; transition: border-color 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-lab__stage[data-final] { border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-lab__scroll { flex: none; height: 384px; overflow-y: auto; overscroll-behavior: contain; padding: 12px; box-sizing: border-box; background: var(--color-bg); }
+.dlg-short .dlg-acc-lab__scroll--compact { flex: none; height: 320px; padding: 8px; }
+.dlg-short .dlg-acc-lab__root { overflow: clip; }
+.dlg-short .dlg-acc-lab__root .dp-chart-viz-card { background: var(--dp-bg); }
+.dlg-short .dlg-acc-lab__root .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-title { padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin { top: 0; }
+
+/* Real Dialogue UI for Dropped Accordion A (unpinned, uncontained) and B (boxed tray, still unpinned). */
+.dlg-short .dlg-acc-legacy { display: flex; flex-direction: column; gap: 12px; }
+.dlg-short .dlg-acc-legacy .dp-chart-title { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-acc-legacy__group { display: flex; flex-direction: column; gap: 8px; }
+.dlg-short .dlg-acc-legacy__group--tray { padding: 8px; border-radius: var(--dp-radius-control); background: var(--dp-warm); }
+.dlg-short .dlg-acc-legacy__row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; font-size: var(--ds-text-xs); line-height: 16px; }
+/* r1219 Opus: no dimming on the closed row; at rest in the split it is read text and 0.72 opacity fell under AA (3.61:1). */
+.dlg-short .dlg-acc-legacy__row--closed { opacity: 1; }
+.dlg-short .dlg-acc-legacy__quotes { display: flex; flex-direction: column; gap: 8px; padding-bottom: 0; }
+.dlg-short .dlg-acc-legacy__quotes .dp-clip-quote { padding: 8px 12px; border-radius: var(--dp-radius-chip); cursor: default; }
+.dlg-short .dlg-acc-legacy__more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dlg-short .dlg-acc-legacy__more .dp-source-pill { border-style: dashed; }
+.dlg-short .dlg-acc-legacy__more[data-dead] .dp-source-pill { animation: dlg-dead-shake 240ms cubic-bezier(0.23, 1, 0.32, 1); border-color: var(--dp-ink); }
+.dlg-short .dlg-acc-legacy__dead-note { font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+
+@keyframes dlg-dead-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* 3-column interactive comparison rail under the 448px lab (1 col at <=600px). */
+.dlg-short .dlg-acc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.dlg-short .dlg-acc-rail__btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: left; font: inherit; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-rail__btn[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-rail__btn:active { transform: scale(0.98); }
+.dlg-short .dlg-acc-rail__btn:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+
+/* ?d2=b: Synchronized side-by-side real-UI scroll split. */
+.dlg-short .dlg-acc-split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+.dlg-short .dlg-acc-split__col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dlg-short .dlg-acc-split__col .dlg-acc-lab__scroll { border-radius: var(--radius-control); border: 1px solid var(--node-line); box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-acc-split__col--final .dlg-acc-lab__scroll { border-color: var(--color-text-primary); }
+
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-acc-act:hover,
+  .dlg-short .dlg-acc-rail__btn:hover { border-color: var(--color-text-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-acc-legacy__more[data-dead] .dp-source-pill { animation: none; }
+  .dlg-short :is(.dlg-acc-act, .dlg-acc-rail__btn, .dlg-mini-toggle, .dlg-paper--thumb img) { transition: none; }
+}
+@media (max-width: 600px) {
+  .dlg-short .dlg-acc-grid,
+  .dlg-short .dlg-acc-split-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* ───────── r1219 Opus: D1 "one card, three shapes" (?d1=a). The rejected hatching and 225 + 75 = 300 bracket are gone (Mudit, Dec 17).
+   One real answer card morphs: two columns lie down into two rows, then the 75 slides into the open end of the 225 track and the second
+   track folds away. Positions are per shape on [data-shape]; the stage reserves the tallest shape, so the page never moves. ───────── */
+.dlg-short .dlg-fig--counts-morph { position: relative; }
+.dlg-short .dlg-d1m-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Replay lives on the well (TASTE Oct 28: video controls on the container), 8px from its top right. */
+.dlg-short .dlg-d1m__replay { position: absolute; top: 8px; right: 8px; z-index: 2; }
+/* Geometry from three named sizes and the data (225 and 75 of 300), so every position below is derived, not picked:
+   --d1-col is a column track's height, --d1-thick a row bar's thickness, --d1-lh one label line. */
+.dlg-short .dlg-d1m { width: 100%; }
+.dlg-short .dlg-d1m-stage { --d1-col: 80px; --d1-thick: 24px; --d1-lh: 16px; --d1-f: 0.75; --d1-u: 0.25; width: 100%; max-width: 448px; margin-inline: auto; display: flex; align-items: center; }
+.dlg-short .dlg-d1m .dp-chart-viz-card { border-color: var(--dp-ink); }
+.dlg-short .dlg-d1m__plot { --d1-ease: cubic-bezier(0.23, 1, 0.32, 1); --d1-t: 620ms; position: relative; height: calc(var(--d1-lh) * 2 + var(--space-1) * 2 + var(--d1-col)); transition: height var(--d1-t) var(--d1-ease); }
+.dlg-short .dlg-d1m :is(.dlg-d1m__track, .dlg-d1m__bar) { position: absolute; box-sizing: border-box; border-radius: calc(var(--ds-radius-xs) * 2); transition: left var(--d1-t) var(--d1-ease), top var(--d1-t) var(--d1-ease), width var(--d1-t) var(--d1-ease), height var(--d1-t) var(--d1-ease), opacity 240ms ease, background-color 150ms ease; }
+.dlg-short .dlg-d1m .dlg-d1m__track { background: var(--dp-warm); }
+.dlg-short .dlg-d1m .dlg-d1m__bar { min-width: 0; }
+/* Two columns: each side its own 0 to 300 column, value line above, name below. */
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__track { top: calc(var(--d1-lh) + var(--space-1)); height: var(--d1-col); }
+.dlg-short .dlg-d1m[data-shape="cols"] :is(.dlg-d1m__track, .dlg-d1m__bar) { width: 16%; }
+.dlg-short .dlg-d1m[data-shape="cols"] [data-side="friday"]:is(.dlg-d1m__track, .dlg-d1m__bar) { left: 24%; }
+.dlg-short .dlg-d1m[data-shape="cols"] [data-side="unsure"]:is(.dlg-d1m__track, .dlg-d1m__bar) { left: 60%; }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__bar[data-side="friday"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-col) * var(--d1-u)); height: calc(var(--d1-col) * var(--d1-f)); }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__bar[data-side="unsure"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-col) * var(--d1-f)); height: calc(var(--d1-col) * var(--d1-u)); }
+/* Two rows: each side its own 0 to 300 track under its label line. */
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__plot { height: calc((var(--d1-lh) + var(--space-1) + var(--d1-thick)) * 2 + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] :is(.dlg-d1m__track, .dlg-d1m__bar) { left: 0; height: var(--d1-thick); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__track { width: 100%; }
+.dlg-short .dlg-d1m[data-shape="rows"] [data-side="friday"]:is(.dlg-d1m__track, .dlg-d1m__bar) { top: calc(var(--d1-lh) + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] [data-side="unsure"]:is(.dlg-d1m__track, .dlg-d1m__bar) { top: calc((var(--d1-lh) + var(--space-1)) * 2 + var(--d1-thick) + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__bar[data-side="friday"] { width: calc(100% * var(--d1-f)); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__bar[data-side="unsure"] { width: calc(100% * var(--d1-u)); }
+/* One split bar: the 75 lands in the open end of the 225 track; the second track folds into the first. */
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__plot { height: calc(var(--d1-thick) + var(--space-1) + var(--d1-lh)); }
+.dlg-short .dlg-d1m[data-shape="bar"] :is(.dlg-d1m__track, .dlg-d1m__bar) { top: 0; height: var(--d1-thick); }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track { left: 0; width: 100%; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track[data-side="unsure"] { opacity: 0; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="friday"] { left: 0; width: calc(100% * var(--d1-f) - 1px); border-radius: calc(var(--ds-radius-xs) * 2) 0 0 calc(var(--ds-radius-xs) * 2); }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="unsure"] { left: calc(100% * var(--d1-f) + 1px); width: calc(100% * var(--d1-u) - 1px); border-radius: 0 calc(var(--ds-radius-xs) * 2) calc(var(--ds-radius-xs) * 2) 0; }
+/* The 75 moves a beat after the 225 settles, so the eye follows it into the gap; the empty track folds once it has landed. */
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="unsure"] { transition-delay: 120ms; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track[data-side="unsure"] { transition-delay: 0ms, 0ms, 0ms, 0ms, 420ms, 0ms; }
+/* Labels: one set per shape, crossfaded. Inactive sets are visibility: hidden, so only the active set is read or counted. */
+.dlg-short .dlg-d1m__labels { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s linear 180ms; font-size: var(--ds-text-xs); line-height: var(--d1-lh); pointer-events: none; }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__labels[data-for="cols"],
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__labels[data-for="rows"],
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__labels[data-for="bar"] { visibility: visible; opacity: 1; transition: opacity 220ms ease 300ms, visibility 0s linear 0s; }
+.dlg-short .dlg-d1m__num { font-weight: 500; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
+.dlg-short .dlg-d1m__name { color: var(--dp-muted); }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > .dlg-d1m__num { top: 0; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > .dlg-d1m__name { bottom: 0; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > [data-side="friday"] { left: 32%; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > [data-side="unsure"] { left: 68%; }
+.dlg-short .dlg-d1m__rowhead { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; }
+.dlg-short .dlg-d1m__rowhead[data-side="friday"] { top: 0; }
+.dlg-short .dlg-d1m__rowhead[data-side="unsure"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-thick) + var(--space-1)); }
+.dlg-short .dlg-d1m__labels.dp-chart-stack__lanes { top: auto; bottom: 0; display: flex; justify-content: space-between; }
+.dlg-short .dlg-d1m[data-instant] :is(.dlg-d1m__plot, .dlg-d1m__track, .dlg-d1m__bar, .dlg-d1m__labels) { transition: none !important; }
+
+/* The rail: three steps of equal height, each a small glyph of its shape, Mudit's label and his caption. */
+.dlg-short .dlg-d1-rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.dlg-short .dlg-d1-rail__item { display: flex; min-width: 0; }
+.dlg-short .dlg-d1-rail__btn { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; text-align: left; font: inherit; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-d1-rail__btn[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-d1-rail__btn:active { transform: scale(0.98); }
+.dlg-short .dlg-d1-rail__btn:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-fig .dlg-d1-rail__btn .dlg-short-fighead { margin: 0; }
+.dlg-short .dlg-fig .dlg-d1-rail__btn .dlg-match__note { margin: 0; }
+/* Glyph: the same marks as the card, drawn small (40 x 24), sized from the same 225 and 75 of 300. */
+.dlg-short .dlg-d1g { --g-w: 40px; --g-h: 24px; position: relative; display: block; width: var(--g-w); height: var(--g-h); flex: 0 0 auto; }
+.dlg-short .dlg-d1g > span { position: absolute; border-radius: var(--ds-radius-xs); }
+.dlg-short .dlg-d1g__t { background: var(--figure-well-dialogue); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-d1g__b[data-side="friday"] { background: var(--dp-series-1); }
+.dlg-short .dlg-d1g__b[data-side="unsure"] { background: var(--dp-series-2); }
+.dlg-short .dlg-d1g[data-shape="cols"] > span { width: 8px; bottom: 0; }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__t { height: var(--g-h); }
+.dlg-short .dlg-d1g[data-shape="cols"] [data-side="friday"] { left: 8px; }
+.dlg-short .dlg-d1g[data-shape="cols"] [data-side="unsure"] { left: 24px; }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__b[data-side="friday"] { height: calc(var(--g-h) * 0.75); }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__b[data-side="unsure"] { height: calc(var(--g-h) * 0.25); }
+.dlg-short .dlg-d1g[data-shape="rows"] > span { left: 0; height: 8px; }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__t { width: var(--g-w); }
+.dlg-short .dlg-d1g[data-shape="rows"] [data-side="friday"] { top: 2px; }
+.dlg-short .dlg-d1g[data-shape="rows"] [data-side="unsure"] { top: 12px; }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__b[data-side="friday"] { width: calc(var(--g-w) * 0.75); }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__b[data-side="unsure"] { width: calc(var(--g-w) * 0.25); }
+.dlg-short .dlg-d1g[data-shape="bar"] > span { top: 8px; height: 8px; }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__t { display: none; }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__b[data-side="friday"] { left: 0; width: calc(var(--g-w) * 0.75 - 1px); }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__b[data-side="unsure"] { left: calc(var(--g-w) * 0.75 + 1px); width: calc(var(--g-w) * 0.25 - 1px); }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-d1-rail__btn:hover { border-color: var(--color-text-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-d1m :is(.dlg-d1m__plot, .dlg-d1m__track, .dlg-d1m__bar, .dlg-d1m__labels), .dlg-short .dlg-d1-rail__btn { transition: none !important; }
+}
+@media (max-width: 600px) {
+  .dlg-short .dlg-d1-rail { grid-template-columns: minmax(0, 1fr); }
+  .dlg-short .dlg-d1-rail__btn { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+  .dlg-short .dlg-d1-rail__btn .dlg-d1g { grid-row: span 2; }
+  .dlg-short .dlg-d1m__replay { position: static; align-self: flex-end; }
+}
+.dlg-short .dlg-fig__final .dlg-fig__card .dp-chart-viz-card { border-color: var(--dp-ink); }
+.dlg-short .dlg-d1-stack { display: flex; flex-direction: column; gap: var(--space-3); max-width: 448px; margin-inline: auto; }
+.dlg-short .dlg-d1-stack__item { display: flex; flex-direction: column; gap: var(--space-1); }
+.dlg-short .dlg-d1-stack .dlg-fig__card,
+.dlg-short .dlg-d1-stage .dlg-fig__card { width: 100%; max-width: 448px; }
+.dlg-short .dlg-d1-stage,
+.dlg-short .dlg-d2-stage { display: flex; flex-direction: column; gap: var(--space-2); max-width: 448px; margin-inline: auto; }
+.dlg-short .dlg-d1-stage__card { min-height: 160px; display: flex; align-items: center; }
+.dlg-short .dlg-d1-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dlg-short .dlg-d1-steps__btn { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--node-bg); cursor: pointer; font: inherit; }
+.dlg-short .dlg-d1-steps__item[data-active] .dlg-d1-steps__btn { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-entries-focus { display: flex; flex-direction: column; gap: var(--space-1); }
+
+/* Shared segmented control bar for interactive review options (?d1=c, ?d2=b). */
+.dlg-short .dlg-seg-bar { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); align-self: flex-start; }
+.dlg-short .dlg-seg-bar__btn { padding: 4px 12px; border: 0; border-radius: var(--radius-control); background: transparent; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); cursor: pointer; }
+.dlg-short .dlg-seg-bar__btn[aria-pressed="true"] { background: var(--color-warm-bg); color: var(--color-text-primary); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-seg-bar__btn:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+
+/* Decision 3 Charts: unified 640px well, focused 448px chart cards, explicit Kept | Dropped switch with 0px shift. */
+.dlg-short .dlg-short-viz--a,
+.dlg-short .dlg-short-viz--b { display: flex; flex-direction: column; gap: var(--space-3); }
+.dlg-short .dlg-short-viz--c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-short-viz--a .dlg-chart-card + .dlg-chart-card,
+.dlg-short .dlg-short-viz--b .dlg-chart-card + .dlg-chart-card { padding-top: var(--space-3); border-top: 1px solid var(--node-line); }
+.dlg-short .dlg-chart-card__stage { width: 100%; max-width: 448px; margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
+.dlg-short .dlg-short-viz--c .dlg-chart-card__stage { max-width: none; }
+.dlg-short .dlg-chart-card__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.dlg-short .dlg-chart-card__title { margin: 0; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--fs-meta); line-height: 1.4; color: var(--color-text-primary); }
+.dlg-short .dlg-chart-toggle { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); flex: 0 0 auto; }
+.dlg-short .dlg-chart-toggle__btn { padding: 4px 12px; border: 0; border-radius: var(--radius-control); background: transparent; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-secondary); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-chart-toggle__btn:hover { color: var(--color-text-primary); }
+.dlg-short .dlg-chart-toggle__btn[aria-pressed="true"] { background: var(--color-warm-bg); color: var(--color-text-primary); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-chart-toggle__btn:focus-visible,
+.dlg-short .dlg-chart-pill:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-chart-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-primary); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-chart-pill:hover,
+.dlg-short .dlg-chart-pill[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-chart-card__body { display: flex; flex-direction: column; justify-content: center; }
+.dlg-short .dlg-chart-card__body--xs { min-height: calc(96px + 20px); }
+.dlg-short .dlg-chart-card__body--sm { min-height: calc(128px + 16px); }
+.dlg-short .dlg-chart-card__body--lg { min-height: calc(180px + 16px); }
+.dlg-short .dlg-chart-card .dp-chart-bars { gap: 8px; }
+.dlg-short .dlg-chart-card .dp-chart-bars__note { margin-top: 4px; }
+.dlg-short.dialogue-case-study .dlg-chart-card .dlg-templates__panel { padding: 0; }
+.dlg-short .dlg-chart-card .dlg-thin-miss { max-width: none; margin: 0; width: 100%; zoom: 1; }
+/* r1218: Palette 1 only (blue, brown, neutrals) — override --dp-series-3 purple on Dropped 3-part bar to Stone-500 neutral. */
+.dlg-short.dialogue-case-study .dlg-chart-card :is(.dp-chart-stack__seg, .dp-chart-stack__swatch)[data-index="2"] { background: var(--dp-muted-light) !important; }
+.dlg-short .dlg-chart-card__kept,
+.dlg-short .dlg-chart-card__dropped { display: flex; flex-direction: column; gap: 8px; }
+.dlg-short .dlg-chart-card__reason { margin: 0; }
+.dlg-short .dlg-chart-card__mark-kept { display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-primary); }
+@media (max-width: 600px) {
+  .dlg-short .dlg-short-viz--c { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .dlg-short .dlg-chart-card__body--sm { min-height: 128px; }
+  .dlg-short .dlg-chart-card__body--lg { min-height: 200px; }
+}
+@media (pointer: coarse) {
+  .dlg-short .dlg-chart-toggle__btn,
+  .dlg-short .dlg-chart-pill { min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-chart-toggle__btn,
+  .dlg-short .dlg-chart-pill { transition: none; }
+}
+
+/* Edge-state guardrail 1-line note under each Paper panel title + r1218 Learnings editorial product-thinking cards. */
+.dlg-short .dlg-strip__note { margin: 0; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+.dlg-short .dlg-learn-cards { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); max-width: 640px; }
+.dlg-short .dlg-learn-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--color-text-primary); }
+.dlg-short .dlg-learn-card__title { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: var(--dlg-fs-22); line-height: 1.25; color: var(--color-text-primary); }
+.dlg-short .dlg-learn-card__body { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--color-text-primary); }
+.dlg-short .dlg-edge-focus { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-learn-cards { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* ───────── r1216 part 4: container-level "Try it live" invitation bar above the #ask product mock ───────── */
+.dlg-short .dlg-ask-bar { box-sizing: border-box; width: 100%; max-width: 448px; margin: 0 auto 12px; padding: 12px; border-radius: var(--radius-control); background: var(--color-badge-bg); border: 1px solid var(--dlg-guide-rule); display: flex; flex-direction: column; gap: 8px; }
+.dlg-short .dlg-ask-bar__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.dlg-short .dlg-ask-bar__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.dlg-short .dlg-ask-bar__badge { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-primary); white-space: nowrap; }
+.dlg-short .dlg-ask-bar__dot { width: 8px; height: 8px; border-radius: var(--radius-control); background: var(--dp-series-1); flex: 0 0 auto; }
+.dlg-short .dlg-ask-bar__cue { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-ask-bar__reset { flex: 0 0 auto; min-height: 28px; padding: 4px 12px; border: 1px solid var(--dlg-guide-rule); border-radius: var(--radius-control); background: var(--color-warm-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-primary); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
+.dlg-short .dlg-ask-bar__reset:hover { border-color: var(--color-text-primary); }
+.dlg-short .dlg-ask-bar__reset:active { background: var(--figure-well-dialogue); }
+.dlg-short .dlg-ask-bar__reset:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-ask-bar__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dlg-short .dlg-ask-bar__step { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px; border-radius: var(--radius-control); border: 1px solid var(--dlg-guide-rule); background: var(--color-bg); font-size: var(--dlg-fs-12-5); line-height: 1.3; color: var(--color-text-secondary); }
+.dlg-short .dlg-ask-bar__step[data-active] { border-color: var(--dp-series-1); color: var(--color-text-primary); }
+.dlg-short .dlg-ask-bar__step[data-done] { background: var(--color-warm-bg); color: var(--color-text-primary); }
+.dlg-short .dlg-ask-bar__num { flex: 0 0 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); border: 1px solid var(--dlg-guide-rule); background: var(--figure-well-dialogue); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-12-5); font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.dlg-short .dlg-ask-bar__step[data-active] .dlg-ask-bar__num { border-color: var(--dp-series-1); }
+.dlg-short .dlg-ask-bar__step[data-done] .dlg-ask-bar__num { border-color: var(--dp-series-1); background: var(--dp-series-1); color: var(--dp-series-on-fill); }
+.dlg-short .dlg-ask-bar__label { min-width: 0; overflow-wrap: break-word; }
+@media (max-width: 440px) {
+  .dlg-short .dlg-ask-bar__steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) {
+  .dlg-short .dlg-ask-bar__reset { min-height: 44px; padding: 8px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-ask-bar__reset { transition: none; }
+}
+
+/* ───────── r1219 Opus: D2 split at rest (?d2=a). Dropped A or B beside Final C, both resting scrolled to their first quote. ───────── */
+.dlg-short .dlg-fig--acc-rest { position: relative; }
+.dlg-short .dlg-acc-rest__top { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-split-grid { margin-top: var(--space-3); }
+.dlg-short .dlg-acc-split__head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.dlg-short .dlg-fig .dlg-acc-split__head .dlg-short-fighead { margin: 0; }
+.dlg-short .dlg-acc-split__pick { padding: 2px; gap: 2px; }
+.dlg-short .dlg-acc-split__pick .dlg-seg-bar__btn { padding: 2px 12px; }
+/* Room under the last row, as a thread has, so A and B can scroll their count fully out of view. */
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root { padding-bottom: 160px; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root .dp-chart-viz-card { background: var(--dp-bg); }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root .dlg-depth-pin { top: -8px; } /* the compact scroll has 8px padding; nothing peeks above the pin */
+.dlg-short .dlg-fig--acc-rest .dlg-fig__sub { margin: 0; }
+/* A quote passing under the pinned count fades out under it, so a half-hidden line reads as the pin, not as a clipping bug. */
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; background: linear-gradient(var(--dp-bg), color-mix(in srgb, var(--dp-bg) 0%, transparent)); opacity: 0; transition: opacity 150ms ease; pointer-events: none; }
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin[data-stuck]::after { opacity: 1; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-acc-rest__top { position: static; display: block; margin: 0 0 0 auto; }
+}
+
+/* r1219 Opus: the row-trigger thumbnails crop to the detail being critiqued (the underline under the count, the floating peek card,
+   the "Study chat > Read it as this Friday" breadcrumb) at about 0.35x, instead of the whole frame at 0.2x. Same box, same height;
+   a click still opens the whole frame. --zw: source width over crop width; --zx, --zy: crop origin as a share of the source. */
+.dlg-short .dlg-entries--3up .dlg-paper--thumb { position: relative; overflow: hidden; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb img { position: absolute; left: 0; top: 0; width: calc(100% * var(--zw, 1)); height: auto; max-width: none; object-fit: fill; transform: translate(calc(-100% * var(--zx, 0)), calc(-100% * var(--zy, 0))); }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="underline-225"] { --zw: 1.8667; --zx: 0.0625; --zy: 0.2336; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="entry-peek"] { --zw: 1.6571; --zx: 0.0172; --zy: 0.2451; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="entry-page"] { --zw: 1.5467; --zx: 0; --zy: 0; }
+
+/* ───────── r1219 Opus: D3 one Kept | Dropped switch (?charts=a). A segmented control (two options, one filled) reads as a view
+   switch, where the old single "⇄ Dropped" pill read as a status badge. It rides along at the top of the well while the four cards
+   scroll past (overflow: clip keeps the well's radius without making it a scroll box), and a flip re-enters the cards with a short
+   stagger. No hover preview. ───────── */
+.dlg-short .dlg-fig--charts.dialogue-rachel-frame { overflow: clip; }
+/* The switch rides in the well's empty left gutter (the cards are a centred 448px column), stacked, so it never covers a card
+   title as the cards scroll under it. A zero-height sticky anchor keeps it from taking any room. Narrow screens have no gutter:
+   there it sits centred above the first card and scrolls with the page. */
+.dlg-short .dlg-charts-switch { position: sticky; top: 24px; z-index: 3; height: 0; pointer-events: none; }
+.dlg-short .dlg-charts-switch__seg { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; width: 64px; pointer-events: auto; box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-charts-switch__seg .dlg-chart-toggle__btn { width: 100%; padding: 6px 0; text-align: center; font-size: var(--dlg-fs-13); }
+@media (max-width: 767px) {
+  .dlg-short .dlg-charts-switch { position: static; height: auto; display: flex; justify-content: center; margin: 0 0 var(--space-3); }
+  .dlg-short .dlg-charts-switch__seg { position: static; flex-direction: row; width: auto; }
+  .dlg-short .dlg-charts-switch__seg .dlg-chart-toggle__btn { width: auto; min-width: 96px; padding: 6px 16px; }
+}
+.dlg-short .dlg-chart-toggle__btn:active, .dlg-short .dlg-chart-pill:active { transform: scale(0.97); }
+.dlg-short .dlg-chart-toggle__btn { transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-chart-card__body--overlay { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.dlg-short .dlg-chart-card__body--overlay > * { grid-area: 1 / 1; align-self: start; width: 100%; min-width: 0; }
+.dlg-short .dlg-chart-card__body--overlay > * > :first-child { width: 100%; }
+.dlg-short .dlg-chart-card__body--overlay > [data-on="false"] { visibility: hidden; }
+.dlg-short .dlg-short-viz[data-flipped] .dlg-chart-card [data-on="true"],
+.dlg-short .dlg-chart-card[data-flipped] [data-on="true"] { animation: dlg-chart-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.dlg-short .dlg-short-viz[data-flipped] .dlg-chart-card [data-on="true"] { animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes dlg-chart-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-chart-card [data-on] { animation: none !important; }
+  .dlg-short .dlg-chart-toggle__btn:active, .dlg-short .dlg-chart-pill:active { transform: none; }
+}
+
+/* r1219 Opus: the 2x2 edge states crop each frame to its question and answer (source y 150 to 742 of 1216, full width, ending above the "Why this chart" note), cutting the
+   empty thread and composer, so the board is about half as tall at the same scale. A click still opens the whole frame. */
+.dlg-short .dlg-strip--states .dlg-paper--panel { aspect-ratio: 896 / 592; border-radius: 3.125% / 4.73%; }
+.dlg-short .dlg-strip--states .dlg-paper--panel img { display: block; width: 100%; height: auto; transform: translateY(-12.34%); }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-rest__cap { margin: var(--space-2) 0 0; text-align: center; }
+/* In A the answer's summary line has scrolled away at rest anyway, so A starts at its row; in C the same line is the pinned count. */
+.dlg-short .dlg-fig--acc-rest .dlg-acc-legacy > .dp-chart-title { display: none; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root { padding-top: 0; }
+.dlg-short .dlg-acc-act--icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* r1219 Opus: the morph stage centres its card (the shared d1/d2 stage rule above is a column). */
+.dlg-short .dlg-d1-stage.dlg-d1m-stage { flex-direction: row; justify-content: center; align-items: center; gap: 0; height: calc(var(--d1-lh) * 2 + var(--space-1) * 2 + var(--d1-col) + var(--space-2) * 2 + 2px); } /* the column shape plus card padding and border: the tallest shape */
+.dlg-short .dlg-short-viz--a .dlg-chart-card__head { min-height: 0; }
+
+/* r1219 Part 3: crops fade at their cut edges (right and bottom), so a cut word reads as a crop, not a clipping bug (Part 2 reader 1).
+   A mask reads only alpha, so any opaque token colour works as its "on" stop. */
+.dlg-short .dlg-entries--3up .dlg-paper--thumb { -webkit-mask-image: linear-gradient(to right, var(--color-text-primary) calc(100% - var(--space-4)), transparent), linear-gradient(to bottom, var(--color-text-primary) calc(100% - var(--space-2)), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, var(--color-text-primary) calc(100% - var(--space-4)), transparent), linear-gradient(to bottom, var(--color-text-primary) calc(100% - var(--space-2)), transparent); mask-composite: intersect; }
+/* r1219 Part 3: arc steps are jumps to their figure; the figure outlines briefly on arrival. */
+.dlg-short .dlg-arc__jump { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.dlg-short .dlg-arc__node:has(.dlg-arc__jump:focus-visible) { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-arc__jump:focus-visible { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-arc__node:has(.dlg-arc__jump:hover) { border-color: var(--color-text-primary); }
+}
+.dlg-short [data-fig][data-flash] .dialogue-rachel-frame { animation: dlg-fig-flash 1200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes dlg-fig-flash { 0%, 40% { box-shadow: inset 0 0 0 2px var(--color-text-primary); } 100% { box-shadow: inset 0 0 0 1px var(--figure-well-border); } }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short [data-fig][data-flash] .dialogue-rachel-frame { animation: none; box-shadow: inset 0 0 0 2px var(--color-text-primary); }
+}

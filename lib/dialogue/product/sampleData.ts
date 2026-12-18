@@ -17,10 +17,9 @@ export const PARAGRAPH_ANSWER_BRIEF = [
   "Many found \u2018Arrives by Friday\u2019 unclear, and some checked the date before ordering.",
 ];
 
-/** P7 problem figure: the prose answer at study scale, vague quantifiers and no path to a person. */
+/** r1218 in-between problem figure: vague prose with "Many found", no count, raw pipe table, and two conflicting unlinked quotes. */
 export const PARAGRAPH_ANSWER_WALL = [
-  "Across the study, shoppers talked most about the delivery date and fees at the cart. Many found \u2018Arrives by Friday\u2019 unclear, and several said they checked the date before ordering. Some read Friday as this week, while others assumed the Friday after their order shipped.",
-  "Repeat shoppers raised it less often than first-time shoppers. A few tied the confusion to free returns, and a handful said it made them hesitate at payment.",
+  "Many found \u2018Arrives by Friday\u2019 unclear.",
 ];
 
 /** Lead option: full paragraph wall for comparison. */
@@ -193,4 +192,72 @@ export const ANATOMY_PART_IDS = [
   "chart",
   "clips",
   "followups",
+] as const;
+
+/** Remaining people on one surface: the group total minus the named people that surface shows.
+ *  A pill next to two names is +223 (225 − 2). A list of four names is 221 more (225 − 4).
+ *  Each surface stays consistent with the names it shows; N is not one global figure. */
+export function remainingCount(total: number, shown: number) {
+  return total - shown;
+}
+
+/* Consult r1. Hearthside mock only (MOCK-DATA.md 4c to 4g). Labelled people on each side; the rest of each side is a +N remainder. */
+export const QUOTE_GROUPS = [
+  { id: "friday", label: "Read it as this Friday", count: 225, rows: [...QUOTE_LIST_FRIDAY, ...QUOTE_LIST_NEW] },
+  { id: "unsure", label: "Unsure", count: 75, rows: QUOTE_LIST },
+] as const;
+
+/* Round 1214 part 1: the quotes each #ask row opens to. Hearthside mock only (MOCK-DATA.md 4c). Hannah and Tomas are copied from 4c
+   (curly apostrophes, as the other quotes here). Rows not listed have no quotes in the sample study and open to the empty note. */
+export const QUOTE_HANNAH = { participant: "Hannah", time: "09:18\u201309:35", quote: "I just want to know it\u2019s here before the weekend." };
+export const QUOTE_TOMAS = { participant: "Tomas", time: "12:04\u201312:31", quote: "If I can send it back I\u2019ll take the chance on a couch I haven\u2019t sat on." };
+export const ASK_ROW_QUOTES = {
+  /** Split of 300: 225 reads as this Friday (Ana, Dev, Kai, Rae), 75 unsure (Mei, Owen). */
+  split: { friday: [...QUOTE_LIST_FRIDAY, ...QUOTE_LIST_NEW], unsure: QUOTE_LIST },
+  /** By group (9 of 14, 88 of 125). */
+  group: { new: QUOTE_LIST_NEW, repeat: [QUOTE_LIST_FRIDAY[0]] },
+  /** Ranked asks, keyed by row label. */
+  ranked: { "Show an exact calendar date": [QUOTE_LIST[1]], "Say which Friday it means": [QUOTE_LIST[0]] } as Record<string, readonly { participant: string; time: string; quote: string }[]>,
+  /** Badge preference, keyed by the badge's PREFERENCE id. */
+  preference: { A: [QUOTE_HANNAH], C: [QUOTE_TOMAS] } as Record<string, readonly { participant: string; time: string; quote: string }[]>,
+  /** Follow-up, repeat shoppers (88 and 37 of 125). */
+  repeat: { friday: [QUOTE_LIST_FRIDAY[0]], other: [QUOTE_LIST[1]] },
+} as const;
+/** MOCK-DATA 4g: the follow-up split among repeat shoppers. */
+export const REPEAT_SPLIT = { total: 125, friday: 88, other: 37 } as const;
+/** MOCK-DATA 4c: the two thin-evidence people. No verbatim text is held for them. */
+export const THIN_PEOPLE = [
+  { participant: "Jen", time: "08:15\u201308:44" },
+  { participant: "Noah", time: "10:02\u201310:20" },
+] as const;
+
+/** Ana's transcript for the clip open in place. MOCK-DATA holds only her line (04:10 to 04:24), so no Dialogue line is shown around it. */
+export const ANA_TRANSCRIPT = [
+  { speaker: "Ana", time: "04:10", text: "It says Friday, so I planned for this Friday.", active: true, role: "participant" },
+] as const;
+
+/** Problem still: the shipped Study chat answer anatomy (emoji headings, a raw pipe-text table, unlinked quotes), drawn with Hearthside data. */
+export const PROBLEM_ANSWER = {
+  heading: "\u{1F4E6} Delivery",
+  themesHeading: "### Asks",
+  table: [
+    "|Theme|Mentions|",
+    "|---|---|",
+    "|Exact date|41|",
+    "|Which Friday|28|",
+  ],
+  quotesHeading: "\u{1F4AC} Quotes",
+  quotes: [
+    { participant: "Ana", time: "04:10", quote: "Planned for this Friday." },
+    { participant: "Mei", time: "18:27", quote: "Friday which week?" },
+  ],
+} as const;
+
+/** Hearthside mock (MOCK-DATA ranked themes): what shoppers asked for after checkout, mentions out of 300. Same rows as PROBLEM_ANSWER.table. */
+export const TOP_ASKS = [
+  { label: "Show an exact calendar date", value: 41 },
+  { label: "Say which Friday it means", value: 28 },
+  { label: "Warn when Friday slips", value: 17 },
+  { label: "Offer a pickup option", value: 11 },
+  { label: "Email the day before", value: 8 },
 ] as const;

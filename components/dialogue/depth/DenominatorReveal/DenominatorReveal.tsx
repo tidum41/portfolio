@@ -26,6 +26,8 @@ type Props = {
   phase?: DenominatorRevealPhase;
   /** How long the percents hold before the reveal, in ms. */
   holdMs?: number;
+  /** The rows are not actions: no tab stop and no hover step. Off by default; /dialogue and /dialogue/short turn it on. */
+  inert?: boolean;
 };
 
 const pct = (g: DenominatorGroup) => `${Math.round((g.count / g.of) * 100)}%`;
@@ -61,18 +63,19 @@ function usePhase(controlled: DenominatorRevealPhase | undefined, holdMs: number
   return { ref, phase: controlled ?? auto };
 }
 
-export default function DenominatorReveal({ option, title, groups, phase: controlled, holdMs = 900 }: Props) {
+export default function DenominatorReveal({ option, title, groups, phase: controlled, holdMs = 900, inert = false }: Props) {
   const hover = option === "hover-counts" || option === "hover-percents";
   const { ref, phase } = usePhase(hover ? "people" : controlled, holdMs);
   const maxOf = Math.max(...groups.map((g) => g.of));
   return (
-    <div ref={ref} className="dialogue-product-root dlg-dx-denom" data-option={option} data-phase={phase}>
+    <div ref={ref} className="dialogue-product-root dlg-dx-denom" data-option={option} data-phase={phase} data-inert={inert ? "" : undefined}>
       <ChartVizCard title={title}>
         <div className="dp-chart-root dp-chart-bars dlg-dx-denom__rows">
           {groups.map((g) => {
             const track = option === "rescale" && phase === "people" ? (g.of / maxOf) * 100 : 100;
+            // Sprint 3: a row takes focus only when focus changes something (the hover options, or the people phase's swap).
             return (
-              <div key={g.label} className="dp-chart-bars__row dlg-dx-denom__row" tabIndex={0} aria-label={`${g.label}: ${ofText(g)}, ${pct(g)}`}>
+              <div key={g.label} className="dp-chart-bars__row dlg-dx-denom__row" tabIndex={!inert && (hover || phase === "people") ? 0 : undefined} aria-label={`${g.label}: ${ofText(g)}, ${pct(g)}`}>
                 <span className="dp-chart-bars__label">{g.label}</span>
                 <div className="dlg-dx-denom__lane">
                   <div className="dlg-dx-denom__layer dlg-dx-denom__layer--bar">

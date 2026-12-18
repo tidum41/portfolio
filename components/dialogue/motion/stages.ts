@@ -11,10 +11,13 @@ export const STAGE_NOTE_GUTTER = 176;
  *  the smallest 12px product text at 12px or more on a 390px screen. */
 export const MOBILE_PANEL_W = 320;
 export const MOBILE_PANEL_H = 520;
+/** The 640px well over the 535px recording stage: the scale every desktop recording plays at. Rebuild2 D3. */
+export const RECORDING_SCALE = 640 / (STAGE_PANEL_W + 2 * STAGE_GUTTER);
 /** Extra panel height for a stage whose content would otherwise run past the card (the picker holds a composer
  *  with its depth chips under the answer, and Round 16's quotes line names the group on a second line, so no UI is cropped).
  *  Desktop and phone differ. */
-const EXTRA_H: Partial<Record<string, { d: number; m: number }>> = { picker: { d: 4, m: -28 }, toggles: { d: 80, m: 96 }, hero: { d: 120, m: 160 }, side: { d: 24, m: 24 }, clip: { d: 24, m: 24 }, every: { d: 24, m: 24 } };
+/* Round 1211 fix 1: hero +20 for the subtitle row (543 to 563). */
+const EXTRA_H: Partial<Record<string, { d: number; m: number }>> = { picker: { d: 4, m: -28 }, toggles: { d: 80, m: 96 }, hero: { d: 140, m: 180 }, side: { d: 24, m: 24 }, clip: { d: 24, m: 24 }, every: { d: 24, m: 24 } };
 
 export const STAGES = {
   hero: { shape: "square", tone: "solution", note: false },
@@ -39,7 +42,7 @@ export function stageBox(d: MotionDemo, mobile = false) {
 }
 
 const FILES: Record<string, MotionDemo> = {
-  "live-hero-ask": "hero", "live-side": "side", "live-clip": "clip", "variant-before-full": "before",
+  "live-hero-ask": "hero", "live-hero-held": "hero", "live-side": "side", "live-side-held": "side", "live-clip": "clip", "variant-before-full": "before",
   "variant-every-full": "every", "variant-picker-full": "picker", "variant-toggles-full": "toggles", "live-thin": "thin",
 };
 /** CSS aspect-ratio of a recording, from its file name, so the video box always matches the take (no crop, no letterbox). */

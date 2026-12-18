@@ -3,6 +3,7 @@ import EvidenceFooter from "@/components/dialogue/product/EvidenceFooter";
 import ChatComposer from "@/components/dialogue/product/ChatComposer";
 import { dialogueProductFontClassName } from "@/components/dialogue/product/fonts";
 import { dialogueCopy } from "@/components/dialogue/product/tokens";
+import { MinusIcon } from "@/components/dialogue/product/icons";
 
 type Props = {
   children: ReactNode;
@@ -36,6 +37,7 @@ export default function StudyChatShell({
         dialogueProductFontClassName,
         hero ? "dp-study-chat--hero" : "",
         compact ? "dp-study-chat--compact" : "",
+        hideHeader ? "dp-study-chat--no-head" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -53,14 +55,7 @@ export default function StudyChatShell({
               <p className="dp-study-chat__sub">{dialogueCopy.studySubtitle}</p>
             </div>
             <span className="dp-study-chat__minimize" aria-hidden>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path
-                  d="M3.5 8H12.5"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <MinusIcon />
             </span>
           </div>
         </div>

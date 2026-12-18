@@ -1,3 +1,6 @@
+"use client";
+
+import type { MouseEvent } from "react";
 import { WaveformIcon } from "@/components/dialogue/product/icons";
 
 const BUFFERED = 17.269;
@@ -6,6 +9,27 @@ function PlayIcon() {
   return (
     <svg className="dp-qplayer__icon" viewBox="0 0 18 18" aria-hidden>
       <path d="m14.051 10.723-7.985 4.964a1.98 1.98 0 0 1-2.758-.638A2.06 2.06 0 0 1 3 13.964V4.036C3 2.91 3.895 2 5 2c.377 0 .747.109 1.066.313l7.985 4.964a2.057 2.057 0 0 1 .627 2.808c-.16.257-.373.475-.627.637" />
+    </svg>
+  );
+}
+
+function PauseIcon() {
+  return (
+    <svg className="dp-qplayer__icon" viewBox="0 0 18 18" aria-hidden>
+      <rect x="4" y="2.5" width="3.75" height="13" rx="1.25" />
+      <rect x="10.25" y="2.5" width="3.75" height="13" rx="1.25" />
+    </svg>
+  );
+}
+
+function LinkIcon() {
+  return (
+    <svg className="dp-qplayer__icon" viewBox="0 0 18 18" aria-hidden>
+      <g transform="rotate(-45 9 9)">
+        <path d="M7.5 6H5A3 3 0 0 0 5 12h2.5a.75.75 0 0 0 0-1.5H5a1.5 1.5 0 0 1 0-3h2.5a.75.75 0 0 0 0-1.5" />
+        <path d="M10.5 6H13a3 3 0 0 1 0 6h-2.5a.75.75 0 0 1 0-1.5H13a1.5 1.5 0 0 0 0-3h-2.5a.75.75 0 0 1 0-1.5" />
+        <rect x="6" y="8.25" width="6" height="1.5" rx="0.75" />
+      </g>
     </svg>
   );
 }
@@ -71,9 +95,33 @@ export function TimeDigits({ time }: { time: string }) {
 }
 
 /** current and total are mm:ss; the played bar follows them so the clip time matches the quote row. */
-export function DialogueInterviewPlayer({ current = "18:27", total = "42:10", start }: { current?: string; total?: string; /** When set, the timeline is the clip: it runs from `start` to `total` instead of from 0. */ start?: string } = {}) {
+export function DialogueInterviewPlayer({
+  current = "18:27",
+  total = "42:10",
+  start,
+  playing = false,
+  participant,
+}: {
+  current?: string;
+  total?: string;
+  /** When set, the timeline is the clip: it runs from `start` to `total` instead of from 0. */
+  start?: string;
+  /** True while the clip is playing; swaps the play triangle for a pause glyph. */
+  playing?: boolean;
+  /** Optional participant name used to build the shareable clip URL. */
+  participant?: string;
+} = {}) {
   const from = start ? toSec(start) : 0;
-  const played = Math.max(0, Math.min(100, Math.round(((toSec(current) - from) / (toSec(total) - from)) * 1000) / 10));
+  const span = Math.max(1, toSec(total) - from);
+  const played = Math.max(0, Math.min(100, Math.round(((toSec(current) - from) / span) * 1000) / 10));
+  const handleShareLink = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (typeof window === "undefined" || !navigator.clipboard?.writeText) return;
+    const slug = (participant ?? "clip").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "clip";
+    const ts = toSec(start ?? current);
+    const url = `${window.location.origin}${window.location.pathname}?chatInterviewId=${encodeURIComponent(slug)}&chatTimestamp=${ts}`;
+    navigator.clipboard.writeText(url).catch(() => {});
+  };
   return (
     <div className="dp-qplayer" data-placement-crop="player" data-annotate-part="player">
       {/* A neutral speaker placeholder: no frame from any real recording appears in a visual. */}
@@ -81,9 +129,11 @@ export function DialogueInterviewPlayer({ current = "18:27", total = "42:10", st
         <WaveformIcon className="dp-qplayer__placeholder-icon" />
       </div>
       <div className="dp-qplayer__gradient" aria-hidden data-annotate-part="player-gradient" />
-      <div className="dp-qplayer__bar" aria-hidden data-annotate-part="player-controls">
+      <div className="dp-qplayer__bar" data-annotate-part="player-controls">
         <div className="dp-qplayer__group">
-          <span className="dp-qplayer__btn" data-annotate-part="player-play"><PlayIcon /></span>
+          <span className="dp-qplayer__btn" data-annotate-part="player-play" data-target="player-play" data-playing={playing ? "" : undefined}>
+            {playing ? <PauseIcon /> : <PlayIcon />}
+          </span>
           <span className="dp-qplayer__btn" data-annotate-part="player-skip-back"><SkipIcon back /></span>
           <span className="dp-qplayer__btn" data-annotate-part="player-skip-forward"><SkipIcon /></span>
         </div>
@@ -102,8 +152,31 @@ export function DialogueInterviewPlayer({ current = "18:27", total = "42:10", st
           <span className="dp-qplayer__btn" data-annotate-part="player-volume"><VolumeIcon /></span>
           <span className="dp-qplayer__btn" data-annotate-part="player-pip"><PipIcon /></span>
           <span className="dp-qplayer__btn" data-annotate-part="player-fullscreen"><FullscreenIcon /></span>
+          <button
+            type="button"
+            className="dp-qplayer__btn"
+            data-annotate-part="player-share-link"
+            data-target="player-share-link"
+            data-copy-status="proposal"
+            aria-label="Copy link to clip"
+            title="Copy link to clip"
+            onClick={handleShareLink}
+          >
+            <LinkIcon />
+          </button>
           {/* P16: the session link lives in the player, the same in the product UI and every case-study visual. */}
-          <span className="dp-qplayer__btn" data-annotate-part="player-session" title="Open session in a new tab"><OpenSessionIcon /></span>
+          <button
+            type="button"
+            className="dp-qplayer__btn"
+            data-annotate-part="player-session"
+            data-target="player-open-session"
+            data-copy-status="proposal"
+            aria-label="Open full interview"
+            title="Open full interview"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <OpenSessionIcon />
+          </button>
         </div>
         <span className="dp-qplayer__bar-ring" aria-hidden />
       </div>
