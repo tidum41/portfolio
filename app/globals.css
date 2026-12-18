@@ -2260,6 +2260,27 @@ html[data-theme="dark"] .project-image {
   object-fit: scale-down; /* contain, but never past natural size */
   pointer-events: none;
 }
+/* Optional caption: pinned bottom-center in the stage's bottom gutter, same spot for
+   every image, so it never moves with the photo's aspect ratio or zoom. */
+.cs-lightbox-caption {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(640px, calc(100vw - var(--space-3) * 2));
+  margin: 0;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-lightbox-control-ink);
+  text-shadow:
+    0 0 2px var(--color-bg),
+    0 0 12px var(--color-bg);
+  pointer-events: none;
+  animation: cs-lightbox-in var(--lightbox-enter) var(--ease-out);
+}
 /* Large image swaps in over the already-cached in-page copy, so opening never shows a black wait.
    No opacity transition: the copy unmounts on load, and fading from 0 would blink. */
 .cs-lightbox-img[data-loaded="false"] { opacity: 0; }
@@ -2312,6 +2333,7 @@ html[data-theme="dark"] .project-image {
 @media (prefers-reduced-motion: reduce) {
   .cs-lightbox-backdrop,
   .cs-lightbox-stage,
+  .cs-lightbox-caption,
   .cs-lightbox-close { animation: none; }
   .cs-lightbox-pan[data-animate="true"] { transition: none; }
 }

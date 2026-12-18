@@ -1,0 +1,638 @@
+/* About player.
+ * Sits on the page grid (see .r11-sheet in AboutDirectionH.css):
+ * deck = content columns 1–3, tracklist = columns 4–9.
+ * Hardware cues from Teenage Engineering, in the site's tokens. No crosshairs,
+ * hash marks, corner brackets, tick rulers, "READY" labels, cover shadow or glow.
+ */
+
+/* Registered so the selection gradient can cross-fade between album colors. */
+@property --r11-accent-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --r11-accent-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --r11-accent-fade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.r11-player {
+  --r11-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Damped spring (zeta 0.78, ~2% overshoot): Apple-style, interruptible because it
+   * runs as a CSS transition. */
+  --r11-spring: linear(0, 0.076, 0.2406, 0.4275, 0.6001, 0.7419, 0.8488, 0.9235, 0.9717, 0.9999, 1.0142, 1.0194, 1.0195, 1.0168, 1.0132, 1.0095, 1.0064, 1.0039, 1.0022, 1.001, 1.0002, 0.9998, 0.9996, 0.9996, 1);
+  /* Looser spring (zeta 0.6) for the key return: the key settles past its rest by a
+   * fraction of a pixel, like a weighted switch. */
+  --r11-key-return: linear(0, 0.0867, 0.2817, 0.5083, 0.7171, 0.8825, 0.9966, 1.0629, 1.0912, 1.0931, 1.0794, 1.0588, 1.0377, 1.0195, 1.0059, 0.9971, 0.9925, 0.991, 0.9916, 0.9933, 0.9953, 0.9972, 0.9988, 0.9999, 1);
+  --r11-ink: var(--color-text-1, var(--color-text-primary));
+  --r11-key-face: var(--color-surface-2, #fff);
+  --r11-key-edge: color-mix(in srgb, var(--r11-ink) 12%, transparent);
+  --r11-key-lip: color-mix(in srgb, var(--r11-ink) 13%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  column-gap: var(--r11-gutter, 24px);
+  align-items: start;
+  width: 100%;
+}
+
+:root[data-theme="dark"] .r11-player {
+  --r11-key-face: color-mix(in srgb, var(--r11-ink) 7%, var(--color-bg));
+  --r11-key-edge: color-mix(in srgb, var(--r11-ink) 14%, transparent);
+  --r11-key-lip: rgba(0, 0, 0, 0.55);
+}
+
+/* ── Deck: cover stage + fader + keys ── */
+.r11-deck {
+  grid-column: 1 / 4;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.r11-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+
+.r11-album-halftone {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Crisp square cover: no radius, no shadow, no rim. A 1px inner hairline keeps
+ * pale covers from dissolving into the page. */
+.r11-cover {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  width: 77%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--color-surface-1, #f2f2f2);
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+
+.r11-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r11-ink) 8%, transparent);
+  pointer-events: none;
+}
+
+.r11-cover[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.r11-cover:focus-visible {
+  outline: 2px solid var(--r11-ink);
+  outline-offset: 3px;
+}
+
+.r11-cover-img,
+.r11-live-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Live concert photo: 4:5, a touch taller than the cover, same crisp edge. */
+.r11-live {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  height: calc(77% + 24px);
+  aspect-ratio: 4 / 5;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: var(--color-surface-1, #f2f2f2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--r11-ease);
+}
+
+.r11-live[data-open="true"] {
+  opacity: 1;
+}
+
+/* Selecting / playing a track cuts straight to its cover (no photo cross-fade),
+ * and the cover itself appears at once under it. */
+.r11-live[data-cut="true"]:not([data-open="true"]),
+.r11-stage:has(.r11-live[data-cut="true"]:not([data-open="true"])) .r11-cover {
+  transition: none;
+}
+
+/* ── Fader: elapsed | track + cap | remaining ── */
+.r11-fader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.r11-time {
+  min-width: 4.2ch;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  user-select: none;
+}
+
+.r11-time--remaining {
+  text-align: right;
+}
+
+/* Instrument readout: elapsed lifts to ink while it is the live value (playing or
+ * being scrubbed); remaining stays quiet. */
+.r11-time:not(.r11-time--remaining) {
+  transition: color 160ms ease;
+}
+
+.r11-player[data-playing="true"] .r11-time:not(.r11-time--remaining) {
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+.r11-fader[data-scrubbing="true"] .r11-time:not(.r11-time--remaining) {
+  color: var(--r11-ink);
+}
+
+.r11-fader-hit {
+  position: relative;
+  height: 24px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.r11-fader-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: color-mix(in srgb, var(--r11-ink) 13%, transparent);
+}
+
+.r11-fader-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--r11-equipped);
+  /* Position arrives ~4x/s; glide linearly between ticks like a tape position. */
+  transition:
+    width 260ms linear,
+    background-color 280ms ease;
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-fill {
+  transition: background-color 280ms ease;
+}
+
+/* Rectangular fader cap with a centre groove. */
+.r11-fader-cap {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  background: var(--r11-key-face);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 1px 0 0 var(--r11-key-lip);
+  pointer-events: none;
+  transition:
+    left 260ms linear,
+    transform 360ms var(--r11-spring),
+    box-shadow 120ms ease;
+}
+
+/* Grabbed: the cap tracks the pointer 1:1 (no easing on position), sinks its lip
+ * and grows a touch; on release it springs back to rest. */
+.r11-fader[data-scrubbing="true"] .r11-fader-cap {
+  transform: translate(-50%, -50%) scale(1.08, 1.14);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+
+.r11-fader-cap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: color-mix(in srgb, var(--r11-ink) 34%, transparent);
+  transition: background-color 160ms ease;
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-cap::after,
+.r11-player[data-playing="true"] .r11-fader-cap::after {
+  background: var(--r11-equipped);
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-cap {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--r11-ink) 26%, transparent),
+    0 0 0 0 var(--r11-key-lip);
+}
+
+.r11-fader-hit:focus-visible .r11-fader-cap {
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 0 0 2px var(--r11-ink);
+}
+
+/* ── Key cluster ── */
+.r11-keys {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  gap: 6px;
+  padding-bottom: 2px; /* room for the key lip */
+}
+
+.r11-key {
+  appearance: none;
+  position: relative;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--r11-ink);
+  background: var(--r11-key-face);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 2px 0 0 var(--r11-key-lip);
+  transform: translateY(0);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* Release: damped spring return (the press below overrides with a fast bottom-out). */
+  transition:
+    transform 300ms var(--r11-key-return),
+    box-shadow 220ms var(--r11-ease),
+    background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r11-key:hover {
+    background: color-mix(in srgb, var(--r11-ink) 3%, var(--r11-key-face));
+  }
+}
+
+/* Latched (playing): the key stays half down, like a held transport key. */
+.r11-key[data-latched="true"] {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 1px 0 0 var(--r11-key-lip);
+}
+
+/* Press: bottoms out in ~50ms, lip fully collapsed (weighted, not floaty). */
+.r11-key:active,
+.r11-key[data-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 0 0 0 var(--r11-key-lip);
+  background: color-mix(in srgb, var(--r11-ink) 5%, var(--r11-key-face));
+  transition:
+    transform 50ms cubic-bezier(0.3, 0, 0.6, 1),
+    box-shadow 50ms cubic-bezier(0.3, 0, 0.6, 1),
+    background-color 60ms ease;
+}
+
+/* Play / pause glyphs share one slot and cross-morph on the spring. */
+.r11-glyph-swap {
+  position: relative;
+  display: inline-grid;
+  width: 12px;
+  height: 12px;
+}
+
+.r11-glyph {
+  grid-area: 1 / 1;
+  transition:
+    opacity 140ms ease,
+    transform 320ms var(--r11-spring);
+}
+
+.r11-glyph-swap[data-playing="false"] .r11-glyph--pause,
+.r11-glyph-swap[data-playing="true"] .r11-glyph--play {
+  opacity: 0;
+  transform: scale(0.55);
+}
+
+.r11-key:focus-visible {
+  outline: 2px solid var(--r11-ink);
+  outline-offset: 2px;
+}
+
+/* One LED, top-left of the play key: off when stopped, album color when playing. */
+.r11-key-led {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--r11-ink) 16%, transparent);
+  transition: background-color 160ms ease;
+}
+
+.r11-key[data-latched="true"] .r11-key-led {
+  background: var(--r11-equipped);
+}
+
+/* ── Tracklist ── */
+.r11-list {
+  grid-column: 4 / 10;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Hover / focus pill: only follows the inspected row. */
+.r11-pill {
+  position: absolute;
+  top: 0;
+  left: -12px;
+  right: -12px;
+  height: 36px;
+  z-index: 0;
+  /* FF-style selection: a luminous album tint that is strongest where the eye reads
+   * (the title) and falls off toward the artist column. No edge bar, no glow. */
+  background: linear-gradient(
+    90deg,
+    var(--r11-accent-glow) 0%,
+    var(--r11-accent-tint) 38%,
+    var(--r11-accent-fade) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 260ms var(--r11-spring),
+    height 260ms var(--r11-spring),
+    opacity 160ms ease,
+    --r11-accent-glow 260ms ease,
+    --r11-accent-tint 260ms ease,
+    --r11-accent-fade 260ms ease;
+}
+
+.r11-pill[data-visible="true"] {
+  opacity: 1;
+}
+
+.r11-track {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--r11-gutter, 24px);
+  align-items: baseline;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.r11-track {
+  transition: opacity 200ms var(--r11-ease);
+}
+
+/* XMB focus: the focused row stays full; neighbours recede by distance. The
+ * equipped row never dims, so you always know what is playing. */
+.r11-track[data-dimmed="true"][data-dist="1"] {
+  opacity: 0.6;
+}
+
+.r11-track[data-dimmed="true"][data-dist="2"] {
+  opacity: 0.4;
+}
+
+/* P5: the newly equipped title enters from the direction the indicator travelled. */
+.r11-track-title[data-enter] {
+  animation: r11-title-enter 260ms var(--r11-spring) both;
+}
+
+.r11-track-title[data-enter="up"] {
+  --r11-enter-from: 5px;
+}
+
+.r11-track-title[data-enter="down"] {
+  --r11-enter-from: -5px;
+}
+
+@keyframes r11-title-enter {
+  from {
+    transform: translateY(var(--r11-enter-from, -5px));
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.r11-track-title {
+  grid-column: 1 / 4;
+  min-width: 0;
+  font-size: var(--type-chrome, 15px);
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--color-text-2, var(--color-text-secondary));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 150ms ease;
+}
+
+.r11-track-artist {
+  grid-column: 4 / 7;
+  min-width: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: 20px;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 150ms ease;
+}
+
+.r11-track[data-equipped="true"] .r11-track-title {
+  font-weight: 500;
+  color: var(--r11-ink);
+}
+
+.r11-track[data-focused="true"] .r11-track-title {
+  color: var(--r11-ink);
+}
+
+.r11-track[data-focused="true"] .r11-track-artist {
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* The single now-playing indicator, hung in the gutter left of the title column.
+ * It lives on the list and travels to the equipped row: a fast, slightly
+ * overshooting snap (P5 directional energy, spring so it is interruptible). */
+.r11-now {
+  position: absolute;
+  z-index: 2;
+  left: -16px;
+  top: 0;
+  width: 10px;
+  height: 0;
+  pointer-events: none;
+  transition: transform 240ms var(--r11-spring);
+}
+
+.r11-now:not([data-ready="true"]) {
+  visibility: hidden;
+}
+
+.r11-level {
+  position: absolute;
+  left: 0;
+  top: -5px;
+  height: 10px;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.r11-level-bar {
+  width: 2px;
+  height: 10px;
+  background: var(--r11-equipped);
+  transform-origin: 50% 100%;
+  transform: scaleY(0.2);
+  transition: background-color 280ms ease;
+}
+
+.r11-level[data-playing="false"] {
+  align-items: center;
+}
+
+.r11-level[data-playing="false"] .r11-level-bar {
+  display: none;
+}
+
+.r11-level[data-playing="false"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--r11-equipped);
+  transition: background-color 280ms ease;
+}
+
+/* ── Tablet / phone ── */
+@media (max-width: 780px) {
+  .r11-player {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+
+  /* A larger deck and a wider halo field on phones, so the halftone has room to
+   * move at 390px (the canvas stays inside the 20px page padding). */
+  .r11-deck {
+    grid-column: 1;
+    width: min(100%, 264px);
+    justify-self: center;
+  }
+
+  .r11-album-halftone {
+    inset: -36px;
+    width: calc(100% + 72px);
+    height: calc(100% + 72px);
+  }
+
+  .r11-list {
+    grid-column: 1;
+    padding-left: 16px;
+  }
+
+  .r11-pill {
+    left: 4px;
+    right: -8px;
+  }
+
+  .r11-now {
+    left: 0;
+  }
+
+  .r11-track {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    min-height: 44px;
+    padding: 12px 0;
+  }
+
+  .r11-track-title {
+    grid-column: 1;
+  }
+
+  .r11-track-artist {
+    grid-column: 2;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r11-cover,
+  .r11-live,
+  .r11-pill,
+  .r11-track,
+  .r11-key,
+  .r11-fader-cap,
+  .r11-fader-fill,
+  .r11-glyph,
+  .r11-now {
+    transition: none !important;
+  }
+
+  .r11-track-title[data-enter] {
+    animation: none;
+  }
+}

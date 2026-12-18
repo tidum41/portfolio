@@ -1,0 +1,641 @@
+/* About (/about) — editorial page on one 12-column grid, with the TE-style player,
+ * TouchDesigner halftones and photo lightbox. Uses site tokens from app/globals.css. */
+
+.about-h-root {
+  position: relative;
+  overflow-x: clip;
+  width: 100%;
+  background-color: var(--color-bg);
+  color: var(--color-text-1, var(--color-text-primary));
+  font-family: var(--font-sans);
+  --about-h-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.about-h-title {
+  font-family: var(--font-page-title);
+  font-size: var(--type-title, 36px);
+  font-weight: 400;
+  line-height: var(--type-title-lh, 42px);
+  letter-spacing: var(--type-tracking-title, -0.02em);
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+  text-wrap: balance;
+}
+
+.about-h-social-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  color: var(--color-text-3, var(--color-text-muted));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-text-3, var(--color-text-muted)) 32%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 180ms var(--about-h-ease),
+    text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-social-link:hover {
+    color: var(--color-text-1, var(--color-text-primary)) !important;
+    text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 65%, transparent);
+  }
+}
+
+/* Easter Egg #1: subtle dotted trigger on "rabbit holes" */
+.about-h-rabbit-trigger {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 28%, transparent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  transition: color 180ms var(--about-h-ease),
+    text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-rabbit-trigger:hover,
+  .about-h-rabbit-trigger:focus-visible {
+    color: var(--color-text-1, var(--color-text-primary));
+    text-decoration-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.about-h-rabbit-lane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -34px;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+@keyframes about-h-rabbit-traverse {
+  0% {
+    transform: translate3d(-24px, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.85;
+  }
+  25% {
+    transform: translate3d(24%, -5px, 0);
+  }
+  50% {
+    transform: translate3d(50%, 0, 0);
+  }
+  75% {
+    transform: translate3d(76%, -5px, 0);
+  }
+  92% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(calc(100% + 24px), 0, 0);
+    opacity: 0;
+  }
+}
+
+.about-h-rabbit-runner {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 20px;
+  color: var(--color-text-1, var(--color-text-primary));
+  animation: about-h-rabbit-traverse 1.95s linear forwards;
+  will-change: transform, opacity;
+}
+
+.about-h-rabbit-svg {
+  display: block;
+  width: 18px;
+  height: 20px;
+}
+
+.about-h-music-copy-link {
+  color: var(--color-text-1, var(--color-text-primary));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 180ms var(--about-h-ease), text-decoration-color 180ms var(--about-h-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-music-copy-link:hover {
+    text-decoration-color: var(--color-text-1, var(--color-text-primary));
+  }
+}
+
+.about-h-player {
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.about-h-player:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 22%, transparent);
+  outline-offset: 8px;
+  border-radius: var(--corner-md, 8px);
+}
+
+@media (max-width: 780px) {
+  .about-h-title {
+    font-size: 28px;
+    line-height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-h-rabbit-runner {
+    animation: none !important;
+    transform: translate3d(0, 0, 0);
+    opacity: 0.85;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+ * One page-wide editorial grid.
+ *
+ * 12 columns, 24px gutters, 984px max (60px columns). Rail = columns 1–3 (section
+ * labels), content = columns 4–12, which every section divides as 9 equal columns:
+ *   photos          1–3 | 4–6 | 7–9
+ *   Experience      company 1–3 | role + note 4–7 | date 8–9 (right)
+ *   Listening       deck 1–3 | track title 4–6 | artist 7–9
+ *   Intro           title / subline / bio 1–6 / socials
+ * So photo edges, table columns and tracklist columns share the same lines.
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+
+.r11-sheet {
+  --r11-gutter: 24px;
+  position: relative;
+  width: 100%;
+  max-width: calc(984px + var(--space-3) * 2);
+  margin-inline: auto;
+  padding: 72px var(--space-3) var(--space-9);
+  display: flex;
+  flex-direction: column;
+  gap: 80px;
+}
+
+.r11-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--r11-gutter);
+  align-items: start;
+}
+
+.r11-rail {
+  grid-column: 1 / 4;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.r11-main {
+  grid-column: 4 / 13;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.r11-heading {
+  font-family: var(--font-page-title);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+  color: var(--color-text-1, var(--color-text-primary));
+  margin: 0;
+}
+
+.r11-heading--sub {
+  font-size: 17px;
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* ── Intro: three distinct blocks with their own rhythm ── */
+.r11-intro-main {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  column-gap: var(--r11-gutter);
+}
+
+.r11-intro-header {
+  grid-column: 1 / -1;
+}
+
+.r11-title {
+  margin: 0;
+}
+
+.r11-subline {
+  margin: 10px 0 0;
+  font-size: var(--type-sm, 14px);
+  line-height: var(--type-sm-lh, 20px);
+  letter-spacing: 0.005em;
+  color: var(--color-text-3, var(--color-text-muted));
+}
+
+.r11-bio {
+  grid-column: 1 / 7;
+  margin: 40px 0 0;
+  max-width: 62ch;
+  font-size: var(--type-base, 16px);
+  line-height: var(--type-base-lh, 26px);
+  color: var(--color-text-2, var(--color-text-secondary));
+  text-wrap: pretty;
+}
+
+.r11-socials {
+  grid-column: 1 / -1;
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.r11-intro .about-h-rabbit-lane {
+  bottom: -40px;
+}
+
+/* ── Outside of design ── */
+.r11-interests .r11-heading {
+  padding-top: 1px;
+}
+
+.r11-interest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  column-gap: var(--r11-gutter);
+}
+
+.r11-interest-list li {
+  --r11-li-lh: 28px;
+  position: relative;
+  grid-column: 1 / 7;
+  padding-left: 18px;
+  font-size: var(--type-chrome, 15px);
+  line-height: var(--r11-li-lh);
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* Quiet round marker, centred on the first line's x-height band. */
+.r11-interest-list li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: calc(var(--r11-li-lh) / 2 - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0.8;
+}
+
+/* ── Photos: 1:1, 0 radius, no hover zoom, no sibling dimming ── */
+.r11-photos {
+  margin-top: -16px;
+}
+
+.r11-photo-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--r11-gutter);
+  row-gap: 12px;
+}
+
+.r11-photo {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: zoom-in;
+  outline: none;
+}
+
+.r11-photo-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 0;
+  background-color: var(--color-surface-1, var(--color-placeholder));
+}
+
+.r11-photo-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Desktop: a fixed-height caption slot under every tile, revealed only on hover or
+ * keyboard focus (zero layout shift). Phones / touch: no grid captions at all; the
+ * lightbox shows the full caption. */
+.r11-photo-caption {
+  display: block;
+  height: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--color-text-3, var(--color-text-muted));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r11-photo:hover .r11-photo-caption {
+    opacity: 1;
+  }
+}
+
+.r11-photo:focus-visible .r11-photo-caption {
+  opacity: 1;
+}
+
+.r11-photo:focus-visible .r11-photo-frame {
+  outline: 2px solid var(--color-text-1, var(--color-text-primary));
+  outline-offset: 2px;
+}
+
+@media (hover: none), (max-width: 780px) {
+  .r11-photo-caption {
+    display: none;
+  }
+}
+
+/* ── Experience / Organizations table ── */
+.r11-career {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.r11-career .r11-heading {
+  padding-top: 7px;
+}
+
+.r11-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.r11-trow {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  column-gap: var(--r11-gutter);
+  align-items: baseline;
+  padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  transition: opacity 180ms var(--about-h-ease);
+}
+
+.r11-cell--name {
+  grid-column: 1 / 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--type-chrome, 15px);
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--color-text-1, var(--color-text-primary));
+}
+
+.r11-cell--role {
+  grid-column: 4 / 8;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.r11-role {
+  font-size: var(--type-chrome, 15px);
+  line-height: 22px;
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+.r11-note {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-3, var(--color-text-muted));
+}
+
+.r11-cell--date {
+  grid-column: 8 / 10;
+  justify-self: end;
+  font-size: var(--type-sm, 14px);
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-text-3, var(--color-text-muted));
+}
+
+.r11-arrow {
+  display: inline-flex;
+  color: var(--color-text-3, var(--color-text-muted));
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition:
+    opacity 180ms var(--about-h-ease),
+    transform 180ms var(--about-h-ease);
+}
+
+a.r11-trow:hover .r11-arrow,
+a.r11-trow:focus-visible .r11-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+a.r11-trow:focus-visible {
+  outline: 2px solid var(--color-text-1, var(--color-text-primary));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .r11-table:has(.r11-trow:hover) .r11-trow:not(:hover) {
+    opacity: 0.44;
+  }
+}
+
+/* ── Listening ── */
+.r11-listening {
+  padding-top: 8px;
+}
+
+.r11-music-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 8px;
+}
+
+.r11-music-copy {
+  margin: 0;
+  max-width: 30ch;
+  font-size: var(--type-sm, 14px);
+  line-height: 21px;
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+/* ── Tablet: labels stack above full-width content; same 9-column inner grid ── */
+@media (max-width: 1040px) {
+  .r11-sheet {
+    gap: 72px;
+  }
+
+  .r11-row {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  .r11-rail,
+  .r11-main {
+    grid-column: 1 / -1;
+  }
+
+  .r11-career .r11-heading,
+  .r11-interests .r11-heading {
+    padding-top: 0;
+  }
+
+  .r11-music-copy {
+    max-width: 46ch;
+  }
+}
+
+/* ── Phone ── */
+@media (max-width: 780px) {
+  .r11-sheet {
+    --r11-gutter: 16px;
+    padding: 40px 20px var(--space-9);
+    gap: 56px;
+  }
+
+  .r11-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .r11-intro-main,
+  .r11-interest-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .r11-intro-header,
+  .r11-bio,
+  .r11-socials,
+  .r11-interest-list li {
+    grid-column: 1;
+  }
+
+  .r11-bio {
+    margin-top: 28px;
+  }
+
+  .r11-interest-list li {
+    --r11-li-lh: 26px;
+  }
+
+  .r11-photos {
+    margin-top: -8px;
+  }
+
+  .r11-photo-grid {
+    column-gap: 8px;
+    row-gap: 8px;
+  }
+
+
+  .r11-career {
+    gap: 40px;
+  }
+
+  .r11-trow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 2px;
+    padding: 9px 0;
+  }
+
+  .r11-cell--name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .r11-cell--date {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+  }
+
+  .r11-cell--role {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .r11-role {
+    font-size: var(--type-sm, 14px);
+    line-height: 20px;
+  }
+
+  /* Touch: the arrow is the only link affordance, so keep it visible. */
+  .r11-arrow {
+    opacity: 0.7;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r11-photo-caption,
+  .r11-trow,
+  .r11-arrow {
+    transition: none !important;
+  }
+}

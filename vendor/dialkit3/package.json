@@ -1,0 +1,10 @@
+{
+  "name": "dialkit3-vendored",
+  "version": "3.0.1",
+  "private": true,
+  "description": "Vendored subset of dialkit@3.0.1 (React adapter + styles only). Upstream: https://github.com/joshpuckett/dialkit (MIT). Kept separate from the dialkit@1.4.3 dependency so existing panels and the production stub alias are untouched.",
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts"
+}

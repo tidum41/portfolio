@@ -1,0 +1,83 @@
+/* About localized TouchDesigner halftone patches.
+ * Each patch is anchored inside its own section and sits in a deliberately empty
+ * grid cell (beside the bio; in the rail beside the lower photos), bleeding a
+ * little into the page margin. Never a full-background wave, never a hard box. */
+
+.r11-patch {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.r11-patch-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Beside the bio: content columns 7–9 plus the right margin. */
+.r11-patch--intro {
+  top: -24px;
+  right: -168px;
+  width: 420px;
+  height: 340px;
+}
+
+/* Left rail beside the lower photo rows, bleeding into the left margin. */
+.r11-patch--career {
+  bottom: -40px;
+  left: -176px;
+  width: 380px;
+  height: 400px;
+}
+
+@media (max-width: 1240px) {
+  .r11-patch--intro {
+    right: -96px;
+    width: 340px;
+  }
+
+  .r11-patch--career {
+    left: -150px;
+    width: 300px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .r11-patch--intro {
+    top: -40px;
+    right: -88px;
+    width: 280px;
+    height: 240px;
+    opacity: 0.85;
+  }
+
+  .r11-patch--career {
+    display: none;
+  }
+}
+
+/* Phones: both patches return, sized for a 390px screen. The intro patch sits
+ * above the title's right edge; the career patch bleeds out under the photo grid's
+ * bottom-right corner into the gap before Experience. Opacity stays high enough
+ * that the motion reads (the phone dot / gain calibration lives in the tuning). */
+@media (max-width: 780px) {
+  .r11-patch--intro {
+    top: -88px;
+    right: -72px;
+    width: 248px;
+    height: 216px;
+    opacity: 0.8;
+  }
+
+  .r11-patch--career {
+    display: block;
+    top: auto;
+    left: auto;
+    bottom: -84px;
+    right: -64px;
+    width: 220px;
+    height: 176px;
+    opacity: 0.75;
+  }
+}
