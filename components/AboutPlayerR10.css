@@ -1,417 +1,480 @@
-/* About Round 10 Player (?about=h&player=k — Inspect Index Refined).
- * Unboxed open-ground editorial player combining Apple tactile craft,
- * Zune typographic hierarchy, and PS3 XMB spring-tracked focus.
- * HARD RULE: ZERO crosshairs, ZERO hash marks, ZERO viewfinder corner brackets,
- * ZERO tick rulers, ZERO hover zoom, ZERO "READY" labels.
+/* About r11 player (?about=h&player=k).
+ * Sits on the page grid (see .about-h-root[data-player-concept="k"] in AboutDirectionH.css):
+ * deck = content columns 1–3, tracklist = columns 4–9.
+ * Hardware cues from Teenage Engineering, in the site's tokens. No crosshairs,
+ * hash marks, corner brackets, tick rulers, "READY" labels, cover shadow or glow.
  */
 
-.r10-player {
-  --r10-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --r10-cover-shadow:
-    0 14px 32px -6px rgba(0, 0, 0, 0.14),
-    0 3px 10px -2px rgba(0, 0, 0, 0.08);
-  --r10-photo-shadow:
-    0 20px 44px -10px rgba(0, 0, 0, 0.24),
-    0 4px 12px -2px rgba(0, 0, 0, 0.12);
+/* Registered so the selection gradient can cross-fade between album colors. */
+@property --r11-accent-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --r11-accent-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --r11-accent-fade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.r11-player {
+  --r11-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Damped spring (zeta 0.78, ~2% overshoot): Apple-style, interruptible because it
+   * runs as a CSS transition. */
+  --r11-spring: linear(0, 0.076, 0.2406, 0.4275, 0.6001, 0.7419, 0.8488, 0.9235, 0.9717, 0.9999, 1.0142, 1.0194, 1.0195, 1.0168, 1.0132, 1.0095, 1.0064, 1.0039, 1.0022, 1.001, 1.0002, 0.9998, 0.9996, 0.9996, 1);
+  /* Looser spring (zeta 0.6) for the key return: the key settles past its rest by a
+   * fraction of a pixel, like a weighted switch. */
+  --r11-key-return: linear(0, 0.0867, 0.2817, 0.5083, 0.7171, 0.8825, 0.9966, 1.0629, 1.0912, 1.0931, 1.0794, 1.0588, 1.0377, 1.0195, 1.0059, 0.9971, 0.9925, 0.991, 0.9916, 0.9933, 0.9953, 0.9972, 0.9988, 0.9999, 1);
+  --r11-ink: var(--color-text-1, var(--color-text-primary));
+  --r11-key-face: var(--color-surface-2, #fff);
+  --r11-key-edge: color-mix(in srgb, var(--r11-ink) 12%, transparent);
+  --r11-key-lip: color-mix(in srgb, var(--r11-ink) 13%, transparent);
+  position: relative;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  column-gap: 32px;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  column-gap: var(--r11-gutter, 24px);
   align-items: start;
   width: 100%;
-  position: relative;
 }
 
-:root[data-theme="dark"] .r10-player {
-  --r10-cover-shadow:
-    0 18px 38px -6px rgba(0, 0, 0, 0.56),
-    0 4px 12px rgba(0, 0, 0, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --r10-photo-shadow:
-    0 24px 52px -8px rgba(0, 0, 0, 0.68),
-    0 6px 16px rgba(0, 0, 0, 0.42);
+:root[data-theme="dark"] .r11-player {
+  --r11-key-face: color-mix(in srgb, var(--r11-ink) 7%, var(--color-bg));
+  --r11-key-edge: color-mix(in srgb, var(--r11-ink) 14%, transparent);
+  --r11-key-lip: rgba(0, 0, 0, 0.55);
 }
 
-/* ── Left Specimen Column ── */
-.r10-left {
+/* ── Deck: cover stage + fader + keys ── */
+.r11-deck {
+  grid-column: 1 / 4;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-/* Fixed-height optical stage = guaranteed 0.00px layout shift on track hover */
-.r10-stage {
-  position: relative;
-  width: 248px;
-  height: 272px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.r10-stage-halo {
-  position: absolute;
-  inset: -14px;
-  width: calc(100% + 28px);
-  height: calc(100% + 28px);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Base Album Sleeve (crisp square, ZERO hover zoom) */
-.r10-sleeve-btn {
-  appearance: none;
-  border: none;
-  padding: 0;
-  background: var(--color-surface-1, #f3f3f2);
-  position: relative;
-  z-index: 2;
-  width: 192px;
-  height: 192px;
-  border-radius: 6px;
-  overflow: hidden;
-  cursor: pointer;
-  box-shadow: var(--r10-cover-shadow);
-  transition:
-    opacity 220ms ease,
-    box-shadow 260ms var(--r10-ease);
-}
-
-.r10-sleeve-btn[data-halo-boost="true"] {
-  box-shadow:
-    var(--r10-cover-shadow),
-    0 0 0 1px var(--r10-accent-edge),
-    0 12px 34px -4px var(--r10-accent-soft);
-}
-
-.r10-sleeve-btn[data-hidden="true"] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.r10-sleeve-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* Frameless Live Concert Photo Layer (natural 4:5 portrait ratio, ZERO brackets/crosshairs/zoom) */
-.r10-live-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms var(--r10-ease);
-}
-
-.r10-live-layer[data-open="true"] {
-  opacity: 1;
-}
-
-.r10-live-frame {
-  position: relative;
-  width: 192px;
-  height: 240px;
-  border-radius: 5px;
-  overflow: hidden;
-  box-shadow: var(--r10-photo-shadow);
-  background: var(--color-surface-1, #f3f3f2);
-}
-
-.r10-live-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-/* ── Minimal Sculpted Controls ── */
-.r10-controls {
-  width: 192px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.r10-scrub {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.r10-scrub-hit {
-  position: relative;
-  width: 100%;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.r10-scrub-track {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 12%, transparent);
-  transition: height 160ms var(--r10-ease);
-}
-
-.r10-scrub-hit:hover .r10-scrub-track,
-.r10-scrub-hit:focus-visible .r10-scrub-track,
-.r10-scrub[data-scrubbing="true"] .r10-scrub-track {
-  height: 3.5px;
-}
-
-.r10-scrub-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  border-radius: 999px;
-  background: var(--r10-equipped);
-  transition: background-color 280ms ease;
-}
-
-.r10-scrub-thumb {
-  position: absolute;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--r10-equipped);
-  transform: translate(-50%, -50%) scale(0.6);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 150ms ease,
-    transform 160ms var(--r10-ease),
-    background-color 280ms ease;
-}
-
-.r10-scrub-hit:hover .r10-scrub-thumb,
-.r10-scrub-hit:focus-visible .r10-scrub-thumb,
-.r10-scrub[data-scrubbing="true"] .r10-scrub-thumb,
-.r10-scrub[data-active="true"] .r10-scrub-thumb {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-}
-
-.r10-scrub-times {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  line-height: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-3, var(--color-text-muted));
-  opacity: 0;
-  transition: opacity 180ms ease;
-  user-select: none;
-}
-
-.r10-scrub-times[data-visible="true"] {
-  opacity: 0.86;
-}
-
-/* Tactile Transport Cluster */
-.r10-transport {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.r10-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-2, var(--color-text-secondary));
-  cursor: pointer;
-  transition:
-    color 160ms ease,
-    background-color 180ms ease,
-    transform 140ms var(--r10-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .r10-btn:hover {
-    color: var(--color-text-1, var(--color-text-primary));
-    background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 6%, transparent);
-  }
-}
-
-.r10-btn:active {
-  transform: scale(0.92);
-}
-
-.r10-btn--play {
-  width: 38px;
-  height: 38px;
-  color: var(--color-text-1, var(--color-text-primary));
-  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 6%, var(--color-bg));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 10%, transparent),
-    0 2px 6px rgba(0, 0, 0, 0.05);
-}
-
-:root[data-theme="dark"] .r10-btn--play {
-  background: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 9%, var(--color-bg));
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.11),
-    0 2px 8px rgba(0, 0, 0, 0.35);
-}
-
-.r10-btn--play[data-playing="true"] {
-  color: var(--r10-equipped);
-  background: var(--r10-equipped-tint);
-  box-shadow:
-    inset 0 0 0 1px var(--r10-equipped-edge),
-    0 3px 10px -2px var(--r10-equipped-tint);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .r10-btn--play:hover {
-    background: var(--r10-equipped-tint);
-    color: var(--r10-equipped);
-    box-shadow:
-      inset 0 0 0 1px var(--r10-equipped-edge),
-      0 3px 10px -2px var(--r10-equipped-tint);
-  }
-}
-
-/* ── Right Column: Editorial Borderless Tracklist (Zune × Apple × PS3 XMB) ── */
-.r10-list {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding-top: 6px;
-}
-
-/* Gliding warm album-tinted pill (critically damped tocTrail spring, ZERO borders/brackets) */
-.r10-focus-pill {
-  position: absolute;
-  top: 0;
-  left: -10px;
-  right: -10px;
-  border-radius: 7px;
-  pointer-events: none;
-  z-index: 0;
-  background: var(--r10-accent-tint);
-  opacity: 0.58;
-  transition:
-    opacity 180ms ease,
-    background-color 260ms ease;
-}
-
-.r10-focus-pill[data-inspecting="true"] {
-  opacity: 1;
-}
-
-.r10-row {
-  appearance: none;
-  border: none;
-  background: transparent;
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 4px;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: left;
-  cursor: pointer;
-  transition: opacity 160ms ease, color 160ms ease;
-}
-
-.r10-row[data-dimmed="true"] {
-  opacity: 0.44;
-}
-
-.r10-row-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  gap: 14px;
   min-width: 0;
 }
 
-/* Equipped state marker: crisp 5px dot when paused, 3-bar fluid equalizer when playing */
-.r10-row-marker {
-  width: 11px;
-  height: 11px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.r11-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
 }
 
-.r10-equipped-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--r10-equipped);
+.r11-album-halftone {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Crisp square cover: no radius, no shadow, no rim. A 1px inner hairline keeps
+ * pale covers from dissolving into the page. */
+.r11-cover {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  width: 77%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--color-surface-1, #f2f2f2);
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+
+.r11-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r11-ink) 8%, transparent);
+  pointer-events: none;
+}
+
+.r11-cover[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.r11-cover:focus-visible {
+  outline: 2px solid var(--r11-ink);
+  outline-offset: 3px;
+}
+
+.r11-cover-img,
+.r11-live-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Live concert photo: 4:5, a touch taller than the cover, same crisp edge. */
+.r11-live {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  height: calc(77% + 24px);
+  aspect-ratio: 4 / 5;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+  background: var(--color-surface-1, #f2f2f2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--r11-ease);
+}
+
+.r11-live[data-open="true"] {
+  opacity: 1;
+}
+
+/* ── Fader: elapsed | track + cap | remaining ── */
+.r11-fader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.r11-time {
+  min-width: 4.2ch;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-3, var(--color-text-muted));
+  user-select: none;
+}
+
+.r11-time--remaining {
+  text-align: right;
+}
+
+/* Instrument readout: elapsed lifts to ink while it is the live value (playing or
+ * being scrubbed); remaining stays quiet. */
+.r11-time:not(.r11-time--remaining) {
+  transition: color 160ms ease;
+}
+
+.r11-player[data-playing="true"] .r11-time:not(.r11-time--remaining) {
+  color: var(--color-text-2, var(--color-text-secondary));
+}
+
+.r11-fader[data-scrubbing="true"] .r11-time:not(.r11-time--remaining) {
+  color: var(--r11-ink);
+}
+
+.r11-fader-hit {
+  position: relative;
+  height: 24px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+.r11-fader-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: color-mix(in srgb, var(--r11-ink) 13%, transparent);
+}
+
+.r11-fader-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--r11-equipped);
+  /* Position arrives ~4x/s; glide linearly between ticks like a tape position. */
+  transition:
+    width 260ms linear,
+    background-color 280ms ease;
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-fill {
   transition: background-color 280ms ease;
 }
 
-/* Fluid 3-bar playing bars */
-.r10-eq-bars {
+/* Rectangular fader cap with a centre groove. */
+.r11-fader-cap {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 18px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  background: var(--r11-key-face);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 1px 0 0 var(--r11-key-lip);
+  pointer-events: none;
+  transition:
+    left 260ms linear,
+    transform 360ms var(--r11-spring),
+    box-shadow 120ms ease;
+}
+
+/* Grabbed: the cap tracks the pointer 1:1 (no easing on position), sinks its lip
+ * and grows a touch; on release it springs back to rest. */
+.r11-fader[data-scrubbing="true"] .r11-fader-cap {
+  transform: translate(-50%, -50%) scale(1.08, 1.14);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+
+.r11-fader-cap::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: color-mix(in srgb, var(--r11-ink) 34%, transparent);
+  transition: background-color 160ms ease;
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-cap::after,
+.r11-player[data-playing="true"] .r11-fader-cap::after {
+  background: var(--r11-equipped);
+}
+
+.r11-fader[data-scrubbing="true"] .r11-fader-cap {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--r11-ink) 26%, transparent),
+    0 0 0 0 var(--r11-key-lip);
+}
+
+.r11-fader-hit:focus-visible .r11-fader-cap {
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 0 0 2px var(--r11-ink);
+}
+
+/* ── Key cluster ── */
+.r11-keys {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  gap: 6px;
+  padding-bottom: 2px; /* room for the key lip */
+}
+
+.r11-key {
+  appearance: none;
+  position: relative;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
   display: inline-flex;
-  align-items: flex-end;
-  gap: 1.5px;
-  height: 10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--r11-ink);
+  background: var(--r11-key-face);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 2px 0 0 var(--r11-key-lip);
+  transform: translateY(0);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* Release: damped spring return (the press below overrides with a fast bottom-out). */
+  transition:
+    transform 300ms var(--r11-key-return),
+    box-shadow 220ms var(--r11-ease),
+    background-color 160ms ease;
 }
 
-.r10-eq-bar {
-  width: 2px;
-  border-radius: 1px;
-  background: var(--r10-equipped);
-  animation: r10-eq-bounce 0.9s ease-in-out infinite alternate;
+@media (hover: hover) and (pointer: fine) {
+  .r11-key:hover {
+    background: color-mix(in srgb, var(--r11-ink) 3%, var(--r11-key-face));
+  }
 }
 
-.r10-eq-bar:nth-child(1) {
+/* Latched (playing): the key stays half down, like a held transport key. */
+.r11-key[data-latched="true"] {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 1px 0 0 var(--r11-key-lip);
+}
+
+/* Press: bottoms out in ~50ms, lip fully collapsed (weighted, not floaty). */
+.r11-key:active,
+.r11-key[data-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 1px var(--r11-key-edge),
+    0 0 0 0 var(--r11-key-lip);
+  background: color-mix(in srgb, var(--r11-ink) 5%, var(--r11-key-face));
+  transition:
+    transform 50ms cubic-bezier(0.3, 0, 0.6, 1),
+    box-shadow 50ms cubic-bezier(0.3, 0, 0.6, 1),
+    background-color 60ms ease;
+}
+
+/* Play / pause glyphs share one slot and cross-morph on the spring. */
+.r11-glyph-swap {
+  position: relative;
+  display: inline-grid;
+  width: 12px;
+  height: 12px;
+}
+
+.r11-glyph {
+  grid-area: 1 / 1;
+  transition:
+    opacity 140ms ease,
+    transform 320ms var(--r11-spring);
+}
+
+.r11-glyph-swap[data-playing="false"] .r11-glyph--pause,
+.r11-glyph-swap[data-playing="true"] .r11-glyph--play {
+  opacity: 0;
+  transform: scale(0.55);
+}
+
+.r11-key:focus-visible {
+  outline: 2px solid var(--r11-ink);
+  outline-offset: 2px;
+}
+
+/* One LED, top-left of the play key: off when stopped, album color when playing. */
+.r11-key-led {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  width: 4px;
   height: 4px;
-  animation-delay: 0ms;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--r11-ink) 16%, transparent);
+  transition: background-color 160ms ease;
 }
 
-.r10-eq-bar:nth-child(2) {
-  height: 9px;
-  animation-delay: -260ms;
+.r11-key[data-latched="true"] .r11-key-led {
+  background: var(--r11-equipped);
 }
 
-.r10-eq-bar:nth-child(3) {
-  height: 6px;
-  animation-delay: -520ms;
+/* ── Tracklist ── */
+.r11-list {
+  grid-column: 4 / 10;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-@keyframes r10-eq-bounce {
-  0% { transform: scaleY(0.45); transform-origin: bottom; }
-  100% { transform: scaleY(1); transform-origin: bottom; }
+/* Hover / focus pill: only follows the inspected row. */
+.r11-pill {
+  position: absolute;
+  top: 0;
+  left: -12px;
+  right: -12px;
+  height: 36px;
+  z-index: 0;
+  /* FF-style selection: a luminous album tint that is strongest where the eye reads
+   * (the title) and falls off toward the artist column. No edge bar, no glow. */
+  background: linear-gradient(
+    90deg,
+    var(--r11-accent-glow) 0%,
+    var(--r11-accent-tint) 38%,
+    var(--r11-accent-fade) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 260ms var(--r11-spring),
+    height 260ms var(--r11-spring),
+    opacity 160ms ease,
+    --r11-accent-glow 260ms ease,
+    --r11-accent-tint 260ms ease,
+    --r11-accent-fade 260ms ease;
 }
 
-.r10-row-title {
-  font-size: 14.5px;
-  font-weight: 400;
+.r11-pill[data-visible="true"] {
+  opacity: 1;
+}
+
+.r11-track {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: var(--r11-gutter, 24px);
+  align-items: baseline;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+
+.r11-track {
+  transition: opacity 200ms var(--r11-ease);
+}
+
+/* XMB focus: the focused row stays full; neighbours recede by distance. The
+ * equipped row never dims, so you always know what is playing. */
+.r11-track[data-dimmed="true"][data-dist="1"] {
+  opacity: 0.6;
+}
+
+.r11-track[data-dimmed="true"][data-dist="2"] {
+  opacity: 0.4;
+}
+
+/* P5: the newly equipped title enters from the direction the indicator travelled. */
+.r11-track-title[data-enter] {
+  animation: r11-title-enter 260ms var(--r11-spring) both;
+}
+
+.r11-track-title[data-enter="up"] {
+  --r11-enter-from: 5px;
+}
+
+.r11-track-title[data-enter="down"] {
+  --r11-enter-from: -5px;
+}
+
+@keyframes r11-title-enter {
+  from {
+    transform: translateY(var(--r11-enter-from, -5px));
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.r11-track-title {
+  grid-column: 1 / 4;
+  min-width: 0;
+  font-size: var(--type-chrome, 15px);
   line-height: 20px;
+  font-weight: 400;
   color: var(--color-text-2, var(--color-text-secondary));
   white-space: nowrap;
   overflow: hidden;
@@ -419,112 +482,142 @@
   transition: color 150ms ease;
 }
 
-.r10-row[data-equipped="true"] .r10-row-title {
-  font-weight: 500;
-  color: var(--color-text-1, var(--color-text-primary));
-}
-
-.r10-row[data-focused="true"] .r10-row-title {
-  color: var(--color-text-1, var(--color-text-primary));
-}
-
-.r10-row-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.r10-row-artist {
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 18px;
+.r11-track-artist {
+  grid-column: 4 / 7;
+  min-width: 0;
+  font-size: var(--type-sm, 14px);
+  line-height: 20px;
   color: var(--color-text-3, var(--color-text-muted));
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color 150ms ease;
 }
 
-.r10-row[data-focused="true"] .r10-row-artist {
+.r11-track[data-equipped="true"] .r11-track-title {
+  font-weight: 500;
+  color: var(--r11-ink);
+}
+
+.r11-track[data-focused="true"] .r11-track-title {
+  color: var(--r11-ink);
+}
+
+.r11-track[data-focused="true"] .r11-track-artist {
   color: var(--color-text-2, var(--color-text-secondary));
 }
 
-/* Whisper-quiet circular pip ONLY on tracks with a live concert photo (ZERO brackets/crosshairs) */
-.r10-live-dot-slot {
-  width: 6px;
-  height: 6px;
+/* The single now-playing indicator, hung in the gutter left of the title column.
+ * It lives on the list and travels to the equipped row: a fast, slightly
+ * overshooting snap (P5 directional energy, spring so it is interruptible). */
+.r11-now {
+  position: absolute;
+  z-index: 2;
+  left: -16px;
+  top: 0;
+  width: 10px;
+  height: 0;
+  pointer-events: none;
+  transition: transform 240ms var(--r11-spring);
+}
+
+.r11-now:not([data-ready="true"]) {
+  visibility: hidden;
+}
+
+.r11-level {
+  position: absolute;
+  left: 0;
+  top: -5px;
+  height: 10px;
   display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.r11-level-bar {
+  width: 2px;
+  height: 10px;
+  background: var(--r11-equipped);
+  transform-origin: 50% 100%;
+  transform: scaleY(0.2);
+  transition: background-color 280ms ease;
+}
+
+.r11-level[data-playing="false"] {
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
-.r10-live-dot {
-  width: 4.5px;
-  height: 4.5px;
-  border-radius: 50%;
-  background: var(--color-text-3, var(--color-text-muted));
-  opacity: 0.45;
-  transition: background-color 220ms ease, opacity 160ms ease;
+.r11-level[data-playing="false"] .r11-level-bar {
+  display: none;
 }
 
-.r10-row[data-focused="true"] .r10-live-dot,
-.r10-row[data-equipped="true"] .r10-live-dot {
-  background: var(--r10-accent);
-  opacity: 0.92;
+.r11-level[data-playing="false"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--r11-equipped);
+  transition: background-color 280ms ease;
 }
 
-/* ── Responsive (<= 680px phone) ── */
-@media (max-width: 680px) {
-  .r10-player {
+/* ── Tablet / phone ── */
+@media (max-width: 780px) {
+  .r11-player {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 20px;
+    row-gap: 32px;
   }
 
-  .r10-stage {
-    width: 232px;
-    height: 256px;
+  .r11-deck {
+    grid-column: 1;
+    width: min(100%, 240px);
+    justify-self: center;
   }
 
-  .r10-sleeve-btn {
-    width: 176px;
-    height: 176px;
+  .r11-list {
+    grid-column: 1;
+    padding-left: 16px;
   }
 
-  .r10-live-frame {
-    width: 176px;
-    height: 220px;
+  .r11-pill {
+    left: 4px;
+    right: -8px;
   }
 
-  .r10-controls {
-    width: 196px;
+  .r11-now {
+    left: 0;
   }
 
-  .r10-list {
-    padding-top: 0;
+  .r11-track {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    min-height: 44px;
+    padding: 12px 0;
   }
 
-  .r10-focus-pill {
-    left: -6px;
-    right: -6px;
+  .r11-track-title {
+    grid-column: 1;
   }
 
-  .r10-row {
-    min-height: 42px;
-    padding: 8px 4px;
+  .r11-track-artist {
+    grid-column: 2;
+    text-align: right;
   }
 }
 
-/* ── Reduced Motion ── */
 @media (prefers-reduced-motion: reduce) {
-  .r10-sleeve-btn,
-  .r10-live-layer,
-  .r10-focus-pill,
-  .r10-row,
-  .r10-btn {
+  .r11-cover,
+  .r11-live,
+  .r11-pill,
+  .r11-track,
+  .r11-key,
+  .r11-fader-cap,
+  .r11-fader-fill,
+  .r11-glyph,
+  .r11-now {
     transition: none !important;
   }
 
-  .r10-eq-bar {
-    animation: none !important;
+  .r11-track-title[data-enter] {
+    animation: none;
   }
 }

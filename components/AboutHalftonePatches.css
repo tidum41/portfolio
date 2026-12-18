@@ -1,104 +1,68 @@
-/* Localized TouchDesigner-inspired Halftone Patches (?about=h&player=k only).
- * Three organic, irregularly feathered halftone clusters anchored in quiet
- * whitespace margins & behind the Listening zone — NEVER a full-background wave
- * and NEVER hard rectangular bounds. */
+/* About r11 (?about=h&player=k) localized TouchDesigner halftone patches.
+ * Each patch is anchored inside its own section and sits in a deliberately empty
+ * grid cell (beside the bio; in the rail beside the lower photos), bleeding a
+ * little into the page margin. Never a full-background wave, never a hard box. */
 
-.r10-patches-layer {
+.r11-patch {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
   z-index: 0;
-  contain: layout style;
-}
-
-.r10-patch-slot {
-  position: absolute;
   pointer-events: none;
 }
 
-.r10-patch-canvas {
+.r11-patch-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  pointer-events: none;
 }
 
-/* 1. Upper-right quiet margin beside the intro/bio & top of the 3x3 grid */
-.r10-patch-slot--upper-right {
-  top: 22px;
-  left: calc(50% + 236px);
-  width: 410px;
-  height: 360px;
+/* Beside the bio: content columns 7–9 plus the right margin. */
+.r11-patch--intro {
+  top: -24px;
+  right: -168px;
+  width: 420px;
+  height: 340px;
 }
 
-/* 2. Mid-left quiet margin beside Experience / Organizations whitespace */
-.r10-patch-slot--mid-left {
-  top: 790px;
-  left: calc(50% - 650px);
-  width: 390px;
+/* Left rail beside the lower photo rows, bleeding into the left margin. */
+.r11-patch--career {
+  bottom: -40px;
+  left: -176px;
+  width: 380px;
   height: 400px;
 }
 
-/* 3. Listening player ambient album-tinted patch (anchored directly behind Listening stage) */
-.r10-patch-slot--listening {
-  bottom: 76px;
-  left: calc(50% - 385px);
-  width: 460px;
-  height: 420px;
-}
-
-/* Narrower desktop / tablet (<= 1180px): keep patches tucked politely into margins */
-@media (max-width: 1180px) {
-  .r10-patch-slot--upper-right {
-    left: auto;
-    right: -44px;
-    top: 16px;
-    width: 320px;
-    height: 300px;
-    opacity: 0.82;
+@media (max-width: 1240px) {
+  .r11-patch--intro {
+    right: -96px;
+    width: 340px;
   }
 
-  .r10-patch-slot--mid-left {
-    left: -92px;
-    top: 760px;
+  .r11-patch--career {
+    left: -150px;
     width: 300px;
-    height: 320px;
-    opacity: 0.72;
-  }
-
-  .r10-patch-slot--listening {
-    left: calc(50% - 310px);
-    bottom: 72px;
-    width: 420px;
-    height: 380px;
   }
 }
 
-/* Phone (<= 780px): quiet organic corner accents that never fight prose */
+@media (max-width: 1040px) {
+  .r11-patch--intro {
+    top: -40px;
+    right: -88px;
+    width: 280px;
+    height: 240px;
+    opacity: 0.85;
+  }
+
+  .r11-patch--career {
+    display: none;
+  }
+}
+
 @media (max-width: 780px) {
-  .r10-patch-slot--upper-right {
-    top: -16px;
-    right: -64px;
+  .r11-patch--intro {
+    top: -96px;
+    right: -100px;
     width: 220px;
-    height: 190px;
-    opacity: 0.56;
-  }
-
-  .r10-patch-slot--mid-left {
-    top: 680px;
-    left: -116px;
-    width: 210px;
-    height: 230px;
-    opacity: 0.48;
-  }
-
-  .r10-patch-slot--listening {
-    left: 50%;
-    transform: translateX(-50%);
-    bottom: 472px;
-    width: min(330px, 90vw);
-    height: 280px;
-    opacity: 0.82;
+    height: 200px;
+    opacity: 0.55;
   }
 }

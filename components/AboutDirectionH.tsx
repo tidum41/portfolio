@@ -11,8 +11,11 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import dynamic from "next/dynamic";
 import CopyEmail from "@/components/CopyEmail";
-import AboutHalftonePatches from "@/components/AboutHalftonePatches";
+import AboutHalftonePatch from "@/components/AboutHalftonePatches";
+import CaseStudyLightbox from "@/components/CaseStudyLightbox";
+import NortheastArrow from "@/components/icons/NortheastArrow";
 import AboutPlayerR7, { type R7PlayerVariant } from "@/components/AboutPlayerR7";
 import AboutPlayerR8, { type R8PlayerVariant } from "@/components/AboutPlayerR8";
 import AboutPlayerR10 from "@/components/AboutPlayerR10";
@@ -24,6 +27,12 @@ import {
 } from "@/components/rabbitSpriteData";
 import { ABOUT_BIO, EXPERIENCE, ORGS, SOCIALS } from "@/lib/about";
 import { ABOUT_D_TRACKS, ARCHIVE_IG_URL, type AboutDTrack } from "@/lib/aboutDirectionD";
+import { useR11AudioBands } from "@/lib/aboutR11Audio";
+import { adaptAlbumRgb } from "@/lib/aboutR11Color";
+import { R11_TUNING_DEFAULTS, type R11Tuning } from "@/lib/aboutR11Tuning";
+
+// DialKit 3 tuning panel: loaded only on the r11 view (?about=h&player=k).
+const AboutR11Dial = dynamic(() => import("@/components/AboutR11Dial"), { ssr: false });
 
 /** Plain editorial interest lines (exact existing facts, unnumbered, no emojis). */
 const EDITORIAL_INTERESTS = [
@@ -39,75 +48,72 @@ type ContactPhoto = {
   readonly src: string;
   readonly alt: string;
   readonly objectPosition: string;
-  readonly caption?: string;
 };
 
-/** Round 10 3x3 same-size editorial photo grid (9 captioned photos, ZERO hover zoom). */
-const R10_CONTACT_PHOTOS: readonly ContactPhoto[] = [
-  {
-    id: "cursor",
-    src: "/images/about/r10/cursor.webp",
-    alt: "Cursor @ UCLA team",
-    caption: "Cursor @ UCLA",
-    objectPosition: "50% 56%",
-  },
-  {
-    id: "gskt-00",
-    src: "/images/about/r10/gskt-00.webp",
-    alt: "GSKT-00 custom mechanical keyboard",
-    caption: "GSKT-00",
-    objectPosition: "50% 45%",
-  },
-  {
-    id: "the-marias",
-    src: "/images/about/r10/the-marias.webp",
-    alt: "The Marías performing live",
-    caption: "The Marías (Fujifilm, f/2.8, ISO 1600, Tamron 10-70, 1/160)",
-    objectPosition: "50% 46%",
-  },
-  {
-    id: "cec",
-    src: "/images/about/r10/cec.webp",
-    alt: "Campus Events Commission team",
-    caption: "CEC",
-    objectPosition: "50% 42%",
-  },
-  {
-    id: "london",
-    src: "/images/about/r10/london.webp",
-    alt: "Mudit in London at night near Big Ben",
-    caption: "London",
-    objectPosition: "50% 52%",
-  },
-  {
-    id: "table-tennis",
-    src: "/images/about/r10/table-tennis.webp",
-    alt: "Mudit playing table tennis",
-    caption: "Table Tennis",
-    objectPosition: "50% 22%",
-  },
-  {
-    id: "product-space",
-    src: "/images/about/r10/product-space.webp",
-    alt: "UCLA Product Space team",
-    caption: "Product Space",
-    objectPosition: "50% 48%",
-  },
-  {
-    id: "san-francisco-christmas",
-    src: "/images/about/r10/san-francisco-christmas.webp",
-    alt: "San Francisco Union Square during Christmas",
-    caption: "San Francisco Christmas",
-    objectPosition: "50% 58%",
-  },
-  {
-    id: "getty-villa",
-    src: "/images/about/bento-top-right.webp",
-    alt: "Getty Villa courtyard",
-    caption: "Getty Villa",
-    objectPosition: "50% 50%",
-  },
+type R11Photo = {
+  readonly id: string;
+  readonly src: string;
+  readonly alt: string;
+  /** Existing caption string; shown in full on the lightbox. */
+  readonly caption: string;
+  /** Natural pixel size, for the static 1:1 framing math. */
+  readonly w: number;
+  readonly h: number;
+  /** Point to keep centred (fractions of the image), and how far to zoom past `cover`. */
+  readonly focus: readonly [number, number];
+  readonly zoom: number;
+};
+
+/**
+ * Round 11: the same nine photos and captions as r10, framed as 1:1 squares that
+ * zoom in on Mudit where he is in the shot (London, Table Tennis, CEC, Product
+ * Space; Cursor frames the middle of the group).
+ */
+const R11_PHOTOS: readonly R11Photo[] = [
+  { id: "cursor", src: "/images/about/r10/cursor.webp", alt: "Cursor @ UCLA team", caption: "Cursor @ UCLA", w: 1400, h: 921, focus: [0.455, 0.5], zoom: 1.32 },
+  { id: "gskt-00", src: "/images/about/r10/gskt-00.webp", alt: "GSKT-00 custom mechanical keyboard", caption: "GSKT-00", w: 1064, h: 740, focus: [0.52, 0.47], zoom: 1 },
+  { id: "the-marias", src: "/images/about/r10/the-marias.webp", alt: "The Marías performing live", caption: "The Marías (Fujifilm, f/2.8, ISO 1600, Tamron 10-70, 1/160)", w: 1120, h: 1400, focus: [0.5, 0.52], zoom: 1.12 },
+  { id: "cec", src: "/images/about/r10/cec.webp", alt: "Campus Events Commission team", caption: "CEC", w: 1400, h: 933, focus: [0.425, 0.42], zoom: 1.55 },
+  { id: "london", src: "/images/about/r10/london.webp", alt: "Mudit in London at night near Big Ben", caption: "London", w: 1024, h: 768, focus: [0.52, 0.53], zoom: 1.6 },
+  { id: "table-tennis", src: "/images/about/r10/table-tennis.webp", alt: "Mudit playing table tennis", caption: "Table Tennis", w: 688, h: 916, focus: [0.59, 0.3], zoom: 1.35 },
+  { id: "product-space", src: "/images/about/r10/product-space.webp", alt: "UCLA Product Space team", caption: "Product Space", w: 875, h: 580, focus: [0.22, 0.42], zoom: 1.5 },
+  { id: "san-francisco-christmas", src: "/images/about/r10/san-francisco-christmas.webp", alt: "San Francisco Union Square during Christmas", caption: "San Francisco Christmas", w: 1086, h: 724, focus: [0.56, 0.55], zoom: 1 },
+  { id: "getty-villa", src: "/images/about/bento-top-right.webp", alt: "Getty Villa courtyard", caption: "Getty Villa", w: 1200, h: 800, focus: [0.5, 0.55], zoom: 1 },
 ];
+
+const clamp01 = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * Static framing for a 1:1 tile: object-position centres `focus` as far as `cover`
+ * allows, then a fixed scale zooms toward it. The scale origin is solved so the
+ * focus lands at the tile centre, clamped inside the tile so edges stay covered.
+ * Nothing changes on hover.
+ */
+function r11Framing(p: R11Photo): CSSProperties {
+  const a = p.w / p.h;
+  const dw = a >= 1 ? a : 1;
+  const dh = a >= 1 ? 1 : 1 / a;
+  const offX = clamp01(0.5 - p.focus[0] * dw, 1 - dw, 0);
+  const offY = clamp01(0.5 - p.focus[1] * dh, 1 - dh, 0);
+  const posX = dw > 1 ? offX / (1 - dw) : 0.5;
+  const posY = dh > 1 ? offY / (1 - dh) : 0.5;
+  const fx = offX + p.focus[0] * dw;
+  const fy = offY + p.focus[1] * dh;
+  const z = p.zoom;
+  const ox = z > 1.001 ? clamp01((0.5 - z * fx) / (1 - z)) : 0.5;
+  const oy = z > 1.001 ? clamp01((0.5 - z * fy) / (1 - z)) : 0.5;
+  return {
+    objectPosition: `${(posX * 100).toFixed(1)}% ${(posY * 100).toFixed(1)}%`,
+    transform: z > 1.001 ? `scale(${z})` : undefined,
+    transformOrigin: `${(ox * 100).toFixed(1)}% ${(oy * 100).toFixed(1)}%`,
+  };
+}
+
+/** Tile caption: the label before any parenthetical; the lightbox shows it all. */
+function r11ShortCaption(caption: string): string {
+  const i = caption.indexOf(" (");
+  return i > 0 ? caption.slice(0, i) : caption;
+}
 
 /** Six existing same-size photos locked to the editorial text column (hover only). */
 const CONTACT_PHOTOS: readonly ContactPhoto[] = [
@@ -524,7 +530,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   // Player concepts: default "a" (r6 Crate Deck), ?player=b (r6 TP-7 Deck),
   // ?player=c|d|e (r7 colored halftone + TouchDesigner proposals),
   // ?player=f|g|h (r8 Apple x video game UI + real concert photo viewfinder),
-  // ?player=k (r10 push-ready cleaned-up About: 3x3 grid, localized TD patches, clean G player)
+  // ?player=k (r11: page-wide editorial grid, lightbox photos, TE-style player, TD visuals + DialKit 3)
   const [playerConcept, setPlayerConcept] = useState<PlayerConcept>("a");
   const [r10ActiveColor, setR10ActiveColor] = useState<{
     extractedHex: string;
@@ -570,6 +576,11 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const [elapsedSec, setElapsedSec] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
   const [scrubRatio, setScrubRatio] = useState<number | null>(null);
+
+  const playerConceptRef = useRef<PlayerConcept>("a");
+  useEffect(() => {
+    playerConceptRef.current = playerConcept;
+  }, [playerConcept]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -716,8 +727,11 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
       if (!sourceBoundRef.current) {
         const source = ctx.createMediaElementSource(audio);
         const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.82;
+        // r11 (?player=k) splits bass / mid / treble, which needs ~23 Hz bins and
+        // light native smoothing (its own envelopes do the rest). Other concepts keep r10's values.
+        const r11 = playerConceptRef.current === "k";
+        analyser.fftSize = r11 ? 2048 : 256;
+        analyser.smoothingTimeConstant = r11 ? 0.5 : 0.82;
         source.connect(analyser);
         analyser.connect(ctx.destination);
         analyserRef.current = analyser;
@@ -916,20 +930,299 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
     [],
   );
 
+  // ── Round 11 (?player=k): live TD tuning, shared audio envelopes, photo lightbox ──
+  const r11TuningRef = useRef<R11Tuning>({ ...R11_TUNING_DEFAULTS });
+  const [r11PatchesVisible, setR11PatchesVisible] = useState(R11_TUNING_DEFAULTS.patchesVisible);
+  const handleR11Tuning = useCallback((next: R11Tuning) => {
+    r11TuningRef.current = next;
+    setR11PatchesVisible(next.patchesVisible);
+  }, []);
+  const r11BandsRef = useR11AudioBands(analyserRef, isR10 && isPlaying, visible && isR10, r11TuningRef);
+
+  const [r11Dark, setR11Dark] = useState(false);
+  useEffect(() => {
+    if (!isR10) return;
+    const sync = () => setR11Dark(document.documentElement.getAttribute("data-theme") === "dark");
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, [isR10]);
+  const r11AlbumRgb = useMemo(
+    () => adaptAlbumRgb(r10ActiveColor.extractedHex, r10ActiveColor.fallbackHex, r11Dark),
+    [r10ActiveColor.extractedHex, r10ActiveColor.fallbackHex, r11Dark],
+  );
+
+  const [r11LightboxIdx, setR11LightboxIdx] = useState<number | null>(null);
+  const r11PhotoRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const r11LightboxReturnRef = useRef<HTMLElement | null>(null);
+  const closeR11Lightbox = useCallback(() => setR11LightboxIdx(null), []);
+  const r11LightboxPhoto = r11LightboxIdx !== null ? R11_PHOTOS[r11LightboxIdx] : null;
+
+  if (isR10) {
+    const r11Socials = (
+      <nav aria-label="Social links" className="r11-socials">
+        {SOCIALS.map((item) =>
+          "copyEmail" in item ? (
+            <CopyEmail
+              key={item.label}
+              unstyled
+              className="about-h-social-link"
+              style={{
+                color: "var(--color-text-3, var(--color-text-muted))",
+                fontSize: "var(--type-sm, 14px)",
+                lineHeight: "var(--type-sm-lh, 20px)",
+                fontFamily: "inherit",
+              }}
+            >
+              {item.label}
+            </CopyEmail>
+          ) : (
+            <a
+              key={item.label}
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="about-h-social-link"
+            >
+              {item.label}
+            </a>
+          ),
+        )}
+      </nav>
+    );
+
+    return (
+      <div className="about-h-root" data-about-variant="h" data-player-concept={playerConcept}>
+        <div className="r11-sheet">
+          {/* ── Intro: name block, then bio at a reading measure, then socials ── */}
+          <section
+            aria-label="Introduction"
+            className="r11-row r11-intro"
+            data-rabbit-active={rabbitRunId > 0 ? "true" : "false"}
+          >
+            <div className="r11-main r11-intro-main">
+              <header className="r11-intro-header">
+                <h1 className="about-h-title r11-title">Hello, I&apos;m Mudit</h1>
+                <p className="r11-subline">Cognitive Science &amp; Computing · UCLA</p>
+              </header>
+              <p className="r11-bio">
+                {bioParts.before}
+                {bioParts.match ? (
+                  <button type="button" className="about-h-rabbit-trigger" onClick={triggerRabbit}>
+                    {bioParts.match}
+                  </button>
+                ) : null}
+                {bioParts.after}
+              </p>
+              {r11Socials}
+              <RabbitBaselineHop runId={rabbitRunId} onDone={clearRabbit} />
+            </div>
+            {r11PatchesVisible ? (
+              <AboutHalftonePatch
+                kind="intro"
+                rgb={r11AlbumRgb}
+                dark={r11Dark}
+                bandsRef={r11BandsRef}
+                tuningRef={r11TuningRef}
+                enabled={visible}
+              />
+            ) : null}
+          </section>
+
+          <section aria-labelledby="r11-interests-title" className="r11-row r11-interests">
+            <h2 id="r11-interests-title" className="r11-rail r11-heading r11-heading--sub">
+              Outside of design
+            </h2>
+            <ul className="r11-main r11-interest-list">
+              {EDITORIAL_INTERESTS.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
+
+          {/* ── Photos: 1:1, square corners, caption space reserved under each tile ── */}
+          <section aria-label="Photos" className="r11-row r11-photos">
+            <div className="r11-main">
+              <ul className="r11-photo-grid">
+                {R11_PHOTOS.map((photo, idx) => (
+                  <li key={photo.id}>
+                    <button
+                      ref={(el) => {
+                        r11PhotoRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      className="r11-photo"
+                      data-photo-id={photo.id}
+                      aria-label={`View larger: ${photo.alt}`}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        r11LightboxReturnRef.current = r11PhotoRefs.current[idx];
+                        setR11LightboxIdx(idx);
+                      }}
+                    >
+                      <span className="r11-photo-frame">
+                        <img
+                          src={photo.src}
+                          alt=""
+                          loading={idx < 6 ? "eager" : "lazy"}
+                          decoding="async"
+                          className="r11-photo-img"
+                          style={r11Framing(photo)}
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="r11-photo-caption" aria-hidden="true">
+                        {r11ShortCaption(photo.caption)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {r11PatchesVisible ? (
+              <AboutHalftonePatch
+                kind="career"
+                rgb={r11AlbumRgb}
+                dark={r11Dark}
+                bandsRef={r11BandsRef}
+                tuningRef={r11TuningRef}
+                enabled={visible}
+              />
+            ) : null}
+          </section>
+
+          {/* ── Experience / Organizations: one table on the page grid ── */}
+          <div className="r11-career">
+            <section aria-labelledby="r11-exp-title" className="r11-row">
+              <h2 id="r11-exp-title" className="r11-rail r11-heading">
+                Experience
+              </h2>
+              <ul className="r11-main r11-table">
+                {EXPERIENCE.filter((e) => !("hidden" in e && e.hidden)).map((exp) => {
+                  const href = "href" in exp ? exp.href : undefined;
+                  const cells = (
+                    <>
+                      <span className="r11-cell r11-cell--name">
+                        <span>{exp.company}</span>
+                        {href ? (
+                          <span className="r11-arrow" aria-hidden="true">
+                            <NortheastArrow size={10} />
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="r11-cell r11-cell--role">
+                        <span className="r11-role">{exp.role}</span>
+                        <span className="r11-note">{exp.description}</span>
+                      </span>
+                      <span className="r11-cell r11-cell--date">{exp.dates}</span>
+                    </>
+                  );
+                  return (
+                    <li key={exp.company}>
+                      {href ? (
+                        <a className="r11-trow" href={href} target="_blank" rel="noopener noreferrer">
+                          {cells}
+                        </a>
+                      ) : (
+                        <div className="r11-trow">{cells}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+
+            <section aria-labelledby="r11-orgs-title" className="r11-row">
+              <h2 id="r11-orgs-title" className="r11-rail r11-heading r11-heading--sub">
+                Organizations
+              </h2>
+              <ul className="r11-main r11-table">
+                {ORGS.map((org) => (
+                  <li key={org.name}>
+                    <a className="r11-trow" href={org.href} target="_blank" rel="noopener noreferrer">
+                      <span className="r11-cell r11-cell--name">
+                        <span>{org.name}</span>
+                        <span className="r11-arrow" aria-hidden="true">
+                          <NortheastArrow size={10} />
+                        </span>
+                      </span>
+                      <span className="r11-cell r11-cell--role">
+                        <span className="r11-role">{org.role}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+
+          {/* ── Listening ── */}
+          <section aria-labelledby="r11-music-title" className="r11-row r11-listening">
+            <div className="r11-rail r11-music-rail">
+              <h2 id="r11-music-title" className="r11-heading">
+                Listening
+              </h2>
+              <p className="r11-music-copy">
+                I&apos;m a{" "}
+                <a
+                  href={ARCHIVE_IG_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="about-h-music-copy-link"
+                >
+                  music photographer
+                </a>{" "}
+                working with my favorite artists and venues. Hover over tracks to see photos I&apos;ve taken!
+              </p>
+            </div>
+            <div
+              className="r11-main about-h-player"
+              tabIndex={0}
+              aria-label="Music player"
+              onKeyDown={onPlayerKeyDown}
+              data-playing={isPlaying ? "true" : "false"}
+            >
+              <AboutPlayerR10
+                visible={visible}
+                tracks={ABOUT_D_TRACKS}
+                selectedIdx={selectedIdx}
+                isPlaying={isPlaying}
+                visibleProgress={visibleProgress}
+                elapsedSec={elapsedSec}
+                durationSec={durationSec}
+                bandsRef={r11BandsRef}
+                tuningRef={r11TuningRef}
+                onSelectTrack={selectTrack}
+                onTogglePlay={togglePlay}
+                onStepTrack={stepTrack}
+                onSeek={commitSeek}
+                onScrubStart={onScrubStart}
+                onScrubMove={onScrubMove}
+                onScrubEnd={onScrubEnd}
+                onActiveColorChange={handleR10ColorChange}
+              />
+            </div>
+          </section>
+        </div>
+
+        <CaseStudyLightbox
+          open={r11LightboxPhoto !== null}
+          src={r11LightboxPhoto?.src ?? ""}
+          previewSrc={r11LightboxPhoto?.src}
+          alt={r11LightboxPhoto?.alt ?? ""}
+          caption={r11LightboxPhoto?.caption}
+          onClose={closeR11Lightbox}
+          returnFocusRef={r11LightboxReturnRef}
+        />
+
+        {visible ? <AboutR11Dial onChange={handleR11Tuning} bandsRef={r11BandsRef} /> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="about-h-root" data-about-variant="h" data-player-concept={playerConcept}>
-      {/* Localized, nuanced TouchDesigner halftone patches (mounted ONLY on &player=k) */}
-      {isR10 ? (
-        <AboutHalftonePatches
-          visible={visible}
-          extractedHex={r10ActiveColor.extractedHex}
-          fallbackHex={r10ActiveColor.fallbackHex}
-          isPlaying={isPlaying}
-          listeningBoost={r10ActiveColor.boost}
-          analyserRef={analyserRef}
-        />
-      ) : null}
-
       <div className="about-h-sheet">
         {/* ── 1. Intro (Who & What I Care About — zero dividers, zero numbered lists) ── */}
         <section
@@ -1009,32 +1302,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
         <section aria-label="Photos" className="about-h-row about-h-photos-section">
           <div className="about-h-rail" aria-hidden="true" />
           <div className="about-h-main">
-            {isR10 ? (
-              <div className="about-h-photo-grid about-h-photo-grid--r10" data-r10-grid="true">
-                {R10_CONTACT_PHOTOS.map((photo, idx) => (
-                  <figure
-                    key={photo.id}
-                    className="about-h-photo-tile about-h-photo-tile--r10"
-                    data-photo-id={photo.id}
-                    tabIndex={0}
-                  >
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      loading={idx < 6 ? "eager" : "lazy"}
-                      decoding="async"
-                      className="about-h-photo-img about-h-photo-img--r10"
-                      style={{ objectPosition: photo.objectPosition }}
-                    />
-                    {photo.caption ? (
-                      <figcaption className="about-h-photo-caption">
-                        <span className="about-h-photo-caption-text">{photo.caption}</span>
-                      </figcaption>
-                    ) : null}
-                  </figure>
-                ))}
-              </div>
-            ) : (
               <div className="about-h-photo-grid">
                 {CONTACT_PHOTOS.map((photo, idx) => (
                   <div key={photo.id} className="about-h-photo-tile">
@@ -1049,7 +1316,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                   </div>
                 ))}
               </div>
-            )}
           </div>
         </section>
 
@@ -1128,8 +1394,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
             </h2>
             {playerConcept === "f" ||
             playerConcept === "g" ||
-            playerConcept === "h" ||
-            playerConcept === "k" ? (
+            playerConcept === "h" ? (
               <p className="about-h-music-copy">
                 I&apos;m a{" "}
                 <a
@@ -1509,28 +1774,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
                 onScrubStart={onScrubStart}
                 onScrubMove={onScrubMove}
                 onScrubEnd={onScrubEnd}
-              />
-            ) : null}
-            {/* ═══ CONCEPT K (?player=k): Round 10 Cleaned-Up Push-Ready Inspect Index Player ═══ */}
-            {playerConcept === "k" ? (
-              <AboutPlayerR10
-                visible={visible}
-                tracks={ABOUT_D_TRACKS}
-                selectedIdx={selectedIdx}
-                isPlaying={isPlaying}
-                visibleProgress={visibleProgress}
-                elapsedSec={elapsedSec}
-                durationSec={durationSec}
-                showTime={showTime}
-                analyserRef={analyserRef}
-                onSelectTrack={selectTrack}
-                onTogglePlay={togglePlay}
-                onStepTrack={stepTrack}
-                onSeek={commitSeek}
-                onScrubStart={onScrubStart}
-                onScrubMove={onScrubMove}
-                onScrubEnd={onScrubEnd}
-                onActiveColorChange={handleR10ColorChange}
               />
             ) : null}
           </div>

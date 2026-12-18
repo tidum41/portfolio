@@ -2184,6 +2184,29 @@ html[data-theme="dark"] .project-image {
   -webkit-touch-callout: none;
   touch-action: none;
 }
+/* Optional caption (About photos): pinned to the viewport's bottom centre, inside the
+   bottom gutter, so it sits in the same place whatever the image's size or shape.
+   The shadow keeps it legible on the blurred scrim and over an image edge on short screens. */
+.cs-lightbox-caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  z-index: 1;
+  width: max-content;
+  max-width: min(640px, calc(100vw - var(--space-3) * 2));
+  margin: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--type-sm);
+  line-height: var(--type-sm-lh);
+  color: var(--color-lightbox-control-ink);
+  text-shadow:
+    0 0 2px color-mix(in srgb, var(--color-bg) 90%, transparent),
+    0 1px 10px color-mix(in srgb, var(--color-bg) 85%, transparent);
+  pointer-events: none;
+  user-select: text;
+}
 .cs-lightbox-close::-moz-focus-inner { border: 0; padding: 0; }
 /* A bare glyph with an invisible 44px target, in every state, on every device:
    no fill, border, outline or shadow (UA button chrome, iOS programmatic focus,
