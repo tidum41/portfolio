@@ -561,19 +561,26 @@ html[data-theme="dark"] .dlg-short .dlg-short-tile::before { color: var(--dlg-da
 html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color: var(--color-bg); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-text-primary) 85%, transparent); }
 .dlg-short .dlg-ring--key { position: static; flex: 0 0 16px; margin: 0; border-color: var(--color-text-primary); box-shadow: none; }
 @media (max-width: 600px) { .dlg-short .dlg-strip, .dlg-short .dlg-strip--states { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
-/* D7d: dropped entry explorations (?d2=a: spacious horizontal rows with 272px readable frames; ?d2=c: 2-up large cards; 1 col at <=600px). */
-.dlg-short .dlg-entries { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-items: start; }
-.dlg-short .dlg-entries--rows .dlg-entries__row { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: var(--space-2); align-items: center; min-width: 0; }
-.dlg-short .dlg-entries--2up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dlg-short .dlg-entries--2up .dlg-entries__row { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+/* D7d: dropped entry explorations (?d2=a|b: compact 3-up horizontal strip with Hover-vs-Touch micro-toggle; 1 col at <=600px). */
+.dlg-short .dlg-entries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); align-items: start; }
+.dlg-short .dlg-entries--3up .dlg-entries__row { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.dlg-short .dlg-entries__media { position: relative; }
+.dlg-short .dlg-entries__row[data-touch-lost] .dlg-paper img { opacity: 0.32; transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-entries__lost { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--color-text-primary); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; text-align: center; color: var(--color-text-primary); pointer-events: none; }
+.dlg-short .dlg-entries__head { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
+.dlg-short .dlg-mini-toggle { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-secondary); cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-mini-toggle[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); color: var(--color-text-primary); }
+.dlg-short .dlg-mini-toggle:active { transform: scale(0.97); }
+.dlg-short .dlg-mini-toggle:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
 .dlg-short .dlg-paper--thumb { aspect-ratio: 928 / 620; background: var(--color-badge-bg); }
-.dlg-short .dlg-paper--thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.dlg-short .dlg-paper--thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1); }
 .dlg-short .dlg-entries__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dlg-short .dlg-entries__tag { font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--ink-muted); }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-mini-toggle:hover { border-color: var(--color-text-primary); color: var(--color-text-primary); }
+}
 @media (max-width: 600px) {
-  .dlg-short .dlg-entries,
-  .dlg-short .dlg-entries--2up { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-  .dlg-short .dlg-entries--rows .dlg-entries__row { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .dlg-short .dlg-entries { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 }
 
 /* D4: four chart templates. A mini chart from the chart tokens, the form and its question, then the basis. */
@@ -628,60 +635,176 @@ html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color:
   .dlg-short .dlg-arc { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* D7e: Scrapped Accordion A and B (2-up, 288px each) vs kept Accordion C (full 448px focus below), or horizontal rows for ?d2=c. */
-.dlg-short .dlg-acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); align-items: stretch; }
-.dlg-short .dlg-acc-grid--rows { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-.dlg-short .dlg-acc-card { display: flex; flex-direction: column; min-width: 0; }
-.dlg-short .dlg-acc-card--final { grid-column: 1 / -1; width: 100%; max-width: 448px; margin-inline: auto; }
-.dlg-short .dlg-acc-card__box { display: flex; flex-direction: column; gap: var(--space-1); padding: 12px; flex: 1 1 auto; }
-.dlg-short .dlg-acc-grid--rows .dlg-acc-card__box { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.dlg-short .dlg-acc-card__box--final { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
-.dlg-short .dlg-acc-wire { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--node-line); }
-.dlg-short .dlg-acc-wire__clip { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--color-text-secondary); }
-.dlg-short .dlg-acc-wire__up { flex: 0 0 auto; color: var(--color-text-primary); }
-.dlg-short .dlg-acc-wire__pin { padding-bottom: 8px; border-bottom: 2px solid var(--color-text-primary); }
-.dlg-short .dlg-acc-wire__pinhead { display: flex; align-items: center; gap: 6px; }
-.dlg-short .dlg-acc-wire__icon { flex: 0 0 auto; color: var(--color-text-primary); }
-.dlg-short .dlg-acc-wire__bar { display: flex; flex: 1 1 auto; gap: 2px; height: 8px; border-radius: var(--radius-control); overflow: hidden; }
-.dlg-short .dlg-acc-wire__bar--scroll { opacity: 0.45; }
-.dlg-short .dlg-acc-wire__s1 { flex: 3 1 0; background: var(--dp-series-1); }
-.dlg-short .dlg-acc-wire__s2 { flex: 1 1 0; background: var(--dp-series-2); }
-.dlg-short .dlg-acc-wire__row { display: flex; align-items: center; gap: 6px; }
-.dlg-short .dlg-acc-wire__dot { width: 8px; height: 8px; border-radius: var(--radius-control); background: var(--dp-series-1); flex: 0 0 auto; }
-.dlg-short .dlg-acc-wire__line { height: 6px; flex: 1 1 auto; border-radius: var(--radius-control); background: var(--color-text-secondary); opacity: 0.4; }
-.dlg-short .dlg-acc-wire__line--strong { opacity: 0.75; }
-.dlg-short .dlg-acc-wire__chev { width: 6px; height: 6px; border-right: 1.5px solid var(--color-text-primary); border-bottom: 1.5px solid var(--color-text-primary); transform: rotate(45deg); flex: 0 0 auto; }
-.dlg-short .dlg-acc-wire__tray { display: flex; flex-direction: column; gap: 6px; }
-.dlg-short .dlg-acc-wire[data-variant="b"] .dlg-acc-wire__tray, .dlg-short .dlg-acc-wire__tray--c { padding: 8px; border-radius: var(--radius-control); background: var(--figure-well-dialogue); border: 1px solid var(--color-text-secondary); }
-.dlg-short .dlg-acc-wire__tray--c { border-color: var(--color-text-primary); }
-.dlg-short .dlg-acc-wire__qpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.dlg-short .dlg-acc-wire__q { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--radius-control); background: var(--node-bg); border: 1px solid var(--node-line); }
-.dlg-short .dlg-acc-wire__qhead { display: flex; align-items: center; gap: 6px; }
-.dlg-short .dlg-acc-wire__avatar { width: 12px; height: 12px; border-radius: 50%; background: var(--dp-series-1); opacity: 0.7; flex: 0 0 auto; }
-.dlg-short .dlg-acc-wire__name { height: 6px; width: 44px; border-radius: var(--radius-control); background: var(--color-text-primary); opacity: 0.55; }
-.dlg-short .dlg-acc-wire__time { height: 6px; width: 24px; margin-left: auto; border-radius: var(--radius-control); background: var(--color-text-secondary); opacity: 0.35; }
-.dlg-short .dlg-acc-wire__qline { height: 4px; width: 100%; border-radius: var(--radius-control); background: var(--color-text-secondary); opacity: 0.35; }
-.dlg-short .dlg-acc-wire__qline--short { width: 65%; }
-.dlg-short .dlg-acc-wire__dead { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 8px; border-radius: var(--radius-control); border: 1px dashed var(--color-text-primary); color: var(--color-text-primary); }
-.dlg-short .dlg-acc-wire__dead-bar { width: 32px; height: 4px; border-radius: var(--radius-control); background: var(--color-text-secondary); opacity: 0.55; }
-.dlg-short .dlg-acc-wire__pager { display: flex; justify-content: space-between; align-items: center; font-size: var(--dlg-fs-13); line-height: 1.4; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--color-text-primary); }
-@media (max-width: 600px) {
-  .dlg-short .dlg-acc-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-  .dlg-short .dlg-acc-grid--rows .dlg-acc-card__box { grid-template-columns: minmax(0, 1fr); }
-  .dlg-short .dlg-acc-wire__qpair { grid-template-columns: minmax(0, 1fr); }
+/* D7e (r1219): Real Dialogue UI Accordion A/B vs Final C Flow Lab (zero grey wireframes). */
+.dlg-short .dlg-acc-lab { display: flex; flex-direction: column; gap: var(--space-2); }
+.dlg-short .dlg-acc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; max-width: 448px; width: 100%; margin-inline: auto; }
+.dlg-short .dlg-fig--acc-split .dlg-acc-bar { max-width: none; }
+.dlg-short .dlg-acc-status { font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.4; color: var(--color-text-secondary); }
+.dlg-short .dlg-acc-status[data-pinned] { color: var(--color-text-primary); }
+.dlg-short .dlg-acc-bar__acts { display: inline-flex; align-items: center; gap: 6px; }
+.dlg-short .dlg-acc-act { padding: 4px 12px; border: 1px solid var(--node-line); border-radius: var(--radius-control); background: var(--color-bg); font-family: var(--font-sans-medium); font-weight: 500; font-size: var(--dlg-fs-13); line-height: 1.3; color: var(--color-text-primary); cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-act[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-act:active { transform: scale(0.97); }
+.dlg-short .dlg-acc-act:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+
+.dlg-short .dlg-acc-lab__stage { width: 100%; max-width: 448px; margin-inline: auto; border-radius: var(--radius-control); background: var(--color-bg); border: 1px solid var(--node-line); box-shadow: var(--shadow-chat); overflow: hidden; transition: border-color 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-lab__stage[data-final] { border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-lab__scroll { flex: none; height: 384px; overflow-y: auto; overscroll-behavior: contain; padding: 12px; box-sizing: border-box; background: var(--color-bg); }
+.dlg-short .dlg-acc-lab__scroll--compact { flex: none; height: 320px; padding: 8px; }
+.dlg-short .dlg-acc-lab__root { overflow: clip; }
+.dlg-short .dlg-acc-lab__root .dp-chart-viz-card { background: var(--dp-bg); }
+.dlg-short .dlg-acc-lab__root .dp-chart-viz-card:has(.dlg-depth-entry) .dp-chart-title { padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin { top: 0; }
+
+/* Real Dialogue UI for Dropped Accordion A (unpinned, uncontained) and B (boxed tray, still unpinned). */
+.dlg-short .dlg-acc-legacy { display: flex; flex-direction: column; gap: 12px; }
+.dlg-short .dlg-acc-legacy .dp-chart-title { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--dp-border); }
+.dlg-short .dlg-acc-legacy__group { display: flex; flex-direction: column; gap: 8px; }
+.dlg-short .dlg-acc-legacy__group--tray { padding: 8px; border-radius: var(--dp-radius-control); background: var(--dp-warm); }
+.dlg-short .dlg-acc-legacy__row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; font-size: var(--ds-text-xs); line-height: 16px; }
+/* r1219 Opus: no dimming on the closed row; at rest in the split it is read text and 0.72 opacity fell under AA (3.61:1). */
+.dlg-short .dlg-acc-legacy__row--closed { opacity: 1; }
+.dlg-short .dlg-acc-legacy__quotes { display: flex; flex-direction: column; gap: 8px; padding-bottom: 0; }
+.dlg-short .dlg-acc-legacy__quotes .dp-clip-quote { padding: 8px 12px; border-radius: var(--dp-radius-chip); cursor: default; }
+.dlg-short .dlg-acc-legacy__more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dlg-short .dlg-acc-legacy__more .dp-source-pill { border-style: dashed; }
+.dlg-short .dlg-acc-legacy__more[data-dead] .dp-source-pill { animation: dlg-dead-shake 240ms cubic-bezier(0.23, 1, 0.32, 1); border-color: var(--dp-ink); }
+.dlg-short .dlg-acc-legacy__dead-note { font-size: var(--ds-text-xs); line-height: 16px; color: var(--dp-muted); }
+
+@keyframes dlg-dead-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
-/* ───────── r1218 part 2/3: D1 high-contrast geometry proof (hatched wasted space + 75% ghost slot + 225+75=300 span bracket) ───────── */
-.dlg-short .dlg-d1-geometry .dp-chart-viz-card { display: flex; flex-direction: column; justify-content: center; }
-.dlg-short .dlg-d1-geometry .dp-chart-viz-card__inner { flex: 1 1 auto; justify-content: center; }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-cols) .dp-chart-cols { position: relative; }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-cols) .dp-chart-cols::before { content: ""; position: absolute; top: 0; bottom: 20px; left: 50%; border-left: 1px dashed var(--dp-muted); pointer-events: none; }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-cols) .dp-chart-cols__track { border: 1px dashed var(--dp-muted); border-top: 2px solid var(--dp-ink); background-image: repeating-linear-gradient(-45deg, transparent 0, transparent 4px, color-mix(in srgb, var(--dp-muted) 22%, transparent) 4px, color-mix(in srgb, var(--dp-muted) 22%, transparent) 6px); }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-rows) .dp-chart-bars { flex: 1 1 auto; justify-content: center; }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-rows) .dp-chart-bars__track { border: 1px dashed var(--dp-muted); background-image: repeating-linear-gradient(-45deg, transparent 0, transparent 4px, color-mix(in srgb, var(--dp-muted) 22%, transparent) 4px, color-mix(in srgb, var(--dp-muted) 22%, transparent) 6px); }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-rows) .dp-chart-bars__row:first-child .dp-chart-bars__track::before { content: ""; position: absolute; top: 0; bottom: 0; left: 75%; right: 0; border: 2px dashed var(--dp-series-2); background: color-mix(in srgb, var(--dp-series-2) 14%, transparent); border-radius: var(--dp-radius-bar); pointer-events: none; }
-.dlg-short :is(.dlg-d1-geometry, .dlg-d1-rows) .dp-chart-bars__track::after { content: ""; position: absolute; top: 0; bottom: 0; left: 75%; width: 0; border-left: 2px dashed var(--dp-ink); pointer-events: none; }
-.dlg-short .dlg-d1-span { display: block; width: 100%; height: 24px; margin-top: 8px; color: var(--dp-muted); font-size: var(--dlg-fs-13); }
+/* 3-column interactive comparison rail under the 448px lab (1 col at <=600px). */
+.dlg-short .dlg-acc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.dlg-short .dlg-acc-rail__btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: left; font: inherit; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-acc-rail__btn[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-acc-rail__btn:active { transform: scale(0.98); }
+.dlg-short .dlg-acc-rail__btn:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+
+/* ?d2=b: Synchronized side-by-side real-UI scroll split. */
+.dlg-short .dlg-acc-split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-2); }
+.dlg-short .dlg-acc-split__col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dlg-short .dlg-acc-split__col .dlg-acc-lab__scroll { border-radius: var(--radius-control); border: 1px solid var(--node-line); box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-acc-split__col--final .dlg-acc-lab__scroll { border-color: var(--color-text-primary); }
+
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-acc-act:hover,
+  .dlg-short .dlg-acc-rail__btn:hover { border-color: var(--color-text-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-acc-legacy__more[data-dead] .dp-source-pill { animation: none; }
+  .dlg-short :is(.dlg-acc-act, .dlg-acc-rail__btn, .dlg-mini-toggle, .dlg-paper--thumb img) { transition: none; }
+}
+@media (max-width: 600px) {
+  .dlg-short .dlg-acc-grid,
+  .dlg-short .dlg-acc-split-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
+
+/* ───────── r1219 Opus: D1 "one card, three shapes" (?d1=a). The rejected hatching and 225 + 75 = 300 bracket are gone (Mudit, Dec 17).
+   One real answer card morphs: two columns lie down into two rows, then the 75 slides into the open end of the 225 track and the second
+   track folds away. Positions are per shape on [data-shape]; the stage reserves the tallest shape, so the page never moves. ───────── */
+.dlg-short .dlg-fig--counts-morph { position: relative; }
+.dlg-short .dlg-d1m-wrap { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Replay lives on the well (TASTE Oct 28: video controls on the container), 8px from its top right. */
+.dlg-short .dlg-d1m__replay { position: absolute; top: 8px; right: 8px; z-index: 2; }
+/* Geometry from three named sizes and the data (225 and 75 of 300), so every position below is derived, not picked:
+   --d1-col is a column track's height, --d1-thick a row bar's thickness, --d1-lh one label line. */
+.dlg-short .dlg-d1m { width: 100%; }
+.dlg-short .dlg-d1m-stage { --d1-col: 80px; --d1-thick: 24px; --d1-lh: 16px; --d1-f: 0.75; --d1-u: 0.25; width: 100%; max-width: 448px; margin-inline: auto; display: flex; align-items: center; }
+.dlg-short .dlg-d1m .dp-chart-viz-card { border-color: var(--dp-ink); }
+.dlg-short .dlg-d1m__plot { --d1-ease: cubic-bezier(0.23, 1, 0.32, 1); --d1-t: 620ms; position: relative; height: calc(var(--d1-lh) * 2 + var(--space-1) * 2 + var(--d1-col)); transition: height var(--d1-t) var(--d1-ease); }
+.dlg-short .dlg-d1m :is(.dlg-d1m__track, .dlg-d1m__bar) { position: absolute; box-sizing: border-box; border-radius: calc(var(--ds-radius-xs) * 2); transition: left var(--d1-t) var(--d1-ease), top var(--d1-t) var(--d1-ease), width var(--d1-t) var(--d1-ease), height var(--d1-t) var(--d1-ease), opacity 240ms ease, background-color 150ms ease; }
+.dlg-short .dlg-d1m .dlg-d1m__track { background: var(--dp-warm); }
+.dlg-short .dlg-d1m .dlg-d1m__bar { min-width: 0; }
+/* Two columns: each side its own 0 to 300 column, value line above, name below. */
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__track { top: calc(var(--d1-lh) + var(--space-1)); height: var(--d1-col); }
+.dlg-short .dlg-d1m[data-shape="cols"] :is(.dlg-d1m__track, .dlg-d1m__bar) { width: 16%; }
+.dlg-short .dlg-d1m[data-shape="cols"] [data-side="friday"]:is(.dlg-d1m__track, .dlg-d1m__bar) { left: 24%; }
+.dlg-short .dlg-d1m[data-shape="cols"] [data-side="unsure"]:is(.dlg-d1m__track, .dlg-d1m__bar) { left: 60%; }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__bar[data-side="friday"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-col) * var(--d1-u)); height: calc(var(--d1-col) * var(--d1-f)); }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__bar[data-side="unsure"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-col) * var(--d1-f)); height: calc(var(--d1-col) * var(--d1-u)); }
+/* Two rows: each side its own 0 to 300 track under its label line. */
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__plot { height: calc((var(--d1-lh) + var(--space-1) + var(--d1-thick)) * 2 + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] :is(.dlg-d1m__track, .dlg-d1m__bar) { left: 0; height: var(--d1-thick); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__track { width: 100%; }
+.dlg-short .dlg-d1m[data-shape="rows"] [data-side="friday"]:is(.dlg-d1m__track, .dlg-d1m__bar) { top: calc(var(--d1-lh) + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] [data-side="unsure"]:is(.dlg-d1m__track, .dlg-d1m__bar) { top: calc((var(--d1-lh) + var(--space-1)) * 2 + var(--d1-thick) + var(--space-1)); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__bar[data-side="friday"] { width: calc(100% * var(--d1-f)); }
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__bar[data-side="unsure"] { width: calc(100% * var(--d1-u)); }
+/* One split bar: the 75 lands in the open end of the 225 track; the second track folds into the first. */
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__plot { height: calc(var(--d1-thick) + var(--space-1) + var(--d1-lh)); }
+.dlg-short .dlg-d1m[data-shape="bar"] :is(.dlg-d1m__track, .dlg-d1m__bar) { top: 0; height: var(--d1-thick); }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track { left: 0; width: 100%; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track[data-side="unsure"] { opacity: 0; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="friday"] { left: 0; width: calc(100% * var(--d1-f) - 1px); border-radius: calc(var(--ds-radius-xs) * 2) 0 0 calc(var(--ds-radius-xs) * 2); }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="unsure"] { left: calc(100% * var(--d1-f) + 1px); width: calc(100% * var(--d1-u) - 1px); border-radius: 0 calc(var(--ds-radius-xs) * 2) calc(var(--ds-radius-xs) * 2) 0; }
+/* The 75 moves a beat after the 225 settles, so the eye follows it into the gap; the empty track folds once it has landed. */
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__bar[data-side="unsure"] { transition-delay: 120ms; }
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__track[data-side="unsure"] { transition-delay: 0ms, 0ms, 0ms, 0ms, 420ms, 0ms; }
+/* Labels: one set per shape, crossfaded. Inactive sets are visibility: hidden, so only the active set is read or counted. */
+.dlg-short .dlg-d1m__labels { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity 180ms ease, visibility 0s linear 180ms; font-size: var(--ds-text-xs); line-height: var(--d1-lh); pointer-events: none; }
+.dlg-short .dlg-d1m[data-shape="cols"] .dlg-d1m__labels[data-for="cols"],
+.dlg-short .dlg-d1m[data-shape="rows"] .dlg-d1m__labels[data-for="rows"],
+.dlg-short .dlg-d1m[data-shape="bar"] .dlg-d1m__labels[data-for="bar"] { visibility: visible; opacity: 1; transition: opacity 220ms ease 300ms, visibility 0s linear 0s; }
+.dlg-short .dlg-d1m__num { font-weight: 500; color: var(--dp-ink); font-variant-numeric: tabular-nums; }
+.dlg-short .dlg-d1m__name { color: var(--dp-muted); }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > .dlg-d1m__num { top: 0; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > .dlg-d1m__name { bottom: 0; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > [data-side="friday"] { left: 32%; }
+.dlg-short .dlg-d1m__labels[data-for="cols"] > [data-side="unsure"] { left: 68%; }
+.dlg-short .dlg-d1m__rowhead { position: absolute; left: 0; right: 0; display: flex; justify-content: space-between; }
+.dlg-short .dlg-d1m__rowhead[data-side="friday"] { top: 0; }
+.dlg-short .dlg-d1m__rowhead[data-side="unsure"] { top: calc(var(--d1-lh) + var(--space-1) + var(--d1-thick) + var(--space-1)); }
+.dlg-short .dlg-d1m__labels.dp-chart-stack__lanes { top: auto; bottom: 0; display: flex; justify-content: space-between; }
+.dlg-short .dlg-d1m[data-instant] :is(.dlg-d1m__plot, .dlg-d1m__track, .dlg-d1m__bar, .dlg-d1m__labels) { transition: none !important; }
+
+/* The rail: three steps of equal height, each a small glyph of its shape, Mudit's label and his caption. */
+.dlg-short .dlg-d1-rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.dlg-short .dlg-d1-rail__item { display: flex; min-width: 0; }
+.dlg-short .dlg-d1-rail__btn { flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; text-align: left; font: inherit; cursor: pointer; transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-d1-rail__btn[aria-pressed="true"] { background: var(--color-warm-bg); border-color: var(--color-text-primary); }
+.dlg-short .dlg-d1-rail__btn:active { transform: scale(0.98); }
+.dlg-short .dlg-d1-rail__btn:focus-visible { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-fig .dlg-d1-rail__btn .dlg-short-fighead { margin: 0; }
+.dlg-short .dlg-fig .dlg-d1-rail__btn .dlg-match__note { margin: 0; }
+/* Glyph: the same marks as the card, drawn small (40 x 24), sized from the same 225 and 75 of 300. */
+.dlg-short .dlg-d1g { --g-w: 40px; --g-h: 24px; position: relative; display: block; width: var(--g-w); height: var(--g-h); flex: 0 0 auto; }
+.dlg-short .dlg-d1g > span { position: absolute; border-radius: var(--ds-radius-xs); }
+.dlg-short .dlg-d1g__t { background: var(--figure-well-dialogue); box-shadow: inset 0 0 0 1px var(--node-line); }
+.dlg-short .dlg-d1g__b[data-side="friday"] { background: var(--dp-series-1); }
+.dlg-short .dlg-d1g__b[data-side="unsure"] { background: var(--dp-series-2); }
+.dlg-short .dlg-d1g[data-shape="cols"] > span { width: 8px; bottom: 0; }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__t { height: var(--g-h); }
+.dlg-short .dlg-d1g[data-shape="cols"] [data-side="friday"] { left: 8px; }
+.dlg-short .dlg-d1g[data-shape="cols"] [data-side="unsure"] { left: 24px; }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__b[data-side="friday"] { height: calc(var(--g-h) * 0.75); }
+.dlg-short .dlg-d1g[data-shape="cols"] .dlg-d1g__b[data-side="unsure"] { height: calc(var(--g-h) * 0.25); }
+.dlg-short .dlg-d1g[data-shape="rows"] > span { left: 0; height: 8px; }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__t { width: var(--g-w); }
+.dlg-short .dlg-d1g[data-shape="rows"] [data-side="friday"] { top: 2px; }
+.dlg-short .dlg-d1g[data-shape="rows"] [data-side="unsure"] { top: 12px; }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__b[data-side="friday"] { width: calc(var(--g-w) * 0.75); }
+.dlg-short .dlg-d1g[data-shape="rows"] .dlg-d1g__b[data-side="unsure"] { width: calc(var(--g-w) * 0.25); }
+.dlg-short .dlg-d1g[data-shape="bar"] > span { top: 8px; height: 8px; }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__t { display: none; }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__b[data-side="friday"] { left: 0; width: calc(var(--g-w) * 0.75 - 1px); }
+.dlg-short .dlg-d1g[data-shape="bar"] .dlg-d1g__b[data-side="unsure"] { left: calc(var(--g-w) * 0.75 + 1px); width: calc(var(--g-w) * 0.25 - 1px); }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-d1-rail__btn:hover { border-color: var(--color-text-primary); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-d1m :is(.dlg-d1m__plot, .dlg-d1m__track, .dlg-d1m__bar, .dlg-d1m__labels), .dlg-short .dlg-d1-rail__btn { transition: none !important; }
+}
+@media (max-width: 600px) {
+  .dlg-short .dlg-d1-rail { grid-template-columns: minmax(0, 1fr); }
+  .dlg-short .dlg-d1-rail__btn { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+  .dlg-short .dlg-d1-rail__btn .dlg-d1g { grid-row: span 2; }
+  .dlg-short .dlg-d1m__replay { position: static; align-self: flex-end; }
+}
 .dlg-short .dlg-fig__final .dlg-fig__card .dp-chart-viz-card { border-color: var(--dp-ink); }
 .dlg-short .dlg-d1-stack { display: flex; flex-direction: column; gap: var(--space-3); max-width: 448px; margin-inline: auto; }
 .dlg-short .dlg-d1-stack__item { display: flex; flex-direction: column; gap: var(--space-1); }
@@ -786,4 +909,93 @@ html[data-theme="dark"] .dlg-short .dlg-ring:not(.dlg-ring--key) { border-color:
 }
 @media (prefers-reduced-motion: reduce) {
   .dlg-short .dlg-ask-bar__reset { transition: none; }
+}
+
+/* ───────── r1219 Opus: D2 split at rest (?d2=a). Dropped A or B beside Final C, both resting scrolled to their first quote. ───────── */
+.dlg-short .dlg-fig--acc-rest { position: relative; }
+.dlg-short .dlg-acc-rest__top { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-split-grid { margin-top: var(--space-3); }
+.dlg-short .dlg-acc-split__head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.dlg-short .dlg-fig .dlg-acc-split__head .dlg-short-fighead { margin: 0; }
+.dlg-short .dlg-acc-split__pick { padding: 2px; gap: 2px; }
+.dlg-short .dlg-acc-split__pick .dlg-seg-bar__btn { padding: 2px 12px; }
+/* Room under the last row, as a thread has, so A and B can scroll their count fully out of view. */
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root { padding-bottom: 160px; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root .dp-chart-viz-card { background: var(--dp-bg); }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root .dlg-depth-pin { top: -8px; } /* the compact scroll has 8px padding; nothing peeks above the pin */
+.dlg-short .dlg-fig--acc-rest .dlg-fig__sub { margin: 0; }
+/* A quote passing under the pinned count fades out under it, so a half-hidden line reads as the pin, not as a clipping bug. */
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 16px; background: linear-gradient(var(--dp-bg), color-mix(in srgb, var(--dp-bg) 0%, transparent)); opacity: 0; transition: opacity 150ms ease; pointer-events: none; }
+.dlg-short .dlg-acc-lab__root .dlg-depth-pin[data-stuck]::after { opacity: 1; }
+@media (max-width: 600px) {
+  .dlg-short .dlg-acc-rest__top { position: static; display: block; margin: 0 0 0 auto; }
+}
+
+/* r1219 Opus: the row-trigger thumbnails crop to the detail being critiqued (the underline under the count, the floating peek card,
+   the "Study chat > Read it as this Friday" breadcrumb) at about 0.35x, instead of the whole frame at 0.2x. Same box, same height;
+   a click still opens the whole frame. --zw: source width over crop width; --zx, --zy: crop origin as a share of the source. */
+.dlg-short .dlg-entries--3up .dlg-paper--thumb { position: relative; overflow: hidden; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb img { position: absolute; left: 0; top: 0; width: calc(100% * var(--zw, 1)); height: auto; max-width: none; object-fit: fill; transform: translate(calc(-100% * var(--zx, 0)), calc(-100% * var(--zy, 0))); }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="underline-225"] { --zw: 1.8667; --zx: 0.0625; --zy: 0.2336; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="entry-peek"] { --zw: 1.6571; --zx: 0.0172; --zy: 0.2451; }
+.dlg-short .dlg-entries--3up .dlg-paper--thumb[data-paper="entry-page"] { --zw: 1.5467; --zx: 0; --zy: 0; }
+
+/* ───────── r1219 Opus: D3 one Kept | Dropped switch (?charts=a). A segmented control (two options, one filled) reads as a view
+   switch, where the old single "⇄ Dropped" pill read as a status badge. It rides along at the top of the well while the four cards
+   scroll past (overflow: clip keeps the well's radius without making it a scroll box), and a flip re-enters the cards with a short
+   stagger. No hover preview. ───────── */
+.dlg-short .dlg-fig--charts.dialogue-rachel-frame { overflow: clip; }
+/* The switch rides in the well's empty left gutter (the cards are a centred 448px column), stacked, so it never covers a card
+   title as the cards scroll under it. A zero-height sticky anchor keeps it from taking any room. Narrow screens have no gutter:
+   there it sits centred above the first card and scrolls with the page. */
+.dlg-short .dlg-charts-switch { position: sticky; top: 24px; z-index: 3; height: 0; pointer-events: none; }
+.dlg-short .dlg-charts-switch__seg { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; width: 64px; pointer-events: auto; box-shadow: var(--shadow-chat); }
+.dlg-short .dlg-charts-switch__seg .dlg-chart-toggle__btn { width: 100%; padding: 6px 0; text-align: center; font-size: var(--dlg-fs-13); }
+@media (max-width: 767px) {
+  .dlg-short .dlg-charts-switch { position: static; height: auto; display: flex; justify-content: center; margin: 0 0 var(--space-3); }
+  .dlg-short .dlg-charts-switch__seg { position: static; flex-direction: row; width: auto; }
+  .dlg-short .dlg-charts-switch__seg .dlg-chart-toggle__btn { width: auto; min-width: 96px; padding: 6px 16px; }
+}
+.dlg-short .dlg-chart-toggle__btn:active, .dlg-short .dlg-chart-pill:active { transform: scale(0.97); }
+.dlg-short .dlg-chart-toggle__btn { transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dlg-short .dlg-chart-card__body--overlay { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+.dlg-short .dlg-chart-card__body--overlay > * { grid-area: 1 / 1; align-self: start; width: 100%; min-width: 0; }
+.dlg-short .dlg-chart-card__body--overlay > * > :first-child { width: 100%; }
+.dlg-short .dlg-chart-card__body--overlay > [data-on="false"] { visibility: hidden; }
+.dlg-short .dlg-short-viz[data-flipped] .dlg-chart-card [data-on="true"],
+.dlg-short .dlg-chart-card[data-flipped] [data-on="true"] { animation: dlg-chart-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.dlg-short .dlg-short-viz[data-flipped] .dlg-chart-card [data-on="true"] { animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes dlg-chart-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short .dlg-chart-card [data-on] { animation: none !important; }
+  .dlg-short .dlg-chart-toggle__btn:active, .dlg-short .dlg-chart-pill:active { transform: none; }
+}
+
+/* r1219 Opus: the 2x2 edge states crop each frame to its question and answer (source y 150 to 742 of 1216, full width, ending above the "Why this chart" note), cutting the
+   empty thread and composer, so the board is about half as tall at the same scale. A click still opens the whole frame. */
+.dlg-short .dlg-strip--states .dlg-paper--panel { aspect-ratio: 896 / 592; border-radius: 3.125% / 4.73%; }
+.dlg-short .dlg-strip--states .dlg-paper--panel img { display: block; width: 100%; height: auto; transform: translateY(-12.34%); }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-rest__cap { margin: var(--space-2) 0 0; text-align: center; }
+/* In A the answer's summary line has scrolled away at rest anyway, so A starts at its row; in C the same line is the pinned count. */
+.dlg-short .dlg-fig--acc-rest .dlg-acc-legacy > .dp-chart-title { display: none; }
+.dlg-short .dlg-fig--acc-rest .dlg-acc-lab__root { padding-top: 0; }
+.dlg-short .dlg-acc-act--icon { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+/* r1219 Opus: the morph stage centres its card (the shared d1/d2 stage rule above is a column). */
+.dlg-short .dlg-d1-stage.dlg-d1m-stage { flex-direction: row; justify-content: center; align-items: center; gap: 0; height: calc(var(--d1-lh) * 2 + var(--space-1) * 2 + var(--d1-col) + var(--space-2) * 2 + 2px); } /* the column shape plus card padding and border: the tallest shape */
+.dlg-short .dlg-short-viz--a .dlg-chart-card__head { min-height: 0; }
+
+/* r1219 Part 3: crops fade at their cut edges (right and bottom), so a cut word reads as a crop, not a clipping bug (Part 2 reader 1).
+   A mask reads only alpha, so any opaque token colour works as its "on" stop. */
+.dlg-short .dlg-entries--3up .dlg-paper--thumb { -webkit-mask-image: linear-gradient(to right, var(--color-text-primary) calc(100% - var(--space-4)), transparent), linear-gradient(to bottom, var(--color-text-primary) calc(100% - var(--space-2)), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, var(--color-text-primary) calc(100% - var(--space-4)), transparent), linear-gradient(to bottom, var(--color-text-primary) calc(100% - var(--space-2)), transparent); mask-composite: intersect; }
+/* r1219 Part 3: arc steps are jumps to their figure; the figure outlines briefly on arrival. */
+.dlg-short .dlg-arc__jump { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.dlg-short .dlg-arc__node:has(.dlg-arc__jump:focus-visible) { outline: 2px solid var(--dp-series-1); outline-offset: 2px; }
+.dlg-short .dlg-arc__jump:focus-visible { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .dlg-short .dlg-arc__node:has(.dlg-arc__jump:hover) { border-color: var(--color-text-primary); }
+}
+.dlg-short [data-fig][data-flash] .dialogue-rachel-frame { animation: dlg-fig-flash 1200ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes dlg-fig-flash { 0%, 40% { box-shadow: inset 0 0 0 2px var(--color-text-primary); } 100% { box-shadow: inset 0 0 0 1px var(--figure-well-border); } }
+@media (prefers-reduced-motion: reduce) {
+  .dlg-short [data-fig][data-flash] .dialogue-rachel-frame { animation: none; box-shadow: inset 0 0 0 2px var(--color-text-primary); }
 }

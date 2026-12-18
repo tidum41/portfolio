@@ -105,13 +105,14 @@ const ENTRY_IMG = [
 ];
 const ENTRY_DIM: Record<string, [number, number]> = { "underline-225": [896, 1216], "entry-peek": [928, 612], "entry-page": [928, 620] };
 
-/* D7d: dropped entry explorations (?d2=a: spacious horizontal rows with ~272px readable frames;
-   ?d2=b: 448px interactive tabbed viewer; ?d2=c: 2-up large cards). */
+/* D7d: dropped entry explorations (?d2=a|b: compact 3-column horizontal strip with clickable Paper frames
+   and a Hover-vs-Touch micro-toggle on Hover peek; ?d2=c: 448px interactive tabbed viewer). */
 export function EntriesFigure() {
   const { d2 } = useShortOpts();
   const [idx, setIdx] = useState(0);
+  const [peekMode, setPeekMode] = useState<"desktop" | "touch">("desktop");
 
-  if (d2 === "b") {
+  if (d2 === "c") {
     const e = DEPTH_ENTRIES[idx];
     const img = ENTRY_IMG[idx];
     return (
@@ -150,24 +151,45 @@ export function EntriesFigure() {
   }
 
   return (
-    <Frame name="depth-entries" className={`dlg-fig--entries ${d2 === "c" ? "dlg-fig--entries-2up" : "dlg-fig--entries-rows"}`}>
-      <ul className={`dlg-entries ${d2 === "c" ? "dlg-entries--2up" : "dlg-entries--rows"}`}>
-        {DEPTH_ENTRIES.map((e, i) => (
-          <li key={e.name} className="dlg-entries__row">
-            <PaperImage
-              file={ENTRY_IMG[i].file}
-              alt={ENTRY_IMG[i].alt}
-              width={ENTRY_DIM[ENTRY_IMG[i].file][0]}
-              height={ENTRY_DIM[ENTRY_IMG[i].file][1]}
-              className="dlg-paper--card dlg-paper--thumb"
-              sizes="(max-width: 600px) calc(100vw - 80px), 280px"
-            />
-            <div className="dlg-entries__text">
-              <span className="dlg-fig__title" data-copy-status={P}>{e.name}</span>
-              <span className="dlg-fig__sub" data-copy-status={P}>{e.line}</span>
-            </div>
-          </li>
-        ))}
+    <Frame name="depth-entries" className="dlg-fig--entries dlg-fig--entries-3up">
+      <ul className="dlg-entries dlg-entries--3up">
+        {DEPTH_ENTRIES.map((e, i) => {
+          const isPeek = ENTRY_IMG[i].file === "entry-peek";
+          return (
+            <li key={e.name} className="dlg-entries__row" data-touch-lost={isPeek && peekMode === "touch" ? "" : undefined}>
+              <div className="dlg-entries__media">
+                <PaperImage
+                  file={ENTRY_IMG[i].file}
+                  alt={ENTRY_IMG[i].alt}
+                  width={ENTRY_DIM[ENTRY_IMG[i].file][0]}
+                  height={ENTRY_DIM[ENTRY_IMG[i].file][1]}
+                  className="dlg-paper--card dlg-paper--thumb"
+                  sizes="(max-width: 600px) calc(100vw - 80px), 200px"
+                />
+                {isPeek && peekMode === "touch" ? (
+                  <span className="dlg-entries__lost" aria-live="polite" data-copy-status={P}>No hover on touch</span>
+                ) : null}
+              </div>
+              <div className="dlg-entries__text">
+                <div className="dlg-entries__head">
+                  <span className="dlg-fig__title" data-copy-status={P}>{e.name}</span>
+                  {isPeek ? (
+                    <button
+                      type="button"
+                      className="dlg-mini-toggle"
+                      aria-pressed={peekMode === "touch"}
+                      onClick={() => setPeekMode((m) => (m === "desktop" ? "touch" : "desktop"))}
+                      data-copy-status={P}
+                    >
+                      {peekMode === "touch" ? "Desktop" : "Touch"}
+                    </button>
+                  ) : null}
+                </div>
+                <span className="dlg-fig__sub" data-copy-status={P}>{e.line}</span>
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </Frame>
   );
@@ -182,7 +204,7 @@ const STATE_IMG = [
 
 /* D9: edge states board (?learn=a: large 2x2 readable panels ~288px wide; ?learn=b: interactive 448px inspector; ?learn=c: 2x2 with guardrail notes). */
 export function EdgeStatesFigure() {
-  const { learn } = useShortOpts();
+  const { learn, words } = useShortOpts();
   const [idx, setIdx] = useState(0);
 
   if (learn === "b") {
@@ -190,7 +212,7 @@ export function EdgeStatesFigure() {
     return (
       <Frame name="edge-states" className="dlg-fig--strip dlg-fig--edge-tabs">
         <div className="dlg-d2-stage">
-          <div className="dlg-seg-bar" role="group" aria-label="Edge states caught in code">
+          <div className="dlg-seg-bar" role="group" aria-label="Edge states">
             {EDGE_STATES.map((label, i) => (
               <button
                 key={label}
@@ -229,7 +251,7 @@ export function EdgeStatesFigure() {
               />
             </div>
             <p className="dlg-strip__label" data-copy-status={P}>{EDGE_STATES[i]}</p>
-            <p className="dlg-strip__note" data-copy-status={P}>{EDGE_NOTES[i]}</p>
+            {words !== "b" ? null : <p className="dlg-strip__note" data-copy-status={P}>{EDGE_NOTES[i]}</p>}
           </li>
         ))}
       </ul>

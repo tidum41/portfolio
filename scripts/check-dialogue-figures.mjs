@@ -104,10 +104,11 @@ for (const width of [1440, 390, 360]) {
     // equal card heights (r1218: Decision 1.2 Color removed per Mudit Dec 17)
     const eq = await page.evaluate(() => {
       const hs = (sel) => [...document.querySelectorAll(sel)].map((e) => Math.round(e.getBoundingClientRect().height));
-      const ex = hs('[data-fig="counts-explored"] .dlg-counts-x .dp-chart-viz-card');
+      // r1219 Opus: D1 is one morphing card plus a rail of three steps (was two explored cards, .dlg-counts-x); the rail steps share one height.
+      const ex = hs('[data-fig="counts-explored"] .dlg-d1-rail__btn');
       return { ex };
     });
-    log(eq.ex.length === 2 && eq.ex[0] === eq.ex[1], `1440: explored cards equal height (${eq.ex})`);
+    log(eq.ex.length === 3 && eq.ex.every((h) => h === eq.ex[0]), `1440: the three count-shape steps are equal height (${eq.ex})`);
     // crops: no text cut. Every text line inside a crop is fully inside it.
     const cut = await page.evaluate(() => [...document.querySelectorAll(".dlg-crop")].map((c) => {
       const cb = c.getBoundingClientRect(); let bad = 0;
@@ -123,9 +124,9 @@ for (const width of [1440, 390, 360]) {
       states: getComputedStyle(document.querySelector(".dlg-strip--states")).gridTemplateColumns.split(" ").length,
       entries: getComputedStyle(document.querySelector(".dlg-entries")).gridTemplateColumns.split(" ").length,
       acc: getComputedStyle(document.querySelector(".dlg-acc-grid")).gridTemplateColumns.split(" ").length,
-      explored: getComputedStyle(document.querySelector(".dlg-counts-x")).gridTemplateColumns.split(" ").length,
+      explored: getComputedStyle(document.querySelector(".dlg-d1-rail")).gridTemplateColumns.split(" ").length,
     }));
-    log(st.states === 1 && st.entries === 1 && st.acc === 1 && st.explored === 1, `390: states, entries, accordion compare and explored charts are one column`);
+    log(st.states === 1 && st.entries === 1 && st.acc === 1 && st.explored === 1, `390: states, entries, accordion compare and count-shape steps are one column`);
   }
   await ctx.close();
 }

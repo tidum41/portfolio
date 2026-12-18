@@ -6,6 +6,8 @@ import { AccordionCompareFigure, CountsExploredFigure, DepthArcFigure } from "@/
 import { DroppedPairFigure, EntriesFigure } from "@/components/dialogue/short/ShortPaper";
 import { ShortDataViz } from "@/components/dialogue/short/ShortDecisions";
 import { ClaimH2, FigureSlot, Kicker, Line, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
+import { CARBON_LINE } from "@/components/dialogue/short/shortCopy";
+import { useShortOpts } from "@/components/dialogue/short/useShortOpts";
 
 export function CountsSection() {
   return (
@@ -33,12 +35,14 @@ export function DepthSection() {
 }
 
 export function ChartsSection() {
+  const { words } = useShortOpts();
   return (
     <Section id="charts" decision>
       <Kicker>Decision 3: Charts</Kicker>
       <ClaimH2 keep>Charts count people out of their own group</ClaimH2>
       <StatusLine keep>Concept</StatusLine>
-      <Line>Adapted from IBM Carbon.</Line>
+      {/* ?words=b: the approved line #7 in full (two Part 2 readers did not know what Carbon was). */}
+      <Line>{words === "b" ? CARBON_LINE : "Adapted from IBM Carbon."}</Line>
       <figure className="cs-figure dialogue-live-block">
         <ShortDataViz />
       </figure>

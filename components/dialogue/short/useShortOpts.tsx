@@ -1,6 +1,6 @@
 "use client";
 
-/* r1218: review-only query options (?prob=, ?d1=, ?d2=, ?charts=, ?learn=). Defaults are all "a",
+/* r1218: review-only query options (?prob=, ?d1=, ?d2=, ?charts=, ?learn=, and r1219 ?words=). Defaults are all "a",
    so the page renders with no query flag and zero SSR hydration mismatch. */
 
 import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
@@ -13,9 +13,11 @@ export type ShortOpts = {
   d2: OptVal;
   charts: OptVal;
   learn: OptVal;
+  /** r1219 Opus: the default is the at-or-under-600-word cut; ?words=b adds back about 75 plain-English words (kept-chart reasons, edge-state lessons, metric questions, the split caption). QUESTIONS.md asks which ships. */
+  words: OptVal;
 };
 
-const DEFAULTS: ShortOpts = { prob: "a", d1: "a", d2: "a", charts: "a", learn: "a" };
+const DEFAULTS: ShortOpts = { prob: "a", d1: "a", d2: "a", charts: "a", learn: "a", words: "a" };
 const ALLOWED: readonly OptVal[] = ["a", "b", "c"];
 const parse = (v: string | null): OptVal => (v && (ALLOWED as readonly string[]).includes(v) ? (v as OptVal) : "a");
 
@@ -28,9 +30,10 @@ function QuerySync({ onChange }: { onChange: (o: ShortOpts) => void }) {
   const d2 = parse(sp.get("d2"));
   const charts = parse(sp.get("charts"));
   const learn = parse(sp.get("learn"));
+  const words = parse(sp.get("words"));
   useEffect(() => {
-    onChange({ prob, d1, d2, charts, learn });
-  }, [prob, d1, d2, charts, learn, onChange]);
+    onChange({ prob, d1, d2, charts, learn, words });
+  }, [prob, d1, d2, charts, learn, words, onChange]);
   return null;
 }
 

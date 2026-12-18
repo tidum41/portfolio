@@ -4,7 +4,7 @@
 
 import { EdgeStatesFigure } from "@/components/dialogue/short/ShortPaper";
 import ShortAskDemo from "@/components/dialogue/short/ShortAskDemo";
-import { LEARNING_CARDS, LEARNING_LEAD, MEASURE_NOTE, MEASURES } from "@/components/dialogue/short/shortCopy";
+import { LEARNING_CARDS, LEARNING_LEAD, LEARNING_LEAD_LEAN, MEASURE_NOTE, MEASURES } from "@/components/dialogue/short/shortCopy";
 import { Body, ClaimH2, FigureSlot, Kicker, LeadHead, Line, Section, StatusLine } from "@/components/dialogue/short/ShortParts";
 import { useShortOpts } from "@/components/dialogue/short/useShortOpts";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -21,14 +21,14 @@ export function AskSection() {
 }
 
 export function LearningsSection() {
-  const { learn } = useShortOpts();
+  const { learn, words } = useShortOpts();
   return (
     <Section id="learnings">
       <Kicker>Learnings</Kicker>
       <ClaimH2>Research chat serves two readers</ClaimH2>
 
-      {learn === "c" ? (
-        <Body>{LEARNING_LEAD}</Body>
+      {learn !== "c" ? (
+        <Body>{words !== "b" ? LEARNING_LEAD_LEAN : LEARNING_LEAD}</Body>
       ) : (
         <ul className="dlg-learn-cards" aria-label="Product thinking learnings">
           {LEARNING_CARDS.map((card) => (
@@ -50,7 +50,7 @@ export function LearningsSection() {
             <li key={m.label} className="dlg-short-tile">
               <span className="dlg-short-tile__body">
                 <span className="dlg-short-tile__label" data-copy-status="proposal">{m.label}</span>
-                <span className="dlg-short-tile__why" data-copy-status="proposal">{m.why}</span>
+                {words !== "b" ? null : <span className="dlg-short-tile__why" data-copy-status="proposal">{m.why}</span>}
               </span>
             </li>
           ))}
