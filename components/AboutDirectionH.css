@@ -9,6 +9,38 @@
   color: var(--color-text-1, var(--color-text-primary));
   font-family: var(--font-sans);
   --about-h-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* One underline for every text link on /about. The offset is in em so it scales
+   * with the text, and 0.26em clears Helvetica Neue's ~0.21em descender: g, p, y
+   * sit just above the line instead of skip-ink cutting gaps into it. */
+  --about-link-offset: 0.26em;
+  --about-link-thickness: 1px;
+  --about-link-rest: color-mix(in srgb, currentColor 36%, transparent);
+}
+
+/* Shared link underline: socials (incl. the Email copy button) and inline copy links. */
+.about-h-social-link,
+.about-h-music-copy-link {
+  text-decoration-line: underline;
+  text-decoration-style: solid;
+  text-decoration-thickness: var(--about-link-thickness);
+  text-underline-offset: var(--about-link-offset);
+  text-underline-position: auto;
+  text-decoration-skip-ink: auto;
+  text-decoration-color: var(--about-link-rest);
+  transition: color 180ms var(--about-h-ease),
+    text-decoration-color 180ms var(--about-h-ease);
+}
+
+.about-h-social-link:focus-visible,
+.about-h-music-copy-link:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-h-social-link:hover,
+  .about-h-music-copy-link:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .about-h-title {
@@ -30,114 +62,50 @@
   font-size: var(--type-sm, 14px);
   line-height: var(--type-sm-lh, 20px);
   color: var(--color-text-3, var(--color-text-muted));
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-text-3, var(--color-text-muted)) 32%, transparent);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: color 180ms var(--about-h-ease),
-    text-decoration-color 180ms var(--about-h-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .about-h-social-link:hover {
     color: var(--color-text-1, var(--color-text-primary)) !important;
-    text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 65%, transparent);
   }
 }
 
-/* Easter Egg #1: subtle dotted trigger on "rabbit holes" */
-.about-h-rabbit-trigger {
-  appearance: none;
-  border: none;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  line-height: inherit;
-  color: inherit;
-  cursor: pointer;
-  text-decoration: underline dotted color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 28%, transparent);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: color 180ms var(--about-h-ease),
+/* Email is a CopyEmail button: its label lives in a clipped inline-grid track, so
+ * the underline is drawn on the label itself (with the same metrics), never on a
+ * box. The "Copied" state (icon + label) stays plain. */
+.about-h-social-link .copy-email-layer--idle {
+  text-decoration: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--about-link-thickness);
+  text-underline-offset: var(--about-link-offset);
+  text-decoration-skip-ink: auto;
+  text-decoration-color: var(--about-link-rest);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1),
     text-decoration-color 180ms var(--about-h-ease);
 }
 
+.about-h-social-link.copy-email-btn {
+  text-decoration-line: none;
+}
+
+.about-h-social-link.copy-email-btn:focus-visible .copy-email-layer--idle {
+  text-decoration-color: currentColor;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .about-h-rabbit-trigger:hover,
-  .about-h-rabbit-trigger:focus-visible {
-    color: var(--color-text-1, var(--color-text-primary));
-    text-decoration-color: var(--color-text-1, var(--color-text-primary));
+  .about-h-social-link.copy-email-btn:hover .copy-email-layer--idle {
+    text-decoration-color: currentColor;
   }
 }
 
-.about-h-rabbit-lane {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -34px;
-  height: 24px;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-@keyframes about-h-rabbit-traverse {
-  0% {
-    transform: translate3d(-24px, 0, 0);
-    opacity: 0;
-  }
-  8% {
-    opacity: 0.85;
-  }
-  25% {
-    transform: translate3d(24%, -5px, 0);
-  }
-  50% {
-    transform: translate3d(50%, 0, 0);
-  }
-  75% {
-    transform: translate3d(76%, -5px, 0);
-  }
-  92% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translate3d(calc(100% + 24px), 0, 0);
-    opacity: 0;
-  }
-}
-
-.about-h-rabbit-runner {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 20px;
-  color: var(--color-text-1, var(--color-text-primary));
-  animation: about-h-rabbit-traverse 1.95s linear forwards;
-  will-change: transform, opacity;
-}
-
-.about-h-rabbit-svg {
-  display: block;
-  width: 18px;
-  height: 20px;
+/* The track clips on x for its width animation; give the underline room below. */
+.about-h-social-link .copy-email-track {
+  padding-bottom: 0.32em;
+  margin-bottom: -0.32em;
 }
 
 .about-h-music-copy-link {
   color: var(--color-text-1, var(--color-text-primary));
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 38%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: color 180ms var(--about-h-ease), text-decoration-color 180ms var(--about-h-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .about-h-music-copy-link:hover {
-    text-decoration-color: var(--color-text-1, var(--color-text-primary));
-  }
 }
 
 .about-h-player {
@@ -161,10 +129,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-h-rabbit-runner {
-    animation: none !important;
-    transform: translate3d(0, 0, 0);
-    opacity: 0.85;
+  .about-h-social-link,
+  .about-h-music-copy-link,
+  .about-h-social-link .copy-email-layer--idle {
+    transition: none;
   }
 }
 
@@ -270,10 +238,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 20px;
-}
-
-.r11-intro .about-h-rabbit-lane {
-  bottom: -40px;
 }
 
 /* ── Outside of design ── */

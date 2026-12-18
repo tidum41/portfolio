@@ -145,7 +145,7 @@ export default function AboutHalftonePatch({
         s.lastKickSeq = bands.kickSeq;
         if (play > 0.3 && !reduced) {
           s.burst += tune.kickBurst * bands.kickStrength * react * 5.5;
-          if (tune.albumKickRing) {
+          if (tune.patchSweeps) {
             const a = shape.angle + bands.kickSeq * 2.399963 + (hash(bands.kickSeq) - 0.5) * 0.8;
             s.sweeps.push({
               age: 0,
@@ -166,7 +166,7 @@ export default function AboutHalftonePatch({
       // Hi-hat / snare -> a sparse sprinkle of oversized dots, re-seeded per hit.
       if (bands.snapSeq !== s.lastSnapSeq) {
         s.lastSnapSeq = bands.snapSeq;
-        if (play > 0.3 && !reduced && tune.albumGlint > 0) {
+        if (play > 0.3 && !reduced && tune.patchSparks > 0) {
           s.spark = Math.max(s.spark, bands.snapStrength * Math.min(1.3, react));
           s.sparkSeed = bands.snapSeq * 7.31;
         }
@@ -231,7 +231,7 @@ export default function AboutHalftonePatch({
       const shearPx = tune.shear * pitch * (0.08 + 0.5 * mid * play);
       const nudgeMax = pitch * 0.42;
       const sweeps = s.sweeps;
-      const sparkP = s.spark * 0.14 * tune.albumGlint;
+      const sparkP = s.spark * 0.14 * tune.patchSparks;
       const ft = s.flow;
       const a1 = 1.7, b1 = 1.3, a2 = 2.6, b2 = -2.1;
       const t1 = ft * 0.9 + shape.seed, t2 = -ft * 0.7, t3 = ft * 1.2 + shape.seed * 2;

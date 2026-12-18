@@ -17,11 +17,6 @@ import AboutHalftonePatch from "@/components/AboutHalftonePatches";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import NortheastArrow from "@/components/icons/NortheastArrow";
 import AboutPlayerR10 from "@/components/AboutPlayerR10";
-import {
-  FRAME_RECTS,
-  FRAME_VIEWBOX,
-  type RabbitFrame,
-} from "@/components/rabbitSpriteData";
 import { ABOUT_BIO, EXPERIENCE, ORGS, SOCIALS } from "@/lib/about";
 import { ABOUT_D_TRACKS, ARCHIVE_IG_URL } from "@/lib/aboutDirectionD";
 import { useR11AudioBands } from "@/lib/aboutR11Audio";
@@ -130,69 +125,6 @@ function r11Framing(p: R11Photo): CSSProperties {
 }
 
 
-const RABBIT_TARGET = "rabbit holes";
-const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
-const RABBIT_CANVAS_W = Math.max(...FRAME_VIEWBOX.map(([w]) => w));
-const RABBIT_CANVAS_H = Math.max(...FRAME_VIEWBOX.map(([, h]) => h));
-
-/** Easter Egg #1: Pixel-art rabbit from rabbitSpriteData.ts hopping across the invisible intro baseline. */
-function RabbitBaselineHop({
-  runId,
-  onDone,
-}: {
-  runId: number;
-  onDone: () => void;
-}) {
-  const [frameIdx, setFrameIdx] = useState(0);
-
-  useEffect(() => {
-    if (runId === 0) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setFrameIdx(0);
-      const t = window.setTimeout(onDone, 1200);
-      return () => window.clearTimeout(t);
-    }
-
-    setFrameIdx(0);
-    const interval = window.setInterval(() => {
-      setFrameIdx((prev) => (prev + 1) % RABBIT_HOP_SEQUENCE.length);
-    }, 115);
-    const doneTimer = window.setTimeout(onDone, 1950);
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearTimeout(doneTimer);
-    };
-  }, [runId, onDone]);
-
-  if (runId === 0) return null;
-
-  const pose = RABBIT_HOP_SEQUENCE[frameIdx] ?? 2;
-  const rects = FRAME_RECTS[pose] ?? FRAME_RECTS[0];
-  const [vw, vh] = FRAME_VIEWBOX[pose] ?? [RABBIT_CANVAS_W, RABBIT_CANVAS_H];
-  const ox = Math.round((RABBIT_CANVAS_W - vw) / 2);
-  const oy = RABBIT_CANVAS_H - vh;
-
-  return (
-    <div key={runId} className="about-h-rabbit-lane" aria-hidden="true">
-      <div className="about-h-rabbit-runner">
-        <svg
-          className="about-h-rabbit-svg"
-          viewBox={`0 0 ${RABBIT_CANVAS_W} ${RABBIT_CANVAS_H}`}
-          fill="currentColor"
-        >
-          <g transform={`translate(${ox} ${oy})`}>
-            {rects.map(([x, y, w, h], idx) => (
-              <rect key={idx} x={x} y={y} width={w} height={h} />
-            ))}
-          </g>
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 /**
  * /about: one page-wide editorial grid (intro, interests, 3×3 photo grid with
  * lightbox, Experience / Organizations table) and the TE-style player whose audio
@@ -205,11 +137,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
     fallbackHex: string;
     boost: boolean;
   }>({ extractedHex: "#6D56B8", fallbackHex: "#6D56B8", boost: false });
-
-  // Easter Egg #1: Rabbit sprite hop on "rabbit holes"
-  const [rabbitRunId, setRabbitRunId] = useState(0);
-  const triggerRabbit = useCallback(() => setRabbitRunId((n) => n + 1), []);
-  const clearRabbit = useCallback(() => setRabbitRunId(0), []);
 
   // Audio state (silent on load)
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -224,17 +151,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceBoundRef = useRef(false);
   const scrubbingRef = useRef(false);
-
-  // Split ABOUT_BIO around exact existing phrase "rabbit holes"
-  const bioParts = useMemo(() => {
-    const idx = ABOUT_BIO.indexOf(RABBIT_TARGET);
-    if (idx === -1) return { before: ABOUT_BIO, match: "", after: "" };
-    return {
-      before: ABOUT_BIO.slice(0, idx),
-      match: RABBIT_TARGET,
-      after: ABOUT_BIO.slice(idx + RABBIT_TARGET.length),
-    };
-  }, []);
 
   // Pause audio on hide/unmount
   useEffect(() => {
@@ -528,27 +444,14 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
     <div className="about-h-root" data-about-variant="h">
       <div className="r11-sheet">
         {/* ── Intro: name block, then bio at a reading measure, then socials ── */}
-        <section
-          aria-label="Introduction"
-          className="r11-row r11-intro"
-          data-rabbit-active={rabbitRunId > 0 ? "true" : "false"}
-        >
+        <section aria-label="Introduction" className="r11-row r11-intro">
           <div className="r11-main r11-intro-main">
             <header className="r11-intro-header">
               <h1 className="about-h-title r11-title">Hello, I&apos;m Mudit</h1>
               <p className="r11-subline">Cognitive Science &amp; Computing · UCLA</p>
             </header>
-            <p className="r11-bio">
-              {bioParts.before}
-              {bioParts.match ? (
-                <button type="button" className="about-h-rabbit-trigger" onClick={triggerRabbit}>
-                  {bioParts.match}
-                </button>
-              ) : null}
-              {bioParts.after}
-            </p>
+            <p className="r11-bio">{ABOUT_BIO}</p>
             {r11Socials}
-            <RabbitBaselineHop runId={rabbitRunId} onDone={clearRabbit} />
           </div>
           {r11PatchesVisible ? (
             <AboutHalftonePatch

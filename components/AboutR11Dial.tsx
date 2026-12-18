@@ -12,9 +12,10 @@
  * `productionEnabled` is set on purpose: Vercel previews and `?dial=1` on the live
  * site are production builds, and Mudit tunes the visuals there.
  *
- * Folders follow the TouchDesigner network in signal order: Audio (Math + Lag +
- * Lookup CHOP) -> Kick (trigger) -> Transient (hat / snare flux) -> Feedback &
- * motion -> Halftone grid -> Album halo -> Page patches -> Phone, plus live
+ * Folders follow the TouchDesigner network in signal order: Audio (Math + Lag
+ * CHOP) -> Transients (kick / hat triggers, used by the patches) -> Halftone grid
+ * -> Silk (the album's PS3 strand heightfield) -> Sculpt (how audio bends the
+ * silk) -> Pointer (fine-pointer coupling) -> Page patches -> Phone, plus live
  * monitors of the analysed signal.
  */
 
@@ -47,22 +48,11 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       contrast: [D.contrast, 0.6, 3, 0.05] as Slider,
       flux: [D.fluxGain, 0, 2.5, 0.05] as Slider,
     },
-    kick: {
-      threshold: [D.kickThreshold, 0.2, 0.95, 0.01] as Slider,
-      decay: [D.kickDecayMs, 80, 1200, 10] as Slider,
-      burst: [D.kickBurst, 0, 2.5, 0.05] as Slider,
-      ring: D.albumKickRing,
-    },
-    transient: {
-      threshold: [D.snapThreshold, 0.2, 0.95, 0.01] as Slider,
-      glint: [D.albumGlint, 0, 2, 0.05] as Slider,
-    },
-    motion: {
-      trail: [D.trailMs, 0, 2000, 10] as Slider,
-      idleDrift: [D.idleSpeed, 0, 3, 0.05] as Slider,
-      curl: [D.curl, 0, 4, 0.05] as Slider,
-      shear: [D.shear, 0, 2.5, 0.05] as Slider,
-      ridgeSpeed: [D.ridgeSpeed, 0, 3, 0.05] as Slider,
+    transients: {
+      _collapsed: true,
+      kickThreshold: [D.kickThreshold, 0.2, 0.95, 0.01] as Slider,
+      kickDecay: [D.kickDecayMs, 80, 1200, 10] as Slider,
+      snapThreshold: [D.snapThreshold, 0.2, 0.95, 0.01] as Slider,
     },
     halftone: {
       _collapsed: true,
@@ -70,12 +60,33 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       dotSize: [D.dotSize, 0.3, 1.2, 0.01] as Slider,
       minDot: [D.minDot, 0, 0.5, 0.01] as Slider,
     },
-    album: {
-      _collapsed: true,
+    silk: {
       intensity: [D.albumIntensity, 0, 1.6, 0.05] as Slider,
-      reach: [D.albumReach, 12, 44, 1] as Slider,
-      lobes: [D.albumLobes, 0, 2, 0.05] as Slider,
-      spectrum: D.albumSpectrum,
+      reach: [D.albumReach, 12, 60, 1] as Slider,
+      band: [D.silkBand, 0.3, 1.2, 0.01] as Slider,
+      corner: [D.silkCorner, 0, 1, 0.01] as Slider,
+      layers: [D.silkLayers, 3, 6, 1] as Slider,
+      speed: [D.silkSpeed, 0, 1, 0.01] as Slider,
+      amplitude: [D.silkAmplitude, 0, 2, 0.05] as Slider,
+      frequency: [D.silkFrequency, 0.4, 2.5, 0.05] as Slider,
+      thickness: [D.silkThickness, 0.4, 2.5, 0.05] as Slider,
+      fold: [D.silkFold, 1, 5, 0.05] as Slider,
+      gamma: [D.silkGamma, 0.5, 2.5, 0.05] as Slider,
+      terrace: [D.silkTerrace, 0, 1, 0.01] as Slider,
+    },
+    sculpt: {
+      lag: [D.sculptLagMs, 60, 1500, 10] as Slider,
+      foldTension: [D.foldTension, 0, 2, 0.05] as Slider,
+      phaseVelocity: [D.phaseVelocity, 0, 4, 0.05] as Slider,
+      crestLift: [D.crestLift, 0, 2, 0.05] as Slider,
+      ridgeContrast: [D.ridgeContrast, 0, 2, 0.05] as Slider,
+      separation: [D.harmonicSeparation, 0, 1.5, 0.05] as Slider,
+    },
+    pointer: {
+      tilt: [D.pointerTilt, 0, 1.5, 0.05] as Slider,
+      fold: [D.pointerFold, 0, 0.6, 0.01] as Slider,
+      pull: [D.pointerPull, 0, 1, 0.01] as Slider,
+      radius: [D.pointerRadius, 24, 160, 2] as Slider,
     },
     patches: {
       _collapsed: true,
@@ -83,6 +94,14 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       opacity: [D.patchOpacity, 0, 1, 0.01] as Slider,
       reactivity: [D.patchReactivity, 0, 1.5, 0.05] as Slider,
       pointerLens: D.pointerLens,
+      trail: [D.trailMs, 0, 2000, 10] as Slider,
+      flow: [D.idleSpeed, 0, 3, 0.05] as Slider,
+      curl: [D.curl, 0, 4, 0.05] as Slider,
+      shear: [D.shear, 0, 2.5, 0.05] as Slider,
+      ridgeSpeed: [D.ridgeSpeed, 0, 3, 0.05] as Slider,
+      kickBurst: [D.kickBurst, 0, 2.5, 0.05] as Slider,
+      sweeps: D.patchSweeps,
+      sparks: [D.patchSparks, 0, 2, 0.05] as Slider,
     },
     phone: {
       _collapsed: true,
@@ -92,6 +111,7 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
     monitors: {
       _collapsed: true,
       bassLevel: monitor(() => bandsRef.current.bass),
+      lowMidLevel: monitor(() => bandsRef.current.lowMid),
       midLevel: monitor(() => bandsRef.current.mid),
       trebleLevel: monitor(() => bandsRef.current.treble),
       kickImpulse: monitor(() => bandsRef.current.kick),
@@ -120,10 +140,10 @@ export default function AboutR11Dial({
   bandsRef: MutableRefObject<R11AudioBands>;
 }) {
   const config = useMemo(() => buildConfig(bandsRef), [bandsRef]);
-  // New id whenever the parameter set changes shape (r12 added contrast, flux,
-  // transients, shear, lobes and phone tuning), so stale saved values never leak in.
+  // New id whenever the parameter set changes shape (r14 replaced the radial halo,
+  // lobes, kick rings and glints with the PS3 silk), so stale saved values never leak in.
   const values = useDialKit("About · TouchDesigner", config, {
-    id: "about-r12-td-v3",
+    id: "about-r14-silk-v1",
     persist: true,
   }) as unknown as R11DialValues;
 
