@@ -696,7 +696,8 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
               Listening
             </h2>
             <p className="r11-music-copy">
-              I&apos;m a{" "}
+              {/* Good Rag: "a" stays with its noun, the last two words stay together. */}
+              I&apos;m a{"\u00A0"}
               <a
                 href={ARCHIVE_IG_URL}
                 target="_blank"
@@ -705,7 +706,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
               >
                 music photographer
               </a>{" "}
-              working with my favorite artists and venues. Hover over tracks to see photos I&apos;ve taken!
+              working with my favorite artists and venues. Hover over tracks to see photos I&apos;ve&nbsp;taken!
             </p>
           </div>
           <div

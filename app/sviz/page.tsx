@@ -315,7 +315,7 @@ async function SvizContent() {
                 ))}
               </div>
               <Paragraphs text={cs.solutionBody} />
-              <MediaCard style={{ margin: "24px 0 8px", aspectRatio: "16/9" }}>
+              <MediaCard style={{ margin: "var(--space-3) 0 var(--space-1)", aspectRatio: "16/9" }}>
                 <InViewLoopVideo
                   src={solutionVideoSrc}
                   poster={LOCAL_SOLUTION_POSTER}
@@ -330,7 +330,7 @@ async function SvizContent() {
               <H2>{cs.processHeading}</H2>
               <Paragraphs text={cs.processBody} />
 
-              <MediaCard style={{ margin: "24px auto 8px", maxWidth: 420 }}>
+              <MediaCard style={{ margin: "var(--space-3) auto var(--space-1)", maxWidth: 420 }}>
                 <Image
                   src={processImageSrc}
                   alt="Filming setup for a keyboard review"

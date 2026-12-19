@@ -32,7 +32,7 @@
   color: var(--color-text-3, var(--color-text-muted));
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--color-text-3, var(--color-text-muted)) 32%, transparent);
-  text-underline-offset: 4px;
+  text-underline-offset: var(--underline-offset, 0.18em);
   text-decoration-thickness: 1px;
   transition: color 180ms var(--about-h-ease),
     text-decoration-color 180ms var(--about-h-ease);
@@ -58,7 +58,7 @@
   color: inherit;
   cursor: pointer;
   text-decoration: underline dotted color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 28%, transparent);
-  text-underline-offset: 4px;
+  text-underline-offset: var(--underline-offset, 0.18em);
   text-decoration-thickness: 1px;
   transition: color 180ms var(--about-h-ease),
     text-decoration-color 180ms var(--about-h-ease);
@@ -130,7 +130,7 @@
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--color-text-1, var(--color-text-primary)) 38%, transparent);
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: var(--underline-offset, 0.18em);
   transition: color 180ms var(--about-h-ease), text-decoration-color 180ms var(--about-h-ease);
 }
 
@@ -520,8 +520,9 @@ a.r11-trow:focus-visible {
   margin: 0;
   max-width: 30ch;
   font-size: var(--type-sm, 14px);
-  line-height: 21px;
+  line-height: var(--type-sm-lh, 20px);
   color: var(--color-text-2, var(--color-text-secondary));
+  text-wrap: pretty;
 }
 
 /* ── Tablet: labels stack above full-width content; same 9-column inner grid ── */
@@ -554,7 +555,9 @@ a.r11-trow:focus-visible {
 @media (max-width: 780px) {
   .r11-sheet {
     --r11-gutter: 16px;
-    padding: 40px 20px var(--space-9);
+    /* Same 24px page margin as nav, footer and every other page, and the
+       --space-5 first-content top that Archive matches (t422u, Dec 3). */
+    padding: var(--space-5) var(--page-px) var(--space-9);
     gap: 56px;
   }
 

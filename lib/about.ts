@@ -86,6 +86,6 @@ export const ABOUT_INTERESTS = [
 ] as const;
 
 export const ABOUT_BIO =
-  "I'm a designer because I love connecting people through thoughtful interactions. I grew up on the internet, shaped by communities and rabbit holes that taught me thoughtful craft turns ordinary moments into ones worth returning to. What I make is meant to be beautiful and functional, but mostly it's meant to give people a moment of joy they didn't expect.";
+  "I'm a\u00A0designer because I love connecting people through thoughtful interactions. I grew up on the\u00A0internet, shaped by communities and rabbit holes that taught me thoughtful craft turns ordinary moments into ones worth returning to. What I make is meant to be beautiful and functional, but mostly it's meant to give people a\u00A0moment of joy they didn't\u00A0expect.";
 
 export const SOCIALS = ABOUT_LINKS;
