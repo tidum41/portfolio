@@ -6,67 +6,47 @@ import { useTdCanvas, type TdDraw } from "@/components/aboutR11Canvas";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import { mixRgb, smoothstep, type RGB } from "@/lib/aboutR11Color";
 import {
-  TrashMachine,
-  applyInkPointer,
-  createInkAudio,
-  createInkPointer,
-  inkAudioActive,
-  noise2,
-  stepInkAudio,
-  stepInkPointer,
-  windowTone,
-} from "@/lib/aboutR17TrashMachine";
-import {
-  FIELD_ASPECT,
-  FIELD_H,
-  FIELD_W,
-  R17_KB_TRANSFORM,
-  R17_KEYS,
-  R17_SUBJECT_IDS,
-  sampleField,
-  subjectField,
-  writeSilkField,
-} from "@/lib/aboutR17Subjects";
-import { inkStyle, type R11Tuning } from "@/lib/aboutR11Tuning";
+  SoftDiscSprite,
+  createDustField,
+  createDustPointer,
+  keyboardDensityField,
+  mariasCrescentField,
+  patchEnvelope,
+  silkStrandDensity,
+  stepDustPointer,
+  type DustPoint,
+} from "@/lib/aboutR18StarDust";
+import type { R11Tuning } from "@/lib/aboutR11Tuning";
 
 export type TdPatchKind = "intro" | "career";
 
 /**
- * Per-patch character, same press. `quietSide` faces page text: the print thins
- * out toward it. `start` and `phase` offset the two patches so they never show
- * the same subject and never morph in lockstep.
+ * Per-patch geometry & character. `quietSide` faces page copy so the dust
+ * dissolves well before body text.
  */
-const PATCH: Record<TdPatchKind, { start: number; phase: number; seed: number; quietSide: "left" | "right" }> = {
-  intro: { start: 0, phase: 0.1, seed: 1.7, quietSide: "left" },
-  career: { start: 4, phase: 0.55, seed: 8.3, quietSide: "right" },
+const PATCH_META: Record<TdPatchKind, { seed: number; dustSeed: number; quietSide: "left" | "right" }> = {
+  intro: { seed: 1.15, dustSeed: 4109, quietSide: "left" },
+  career: { seed: 4.85, dustSeed: 7321, quietSide: "right" },
 };
 
-/** Seconds a subject stays, and seconds it takes to melt into the next one. */
-const HOLD_S = 9;
-const MORPH_S = 8;
-/** Morph time when Mudit asks for a subject from the panel. */
-const DIRECTED_S = 2.6;
+/** Warm gray ink on #FBFBFB light mode (never dirty or harsh). */
+const NEUTRAL_LIGHT: RGB = [104, 98, 92];
+/** Pale warm star-dust ink on #101214 dark mode (closer to PS3 XMB). */
+const NEUTRAL_DARK: RGB = [218, 214, 206];
 
-const NEUTRAL_LIGHT: RGB = [64, 60, 55];
-const NEUTRAL_DARK: RGB = [214, 210, 202];
-
-type Morph = {
-  /** Snapshot of what was on the plate when the current morph began. */
-  from: Float32Array;
-  fromKb: number;
-  toId: string;
-  cursor: number;
-  /** 0..1 morph progress; 1 = settled on `toId`. */
-  p: number;
-  dur: number;
-  held: number;
-  step: number;
-};
+const PHONE_W = 780;
+const FRAME_INTERVAL_S = 1 / 30; // Strict 30fps cap for calm, low-power star dust
 
 /**
- * One page patch (/about, r17): a Trash Machine 2-tone print that slowly
- * reminisces. It holds one of Mudit's subjects, then melts it (domain warp plus a
- * patchy cross-over, with a little extra ink bleed mid-way) into the next.
+ * One localized Star dust silk patch (/about, r18).
+ *
+ * Strictly soft-edged circles at mixed scales denser along 3 invisible silk
+ * strands, dissolving seamlessly into --color-bg. Carries subtle per-point phase
+ * shimmer, scroll-driven strand phase + parallax, pointer gathering (no ripples),
+ * and density-only easter eggs:
+ *   - intro:  Marías moon crescent of negative space framed by slightly denser dust
+ *   - career: 5-row keyboard density with wide sparse spacebar gap (no outlines),
+ *             gently revealed on pointer dwell or slow scroll, then relaxing.
  */
 export default function AboutHalftonePatch({
   kind,
@@ -77,6 +57,7 @@ export default function AboutHalftonePatch({
   enabled,
 }: {
   kind: TdPatchKind;
+  /** Subtle track tint blended minimally into the neutral star dust. */
   rgb: RGB;
   dark: boolean;
   bandsRef: MutableRefObject<R11AudioBands>;
@@ -84,226 +65,281 @@ export default function AboutHalftonePatch({
   enabled: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cfg = PATCH[kind];
-
-  const targetRef = useRef<{ rgb: RGB; dark: boolean }>({ rgb, dark });
+  const targetRef = useRef({ rgb, dark });
   useEffect(() => {
     targetRef.current = { rgb, dark };
   }, [rgb, dark]);
 
-  const simRef = useRef<{
-    rgb: RGB;
-    press: TrashMachine;
-    audio: ReturnType<typeof createInkAudio>;
-    morph: Morph | null;
-    silk: Float32Array;
-    t: number;
-  } | null>(null);
-  const pointer = useRef(createInkPointer());
+  const pointerRef = useRef(createDustPointer());
+
+  // Track window pointer + scroll smoothly without React re-renders.
+  const scrollRef = useRef({ y: 0, smoothY: 0, vel: 0 });
 
   useEffect(() => {
     if (!enabled) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    scrollRef.current.y = window.scrollY;
+    scrollRef.current.smoothY = window.scrollY;
+
+    const onScroll = () => {
+      scrollRef.current.y = window.scrollY;
+    };
+
+    const finePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(pointer: fine)").matches;
+
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || !fine.matches) return;
-      const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      const p = pointer.current;
-      p.on = x > -20 && y > -20 && x < r.width + 20 && y < r.height + 20;
-      p.tx = x;
-      p.ty = y;
+      if (!finePointer) return;
+      const el = canvasRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const pad = 48;
+      const inside =
+        e.clientX >= rect.left - pad &&
+        e.clientX <= rect.right + pad &&
+        e.clientY >= rect.top - pad &&
+        e.clientY <= rect.bottom + pad;
+      pointerRef.current.inside = inside;
+      if (inside) {
+        pointerRef.current.tx = e.clientX - rect.left;
+        pointerRef.current.ty = e.clientY - rect.top;
+      }
     };
+
     const onLeave = () => {
-      pointer.current.on = false;
+      pointerRef.current.inside = false;
     };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.documentElement.addEventListener("pointerleave", onLeave);
-    window.addEventListener("blur", onLeave);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    if (finePointer) {
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("pointerleave", onLeave, { passive: true });
+    }
+
     return () => {
-      window.removeEventListener("pointermove", onMove);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("blur", onLeave);
+      window.removeEventListener("scroll", onScroll);
+      if (finePointer) {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerleave", onLeave);
+      }
     };
   }, [enabled]);
 
+  const stateRef = useRef<{
+    t: number;
+    accum: number;
+    renderedOnce: boolean;
+    rgb: RGB;
+    eggReveal: number;
+    desktopDust: DustPoint[];
+    mobileDust: DustPoint[];
+    spriteSoft: SoftDiscSprite;
+    spriteCore: SoftDiscSprite;
+  } | null>(null);
+
   const drawRef = useRef<TdDraw>(() => {});
-  const hotRef = useRef<() => boolean>(() => false);
 
-  useEffect(() => {
-    hotRef.current = () => {
-      const s = simRef.current;
-      return (
-        pointer.current.on ||
-        pointer.current.presence > 0.01 ||
-        (s !== null && inkAudioActive(s.audio))
+  drawRef.current = (ctx, w, h, dt, reduced) => {
+    const meta = PATCH_META[kind];
+    if (!stateRef.current) {
+      stateRef.current = {
+        t: 0,
+        accum: FRAME_INTERVAL_S,
+        renderedOnce: false,
+        rgb: [...targetRef.current.rgb] as RGB,
+        eggReveal: 0,
+        desktopDust: createDustField(340, meta.dustSeed),
+        mobileDust: createDustField(150, meta.dustSeed + 97),
+        spriteSoft: new SoftDiscSprite(),
+        spriteCore: new SoftDiscSprite(),
+      };
+    }
+
+    const st = stateRef.current;
+    const tune = tuningRef.current;
+
+    if (!tune.patchesVisible) {
+      ctx.clearRect(0, 0, w, h);
+      return;
+    }
+
+    // Frozen still frame when prefers-reduced-motion is active.
+    if (reduced && st.renderedOnce) return;
+
+    // 30fps cap so motion stays serene and low-power.
+    st.accum += dt;
+    if (st.renderedOnce && st.accum < FRAME_INTERVAL_S) return;
+    const stepDt = Math.min(0.08, st.accum);
+    st.accum = 0;
+    st.renderedOnce = true;
+
+    const { rgb: tgtRgb, dark } = targetRef.current;
+    const colorK = 1 - Math.exp(-stepDt * 3.5);
+    st.rgb[0] += (tgtRgb[0] - st.rgb[0]) * colorK;
+    st.rgb[1] += (tgtRgb[1] - st.rgb[1]) * colorK;
+    st.rgb[2] += (tgtRgb[2] - st.rgb[2]) * colorK;
+
+    // Smooth scroll parallax & phase advance (Q-Games XMB feel).
+    const sc = scrollRef.current;
+    const prevSmooth = sc.smoothY;
+    const scrollK = 1 - Math.exp(-stepDt * 7);
+    sc.smoothY += (sc.y - sc.smoothY) * scrollK;
+    const instantVel = Math.abs(sc.smoothY - prevSmooth) / Math.max(0.016, stepDt);
+    sc.vel += (instantVel - sc.vel) * (1 - Math.exp(-stepDt * 5));
+
+    const isMobile = typeof window !== "undefined" && window.innerWidth <= PHONE_W;
+
+    if (!reduced) {
+      st.t += stepDt;
+      if (!isMobile) {
+        stepDustPointer(pointerRef.current, stepDt);
+      } else {
+        pointerRef.current.active = 0;
+        pointerRef.current.dwell = 0;
+      }
+    }
+
+    // Subtle career keyboard density reveal: lingering pointer or slow deliberate scroll
+    // gently raises contrast just enough to recognize the 5-row keyboard, then relaxes.
+    const slowScrollBoost =
+      sc.vel > 18 && sc.vel < 420 ? smoothstep(18, 120, sc.vel) * (1 - smoothstep(260, 420, sc.vel)) : 0;
+    const dwellBoost = smoothstep(0.25, 1.35, pointerRef.current.dwell);
+    const targetEgg = Math.min(1, Math.max(dwellBoost, slowScrollBoost * 0.65));
+    const eggK = 1 - Math.exp(-stepDt * (targetEgg > st.eggReveal ? 1.8 : 0.9));
+    st.eggReveal += (targetEgg - st.eggReveal) * eggK;
+
+    // Neutral ink derived from theme text color, with a tiny whisper of track accent.
+    const baseNeutral = dark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
+    const ink = mixRgb(baseNeutral, st.rgb, dark ? 0.14 : 0.1);
+    const softDisc = st.spriteSoft.get(ink, "soft");
+    const coreDisc = st.spriteCore.get(ink, "core");
+    if (!softDisc || !coreDisc) return;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Overall ambient blend (~80% dissolved into --color-bg at default 0.80).
+    const presence = Math.max(0.05, 1 - tune.ambientBlend);
+    const themeGain = dark ? 1.18 : 0.94;
+    const mobileGain = isMobile ? 0.72 : 1;
+    const baseAlpha = presence * tune.patchOpacity * themeGain * mobileGain;
+
+    // Gentle sympathetic audio breath (almost imperceptible, never jumping).
+    const bands = bandsRef.current;
+    const audioLift =
+      tune.reactive && !reduced ? Math.min(0.18, bands.level * bands.playing * 0.14) : 0;
+
+    // Strand phase advances slowly at idle + smoothly with scroll distance.
+    const scrollPhaseShift = (sc.smoothY / 680) * tune.scrollPhase;
+    const parallaxY = ((sc.smoothY % 1200) / 1200 - 0.5) * 14 * tune.scrollPhase;
+    const strandPhase = (reduced ? 0.6 : st.t * tune.strandDrift) + scrollPhaseShift;
+
+    // Shimmer amplitude: tightest on mobile, opacity-only on light mode.
+    const shimmerAmp = reduced
+      ? 0
+      : tune.shimmerAmplitude * (isMobile ? 0.35 : dark ? 1.0 : 0.68);
+
+    const dust = isMobile ? st.mobileDust : st.desktopDust;
+    const ptr = pointerRef.current;
+    const usePtr = !isMobile && !reduced && tune.pointerLens && ptr.active > 0.01;
+    const lensR = Math.max(48, tune.pointerRadius);
+
+    // Easter egg strength: subtle ambient texture at rest, gently clearer on dwell/scroll.
+    const eggWeight =
+      tune.easterEggContrast * (kind === "career" ? 0.42 + st.eggReveal * 0.58 : 0.62 + st.eggReveal * 0.28);
+
+    for (let i = 0; i < dust.length; i++) {
+      const p = dust[i];
+
+      // Subtle organic position breath (positions stay almost still; phase does the work).
+      const u = p.u;
+      const v = p.v;
+
+      const env = patchEnvelope(u, v, meta.quietSide);
+      if (env < 0.02) continue;
+
+      const strand = silkStrandDensity(u, v, strandPhase, meta.seed);
+      // Density floor keeps a sparse ambient star-dust cloud between strands.
+      let density = 0.16 + strand * 0.84;
+
+      if (kind === "career" && eggWeight > 0.01) {
+        // 5-row keyboard density easter egg (zero outlines, blurred Gaussian clusters + spacebar gap).
+        const kb = keyboardDensityField(u, v);
+        // Gently bias dust density toward the keyboard rows while preserving soft silk feel.
+        density = density * (1 - eggWeight * 0.42) + kb * eggWeight * 1.18;
+      } else if (kind === "intro" && eggWeight > 0.01) {
+        // Marías moon: soft crescent of negative space framed by slightly denser dust.
+        const moon = mariasCrescentField(u, v);
+        density = density * (1 - moon.absence * Math.min(0.92, 0.55 + eggWeight * 0.42));
+        density += moon.rim * eggWeight * 0.48;
+      }
+
+      if (density < 0.04) continue;
+
+      let x = u * w;
+      let y = v * h + parallaxY * (p.tier === 0 ? 0.55 : p.tier === 1 ? 0.9 : 1.15);
+
+      // Pointer lens: intersecting points shift gently toward cursor & grow marginally larger.
+      // Locally synchronizes shimmer phase slightly so a calm luminous pocket forms.
+      let lensLift = 0;
+      let syncMix = 0;
+      if (usePtr) {
+        const dx = ptr.x - x;
+        const dy = ptr.y - y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < lensR && dist > 0.001) {
+          const f = (1 - smoothstep(0, lensR, dist)) * ptr.active;
+          const pull = f * f * 10.5;
+          x += (dx / dist) * pull;
+          y += (dy / dist) * pull;
+          lensLift = f * 0.18;
+          syncMix = f * 0.55;
+        }
+      }
+
+      // Per-point phase shimmer (borrowed from Direction 4).
+      const phaseAngle =
+        (reduced ? 0 : st.t * p.freq + scrollPhaseShift * 0.65) + p.phase * (1 - syncMix);
+      const shimmerWave = Math.sin(phaseAngle);
+      const shimmerAlpha = 1 + shimmerAmp * shimmerWave;
+
+      // Scale hierarchy: Tier 0 large soft presences, Tier 1 medium silk, Tier 2 pinpoint tail.
+      let radius: number;
+      let tierAlpha: number;
+      if (p.tier === 0) {
+        radius = (isMobile ? 5.6 : dark ? 7.8 : 8.6) * p.sizeJitter * (0.72 + density * 0.48);
+        tierAlpha = 0.28;
+      } else if (p.tier === 1) {
+        radius = (isMobile ? 2.8 : dark ? 3.2 : 3.6) * p.sizeJitter * (0.68 + density * 0.58);
+        tierAlpha = 0.62;
+      } else {
+        // Pinpoint tail: raised minimum radius on light mode & mobile so it never reads as dirt.
+        const minPin = isMobile ? 1.55 : dark ? 1.15 : 1.55;
+        radius = minPin * p.sizeJitter * (0.72 + density * 0.45);
+        tierAlpha = 0.52 * tune.dustTail;
+      }
+
+      // Dark mode gets a tiny radius breath with shimmer; light mode is opacity-only.
+      if (dark && !isMobile && !reduced) {
+        radius *= 1 + shimmerAmp * 0.16 * shimmerWave;
+      }
+      radius *= 1 + lensLift;
+
+      const alpha = Math.min(
+        dark ? 0.56 : 0.42, // Strict contrast ceiling behind body copy
+        baseAlpha * (1 + audioLift) * env * density * p.weight * tierAlpha * shimmerAlpha * (1 + lensLift * 0.7),
       );
-    };
+      if (alpha < 0.008) continue;
 
-    drawRef.current = (ctx, w, h, dt, reduced, compact) => {
-      const tune = tuningRef.current;
-      const tgt = targetRef.current;
-      let s = simRef.current;
-      if (!s) {
-        s = simRef.current = {
-          rgb: [...tgt.rgb] as RGB,
-          press: new TrashMachine(),
-          audio: createInkAudio(cfg.seed),
-          morph: null,
-          silk: new Float32Array(FIELD_W * FIELD_H),
-          t: cfg.seed,
-        };
-        // Warm every subject up front so no morph ever waits on the network.
-        for (const id of R17_SUBJECT_IDS) subjectField(id);
-      }
-      s.t += dt;
-      s.rgb = mixRgb(s.rgb, tgt.rgb, reduced ? 1 : 1 - Math.exp(-dt / 0.4));
-      stepInkAudio(s.audio, bandsRef.current, dt, 0.8);
-      stepInkPointer(pointer.current, dt, tune.cursorReveal && !reduced && !compact);
+      const img = p.tier === 0 ? softDisc : coreDisc;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(img, x - radius, y - radius, radius * 2, radius * 2);
+    }
 
-      // ── Which subject? A picked image beats the select, which beats the cycle.
-      const count = R17_SUBJECT_IDS.length;
-      const pinned = tune.customImage ? `custom:${tune.customImage}` : tune.subject !== "auto" ? tune.subject : null;
-      let m = s.morph;
-      if (!m) {
-        m = s.morph = {
-          from: new Float32Array(FIELD_W * FIELD_H),
-          fromKb: 0,
-          toId: pinned ?? R17_SUBJECT_IDS[cfg.start],
-          cursor: cfg.start,
-          p: 1,
-          dur: MORPH_S,
-          held: HOLD_S * cfg.phase,
-          step: tune.morphStep,
-        };
-      }
+    ctx.globalAlpha = 1;
+  };
 
-      const current = (id: string) => (id === "silk-wave" ? s.silk : subjectField(id));
-      if (m.toId === "silk-wave" || pinned === "silk-wave") writeSilkField(s.silk, s.t);
-      const kbNow = m.fromKb * (1 - m.p) + (m.toId === "keyboard-blueprint" ? m.p : 0);
-
-      /** Freeze what is on the plate, then head for `id`. */
-      const morphTo = (id: string, dur: number) => {
-        const to = current(m.toId);
-        if (to) {
-          const k = smoothstep(0, 1, m.p);
-          for (let i = 0; i < m.from.length; i++) m.from[i] += (to[i] - m.from[i]) * k;
-        }
-        m.fromKb = kbNow;
-        m.toId = id;
-        m.p = reduced ? 1 : 0;
-        m.dur = dur;
-        m.held = 0;
-      };
-      const nextAuto = () => {
-        for (let k = 1; k <= count; k++) {
-          const c = (m.cursor + k) % count;
-          if (subjectField(R17_SUBJECT_IDS[c])) {
-            m.cursor = c;
-            return R17_SUBJECT_IDS[c];
-          }
-        }
-        return R17_SUBJECT_IDS[0];
-      };
-
-      const speed = Math.max(0.1, tune.morphSpeed);
-      if (tune.morphStep !== m.step) {
-        m.step = tune.morphStep;
-        morphTo(nextAuto(), DIRECTED_S);
-      } else if (pinned) {
-        // Wait until the image is readable before leaving the current one.
-        if (m.toId !== pinned && current(pinned)) morphTo(pinned, DIRECTED_S);
-      } else if (tune.autoMorph && !reduced && m.p >= 1) {
-        m.held += dt * speed;
-        if (m.held >= HOLD_S) morphTo(nextAuto(), MORPH_S);
-      }
-      const toField = current(m.toId);
-      if (m.p < 1 && toField) m.p = Math.min(1, m.p + (dt * (m.dur === MORPH_S ? speed : 1)) / m.dur);
-
-      // ── Screen.
-      const press = s.press;
-      const pitch = Math.max(5, tune.pitch * (compact ? 0.92 : 1));
-      const cols = Math.floor(w / pitch);
-      const rows = Math.floor(h / pitch);
-      press.layout(cols, rows, (w - (cols - 1) * pitch) / 2, (h - (rows - 1) * pitch) / 2, pitch);
-
-      const p = m.p;
-      const mid = Math.sin(Math.PI * p); // 0 at rest, 1 half way through a morph
-      // "Contain" the shared frame in the canvas.
-      const unit = Math.min(w / (2 * FIELD_ASPECT), h / 2);
-      const t = s.t;
-      for (let d = 0; d < press.n; d++) {
-        const px = press.x[d];
-        const py = press.y[d];
-        press.dx[d] = 0;
-        press.dy[d] = 0;
-        let x = (px - w / 2) / unit;
-        let y = (py - h / 2) / unit;
-        // Barely-there drift, so a held print still breathes like wet ink.
-        x += 0.022 * (noise2(x * 1.6 + t * 0.07, y * 1.6 + cfg.seed) - 0.5) * 2;
-        y += 0.022 * (noise2(x * 1.6 + cfg.seed, y * 1.6 - t * 0.06) - 0.5) * 2;
-
-        let v = 0;
-        if (p >= 1) {
-          v = toField ? sampleField(toField, x, y) : 0;
-        } else {
-          const n = noise2(x * 1.7 + cfg.seed, y * 1.7 - m.cursor);
-          const e = smoothstep(n * 0.55, n * 0.55 + 0.45, p);
-          const wx = (noise2(x * 1.3 + 11, y * 1.3 + t * 0.05) - 0.5) * 0.7;
-          const wy = (noise2(x * 1.3 - t * 0.05, y * 1.3 + 29) - 0.5) * 0.7;
-          const a = sampleField(m.from, x + wx * e, y + wy * e);
-          const b = toField ? sampleField(toField, x - wx * (1 - e), y - wy * (1 - e)) : a;
-          v = (a + (b - a) * e) * (1 + 0.06 * mid);
-        }
-        if (v <= 0.012) {
-          press.tone[d] = 0;
-          continue;
-        }
-
-        // Quiet side: the print thins out toward the words.
-        const toward = cfg.quietSide === "left" ? px / w : 1 - px / w;
-        const quiet = 0.22 + 0.78 * smoothstep(0.04, 0.62, toward);
-        const swell = 1 + 0.22 * s.audio.bass * tune.bassMelt;
-        press.tone[d] = Math.min(1, windowTone(Math.min(1, v), tune.toneRange) * (0.55 + 0.45 * quiet) * swell);
-        press.alpha[d] = (0.45 + 0.55 * quiet) * (1 + 0.18 * s.audio.treble);
-      }
-      applyInkPointer(press, pointer.current, tune.cursorRadius, 2.4);
-
-      const neutral = tgt.dark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
-      const ink = mixRgb(neutral, s.rgb, Math.max(0, Math.min(1, tune.coverTint)) * 0.3);
-      const opacity = (1 - tune.ambientBlend) * tune.patchOpacity * (tgt.dark ? 0.82 : 1) * (compact ? 0.7 : 1);
-      const style = inkStyle(tune);
-      style.time = reduced ? cfg.seed : t;
-      style.bleed *= 1 + 0.28 * mid + 0.4 * s.audio.bass * tune.bassMelt;
-      press.render(ctx, w, h, ink, ink, opacity, style);
-
-      // ── Blueprint rims: keycap outlines that dissolve in and out of the print.
-      const kb = m.fromKb * (1 - p) + (m.toId === "keyboard-blueprint" ? p : 0);
-      if (kb > 0.02) {
-        const { a, b, c, d } = R17_KB_TRANSFORM;
-        ctx.save();
-        ctx.translate(w / 2, h / 2);
-        ctx.scale(unit, unit);
-        ctx.transform(a, b, c, d, 0, 0);
-        ctx.lineWidth = 0.7 / (unit * Math.hypot(a, b));
-        ctx.strokeStyle = `rgb(${Math.round(ink[0])}, ${Math.round(ink[1])}, ${Math.round(ink[2])})`;
-        for (let i = 0; i < R17_KEYS.length; i++) {
-          const [x, y, kw, kh] = R17_KEYS[i];
-          const present = smoothstep(0.28, 0.66, noise2(i * 0.37 + t * 0.11, cfg.seed));
-          const toward = cfg.quietSide === "left" ? (x + 7.5) / 15 : 1 - (x + 7.5) / 15;
-          ctx.globalAlpha = Math.min(1, opacity * 1.5) * kb * present * (0.25 + 0.75 * toward);
-          if (ctx.globalAlpha < 0.006) continue;
-          ctx.beginPath();
-          ctx.roundRect(x, y, kw, kh, 0.16);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    };
-  }, [bandsRef, tuningRef, cfg]);
-
+  const hotRef = useRef(() => pointerRef.current.active > 0.01 || scrollRef.current.vel > 5);
   useTdCanvas(canvasRef, drawRef, hotRef, enabled);
 
   return (

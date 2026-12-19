@@ -1,7 +1,6 @@
-/* About Trash Machine patches (r17). Each patch is anchored inside its own
+/* About Star dust silk patches (r18). Each patch is anchored inside its own
  * section, in a deliberately empty grid cell (beside the bio; in the rail beside
- * the lower photos), bleeding a little into the page margin. The box is never
- * visible: each subject prints inside its own organic silhouette. */
+ * the lower photos), dissolving seamlessly into --color-bg with no box edges. */
 
 .r11-patch {
   position: absolute;
@@ -56,10 +55,7 @@
   }
 }
 
-/* Phones: both patches return, sized for a 390px screen. The intro patch sits
- * above the title's right edge; the career patch bleeds out under the photo
- * grid's bottom-right corner into the gap before Experience. The extra dimming
- * happens once, on the canvas, never in CSS. */
+/* Phones: both patches return, sized for a 390px screen. */
 @media (max-width: 780px) {
   .r11-patch--intro {
     top: -112px;
