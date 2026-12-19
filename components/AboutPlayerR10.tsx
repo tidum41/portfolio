@@ -22,7 +22,7 @@ import type { R11Tuning } from "@/lib/aboutR11Tuning";
 import { ABOUT_R8_LIVE_PHOTOS, type AboutR8LivePhoto } from "@/lib/aboutR8LivePhotos";
 
 const LIVE_PHOTO_ENTRIES = Object.entries(ABOUT_R8_LIVE_PHOTOS) as [string, AboutR8LivePhoto][];
-/** Plate pitch the cover is snapped to (matches AboutPlayerR10.css and tuning). */
+/** Cell the cover and live-photo slot are snapped to (matches AboutPlayerR10.css). */
 const STAGE_CELL_DESKTOP = 12;
 const STAGE_CELL_PHONE = 11;
 const PHONE_QUERY = "(max-width: 780px)";
@@ -634,6 +634,7 @@ export default function AboutPlayerR10({
             rgb={accentRgb}
             dark={isDark}
             cover={frames.cover}
+            coverSrc={focusTrack.cover}
             frame={halftoneFrame}
             boost={showHaloBoost}
             bandsRef={bandsRef}

@@ -1,118 +1,126 @@
 "use client";
 
 /**
- * DialKit 3 tuning panel for /about (collapsed by default).
+ * DialKit 3 playground for /about (collapsed by default, internal only).
  *
- * DialKit 3 is vendored at vendor/dialkit3 (React adapter + styles, MIT) and
- * imported by path, so the repo's dialkit@1.4.3 dependency, its production stub
- * alias (`dialkit$` -> lib/dialkit-prod.tsx) and every existing panel stay as
- * they are. This file is loaded with a gated import() from AboutDirectionH (local
- * dev, Vercel previews, or `?dial=1`), so public visitors never download it.
+ * Loaded with a gated import() from AboutDirectionH (local dev, Vercel previews,
+ * or `?dial=1`), so public visitors never download it. It imports `dialkit-real`
+ * because next.config aliases plain `dialkit` to a no-op stub in production
+ * builds, and Mudit tunes on previews, which are production builds.
  *
- * `productionEnabled` is set on purpose: Vercel previews and `?dial=1` on the live
- * site are production builds, and Mudit tunes the visuals there.
- *
- * Folders follow the signal: Audio (Math + Lag CHOP) -> Transients -> Plate
- * (the shared lattice at rest) -> Album (rectangular reach + cover tint) ->
- * Aperture (how audio opens the perforations) -> Reveal (Fluent pointer light) ->
- * Page patches (same plate, quieter) -> Phone, plus live monitors.
+ * Picking a preset (or "Re-apply preset") writes that preset's print values into
+ * the sliders; every slider stays editable afterwards.
  */
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type MutableRefObject } from "react";
-import { DialRoot, useDialKit } from "@/vendor/dialkit3/dist/index.js";
-import "@/vendor/dialkit3/dist/styles.css";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MutableRefObject } from "react";
+import { DialRoot, useDialKitController } from "dialkit-real";
+import "dialkit/styles.css";
 import "./AboutR11Dial.css";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
+import { R17_PHOTO_SRC } from "@/lib/aboutR17Subjects";
 import {
   R11_TUNING_DEFAULTS as D,
-  tuningFromDial,
-  type R11DialValues,
+  R17_PRESETS,
   type R11Tuning,
+  type R17PresetId,
+  type R17SubjectChoice,
 } from "@/lib/aboutR11Tuning";
+import type { InkInfill } from "@/lib/aboutR17TrashMachine";
 
 type Slider = [number, number, number, number];
 
+const IMAGE_CHOICES = [
+  { value: R17_PHOTO_SRC["gskt-00"], label: "GSKT-00" },
+  { value: R17_PHOTO_SRC["the-marias"], label: "The Marías" },
+  { value: R17_PHOTO_SRC.london, label: "London" },
+  { value: R17_PHOTO_SRC["getty-villa"], label: "Getty Villa" },
+  { value: R17_PHOTO_SRC["table-tennis"], label: "Table tennis" },
+  { value: R17_PHOTO_SRC["sf-christmas"], label: "SF Christmas" },
+  { value: "/images/about/r10/cursor.webp", label: "Cursor @ UCLA" },
+  { value: "/images/about/r10/product-space.webp", label: "Product Space" },
+  { value: "/images/about/r10/cec.webp", label: "CEC" },
+];
+
 function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
   const monitor = (read: () => number) =>
-    ({ type: "monitor", read, min: 0, max: 1.4, interval: 50, decimals: 2 }) as const;
+    ({ type: "monitor" as const, read, min: 0, max: 1.4, interval: 60, decimals: 2 });
   return {
-    audio: {
+    look: {
+      preset: {
+        type: "select" as const,
+        default: "trash-machine",
+        options: [
+          { value: "trash-machine", label: "Trash Machine" },
+          { value: "technical-outline", label: "Technical Outline" },
+          { value: "heavy-stamp", label: "Heavy Stamp" },
+          { value: "keyboard-echo", label: "Keyboard Echo" },
+          { value: "whisper-ambient", label: "Whisper Ambient" },
+        ],
+      },
+      infillStyle: {
+        type: "select" as const,
+        default: D.infill as string,
+        options: ["mixed", "solid-ink", "hollow-rings", "concentric"],
+      },
+      ambientBlend: [D.ambientBlend, 0, 0.97, 0.01] as Slider,
+      reapplyPreset: { type: "action" as const, label: "Re-apply preset" },
+    },
+    inkBleed: {
+      gooeyEnabled: D.gooey,
+      inkBleed: [D.inkBleed, 0.6, 10, 0.1] as Slider,
+      stampThreshold: [D.stampThreshold, 0, 1, 0.01] as Slider,
+      inkCrispness: [D.inkCrispness, 0, 1, 0.01] as Slider,
+    },
+    dotsAndOutlines: {
+      pitch: [D.pitch, 5, 14, 0.25] as Slider,
+      dotScale: [D.dotScale, 0.4, 1.6, 0.01] as Slider,
+      outlineMix: [D.outlineMix, 0, 1, 0.01] as Slider,
+      outlineWidth: [D.outlineWidth, 0.3, 2.4, 0.05] as Slider,
+      toneRange: {
+        type: "range" as const,
+        default: [...D.toneRange] as [number, number],
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: "%",
+      },
+    },
+    pageMorph: {
+      _collapsed: true,
+      patchesVisible: D.patchesVisible,
+      autoMorph: D.autoMorph,
+      morphSpeed: [D.morphSpeed, 0.2, 4, 0.05] as Slider,
+      subject: {
+        type: "select" as const,
+        default: D.subject as string,
+        options: [
+          "auto",
+          "keyboard-blueprint",
+          "gskt-00",
+          "the-marias",
+          "london",
+          "getty-villa",
+          "table-tennis",
+          "sf-christmas",
+          "silk-wave",
+        ],
+      },
+      customImage: { type: "image" as const, options: IMAGE_CHOICES, default: "" },
+      patchOpacity: [D.patchOpacity, 0, 3, 0.05] as Slider,
+      nextSubject: { type: "action" as const, label: "Morph to next subject" },
+    },
+    playerAndAudio: {
+      _collapsed: true,
       reactive: D.reactive,
-      master: [D.gain, 0, 2.5, 0.05] as Slider,
-      bass: [D.bassGain, 0, 2.5, 0.05] as Slider,
-      mid: [D.midGain, 0, 2.5, 0.05] as Slider,
-      treble: [D.trebleGain, 0, 2.5, 0.05] as Slider,
-      attack: [D.attackMs, 5, 200, 5] as Slider,
-      release: [D.releaseMs, 60, 1200, 10] as Slider,
-      contrast: [D.contrast, 0.6, 3, 0.05] as Slider,
-      flux: [D.fluxGain, 0, 2.5, 0.05] as Slider,
-    },
-    transients: {
-      _collapsed: true,
-      kickThreshold: [D.kickThreshold, 0.2, 0.95, 0.01] as Slider,
-      kickDecay: [D.kickDecayMs, 80, 1200, 10] as Slider,
-      snapThreshold: [D.snapThreshold, 0.2, 0.95, 0.01] as Slider,
-    },
-    plate: {
-      pitch: [D.pitch, 10, 14, 0.5] as Slider,
-      mobilePitch: [D.mobilePitch, 9, 13, 0.5] as Slider,
-      idleDotMin: [D.idleDotMin, 0.4, 2, 0.05] as Slider,
-      idleDotMax: [D.idleDotMax, 0.6, 2.5, 0.05] as Slider,
-      idleAlpha: [D.idleAlpha, 0, 0.4, 0.005] as Slider,
-      breath: [D.breath, 0, 0.5, 0.01] as Slider,
-    },
-    album: {
-      reachX: [D.reachX, 1, 3, 1] as Slider,
-      reachY: [D.reachY, 1, 5, 1] as Slider,
-      mobileReach: [D.mobileReach, 1, 4, 1] as Slider,
+      audioGain: [D.gain, 0, 2.5, 0.05] as Slider,
+      bassMelt: [D.bassMelt, 0, 1.5, 0.05] as Slider,
+      cursorReveal: D.cursorReveal,
+      cursorRadius: [D.cursorRadius, 40, 220, 2] as Slider,
       coverTint: [D.coverTint, 0, 1, 0.01] as Slider,
-    },
-    aperture: {
-      openDot: [D.openDot, 1.5, 4, 0.05] as Slider,
-      openAlpha: [D.openAlpha, 0, 0.5, 0.005] as Slider,
-      step: [D.apertureStep, 0, 0.8, 0.05] as Slider,
-      smooth: [D.apertureSmoothMs, 40, 400, 10] as Slider,
-      bassAttack: [D.bassAttackMs, 20, 300, 5] as Slider,
-      bassRelease: [D.bassReleaseMs, 100, 1200, 10] as Slider,
-      propagation: [D.propagation, 0, 2, 0.05] as Slider,
-      spectral: [D.spectral, 0, 1, 0.01] as Slider,
-      trebleStep: [D.trebleStep, 0, 0.12, 0.005] as Slider,
-      warp: [D.warpPx, 0, 3, 0.1] as Slider,
-      bridges: D.bridges,
-      bridgeThreshold: [D.bridgeThreshold, 0.6, 1, 0.01] as Slider,
-    },
-    reveal: {
-      radius: [D.revealRadius, 60, 200, 2] as Slider,
-      alpha: [D.revealAlpha, 0, 0.4, 0.005] as Slider,
-      dot: [D.revealDot, 0, 1, 0.05] as Slider,
-      lean: [D.revealLean, 0, 2, 0.1] as Slider,
-    },
-    patches: {
-      _collapsed: true,
-      visible: D.patchesVisible,
-      opacity: [D.patchOpacity, 0, 0.4, 0.005] as Slider,
-      dot: [D.patchDot, 0.5, 2.5, 0.05] as Slider,
-      feather: [D.patchFeather, 1, 8, 0.5] as Slider,
-      pulse: [D.patchPulse, 0, 1.5, 0.05] as Slider,
-      reveal: D.patchReveal,
-      tint: [D.patchTint, 0, 1, 0.01] as Slider,
-    },
-    phone: {
-      _collapsed: true,
-      gain: [D.mobileGain, 0, 2, 0.05] as Slider,
-      alpha: [D.mobileAlpha, 0, 1.5, 0.01] as Slider,
-      patch: [D.mobilePatch, 0, 1, 0.01] as Slider,
-    },
-    monitors: {
-      _collapsed: true,
-      bassLevel: monitor(() => bandsRef.current.bass),
-      lowMidLevel: monitor(() => bandsRef.current.lowMid),
-      midLevel: monitor(() => bandsRef.current.mid),
-      trebleLevel: monitor(() => bandsRef.current.treble),
-      kickImpulse: monitor(() => bandsRef.current.kick),
+      bass: monitor(() => bandsRef.current.bass),
+      mid: monitor(() => bandsRef.current.mid),
+      treble: monitor(() => bandsRef.current.treble),
       flux: monitor(() => bandsRef.current.flux),
-      snapImpulse: monitor(() => bandsRef.current.snap),
-      dynamics: monitor(() => bandsRef.current.dynamics),
     },
   };
 }
@@ -135,21 +143,91 @@ export default function AboutR11Dial({
   bandsRef: MutableRefObject<R11AudioBands>;
 }) {
   const config = useMemo(() => buildConfig(bandsRef), [bandsRef]);
-  // New id whenever the parameter set changes shape (r16: perforated plate), so stale
-  // saved values never leak in.
-  const values = useDialKit("About · Perforated plate", config, {
-    id: "about-r16-plate-v1",
+  const [morphStep, setMorphStep] = useState(0);
+  const applyRef = useRef<() => void>(() => {});
+
+  const dial = useDialKitController("About · Trash Machine", config, {
+    id: "about-r17-trash-machine-v1",
     persist: true,
-  }) as unknown as R11DialValues;
+    onAction: (action) => {
+      if (action.endsWith("nextSubject")) setMorphStep((n) => n + 1);
+      else if (action.endsWith("reapplyPreset")) applyRef.current();
+    },
+  });
+  const v = dial.values;
+
+  const applyPreset = () => {
+    const p = R17_PRESETS[dial.getValues().look.preset as R17PresetId];
+    if (!p) return;
+    dial.setValues({
+      look: { infillStyle: p.infill, ambientBlend: p.ambientBlend },
+      inkBleed: {
+        gooeyEnabled: p.gooey,
+        inkBleed: p.inkBleed,
+        stampThreshold: p.stampThreshold,
+        inkCrispness: p.inkCrispness,
+      },
+      dotsAndOutlines: {
+        pitch: p.pitch,
+        dotScale: p.dotScale,
+        outlineMix: p.outlineMix,
+        outlineWidth: p.outlineWidth,
+        toneRange: [...p.toneRange] as [number, number],
+      },
+      pageMorph: { subject: p.subject, morphSpeed: p.morphSpeed, customImage: "" },
+    });
+  };
+  useEffect(() => {
+    applyRef.current = applyPreset;
+  });
+
+  // Apply a preset only when the selection really changes. Saved values are
+  // restored when the panel registers, before this first read, so a reload never
+  // stamps the preset over tweaks. getValues() (not `v`) is always current.
+  const presetRef = useRef<string | null>(null);
+  useEffect(() => {
+    const preset = dial.getValues().look.preset;
+    if (presetRef.current !== null && presetRef.current !== preset) applyRef.current();
+    presetRef.current = preset;
+  }, [v.look.preset]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const morph = v.pageMorph;
+    const play = v.playerAndAudio;
+    const marks = v.dotsAndOutlines;
+    onChange({
+      ...D,
+      infill: v.look.infillStyle as InkInfill,
+      ambientBlend: v.look.ambientBlend,
+      gooey: v.inkBleed.gooeyEnabled,
+      inkBleed: v.inkBleed.inkBleed,
+      stampThreshold: v.inkBleed.stampThreshold,
+      inkCrispness: v.inkBleed.inkCrispness,
+      pitch: marks.pitch,
+      dotScale: marks.dotScale,
+      outlineMix: marks.outlineMix,
+      outlineWidth: marks.outlineWidth,
+      toneRange: marks.toneRange,
+      patchesVisible: morph.patchesVisible,
+      autoMorph: morph.autoMorph,
+      morphSpeed: morph.morphSpeed,
+      subject: morph.subject as R17SubjectChoice,
+      customImage: morph.customImage,
+      patchOpacity: morph.patchOpacity,
+      morphStep,
+      reactive: play.reactive,
+      gain: play.audioGain,
+      bassMelt: play.bassMelt,
+      cursorReveal: play.cursorReveal,
+      cursorRadius: play.cursorRadius,
+      coverTint: play.coverTint,
+    });
+  }, [v, morphStep, onChange]);
 
   const theme = useSyncExternalStore(subscribeTheme, readTheme, () => "light" as const);
   // DialRoot is a body-level popover; only mount it after hydration.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    onChange(tuningFromDial(values));
-  }, [values, onChange]);
 
   if (!mounted) return null;
   return <DialRoot position="bottom-right" theme={theme} defaultOpen={false} productionEnabled />;

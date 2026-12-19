@@ -69,9 +69,9 @@
 
 .r11-album-halftone {
   position: absolute;
-  inset: -24px;
-  width: calc(100% + 48px);
-  height: calc(100% + 48px);
+  inset: -32px;
+  width: calc(100% + 64px);
+  height: calc(100% + 64px);
   z-index: 0;
   pointer-events: none;
 }
@@ -79,8 +79,8 @@
 /* Crisp square cover: no radius, no shadow, no rim. A 1px inner hairline keeps
  * pale covers from dissolving into the page. The stage is one photo tile wide
  * (its edges are grid lines, shared with the fader and keys); the cover sits at
- * ~72% of it, snapped down to whole plate cells (12px: 168px = 14 cells), so the
- * cover edges are lattice lines of the perforated plate around it. */
+ * ~72% of it, snapped down to 12px steps (168px on desktop), and the halftone
+ * screen is aligned to its top-left corner. */
 .r11-cover {
   appearance: none;
   position: relative;
@@ -618,7 +618,7 @@
     height: calc(100% + 72px);
   }
 
-  /* Phone plate pitch is 11px (tuning.mobilePitch). */
+  /* Phone cover snaps to 11px steps (STAGE_CELL_PHONE). */
   .r11-cover {
     width: round(down, 72%, 11px);
   }

@@ -4,48 +4,69 @@ import "./AboutHalftonePatches.css";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { useTdCanvas, type TdDraw } from "@/components/aboutR11Canvas";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
-import { mixRgb, rgbCss, smoothstep, type RGB } from "@/lib/aboutR11Color";
+import { mixRgb, smoothstep, type RGB } from "@/lib/aboutR11Color";
 import {
-  PlateRenderer,
-  createPlateAudio,
-  createPlatePointer,
-  plateAudioActive,
-  plateBreath,
-  plateReveal,
-  stepPlateAudio,
-  stepPlatePointer,
-} from "@/lib/aboutR16Plate";
-import type { R11Tuning } from "@/lib/aboutR11Tuning";
+  TrashMachine,
+  applyInkPointer,
+  createInkAudio,
+  createInkPointer,
+  inkAudioActive,
+  noise2,
+  stepInkAudio,
+  stepInkPointer,
+  windowTone,
+} from "@/lib/aboutR17TrashMachine";
+import {
+  FIELD_ASPECT,
+  FIELD_H,
+  FIELD_W,
+  R17_KB_TRANSFORM,
+  R17_KEYS,
+  R17_SUBJECT_IDS,
+  sampleField,
+  subjectField,
+  writeSilkField,
+} from "@/lib/aboutR17Subjects";
+import { inkStyle, type R11Tuning } from "@/lib/aboutR11Tuning";
 
 export type TdPatchKind = "intro" | "career";
 
 /**
- * Per-patch character, same plate. `quietSide` is the side that faces page text:
- * the plate fades toward it so it never sits on top of words. `seed` offsets the
- * idle breath so the two patches never breathe in lockstep with the album.
+ * Per-patch character, same press. `quietSide` faces page text: the print thins
+ * out toward it. `start` and `phase` offset the two patches so they never show
+ * the same subject and never morph in lockstep.
  */
-const PATCH_SHAPE: Record<TdPatchKind, { seed: number; quietSide: "left" | "right" }> = {
-  // Beside the bio, bleeding into the right margin: quiet toward the bio.
-  intro: { seed: 0.35, quietSide: "left" },
-  // In the left rail beside the lower photo rows: quiet toward the photos.
-  career: { seed: 0.7, quietSide: "right" },
+const PATCH: Record<TdPatchKind, { start: number; phase: number; seed: number; quietSide: "left" | "right" }> = {
+  intro: { start: 0, phase: 0.1, seed: 1.7, quietSide: "left" },
+  career: { start: 4, phase: 0.55, seed: 8.3, quietSide: "right" },
 };
 
-const NEUTRAL_LIGHT: RGB = [92, 88, 82];
-const NEUTRAL_DARK: RGB = [192, 188, 180];
-/** Patch apertures under the pointer lean at most this far, px. */
-const PATCH_LEAN = 1.5;
+/** Seconds a subject stays, and seconds it takes to melt into the next one. */
+const HOLD_S = 9;
+const MORPH_S = 8;
+/** Morph time when Mudit asks for a subject from the panel. */
+const DIRECTED_S = 2.6;
+
+const NEUTRAL_LIGHT: RGB = [64, 60, 55];
+const NEUTRAL_DARK: RGB = [214, 210, 202];
+
+type Morph = {
+  /** Snapshot of what was on the plate when the current morph began. */
+  from: Float32Array;
+  fromKb: number;
+  toId: string;
+  cursor: number;
+  /** 0..1 morph progress; 1 = settled on `toId`. */
+  p: number;
+  dur: number;
+  held: number;
+  step: number;
+};
 
 /**
- * One page patch (/about, r16): the album's perforated plate, nothing else.
- *
- * A crisp orthogonal dot grid at the same pitch as the album plate, with a clean
- * rectangular edge feather into --color-bg (Chebyshev distance from the patch edge,
- * so iso-lines are rectangles with square corners: no blobs, no wavy silhouettes).
- * At rest it is an ambient easter egg you only find by looking. Fluent Reveal
- * lights it under a fine pointer; when music plays it breathes with a small,
- * quantized sympathetic aperture pulse. Phones: quieter still, no pointer, no
- * positional movement at all.
+ * One page patch (/about, r17): a Trash Machine 2-tone print that slowly
+ * reminisces. It holds one of Mudit's subjects, then melts it (domain warp plus a
+ * patchy cross-over, with a little extra ink bleed mid-way) into the next.
  */
 export default function AboutHalftonePatch({
   kind,
@@ -63,21 +84,22 @@ export default function AboutHalftonePatch({
   enabled: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const shape = PATCH_SHAPE[kind];
+  const cfg = PATCH[kind];
 
   const targetRef = useRef<{ rgb: RGB; dark: boolean }>({ rgb, dark });
   useEffect(() => {
     targetRef.current = { rgb, dark };
   }, [rgb, dark]);
 
-  const sim = useRef({
-    rgb: [...rgb] as RGB,
-    audio: createPlateAudio(shape.seed),
-    renderer: new PlateRenderer(),
-    reveal: { rv: 0, dx: 0, dy: 0 },
-    inks: [""],
-  });
-  const pointer = useRef(createPlatePointer());
+  const simRef = useRef<{
+    rgb: RGB;
+    press: TrashMachine;
+    audio: ReturnType<typeof createInkAudio>;
+    morph: Morph | null;
+    silk: Float32Array;
+    t: number;
+  } | null>(null);
+  const pointer = useRef(createInkPointer());
 
   useEffect(() => {
     if (!enabled) return;
@@ -89,9 +111,8 @@ export default function AboutHalftonePatch({
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
-      const reach = tuningRef.current.revealRadius;
       const p = pointer.current;
-      p.on = x > -reach && y > -reach && x < r.width + reach && y < r.height + reach;
+      p.on = x > -20 && y > -20 && x < r.width + 20 && y < r.height + 20;
       p.tx = x;
       p.ty = y;
     };
@@ -106,97 +127,182 @@ export default function AboutHalftonePatch({
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
     };
-  }, [enabled, tuningRef]);
+  }, [enabled]);
 
   const drawRef = useRef<TdDraw>(() => {});
   const hotRef = useRef<() => boolean>(() => false);
 
   useEffect(() => {
-    hotRef.current = () =>
-      bandsRef.current.playing > 0.01 ||
-      pointer.current.on ||
-      pointer.current.presence > 0.01 ||
-      plateAudioActive(sim.current.audio) ||
-      sim.current.renderer.settling;
+    hotRef.current = () => {
+      const s = simRef.current;
+      return (
+        pointer.current.on ||
+        pointer.current.presence > 0.01 ||
+        (s !== null && inkAudioActive(s.audio))
+      );
+    };
 
     drawRef.current = (ctx, w, h, dt, reduced, compact) => {
-      const s = sim.current;
       const tune = tuningRef.current;
       const tgt = targetRef.current;
+      let s = simRef.current;
+      if (!s) {
+        s = simRef.current = {
+          rgb: [...tgt.rgb] as RGB,
+          press: new TrashMachine(),
+          audio: createInkAudio(cfg.seed),
+          morph: null,
+          silk: new Float32Array(FIELD_W * FIELD_H),
+          t: cfg.seed,
+        };
+        // Warm every subject up front so no morph ever waits on the network.
+        for (const id of R17_SUBJECT_IDS) subjectField(id);
+      }
+      s.t += dt;
+      s.rgb = mixRgb(s.rgb, tgt.rgb, reduced ? 1 : 1 - Math.exp(-dt / 0.4));
+      stepInkAudio(s.audio, bandsRef.current, dt, 0.8);
+      stepInkPointer(pointer.current, dt, tune.cursorReveal && !reduced && !compact);
 
-      const neutral = tgt.dark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
-      const k = reduced ? 1 : 1 - Math.exp(-dt / 0.3);
-      s.rgb = mixRgb(s.rgb, tgt.rgb, k);
-      s.inks[0] = rgbCss(mixRgb(neutral, s.rgb, Math.max(0, Math.min(1, tune.patchTint))));
-
-      const a = s.audio;
-      stepPlateAudio(a, bandsRef.current, dt, tune, compact ? tune.mobileGain : 1, reduced);
-      stepPlatePointer(pointer.current, dt, tune.patchReveal && !reduced && !compact);
-
-      // ── Lattice: same pitch as the album plate, centred in the patch.
-      const pitch = Math.max(6, compact ? tune.mobilePitch : tune.pitch);
-      const cols = Math.max(1, Math.floor((w - pitch) / pitch) + 1);
-      const rows = Math.max(1, Math.floor((h - pitch) / pitch) + 1);
-      const x0 = (w - (cols - 1) * pitch) / 2;
-      const y0 = (h - (rows - 1) * pitch) / 2;
-      const R = s.renderer;
-      R.layoutGrid(`${cols}x${rows}@${pitch}:${x0.toFixed(2)},${y0.toFixed(2)}`, cols, rows, x0, y0, pitch);
-
-      const feather = Math.max(1, tune.patchFeather) * pitch;
-      const inset = pitch * 0.5;
-      const alphaM = (compact ? tune.mobilePatch : 1) * (tgt.dark ? 0.92 : 1);
-      const breathK = plateBreath(a, tune.breath);
-      // Sympathetic pulse: bass and overall level, one gentle breath for the patch.
-      const pulse = Math.min(1, Math.max(0, tune.patchPulse) * (0.65 * a.bass + 0.35 * a.level));
-      const dot = Math.max(0.5, tune.patchDot);
-      const ptr = pointer.current;
-      const rev = s.reveal;
-      const lean = compact ? 0 : Math.min(PATCH_LEAN, tune.revealLean);
-
-      for (let d = 0; d < R.n; d++) {
-        const x = R.hx[d];
-        const y = R.hy[d];
-        R.dx[d] = 0;
-        R.dy[d] = 0;
-        // Rectangular feather (square corners), then a quiet side facing the text.
-        const edge = Math.min(x, w - x, y, h - y);
-        const env = smoothstep(inset, feather, edge);
-        const u = x / w;
-        const toward = shape.quietSide === "left" ? u : 1 - u;
-        const weight = 0.45 + 0.55 * smoothstep(0, 0.85, toward);
-        const e = env * weight;
-        if (e <= 0.002) {
-          R.tr[d] = 0;
-          R.ta[d] = 0;
-          continue;
-        }
-        let rad = dot * (0.75 + 0.25 * env) + 0.5 * pulse * env;
-        let alpha = tune.patchOpacity * e * breathK + 0.04 * pulse * e;
-
-        plateReveal(ptr, x, y, tune.revealRadius, lean, rev);
-        if (rev.rv > 0) {
-          alpha += tune.revealAlpha * 0.9 * rev.rv * env;
-          rad += tune.revealDot * rev.rv;
-          R.dx[d] = rev.dx;
-          R.dy[d] = rev.dy;
-        }
-
-        R.tr[d] = rad;
-        R.ta[d] = alpha * alphaM;
-        R.tone[d] = 0;
+      // ── Which subject? A picked image beats the select, which beats the cycle.
+      const count = R17_SUBJECT_IDS.length;
+      const pinned = tune.customImage ? `custom:${tune.customImage}` : tune.subject !== "auto" ? tune.subject : null;
+      let m = s.morph;
+      if (!m) {
+        m = s.morph = {
+          from: new Float32Array(FIELD_W * FIELD_H),
+          fromKb: 0,
+          toId: pinned ?? R17_SUBJECT_IDS[cfg.start],
+          cursor: cfg.start,
+          p: 1,
+          dur: MORPH_S,
+          held: HOLD_S * cfg.phase,
+          step: tune.morphStep,
+        };
       }
 
-      R.draw(ctx, dt, {
-        inks: s.inks,
-        step: tune.apertureStep,
-        tau: Math.max(20, tune.apertureSmoothMs) / 1000,
-        maxAlpha: 0.4,
-        bridgeMin: 0,
-        bridgeMax: 0,
-        snap: reduced,
-      });
+      const current = (id: string) => (id === "silk-wave" ? s.silk : subjectField(id));
+      if (m.toId === "silk-wave" || pinned === "silk-wave") writeSilkField(s.silk, s.t);
+      const kbNow = m.fromKb * (1 - m.p) + (m.toId === "keyboard-blueprint" ? m.p : 0);
+
+      /** Freeze what is on the plate, then head for `id`. */
+      const morphTo = (id: string, dur: number) => {
+        const to = current(m.toId);
+        if (to) {
+          const k = smoothstep(0, 1, m.p);
+          for (let i = 0; i < m.from.length; i++) m.from[i] += (to[i] - m.from[i]) * k;
+        }
+        m.fromKb = kbNow;
+        m.toId = id;
+        m.p = reduced ? 1 : 0;
+        m.dur = dur;
+        m.held = 0;
+      };
+      const nextAuto = () => {
+        for (let k = 1; k <= count; k++) {
+          const c = (m.cursor + k) % count;
+          if (subjectField(R17_SUBJECT_IDS[c])) {
+            m.cursor = c;
+            return R17_SUBJECT_IDS[c];
+          }
+        }
+        return R17_SUBJECT_IDS[0];
+      };
+
+      const speed = Math.max(0.1, tune.morphSpeed);
+      if (tune.morphStep !== m.step) {
+        m.step = tune.morphStep;
+        morphTo(nextAuto(), DIRECTED_S);
+      } else if (pinned) {
+        // Wait until the image is readable before leaving the current one.
+        if (m.toId !== pinned && current(pinned)) morphTo(pinned, DIRECTED_S);
+      } else if (tune.autoMorph && !reduced && m.p >= 1) {
+        m.held += dt * speed;
+        if (m.held >= HOLD_S) morphTo(nextAuto(), MORPH_S);
+      }
+      const toField = current(m.toId);
+      if (m.p < 1 && toField) m.p = Math.min(1, m.p + (dt * (m.dur === MORPH_S ? speed : 1)) / m.dur);
+
+      // ── Screen.
+      const press = s.press;
+      const pitch = Math.max(5, tune.pitch * (compact ? 0.92 : 1));
+      const cols = Math.floor(w / pitch);
+      const rows = Math.floor(h / pitch);
+      press.layout(cols, rows, (w - (cols - 1) * pitch) / 2, (h - (rows - 1) * pitch) / 2, pitch);
+
+      const p = m.p;
+      const mid = Math.sin(Math.PI * p); // 0 at rest, 1 half way through a morph
+      // "Contain" the shared frame in the canvas.
+      const unit = Math.min(w / (2 * FIELD_ASPECT), h / 2);
+      const t = s.t;
+      for (let d = 0; d < press.n; d++) {
+        const px = press.x[d];
+        const py = press.y[d];
+        press.dx[d] = 0;
+        press.dy[d] = 0;
+        let x = (px - w / 2) / unit;
+        let y = (py - h / 2) / unit;
+        // Barely-there drift, so a held print still breathes like wet ink.
+        x += 0.022 * (noise2(x * 1.6 + t * 0.07, y * 1.6 + cfg.seed) - 0.5) * 2;
+        y += 0.022 * (noise2(x * 1.6 + cfg.seed, y * 1.6 - t * 0.06) - 0.5) * 2;
+
+        let v = 0;
+        if (p >= 1) {
+          v = toField ? sampleField(toField, x, y) : 0;
+        } else {
+          const n = noise2(x * 1.7 + cfg.seed, y * 1.7 - m.cursor);
+          const e = smoothstep(n * 0.55, n * 0.55 + 0.45, p);
+          const wx = (noise2(x * 1.3 + 11, y * 1.3 + t * 0.05) - 0.5) * 0.7;
+          const wy = (noise2(x * 1.3 - t * 0.05, y * 1.3 + 29) - 0.5) * 0.7;
+          const a = sampleField(m.from, x + wx * e, y + wy * e);
+          const b = toField ? sampleField(toField, x - wx * (1 - e), y - wy * (1 - e)) : a;
+          v = (a + (b - a) * e) * (1 + 0.06 * mid);
+        }
+        if (v <= 0.012) {
+          press.tone[d] = 0;
+          continue;
+        }
+
+        // Quiet side: the print thins out toward the words.
+        const toward = cfg.quietSide === "left" ? px / w : 1 - px / w;
+        const quiet = 0.22 + 0.78 * smoothstep(0.04, 0.62, toward);
+        const swell = 1 + 0.22 * s.audio.bass * tune.bassMelt;
+        press.tone[d] = Math.min(1, windowTone(Math.min(1, v), tune.toneRange) * (0.55 + 0.45 * quiet) * swell);
+        press.alpha[d] = (0.45 + 0.55 * quiet) * (1 + 0.18 * s.audio.treble);
+      }
+      applyInkPointer(press, pointer.current, tune.cursorRadius, 2.4);
+
+      const neutral = tgt.dark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
+      const ink = mixRgb(neutral, s.rgb, Math.max(0, Math.min(1, tune.coverTint)) * 0.3);
+      const opacity = (1 - tune.ambientBlend) * tune.patchOpacity * (tgt.dark ? 0.82 : 1) * (compact ? 0.7 : 1);
+      const style = inkStyle(tune);
+      style.time = reduced ? cfg.seed : t;
+      style.bleed *= 1 + 0.28 * mid + 0.4 * s.audio.bass * tune.bassMelt;
+      press.render(ctx, w, h, ink, ink, opacity, style);
+
+      // ── Blueprint rims: keycap outlines that dissolve in and out of the print.
+      const kb = m.fromKb * (1 - p) + (m.toId === "keyboard-blueprint" ? p : 0);
+      if (kb > 0.02) {
+        const { a, b, c, d } = R17_KB_TRANSFORM;
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(unit, unit);
+        ctx.transform(a, b, c, d, 0, 0);
+        ctx.lineWidth = 0.7 / (unit * Math.hypot(a, b));
+        ctx.strokeStyle = `rgb(${Math.round(ink[0])}, ${Math.round(ink[1])}, ${Math.round(ink[2])})`;
+        for (let i = 0; i < R17_KEYS.length; i++) {
+          const [x, y, kw, kh] = R17_KEYS[i];
+          const present = smoothstep(0.28, 0.66, noise2(i * 0.37 + t * 0.11, cfg.seed));
+          const toward = cfg.quietSide === "left" ? (x + 7.5) / 15 : 1 - (x + 7.5) / 15;
+          ctx.globalAlpha = Math.min(1, opacity * 1.5) * kb * present * (0.25 + 0.75 * toward);
+          if (ctx.globalAlpha < 0.006) continue;
+          ctx.beginPath();
+          ctx.roundRect(x, y, kw, kh, 0.16);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
     };
-  }, [bandsRef, tuningRef, shape]);
+  }, [bandsRef, tuningRef, cfg]);
 
   useTdCanvas(canvasRef, drawRef, hotRef, enabled);
 

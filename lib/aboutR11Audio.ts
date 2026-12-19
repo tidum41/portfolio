@@ -4,7 +4,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
 
 /**
  * /about audio analysis, shared by every TouchDesigner-style visual on the page
- * (the album plate and page patches via lib/aboutR16Plate.ts, the playing indicator).
+ * (the Trash Machine halftones via lib/aboutR17TrashMachine.ts, the playing indicator).
  *
  * Mirrors a TD audioAnalysis network, in this order:
  *   Audio Spectrum CHOP  -> getByteFrequencyData on the live AnalyserNode
