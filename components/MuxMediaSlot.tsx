@@ -4,7 +4,11 @@
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import type Hls from "hls.js";
 import { HLS_LIGHT_SRC } from "@/lib/hlsLight";
-import { cardFocusPlay } from "@/lib/cardFocusVideo";
+import {
+  cardFocusAllowsVideoPlay,
+  cardFocusPlay,
+  videoWantsPaused,
+} from "@/lib/cardFocusVideo";
 import { constrainedNetwork } from "@/lib/networkHint";
 
 
@@ -21,16 +25,41 @@ function muxHlsUrl(playbackId: string) {
 }
 
 
+type CardCap = "480p" | "720p" | "1080p";
+
+/** Physical pixels (CSS px × DPR) above which a 720p rung is visibly soft. */
+const RETINA_CARD_PHYSICAL_PX = 1100;
+
 /**
- * Card streams cap the ladder. A grid tile doesn't need a 1080p rendition,
- * and a smaller first segment is what lets playback start during the intro.
- * The hero (fill=false) keeps the full ladder.
+ * Card streams cap the ladder. Phones and slow connections stay on 480p.
+ * A desktop card is capped by its rendered physical pixels (CSS width × DPR):
+ * 1× screens (~680–920 px) are already crisp at 720p, 2× Retina screens
+ * (~1350–1830 px) get 1080p. The hero (fill=false) keeps the full ladder.
  */
-export function muxCardStreamUrl(playbackId: string) {
-  const phone = typeof window !== "undefined" && window.innerWidth < 800;
-  const cap = constrainedNetwork() || phone ? "480p" : "720p";
-  return `${muxHlsUrl(playbackId)}?max_resolution=${cap}`;
+function cardResolutionCap(el?: Element | null): CardCap {
+  if (typeof window === "undefined") return "720p";
+  const phone = window.innerWidth < 800;
+  if (constrainedNetwork() || phone) return "480p";
+  const cssWidth = el?.getBoundingClientRect().width || 0;
+  const dpr = window.devicePixelRatio || 1;
+  // Before layout, fall back to DPR alone.
+  const physical = cssWidth > 0 ? cssWidth * dpr : dpr >= 1.5 ? RETINA_CARD_PHYSICAL_PX + 1 : 0;
+  return physical > RETINA_CARD_PHYSICAL_PX ? "1080p" : "720p";
 }
+
+export function muxCardStreamUrl(playbackId: string, el?: Element | null) {
+  return `${muxHlsUrl(playbackId)}?max_resolution=${cardResolutionCap(el)}`;
+}
+
+/**
+ * Desktop Retina cards start on the warmed 720p rendition (fast first frame),
+ * then move to the capped master playlist so hls.js can step up to 1080p.
+ * hls.js recreates the MediaSource on loadSource, which would blank the
+ * visible <video>, so the master loads on a second <video> stacked on top and
+ * takes over only once it shows the same moment at a sharper rung.
+ */
+const UPGRADE_DELAY_MS = 400;
+const UPGRADE_TIMEOUT_MS = 20000;
 
 
 function cardStartEstimate() {
@@ -102,6 +131,193 @@ function warmPlaylist(playbackId: string, narrow: boolean, allowBlob: boolean): 
   return narrow ? (hit.url480 ?? hit.url720 ?? null) : (hit.url720 ?? hit.url480 ?? null);
 }
 
+
+type UpgradeOptions = {
+  Hls: HlsStatic;
+  base: HTMLVideoElement;
+  root: HTMLDivElement | null;
+  masterUrl: string;
+  thumbnailTime: number;
+  isCancelled: () => boolean;
+};
+
+function scheduleCardUpgrade({
+  Hls,
+  base,
+  root,
+  masterUrl,
+  thumbnailTime,
+  isCancelled,
+}: UpgradeOptions): () => void {
+  let disposed = false;
+  let started = false;
+  let overlay: HTMLVideoElement | null = null;
+  let hls: Hls | null = null;
+  let delayId = 0;
+  let timeoutId = 0;
+  let rafId = 0;
+  let handedOff = false;
+  let overlayEndedHandler: (() => void) | null = null;
+
+  const removeOverlay = () => {
+    if (hls) {
+      try { hls.destroy(); } catch { /* ignore */ }
+      hls = null;
+    }
+    if (overlay) {
+      if (overlayEndedHandler) overlay.removeEventListener("ended", overlayEndedHandler);
+      overlayEndedHandler = null;
+      try { overlay.pause(); } catch { /* ignore */ }
+      overlay.remove();
+      overlay = null;
+    }
+  };
+
+  const dispose = () => {
+    disposed = true;
+    window.clearTimeout(delayId);
+    window.clearTimeout(timeoutId);
+    if (rafId) cancelAnimationFrame(rafId);
+    base.removeEventListener("playing", onPlaying);
+    removeOverlay();
+    if (handedOff) {
+      base.style.removeProperty("opacity");
+      base.removeAttribute("data-upgraded");
+    }
+  };
+
+  const frameTolerance = () => 1.5 / 30;
+
+  const begin = () => {
+    if (disposed || started || isCancelled() || !root) return;
+    if (!base.isConnected) return;
+    started = true;
+    const v = document.createElement("video");
+    overlay = v;
+    v.className = base.className;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("aria-hidden", "true");
+    v.disablePictureInPicture = true;
+    v.preload = "auto";
+    v.loop = base.loop;
+    // Stacked exactly over the startup video, invisible until the handoff.
+    v.style.cssText = base.style.cssText;
+    v.style.opacity = "0";
+    v.style.pointerEvents = "none";
+    root.appendChild(v);
+
+    const instance = new Hls({
+      startPosition: Math.max(base.currentTime, thumbnailTime),
+      testBandwidth: false,
+      // Desktop is not constrained here, so this is the desktop estimate.
+      abrEwmaDefaultEstimate: 2_500_000,
+      capLevelToPlayerSize: true,
+      maxBufferLength: 2.5,
+      maxMaxBufferLength: 8,
+      startFragPrefetch: false,
+      enableWorker: true,
+    });
+    hls = instance;
+    let sharp = false;
+    instance.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
+      const level = instance.levels[data.level];
+      if (level && level.height > base.videoHeight) sharp = true;
+    });
+    instance.on(Hls.Events.ERROR, (_e, data) => {
+      if (data?.fatal && !handedOff) removeOverlay();
+    });
+    instance.attachMedia(v);
+    instance.loadSource(masterUrl);
+
+    const deadline = performance.now() + UPGRADE_TIMEOUT_MS;
+    const tick = () => {
+      rafId = 0;
+      if (disposed || isCancelled() || !overlay) return;
+      if (!handedOff && performance.now() > deadline) {
+        removeOverlay();
+        return;
+      }
+      if (!sharp && v.videoHeight > base.videoHeight && base.videoHeight > 0) sharp = true;
+      const synced =
+        v.readyState >= 2 &&
+        !v.seeking &&
+        Math.abs(v.currentTime - base.currentTime) <= frameTolerance() &&
+        v.paused === base.paused;
+      if (!handedOff && sharp && synced && root.getAttribute("data-frame") === "shown") {
+        // Same moment, sharper rung: reveal the overlay and hide the startup
+        // video underneath in the same frame, so nothing flashes.
+        v.style.opacity = "1";
+        base.style.opacity = "0";
+        base.setAttribute("data-upgraded", "");
+        handedOff = true;
+        root.setAttribute("data-quality", `${v.videoWidth}x${v.videoHeight}`);
+        window.clearTimeout(timeoutId);
+        try { base.pause(); } catch { /* ignore */ }
+        return;
+      }
+      if (handedOff) {
+        // The startup video was paused at the handoff, so follow page-level
+        // pause (soft-nav, reduced motion) and card-focus policy directly.
+        const blocked =
+          root?.hasAttribute("data-media-paused") ||
+          videoWantsPaused(v) ||
+          !cardFocusAllowsVideoPlay(v) ||
+          v.dataset.vpOut === "1";
+        if (blocked && !v.paused) v.pause();
+        else if (!blocked && v.paused && !v.ended && document.visibilityState === "visible") {
+          v.play().catch(() => {});
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (!handedOff) {
+        // Keep the overlay parked on the startup video's timeline.
+        if (v.readyState >= 1 && !v.seeking) {
+          const drift = base.currentTime - v.currentTime;
+          if (Math.abs(drift) > frameTolerance()) {
+            try { v.currentTime = base.currentTime; } catch { /* ignore */ }
+          }
+        }
+        if (!base.paused && v.paused && v.readyState >= 2) {
+          v.play().catch(() => {});
+        } else if (base.paused && !v.paused) {
+          v.pause();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    const onOverlayEnded = () => {
+      if (disposed || thumbnailTime <= 0) return;
+      // Same loop point as the startup video: restart from the poster frame.
+      try { v.currentTime = thumbnailTime; } catch { /* ignore */ }
+      v.play().catch(() => {});
+    };
+    v.addEventListener("ended", onOverlayEnded);
+    overlayEndedHandler = onOverlayEnded;
+
+    timeoutId = window.setTimeout(() => {
+      if (!handedOff) {
+        disposed = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        removeOverlay();
+      }
+    }, UPGRADE_TIMEOUT_MS + 500);
+  };
+
+  function onPlaying() {
+    if (started) return;
+    delayId = window.setTimeout(begin, UPGRADE_DELAY_MS);
+  }
+
+  if (!base.paused && base.readyState >= 2) onPlaying();
+  else base.addEventListener("playing", onPlaying);
+
+  return dispose;
+}
 
 /**
  * The light player is a real script tag (preloaded from the homepage HTML)
@@ -188,6 +404,7 @@ export default function MuxMediaSlot({
   const videoRef = useRef<HTMLVideoElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const upgradeCleanupRef = useRef<(() => void) | null>(null);
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const revealedRef = useRef(false);
@@ -226,6 +443,8 @@ export default function MuxMediaSlot({
   const attachVideo = useCallback(
     (video: HTMLVideoElement | null) => {
       videoRef.current = video;
+      upgradeCleanupRef.current?.();
+      upgradeCleanupRef.current = null;
       hlsRef.current?.destroy();
       hlsRef.current = null;
       if (!video) return;
@@ -251,7 +470,22 @@ export default function MuxMediaSlot({
 
         const narrow = window.innerWidth < 800 || constrainedNetwork();
         const useHlsJs = Boolean(Hls?.isSupported());
-        const live = fill ? muxCardStreamUrl(playbackId) : muxHlsUrl(playbackId);
+        const live = fill ? muxCardStreamUrl(playbackId, rootRef.current ?? video) : muxHlsUrl(playbackId);
+        const scheduleUpgrade = () => {
+          // Only a warmed single-rendition start needs the handoff; the live
+          // master already carries the 1080p rung.
+          if (!fill || !useHlsJs || !Hls || stream === live) return;
+          if (cardResolutionCap(rootRef.current ?? video) !== "1080p") return;
+          upgradeCleanupRef.current?.();
+          upgradeCleanupRef.current = scheduleCardUpgrade({
+            Hls,
+            base: video,
+            root: rootRef.current,
+            masterUrl: live,
+            thumbnailTime,
+            isCancelled: () => cancelled,
+          });
+        };
         const warmed = fill ? warmPlaylist(playbackId, narrow, useHlsJs) : null;
         const stream = warmed || live;
 
@@ -299,6 +533,7 @@ export default function MuxMediaSlot({
             rootRef.current?.setAttribute("data-hls", `error:${data.type}:${data.details}`);
           });
           rootRef.current?.setAttribute("data-hls", "hls.js");
+          scheduleUpgrade();
           return;
         }
 
@@ -476,6 +711,8 @@ export default function MuxMediaSlot({
     // buffering. Defer detach/destroy off the click task — sync MediaSource
     // teardown across N cards blocked router.push under 4x CPU.
     const destroyHls = () => {
+      upgradeCleanupRef.current?.();
+      upgradeCleanupRef.current = null;
       const hls = hlsRef.current;
       const el = videoRef.current;
       try { el?.pause(); } catch { /* ignore */ }
@@ -516,6 +753,8 @@ export default function MuxMediaSlot({
       window.removeEventListener("soft-nav-start", destroyHls);
       window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", onVis);
+      upgradeCleanupRef.current?.();
+      upgradeCleanupRef.current = null;
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
