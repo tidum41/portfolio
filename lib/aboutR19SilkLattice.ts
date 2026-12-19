@@ -96,6 +96,48 @@ export function silkDensity(u: number, v: number, phase: number, seed: number): 
   return 1 - empty;
 }
 
+/**
+ * The player's silk: diagonal, domain-warped sheets in px (relative to the cover
+ * centre), so crests cross the cover's edges instead of running along them. Same
+ * asymmetry as the page strands: a quick gather, then a long trail. 0..1.
+ */
+export function haloRibbons(dx: number, dy: number, phase: number): number {
+  const warp = 17 * Math.sin(dx * 0.027 + phase * 0.8) + 9 * Math.sin((dx - dy) * 0.043 - phase * 0.55);
+  const sheet = (along: number, period: number) => {
+    const f = along / period;
+    const d = f - Math.floor(f) - 0.5;
+    const sigma = d < 0 ? 0.11 : 0.27;
+    return Math.exp(-(d * d) / (sigma * sigma));
+  };
+  const a = sheet(dy + dx * 0.55 + warp - phase * 14, 58);
+  const b = sheet(dy - dx * 0.9 - warp * 0.7 + phase * 9, 93);
+  return 1 - (1 - 0.95 * a) * (1 - 0.55 * b);
+}
+
+/**
+ * Soft, irregular falloff around the cover (or photo). Distance is mostly measured
+ * from an ellipse, so corners recede, and the reach breathes slowly with angle, so
+ * the outline never settles into a square. `dx`, `dy` are from the cover centre.
+ */
+export function haloEnvelope(
+  dx: number,
+  dy: number,
+  hw: number,
+  hh: number,
+  reach: number,
+  phase: number,
+): number {
+  const boxDist = Math.hypot(Math.max(0, Math.abs(dx) - hw), Math.max(0, Math.abs(dy) - hh));
+  const roundDist = Math.max(0, Math.hypot(dx / hw, dy / hh) - 1.06) * Math.sqrt(hw * hh);
+  const a = Math.atan2(dy, dx);
+  const lobe =
+    1 +
+    0.3 * Math.sin(2 * a + phase * 0.5 + 0.8) +
+    0.22 * Math.sin(3 * a - phase * 0.35 + 2.1) +
+    0.14 * Math.sin(5 * a + phase * 0.6);
+  return Math.exp(-Math.pow((0.3 * boxDist + 0.7 * roundDist) / (reach * lobe), 1.8));
+}
+
 /** Eased cursor lens (PS3Silk's point pull): peaks at `pull` px, no ripples. */
 export function lensOffset(
   p: DustPointer,
@@ -167,19 +209,23 @@ export function mariasCrescentField(
 }
 
 /**
- * Smooth radial-elliptical patch dissolution mask (zero rectangular edges).
- * Fades softly to 0 well before the canvas boundary and fades along `quietSide`
- * so page copy stays 100% crisp and unobstructed.
+ * Organic patch dissolution mask. The outline is an ellipse whose radius wanders
+ * with angle (always inside the canvas, so no edge is ever cut), and `quietSide`
+ * fades early so page copy stays crisp. Callers scale dot size by it as well as
+ * opacity, so the lattice thins to nothing instead of ending at a border.
  */
-export function patchEnvelope(u: number, v: number, quietSide: "left" | "right"): number {
+export function patchEnvelope(u: number, v: number, quietSide: "left" | "right", seed: number): number {
   const dx = (u - 0.5) * 2;
   const dy = (v - 0.5) * 2;
-  const r = Math.hypot(dx * 0.95, dy * 1.02);
-  const radial = 1 - smoothstep(0.42, 0.98, r);
+  const a = Math.atan2(dy, dx);
+  const edge = 0.8 + 0.11 * Math.sin(2 * a + seed) + 0.07 * Math.sin(3 * a + seed * 2.3) + 0.04 * Math.sin(7 * a - seed);
+  const radial = 1 - smoothstep(edge * 0.08, edge, Math.hypot(dx, dy));
+  // The quiet side wavers too, so it never reads as a straight cut.
+  const wu = u + 0.07 * Math.sin(v * 8 + seed);
   const quiet =
     quietSide === "left"
-      ? smoothstep(0.04, 0.34, u)
-      : 1 - smoothstep(0.66, 0.96, u);
+      ? smoothstep(0.04, 0.4, wu)
+      : 1 - smoothstep(0.56, 0.96, wu);
   return radial * quiet;
 }
 

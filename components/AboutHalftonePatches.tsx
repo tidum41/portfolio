@@ -194,14 +194,14 @@ export default function AboutHalftonePatch({
         const y = h / 2 + row * pitch;
         const u = x / w;
         const v = y / h;
-        const env = patchEnvelope(u, v, meta.quietSide);
+        const env = patchEnvelope(u, v, meta.quietSide, meta.seed);
         if (env < 0.01) continue;
 
         // A faint floor keeps pinpoint dust between the strands.
         let density = 0.09 * tune.dustTail + 0.91 * silkDensity(u, v + parallaxV, phase, meta.seed);
         if (kind === "career") {
           const kb = keyboardDensityField(u, v, w < 300);
-          const zone = Math.exp(-Math.pow((u - 0.5) / 0.36, 6) - Math.pow((v - 0.52) / 0.28, 6));
+          const zone = Math.exp(-Math.pow(Math.pow((u - 0.5) / 0.36, 2) + Math.pow((v - 0.52) / 0.28, 2), 2));
           density = density * (1 - egg * zone) + kb * egg;
         } else {
           const moon = mariasCrescentField(x, y, w, h);
@@ -209,14 +209,16 @@ export default function AboutHalftonePatch({
           density *= 1 - moon.absence * Math.min(0.96, 0.45 + egg * 0.75);
         }
 
-        const vis = smoothstep(0.015, 0.11, density);
+        // The outline shrinks dots as well as fading them.
+        const shaped = density * Math.pow(env, 0.6);
+        const vis = smoothstep(0.015, 0.11, shaped);
         if (vis <= 0) continue;
 
-        const tone = Math.pow(density, 1.2);
+        const tone = Math.pow(shaped, 1.2);
         const wave = shimmerAmp ? dotShimmer(col, row, st.t) : 0;
         // Light mode shimmers in opacity only; dark mode adds a slight radius breath.
-        const r = dotRadius(pitch, tone, tune.dustTail) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
-        const alpha = Math.min(ceiling, peak * env * vis * (0.55 + 0.45 * tone) * (1 + shimmerAmp * wave));
+        const r = dotRadius(pitch, tone, tune.dustTail) * (0.45 + 0.55 * smoothstep(0, 0.45, env)) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
+        const alpha = Math.min(ceiling, peak * Math.sqrt(env) * vis * (0.55 + 0.45 * tone) * (1 + shimmerAmp * wave));
         const [ox, oy] = useLens ? lensOffset(ptr, x, y, lensR, tune.cursorPull) : [0, 0];
         st.batch.add(x + ox, y + oy, r, alpha);
       }

@@ -13,9 +13,10 @@ import {
   dotRadius,
   dotShimmer,
   getCoverEdgeColors,
+  haloEnvelope,
+  haloRibbons,
   lensOffset,
   refineDustColor,
-  silkDensity,
   stepDustAudio,
   stepDustPointer,
 } from "@/lib/aboutR19SilkLattice";
@@ -29,7 +30,8 @@ const INK_STEPS = 32;
  * Album reactive silk halftone (/about, r19).
  *
  * The same ordered circular lattice as the page patches, around the album cover.
- * Dot colour is sampled spatially from the cover edges, blended with the authored
+ * Diagonal silk sheets set each dot's size and opacity inside a soft, irregular
+ * falloff. Dot colour is sampled spatially from the cover edges, blended with the authored
  * track ink, and dissolves into --color-bg with distance.
  *
  * - Fades to zero before the desktop tracklist title column.
@@ -187,16 +189,15 @@ export default function AboutAlbumHalftone({
     const ceiling = dark ? 0.58 : 0.46;
 
     const bassSwell = audio.bass * tune.audioCoreSwell;
-    const coreReach = (compact ? 22 : 26) + bassSwell * (compact ? 18 : 26);
-    const tailReach = (compact ? 40 : 46) + bassSwell * 18;
+    const reach = (compact ? 34 : 32) + bassSwell * (compact ? 22 : 24);
 
-    // Desktop clearance: zero before the tracklist title column.
-    const rightLimit = Math.min(w - 8, cx + sim.hw + 26);
-    const rightFadeStart = cx + sim.hw + 4;
+    // Desktop clearance: zero before the tracklist's playing marker and titles.
+    const rightLimit = Math.min(w - 4, cx + sim.hw + 40);
+    const rightFadeStart = cx + sim.hw + 8;
 
     const scrollY = reduced ? 0 : sim.scrollY;
     const phase = (reduced ? 0.6 : sim.flow) + (scrollY / 420) * tune.scrollPhase;
-    const parallaxV = (Math.sin(scrollY / 520) * 6 * tune.scrollPhase) / h;
+    const parallaxY = Math.sin(scrollY / 520) * 6 * tune.scrollPhase;
     const shimmerAmp = reduced ? 0 : tune.shimmerAmplitude * (compact ? 0.35 : 1);
     const useLens = !compact && !reduced && tune.pointerLens && ptr.active > 0.001;
     const lensR = Math.max(48, tune.pointerRadius);
@@ -215,19 +216,19 @@ export default function AboutAlbumHalftone({
         const distOut = Math.hypot(Math.max(0, Math.abs(x - cx) - sim.hw), Math.max(0, Math.abs(y - cy) - sim.hh));
         if (distOut < 1) continue;
 
-        let mask = smoothstep(0, 22, Math.min(x, w - x, y, h - y));
+        let mask = smoothstep(0, 18, Math.min(x, w - x, y, h - y));
         if (!compact && x > rightFadeStart) mask *= 1 - smoothstep(rightFadeStart, rightLimit, x);
         if (mask < 0.01) continue;
 
-        const silk = silkDensity(x / w, y / h + parallaxV, phase, 2.4);
-        const core = Math.exp(-Math.pow(distOut / coreReach, 1.6));
-        const tail = Math.exp(-Math.pow(distOut / tailReach, 2));
-        let density = core * (0.16 + 0.84 * silk) + tail * (silk * 0.5 + 0.08 * tune.dustTail);
+        const silk = haloRibbons(x - cx, y - cy + parallaxY, phase);
+        const env = haloEnvelope(x - cx, y - cy, sim.hw, sim.hh, reach, phase);
+        let density = env * (0.08 * tune.dustTail + 0.98 * silk);
         // Treble: extra fine dots in the outer field, each cell with its own weight.
         density +=
           audio.treble *
           tune.highFreqDust *
-          smoothstep(coreReach * 0.6, coreReach * 1.6, distOut) *
+          smoothstep(reach * 0.5, reach * 1.2, distOut) *
+          (1 - smoothstep(reach * 1.2, reach * 2, distOut)) *
           smoothstep(0.5, 1, cellHash(col, row, 3)) *
           0.4;
         density = Math.min(1, density);
@@ -237,7 +238,7 @@ export default function AboutAlbumHalftone({
 
         const tone = Math.pow(density, 1.2);
         const wave = shimmerAmp ? dotShimmer(col, row, sim.t) : 0;
-        const r = dotRadius(pitch, tone, tune.dustTail) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
+        const r = dotRadius(pitch, tone, tune.dustTail) * (0.45 + 0.55 * smoothstep(0, 0.4, env)) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
         const alpha = Math.min(ceiling, peak * mask * vis * (0.55 + 0.45 * tone) * (1 + shimmerAmp * wave));
         const turn = (Math.atan2(y - cy, x - cx) / TAU + 1) % 1;
         const [ox, oy] = useLens ? lensOffset(ptr, x, y, lensR, tune.cursorPull) : [0, 0];
