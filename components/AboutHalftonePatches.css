@@ -1,9 +1,9 @@
-/* About localized TouchDesigner silk patches (same engine as the album silk).
+/* About perforated-plate patches (r16, same plate as the album).
  * Each patch is anchored inside its own section and sits in a deliberately empty
  * grid cell (beside the bio; in the rail beside the lower photos), bleeding a
- * little into the page margin. Landscape boxes, because the silk is a horizontal
- * ribbon; the envelope feathers every edge, so there is never a hard box or a
- * round blob, and never a full-background wave. */
+ * little into the page margin. Boxes are whole 12px cells so the plate has no
+ * partial rows; the canvas feathers every edge rectangularly into --color-bg, so
+ * there is never a hard box, a blob or a full-background pattern. */
 
 .r11-patch {
   position: absolute;
@@ -22,21 +22,21 @@
   top: -24px;
   right: -168px;
   width: 420px;
-  height: 340px;
+  height: 336px;
 }
 
 /* Left rail beside the lower photo rows, bleeding into the left margin. */
 .r11-patch--career {
   bottom: -24px;
   left: -176px;
-  width: 380px;
-  height: 320px;
+  width: 384px;
+  height: 312px;
 }
 
 @media (max-width: 1240px) {
   .r11-patch--intro {
     right: -96px;
-    width: 340px;
+    width: 336px;
   }
 
   .r11-patch--career {
@@ -49,9 +49,8 @@
   .r11-patch--intro {
     top: -40px;
     right: -88px;
-    width: 280px;
+    width: 276px;
     height: 240px;
-    opacity: 0.85;
   }
 
   .r11-patch--career {
@@ -59,18 +58,16 @@
   }
 }
 
-/* Phones: both patches return, sized for a 390px screen. The intro patch sits
- * above the title's right edge; the career patch bleeds out under the photo grid's
- * bottom-right corner into the gap before Experience. They stay very quiet here:
- * the dimming is done once, on the canvas (tuning.mobilePatch), so CSS opacity is
- * 1 to avoid attenuating twice. */
+/* Phones: both patches return, sized for a 390px screen in whole 11px cells. The
+ * intro patch sits above the title's right edge; the career patch bleeds out under
+ * the photo grid's bottom-right corner into the gap before Experience. The extra
+ * dimming happens once, on the canvas (tuning.mobilePatch), never in CSS. */
 @media (max-width: 780px) {
   .r11-patch--intro {
     top: -88px;
     right: -72px;
-    width: 248px;
-    height: 216px;
-    opacity: 1;
+    width: 253px;
+    height: 220px;
   }
 
   .r11-patch--career {
@@ -81,6 +78,5 @@
     right: -64px;
     width: 220px;
     height: 176px;
-    opacity: 1;
   }
 }

@@ -1,13 +1,18 @@
 /**
- * /about TouchDesigner visual tuning.
+ * /about perforated-plate tuning (r16).
  *
  * The defaults below ARE the design. The DialKit 3 panel on /about
  * (components/AboutR11Dial.tsx, internal only) edits a live copy so Mudit can tune
  * by eye, then copy the chosen values back here. Every field maps to one real
- * parameter of the network: the analysis in lib/aboutR11Audio.ts, the shared silk
- * engine in lib/aboutR11Silk.ts, and its two hosts (the album silk in
+ * parameter: the analysis in lib/aboutR11Audio.ts, the shared plate engine in
+ * lib/aboutR16Plate.ts, and its two hosts (the album plate in
  * components/AboutAlbumHalftone.tsx and the page patches in
  * components/AboutHalftonePatches.tsx).
+ *
+ * Direction B (Braun speaker grille + Nothing Glyph Matrix) under Direction A's
+ * Metro constraints: one fixed orthogonal lattice, rectangular cover-aligned
+ * falloff, quantized apertures, Fluent Reveal under the pointer. At rest it is an
+ * architectural whisper in --color-bg; it only opens a little when music plays.
  */
 
 export type R11Tuning = {
@@ -17,117 +22,97 @@ export type R11Tuning = {
   bassGain: number;
   midGain: number;
   trebleGain: number;
-  /** Envelope attack / release, ms. The only lag in the chain: the silk adds none. */
+  /** Analyser envelope attack / release, ms. */
   attackMs: number;
   releaseMs: number;
-  /** Audio reactivity on/off (off = visuals stay in their resting state). */
+  /** Audio reactivity on/off (off = the plate stays at rest). */
   reactive: boolean;
   /** Contrast curve exponent: quiet passages sink, peaks open up (1 = linear). */
   contrast: number;
-  /** Spectral flux (onset sharpness) gain: feeds the lit-edge sheen. */
+  /** Spectral flux (onset sharpness) gain. */
   fluxGain: number;
 
   // ── Transient detection
-  /** Sub-bass onset needed to fire a kick, as a fraction of the strongest recent
-   * onset. Lower = more kicks. Kicks drive the heave spring. */
   kickThreshold: number;
-  /** Kick impulse decay, ms. */
   kickDecayMs: number;
-  /** High-band transient (hat / snare) trigger, fraction of recent peak flux. */
   snapThreshold: number;
 
-  // ── Halftone lattice (shared: album + patches)
-  /** Grid pitch, CSS px. The lattice is strictly orthogonal and never rotates. */
+  // ── Plate lattice (shared: album + patches). Never rotates, never re-lays out.
+  /** Grid pitch, CSS px (desktop). The cover is snapped to a whole number of cells. */
   pitch: number;
-  /** Largest / smallest dot diameter as a fraction of the pitch. */
-  dotSize: number;
-  minDot: number;
-
-  // ── Silk geometry (PS3 XMB strands as a TouchDesigner heightfield)
-  albumIntensity: number;
-  /** How much of the room around the cover the silk field fills (0..1). */
-  albumReach: number;
-  /** Vertical reach as a fraction of the horizontal reach. */
-  silkBand: number;
-  /** Envelope corner rounding: 0 = architectural square corners, 1 = ellipse. */
-  silkCorner: number;
-  /** Silk sheets drawn (3..6). */
-  silkLayers: number;
-  /** Laminar phase velocity at rest (strands travel horizontally, never rotate). */
-  silkSpeed: number;
-  /** Crest height of every strand. */
-  silkAmplitude: number;
-  /** Horizontal wave frequency across the band. */
-  silkFrequency: number;
-  /** Strand width (soft, shaded side of each fold). */
-  silkThickness: number;
-  /** Fold asymmetry: how much crisper the lit edge is than the shaded side. */
-  silkFold: number;
-  /** Tone curve from silk light to dot radius. */
-  silkGamma: number;
-  /** Resting contour terraces (TD Limit / Quantize), 0 = continuous. */
-  silkTerrace: number;
-  /** Screen-composite exposure: light -> 1 - exp(-light * exposure). */
-  silkExposure: number;
-
-  // ── Sculpt: how the music bends the silk (no extra lag, no per-dot noise)
-  /** Bass + kicks drive a damped spring that heaves the strands (amplitude). */
-  heave: number;
-  /** Heave spring frequency, Hz. Higher = tighter, more percussive. */
-  heaveHz: number;
-  /** Heave spring damping ratio (0.3 bouncy .. 1 no overshoot). */
-  heaveDamping: number;
-  /** Heave also opens the sheets apart vertically. */
-  open: number;
-  /** Bass bows the band: strand ends flare away from the centre line. */
-  bow: number;
-  /** Mids raise a counter-flowing harmonic: standing interference crests. */
-  weave: number;
-  /** Mids add laminar velocity. */
-  phaseVelocity: number;
-  /** Low-mids breathe the strand widths along their length. */
+  /** Grid pitch on phones, CSS px. */
+  mobilePitch: number;
+  /** Resting aperture radius at the outer / inner ring, px. */
+  idleDotMin: number;
+  idleDotMax: number;
+  /** Resting opacity at the inner ring (decays to 0 at the boundary). */
+  idleAlpha: number;
+  /** Very slow idle opacity breath, fraction of idleAlpha (6s period). */
   breath: number;
-  /** Treble + flux light the crisp edge of each strand (lit-edge sheen). */
-  sheen: number;
-  /** Treble carves contour terraces into the heightfield. */
-  contour: number;
-  /** Each strand follows its own slice of the spectrum (per-song choreography). */
+
+  // ── Album plate
+  /** Rings drawn beside the cover (left / right) on desktop. Never reaches the list. */
+  reachX: number;
+  /** Rings drawn above / below the cover on desktop. */
+  reachY: number;
+  /** Rings per side on phones. */
+  mobileReach: number;
+  /** Largest aperture radius at the inner ring while playing, px. */
+  openDot: number;
+  /** Extra inner-ring opacity at full aperture. */
+  openAlpha: number;
+  /** Aperture quantization step, px (Game Boy steps, smoothed). */
+  apertureStep: number;
+  /** Smoothing of each quantized step, ms. */
+  apertureSmoothMs: number;
+  /** Bass -> aperture attack / release, ms (calm, never twitchy). */
+  bassAttackMs: number;
+  bassReleaseMs: number;
+  /** Mids push the opening outward through the plate (pressure propagation). */
+  propagation: number;
+  /** Per-edge spectrum texture: bass at the middle of each edge, highs toward corners. */
   spectral: number;
-  /** Spectral centroid shifts wave frequency: bright mixes ripple, dark ones swell. */
-  character: number;
-  /** Loud sections open the field (reach, contrast); quiet ones stay restrained. */
-  dynamicsOpen: number;
+  /** Treble lifts the outer rings by one opacity step. */
+  trebleStep: number;
+  /** Bass compresses the pitch next to the cover, px of warp (no rotation). */
+  warpPx: number;
+  /** Crisp necks between adjacent inner-ring dots that peak together. */
+  bridges: boolean;
+  /** Both dots must reach this fraction of openDot before a neck forms. */
+  bridgeThreshold: number;
+  /** Share of the cover ink on the inner ring (outer rings fall to neutral ink). */
+  coverTint: number;
 
-  // ── Pointer coupling (fine pointers only; no ripples)
-  /** Depth parallax: nearer sheets lean further toward the cursor. */
-  pointerTilt: number;
-  /** Strands near the cursor fold toward it (0..0.6 of the way). */
-  pointerFold: number;
-  /** Peak lattice pull toward the cursor, as a fraction of the pitch. */
-  pointerPull: number;
-  /** Radius of the fold and pull lens, px. */
-  pointerRadius: number;
+  // ── Pointer (Fluent Reveal; fine pointers only)
+  revealRadius: number;
+  /** Opacity lift at the pointer. */
+  revealAlpha: number;
+  /** Aperture lift at the pointer, px. */
+  revealDot: number;
+  /** Maximum lean toward the pointer, px. */
+  revealLean: number;
 
-  // ── Page patches (same silk engine, calmer)
+  // ── Page patches (same plate, quieter)
   patchesVisible: boolean;
+  /** Patch plateau opacity at rest. */
   patchOpacity: number;
-  /** Patch sculpt as a fraction of the album's. */
-  patchReactivity: number;
-  /** Pointer tilt / fold / pull inside the patches. */
-  pointerLens: boolean;
-  /** Patch laminar speed as a fraction of the album's. */
-  patchSpeed: number;
-  /** Ribbon height as a fraction of the patch height. */
-  patchBand: number;
-  /** How much of the album ink the patches take (rest is neutral graphite). */
+  /** Patch resting aperture radius, px. */
+  patchDot: number;
+  /** Rectangular edge feather, in cells. */
+  patchFeather: number;
+  /** Sympathetic aperture pulse with the music (0 = still). */
+  patchPulse: number;
+  /** Fluent Reveal inside the patches. */
+  patchReveal: boolean;
+  /** Share of the album ink in the patches (rest is warm neutral). */
   patchTint: number;
 
   // ── Phone (<= 780px)
-  /** Sculpt gain on phones. */
+  /** Audio gain on phones. */
   mobileGain: number;
-  /** Dot size on phones. */
-  mobileDot: number;
-  /** Extra patch attenuation on phones, where they sit close to text. */
+  /** Album plate opacity on phones. */
+  mobileAlpha: number;
+  /** Patch opacity on phones. */
   mobilePatch: number;
 };
 
@@ -146,53 +131,45 @@ export const R11_TUNING_DEFAULTS: R11Tuning = {
   kickDecayMs: 260,
   snapThreshold: 0.78,
 
-  pitch: 6,
-  dotSize: 0.86,
-  minDot: 0.1,
+  pitch: 12,
+  mobilePitch: 11,
+  idleDotMin: 1,
+  idleDotMax: 1.6,
+  idleAlpha: 0.12,
+  breath: 0.12,
 
-  albumIntensity: 0.9,
-  albumReach: 1,
-  silkBand: 0.9,
-  silkCorner: 0.12,
-  silkLayers: 6,
-  silkSpeed: 0.22,
-  silkAmplitude: 1,
-  silkFrequency: 1,
-  silkThickness: 1,
-  silkFold: 2.4,
-  silkGamma: 1.05,
-  silkTerrace: 0.12,
-  silkExposure: 1.7,
+  reachX: 2,
+  reachY: 4,
+  mobileReach: 3,
+  openDot: 2.8,
+  openAlpha: 0.16,
+  apertureStep: 0.3,
+  apertureSmoothMs: 160,
+  bassAttackMs: 90,
+  bassReleaseMs: 420,
+  propagation: 1,
+  spectral: 0.45,
+  trebleStep: 0.03,
+  warpPx: 2.4,
+  bridges: true,
+  bridgeThreshold: 0.86,
+  coverTint: 0.6,
 
-  heave: 1,
-  heaveHz: 1.9,
-  heaveDamping: 0.5,
-  open: 0.22,
-  bow: 0.6,
-  weave: 1.25,
-  phaseVelocity: 1.2,
-  breath: 0.5,
-  sheen: 0.8,
-  contour: 0.55,
-  spectral: 0.8,
-  character: 0.6,
-  dynamicsOpen: 0.35,
-
-  pointerTilt: 0.45,
-  pointerFold: 0.32,
-  pointerPull: 0.45,
-  pointerRadius: 72,
+  revealRadius: 136,
+  revealAlpha: 0.12,
+  revealDot: 0.35,
+  revealLean: 2,
 
   patchesVisible: true,
-  patchOpacity: 0.5,
-  patchReactivity: 0.55,
-  pointerLens: true,
-  patchSpeed: 0.8,
-  patchBand: 0.66,
-  patchTint: 0.6,
+  patchOpacity: 0.09,
+  patchDot: 1.35,
+  patchFeather: 4,
+  patchPulse: 0.5,
+  patchReveal: true,
+  patchTint: 0.25,
 
-  mobileGain: 0.8,
-  mobileDot: 1,
+  mobileGain: 0.7,
+  mobileAlpha: 0.85,
   mobilePatch: 0.6,
 };
 
@@ -210,48 +187,45 @@ export type R11DialValues = {
     flux: number;
   };
   transients: { kickThreshold: number; kickDecay: number; snapThreshold: number };
-  halftone: { pitch: number; dotSize: number; minDot: number };
-  silk: {
-    intensity: number;
-    reach: number;
-    band: number;
-    corner: number;
-    layers: number;
-    speed: number;
-    amplitude: number;
-    frequency: number;
-    thickness: number;
-    fold: number;
-    gamma: number;
-    terrace: number;
-    exposure: number;
-  };
-  sculpt: {
-    heave: number;
-    heaveHz: number;
-    heaveDamping: number;
-    open: number;
-    bow: number;
-    weave: number;
-    phaseVelocity: number;
+  plate: {
+    pitch: number;
+    mobilePitch: number;
+    idleDotMin: number;
+    idleDotMax: number;
+    idleAlpha: number;
     breath: number;
-    sheen: number;
-    contour: number;
-    spectral: number;
-    character: number;
-    dynamicsOpen: number;
   };
-  pointer: { tilt: number; fold: number; pull: number; radius: number };
+  album: {
+    reachX: number;
+    reachY: number;
+    mobileReach: number;
+    coverTint: number;
+  };
+  aperture: {
+    openDot: number;
+    openAlpha: number;
+    step: number;
+    smooth: number;
+    bassAttack: number;
+    bassRelease: number;
+    propagation: number;
+    spectral: number;
+    trebleStep: number;
+    warp: number;
+    bridges: boolean;
+    bridgeThreshold: number;
+  };
+  reveal: { radius: number; alpha: number; dot: number; lean: number };
   patches: {
     visible: boolean;
     opacity: number;
-    reactivity: number;
-    pointerLens: boolean;
-    speed: number;
-    band: number;
+    dot: number;
+    feather: number;
+    pulse: number;
+    reveal: boolean;
     tint: number;
   };
-  phone: { gain: number; dot: number; patch: number };
+  phone: { gain: number; alpha: number; patch: number };
 };
 
 export function tuningFromDial(v: R11DialValues): R11Tuning {
@@ -268,48 +242,41 @@ export function tuningFromDial(v: R11DialValues): R11Tuning {
     kickThreshold: v.transients.kickThreshold,
     kickDecayMs: v.transients.kickDecay,
     snapThreshold: v.transients.snapThreshold,
-    pitch: v.halftone.pitch,
-    dotSize: v.halftone.dotSize,
-    minDot: v.halftone.minDot,
-    albumIntensity: v.silk.intensity,
-    albumReach: v.silk.reach,
-    silkBand: v.silk.band,
-    silkCorner: v.silk.corner,
-    silkLayers: v.silk.layers,
-    silkSpeed: v.silk.speed,
-    silkAmplitude: v.silk.amplitude,
-    silkFrequency: v.silk.frequency,
-    silkThickness: v.silk.thickness,
-    silkFold: v.silk.fold,
-    silkGamma: v.silk.gamma,
-    silkTerrace: v.silk.terrace,
-    silkExposure: v.silk.exposure,
-    heave: v.sculpt.heave,
-    heaveHz: v.sculpt.heaveHz,
-    heaveDamping: v.sculpt.heaveDamping,
-    open: v.sculpt.open,
-    bow: v.sculpt.bow,
-    weave: v.sculpt.weave,
-    phaseVelocity: v.sculpt.phaseVelocity,
-    breath: v.sculpt.breath,
-    sheen: v.sculpt.sheen,
-    contour: v.sculpt.contour,
-    spectral: v.sculpt.spectral,
-    character: v.sculpt.character,
-    dynamicsOpen: v.sculpt.dynamicsOpen,
-    pointerTilt: v.pointer.tilt,
-    pointerFold: v.pointer.fold,
-    pointerPull: v.pointer.pull,
-    pointerRadius: v.pointer.radius,
+    pitch: v.plate.pitch,
+    mobilePitch: v.plate.mobilePitch,
+    idleDotMin: v.plate.idleDotMin,
+    idleDotMax: v.plate.idleDotMax,
+    idleAlpha: v.plate.idleAlpha,
+    breath: v.plate.breath,
+    reachX: v.album.reachX,
+    reachY: v.album.reachY,
+    mobileReach: v.album.mobileReach,
+    coverTint: v.album.coverTint,
+    openDot: v.aperture.openDot,
+    openAlpha: v.aperture.openAlpha,
+    apertureStep: v.aperture.step,
+    apertureSmoothMs: v.aperture.smooth,
+    bassAttackMs: v.aperture.bassAttack,
+    bassReleaseMs: v.aperture.bassRelease,
+    propagation: v.aperture.propagation,
+    spectral: v.aperture.spectral,
+    trebleStep: v.aperture.trebleStep,
+    warpPx: v.aperture.warp,
+    bridges: v.aperture.bridges,
+    bridgeThreshold: v.aperture.bridgeThreshold,
+    revealRadius: v.reveal.radius,
+    revealAlpha: v.reveal.alpha,
+    revealDot: v.reveal.dot,
+    revealLean: v.reveal.lean,
     patchesVisible: v.patches.visible,
     patchOpacity: v.patches.opacity,
-    patchReactivity: v.patches.reactivity,
-    pointerLens: v.patches.pointerLens,
-    patchSpeed: v.patches.speed,
-    patchBand: v.patches.band,
+    patchDot: v.patches.dot,
+    patchFeather: v.patches.feather,
+    patchPulse: v.patches.pulse,
+    patchReveal: v.patches.reveal,
     patchTint: v.patches.tint,
     mobileGain: v.phone.gain,
-    mobileDot: v.phone.dot,
+    mobileAlpha: v.phone.alpha,
     mobilePatch: v.phone.patch,
   };
 }
