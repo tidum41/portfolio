@@ -149,8 +149,8 @@ export default function AboutHalftonePatch({
         renderedOnce: false,
         rgb: [...targetRef.current.rgb] as RGB,
         eggReveal: 0,
-        desktopDust: createDustField(340, meta.dustSeed),
-        mobileDust: createDustField(150, meta.dustSeed + 97),
+        desktopDust: createDustField(540, meta.dustSeed),
+        mobileDust: createDustField(210, meta.dustSeed + 97),
         spriteSoft: new SoftDiscSprite(),
         spriteCore: new SoftDiscSprite(),
       };
@@ -219,8 +219,8 @@ export default function AboutHalftonePatch({
     ctx.clearRect(0, 0, w, h);
 
     // Overall ambient blend (~80% dissolved into --color-bg at default 0.80).
-    const presence = Math.max(0.05, 1 - tune.ambientBlend);
-    const themeGain = dark ? 1.18 : 0.94;
+    const presence = Math.max(0.08, (1 - tune.ambientBlend) * 2.9);
+    const themeGain = dark ? 1.15 : 1.05;
     const mobileGain = isMobile ? 0.72 : 1;
     const baseAlpha = presence * tune.patchOpacity * themeGain * mobileGain;
 
@@ -260,7 +260,7 @@ export default function AboutHalftonePatch({
 
       const strand = silkStrandDensity(u, v, strandPhase, meta.seed);
       // Density floor keeps a sparse ambient star-dust cloud between strands.
-      let density = 0.16 + strand * 0.84;
+      let density = 0.14 + strand * 0.86;
 
       if (kind === "career" && eggWeight > 0.01) {
         // 5-row keyboard density easter egg (zero outlines, blurred Gaussian clusters + spacebar gap).
@@ -308,15 +308,15 @@ export default function AboutHalftonePatch({
       let tierAlpha: number;
       if (p.tier === 0) {
         radius = (isMobile ? 5.6 : dark ? 7.8 : 8.6) * p.sizeJitter * (0.72 + density * 0.48);
-        tierAlpha = 0.28;
+        tierAlpha = 0.42;
       } else if (p.tier === 1) {
         radius = (isMobile ? 2.8 : dark ? 3.2 : 3.6) * p.sizeJitter * (0.68 + density * 0.58);
-        tierAlpha = 0.62;
+        tierAlpha = 0.78;
       } else {
         // Pinpoint tail: raised minimum radius on light mode & mobile so it never reads as dirt.
         const minPin = isMobile ? 1.55 : dark ? 1.15 : 1.55;
         radius = minPin * p.sizeJitter * (0.72 + density * 0.45);
-        tierAlpha = 0.52 * tune.dustTail;
+        tierAlpha = 0.68 * tune.dustTail;
       }
 
       // Dark mode gets a tiny radius breath with shimmer; light mode is opacity-only.

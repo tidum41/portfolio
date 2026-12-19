@@ -136,8 +136,8 @@ export default function AboutAlbumHalftone({
         hh: targetRef.current.frame.h / 2,
         photoHover: 0,
         audio: createDustAudio(),
-        desktopDust: createDustField(380, 9137),
-        mobileDust: createDustField(165, 9241),
+        desktopDust: createDustField(560, 9137),
+        mobileDust: createDustField(220, 9241),
         softBank: new SectorSpriteBank(),
         coreBank: new SectorSpriteBank(),
       };
@@ -192,11 +192,11 @@ export default function AboutAlbumHalftone({
     const cy = h / 2;
 
     // Ambient blend (~80% dissolved into --color-bg by default).
-    const presence = Math.max(0.06, 1 - tune.ambientBlend);
+    const presence = Math.max(0.1, (1 - tune.ambientBlend) * 3.2);
     const loudnessLift = 1 + sim.audio.level * 0.65;
     // Slightly quieter when concert photo is hovered so the photo stays crisp and dominant.
     const hoverQuiet = 1 - sim.photoHover * 0.28;
-    const themeGain = dark ? 1.24 : 0.98;
+    const themeGain = dark ? 1.18 : 1.08;
     const mobileGain = isMobile ? 0.78 : 1;
     const baseAlpha = presence * loudnessLift * hoverQuiet * themeGain * mobileGain;
 
@@ -290,15 +290,15 @@ export default function AboutAlbumHalftone({
       let tierAlpha: number;
       if (p.tier === 0) {
         radius = (isMobile ? 5.8 : dark ? 8.2 : 8.8) * p.sizeJitter * (0.72 + coreFalloff * 0.52 + bassSwell * 0.22);
-        tierAlpha = 0.26 * (0.65 + coreFalloff * 0.5);
+        tierAlpha = 0.44 * (0.65 + coreFalloff * 0.5);
       } else if (p.tier === 1) {
         radius = (isMobile ? 2.7 : dark ? 3.2 : 3.6) * p.sizeJitter * (0.65 + density * 0.55 + bassSwell * 0.12);
-        tierAlpha = 0.6;
+        tierAlpha = 0.8;
       } else {
         const minPin = isMobile ? 1.55 : dark ? 1.1 : 1.5;
         radius = minPin * p.sizeJitter * (0.7 + density * 0.42);
         const trebleLift = 1 + sim.audio.treble * tune.highFreqDust * 0.9;
-        tierAlpha = 0.48 * tune.dustTail * trebleLift;
+        tierAlpha = 0.66 * tune.dustTail * trebleLift;
       }
 
       if (dark && !isMobile && !reduced) {
@@ -328,5 +328,5 @@ export default function AboutAlbumHalftone({
   const hotRef = useRef(() => bandsRef.current.playing > 0.01 || pointerRef.current.active > 0.01);
   useTdCanvas(canvasRef, drawRef, hotRef, enabled);
 
-  return <canvas ref={canvasRef} className="r10-halftone" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="r11-album-halftone" aria-hidden="true" />;
 }
