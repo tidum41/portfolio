@@ -1,7 +1,7 @@
-/* About localized TouchDesigner halftone patches.
- * Each patch is anchored inside its own section and sits in a deliberately empty
- * grid cell (beside the bio; in the rail beside the lower photos), bleeding a
- * little into the page margin. Never a full-background wave, never a hard box. */
+/* About easter egg cells (r20: camera beside the bio, keyboard by the photos;
+ * drawn by the fixed Sunflower Silk canvas, or by the r19 Canvas2D fallback). Each patch is anchored inside its own
+ * section, in a deliberately empty grid cell (beside the bio; in the rail beside
+ * the lower photos), dissolving seamlessly into --color-bg with no box edges. */
 
 .r11-patch {
   position: absolute;
@@ -20,21 +20,21 @@
   top: -24px;
   right: -168px;
   width: 420px;
-  height: 340px;
+  height: 336px;
 }
 
 /* Left rail beside the lower photo rows, bleeding into the left margin. */
 .r11-patch--career {
-  bottom: -40px;
+  bottom: -24px;
   left: -176px;
-  width: 380px;
-  height: 400px;
+  width: 384px;
+  height: 312px;
 }
 
 @media (max-width: 1240px) {
   .r11-patch--intro {
     right: -96px;
-    width: 340px;
+    width: 336px;
   }
 
   .r11-patch--career {
@@ -47,9 +47,8 @@
   .r11-patch--intro {
     top: -40px;
     right: -88px;
-    width: 280px;
+    width: 276px;
     height: 240px;
-    opacity: 0.85;
   }
 
   .r11-patch--career {
@@ -57,28 +56,25 @@
   }
 }
 
-/* Phones: both patches return, sized for a 390px screen. The intro patch sits
- * above the title's right edge; the career patch bleeds out under the photo grid's
- * bottom-right corner into the gap before Experience. They stay very quiet here:
- * the dimming is done once, on the canvas (COMPACT_PATCH_ATTENUATION), so CSS
- * opacity is 1 to avoid attenuating twice. */
+/* Phones: both patches return, sized for a 390px screen. */
 @media (max-width: 780px) {
+  /* Camera in the empty space right of the social links. */
   .r11-patch--intro {
-    top: -88px;
-    right: -72px;
-    width: 248px;
-    height: 216px;
-    opacity: 1;
+    top: auto;
+    bottom: -64px;
+    right: -6px;
+    width: 150px;
+    height: 120px;
   }
 
+  /* Keyboard corner in the free band under the photo grid, right side. */
   .r11-patch--career {
     display: block;
     top: auto;
     left: auto;
-    bottom: -84px;
-    right: -64px;
-    width: 220px;
-    height: 176px;
-    opacity: 1;
+    bottom: -108px;
+    right: -20px;
+    width: 250px;
+    height: 132px;
   }
 }

@@ -1,186 +1,286 @@
+import type { R11AudioTuning } from "@/lib/aboutR11Audio";
+
 /**
- * /about TouchDesigner visual tuning.
+ * Live parameters for /about's r20 Sunflower Silk (components/AboutSunflowerSilk.tsx).
  *
- * The defaults below ARE the design. The DialKit 3 panel on /about
- * (components/AboutR11Dial.tsx) edits a live copy so Mudit can tune by eye,
- * then copy the chosen values back here. Every field maps to one real parameter
- * of the audio-reactive network (see lib/aboutR11Audio.ts and the two canvases).
+ * Defaults are the shipped look: an ordered circular dot lattice, ~80% ambient
+ * into --color-bg, silk strands in the two egg cells and a faint sunflower at the
+ * player while idle; with music, counter-rotating Fibonacci spiral families bloom
+ * out of the album cover across the viewport, kicks travel outward along the
+ * petals, and text zones dim so prose stays crisp. DialKit 3.0.1 is internal
+ * only (gated by R11DialGate).
+ *
+ * Audio gain is applied exactly once, in lib/aboutR11Audio.ts. Visuals read the
+ * band envelopes directly (no second gain, no second lag).
  */
 
-export type R11Tuning = {
-  // ── Audio (Math + Lag CHOP)
-  /** Master reactivity gain applied to every band. */
-  gain: number;
-  bassGain: number;
-  midGain: number;
-  trebleGain: number;
-  /** Envelope attack / release, ms. */
-  attackMs: number;
-  releaseMs: number;
-  /** Audio reactivity on/off (off = visuals stay in their idle state). */
-  reactive: boolean;
-  /** Contrast curve exponent: quiet passages sink, peaks open up (1 = linear). */
-  contrast: number;
-  /** Spectral flux (onset sharpness) gain. */
-  fluxGain: number;
+export type R20PresetId = "sunflower-silk" | "xmb-whisper" | "dense-core";
+/** Which Fibonacci pair forms the florets (8 petals and 34 fine arms stay as accents). */
+export type R20Families = "8-13" | "13-21" | "21-34";
 
-  // ── Transient (kick trigger)
-  /** Sub-bass onset (rise over its moving average) needed to fire a kick, as a
-   * fraction of the strongest recent onset. Lower = more kicks. */
-  kickThreshold: number;
-  /** Kick impulse decay, ms. */
-  kickDecayMs: number;
-  /** High-band transient (hat / snare) trigger, as a fraction of the strongest
-   * recent high-band flux. Lower = more glints. */
-  snapThreshold: number;
+export type R11Tuning = R11AudioTuning & {
+  // ── Look
+  preset: R20PresetId;
+  /** 0 = vivid, 1 = completely dissolved into --color-bg. Shipped default: 0.80. */
+  ambientBlend: number;
 
-  // ── Feedback + motion
-  /** Feedback trail: time for audio-driven dot energy to fall to ~37%, ms. */
-  trailMs: number;
-  /** Idle (paused) drift speed multiplier; 0 freezes the drift. */
-  idleSpeed: number;
-  /** Curl-noise advection (displacement) of the patch field, in grid cells. */
-  curl: number;
-  /** Ridge travel speed while playing (mids push it, kicks burst it). */
-  ridgeSpeed: number;
-  /** How far one kick throws the ridge phase forward. */
-  kickBurst: number;
-  /** Mid-driven curl-noise shear that ripples and warps the dot rows. */
-  shear: number;
-
-  // ── Halftone grid
-  /** Grid pitch, CSS px (album halo + patches). */
+  // ── Field (lattice + silk)
+  /** Dot lattice cell, CSS px (phones add 0.75). */
   pitch: number;
-  /** Largest / smallest dot diameter as a fraction of the pitch. */
-  dotSize: number;
-  minDot: number;
-
-  // ── Album halo
-  albumIntensity: number;
-  /** How far the halo can reach beyond the cover, px. */
-  albumReach: number;
-  /** Spectrum wrapped around the cover (radial EQ). */
-  albumSpectrum: boolean;
-  /** One travelling, phase-displaced wave front per kick (each beat distinct). */
-  albumKickRing: boolean;
-  /** Orbiting eccentric lobes that pull the halo off-centre (low-mid driven). */
-  albumLobes: number;
-  /** Crisp oversized accent dots sparked by hi-hat / snare transients. */
-  albumGlint: number;
-
-  // ── Page patches
-  patchesVisible: boolean;
-  patchOpacity: number;
-  /** Patch sympathy to the audio, relative to the album halo. */
-  patchReactivity: number;
-  /** Soft pointer light inside the patches (no ripples). */
+  /** Silk strand drift speed, rad/s (also the flower's growth speed). */
+  strandDrift: number;
+  /** How much page scroll advances silk phase and opens the flower. */
+  scrollPhase: number;
+  /** Pinpoint dust: size of the smallest dots and density between strands, 0..1. */
+  dustTail: number;
+  /** Calm per-dot phase shimmer amplitude. */
+  shimmerAmplitude: number;
+  /** Eased lens that pulls dots toward the cursor (no ripples). */
   pointerLens: boolean;
+  /** Pointer lens radius, CSS px. */
+  pointerRadius: number;
+  /** Peak dot shift toward the cursor, CSS px. */
+  cursorPull: number;
 
-  // ── Phone (<= 780px)
-  /** Reactivity gain on phones, where the halo and patches are physically smaller. */
-  mobileGain: number;
-  /** Dot size / luminance lift on phones so the field reads at arm's length. */
-  mobileDot: number;
+  // ── Flower
+  families: R20Families;
+  /** Log-spiral pitch angle, degrees (tighter or looser arms). */
+  spiralPitch: number;
+  /** Floret / petal visibility while silent. */
+  idleFlower: number;
+  /** Floret contrast cap relative to the silk (anti-mandala). */
+  floretContrast: number;
+
+  // ── Music (reactive + gain come from R11AudioTuning)
+  /** Peak kick dot growth ≈ 1.4px × value at the heart. */
+  kickBloom: number;
+  /** Kick pulse travel speed along the petals, px/s. */
+  pulseSpeed: number;
+  /** Kick pulse fade time, s. */
+  pulseDecay: number;
+  /** Spectrum → spiral family weights. */
+  bandPetals: number;
+  /** Snare / hat transients → seed glints (0 disables). */
+  seedGlints: number;
+  /** How far loud passages spread the flower into the viewport. */
+  wakeReach: number;
+  /** Far-field opacity swing from the track's loudness regime. */
+  phraseBreath: number;
+  /** Opacity ceiling near the player while playing (dark adds 0.1). */
+  playCeiling: number;
+  /** Blend between authored track ink (0) and sampled cover-edge colour (1). */
+  coverColorMix: number;
+
+  // ── Safety
+  /** Opacity removed inside text zones. */
+  textGuard: number;
+  /** Text zone feather, CSS px. */
+  textFeather: number;
+
+  // ── Easter eggs
+  patchesVisible: boolean;
+  /** Contrast of the 3D camera (intro) and keyboard (career). */
+  easterEggContrast: number;
+  /** Opacity of the silk strands in the two egg cells. */
+  patchOpacity: number;
+  /** Cursor-driven light azimuth (× 25°). */
+  eggLightFollow: number;
+  /** Camera lens extends after a short dwell (GR III power-on). */
+  cameraPowerOn: boolean;
+
+  // ── Debug
+  showSafeZones: boolean;
+};
+
+export type R20PresetValues = Pick<
+  R11Tuning,
+  | "ambientBlend"
+  | "pitch"
+  | "strandDrift"
+  | "scrollPhase"
+  | "dustTail"
+  | "shimmerAmplitude"
+  | "idleFlower"
+  | "floretContrast"
+  | "kickBloom"
+  | "bandPetals"
+  | "wakeReach"
+  | "easterEggContrast"
+  | "patchOpacity"
+  | "coverColorMix"
+>;
+
+export const R20_PRESETS: Record<R20PresetId, R20PresetValues> = {
+  "sunflower-silk": {
+    ambientBlend: 0.8,
+    pitch: 6,
+    strandDrift: 0.32,
+    scrollPhase: 0.55,
+    dustTail: 0.72,
+    shimmerAmplitude: 0.2,
+    idleFlower: 0.15,
+    floretContrast: 0.6,
+    kickBloom: 0.8,
+    bandPetals: 0.6,
+    wakeReach: 0.6,
+    easterEggContrast: 0.6,
+    patchOpacity: 0.78,
+    coverColorMix: 0.5,
+  },
+  "xmb-whisper": {
+    ambientBlend: 0.86,
+    pitch: 7,
+    strandDrift: 0.22,
+    scrollPhase: 0.7,
+    dustTail: 0.82,
+    shimmerAmplitude: 0.16,
+    idleFlower: 0.1,
+    floretContrast: 0.45,
+    kickBloom: 0.55,
+    bandPetals: 0.45,
+    wakeReach: 0.4,
+    easterEggContrast: 0.5,
+    patchOpacity: 0.62,
+    coverColorMix: 0.55,
+  },
+  "dense-core": {
+    ambientBlend: 0.72,
+    pitch: 5,
+    strandDrift: 0.4,
+    scrollPhase: 0.6,
+    dustTail: 0.88,
+    shimmerAmplitude: 0.26,
+    idleFlower: 0.22,
+    floretContrast: 0.75,
+    kickBloom: 1.15,
+    bandPetals: 0.85,
+    wakeReach: 0.85,
+    easterEggContrast: 0.75,
+    patchOpacity: 0.9,
+    coverColorMix: 0.75,
+  },
 };
 
 export const R11_TUNING_DEFAULTS: R11Tuning = {
-  gain: 0.72,
-  bassGain: 1,
+  // Audio analyser (lib/aboutR11Audio.ts). `gain` is the only master gain in the
+  // chain now: 1.0 here is ~2× r19's effective 0.49 (0.7 applied twice).
+  gain: 1,
+  bassGain: 1.05,
   midGain: 1,
-  trebleGain: 0.9,
-  attackMs: 120,
-  releaseMs: 520,
+  trebleGain: 0.95,
+  attackMs: 40,
+  releaseMs: 220,
   reactive: true,
-  contrast: 1.25,
-  fluxGain: 0.45,
-
-  kickThreshold: 0.72,
-  kickDecayMs: 420,
+  contrast: 1.2,
+  fluxGain: 0.7,
+  kickThreshold: 0.62,
+  kickDecayMs: 260,
   snapThreshold: 0.78,
 
-  trailMs: 680,
-  idleSpeed: 0.65,
-  curl: 0.75,
-  ridgeSpeed: 0.65,
-  kickBurst: 0.42,
-  shear: 0.45,
-
-  pitch: 6,
-  dotSize: 0.84,
-  minDot: 0.12,
-
-  albumIntensity: 0.74,
-  albumReach: 34,
-  albumSpectrum: true,
-  albumKickRing: true,
-  albumLobes: 0.55,
-  albumGlint: 0.2,
-
-  patchesVisible: true,
-  patchOpacity: 0.42,
-  patchReactivity: 0.4,
+  preset: "sunflower-silk",
+  ...R20_PRESETS["sunflower-silk"],
   pointerLens: true,
-
-  mobileGain: 0.85,
-  mobileDot: 0.95,
+  pointerRadius: 84,
+  cursorPull: 5,
+  families: "13-21",
+  spiralPitch: 38,
+  pulseSpeed: 260,
+  pulseDecay: 0.9,
+  seedGlints: 0.3,
+  phraseBreath: 0.08,
+  playCeiling: 0.62,
+  textGuard: 0.82,
+  textFeather: 32,
+  patchesVisible: true,
+  eggLightFollow: 0.5,
+  cameraPowerOn: true,
+  showSafeZones: false,
 };
 
 /** Shape of the DialKit 3 panel values (see components/AboutR11Dial.tsx). */
 export type R11DialValues = {
-  audio: {
-    reactive: boolean;
-    master: number;
-    bass: number;
-    mid: number;
-    treble: number;
-    attack: number;
-    release: number;
-    contrast: number;
-    flux: number;
+  look: {
+    preset: R20PresetId;
+    ambientBlend: number;
   };
-  kick: { threshold: number; decay: number; burst: number; ring: boolean };
-  transient: { threshold: number; glint: number };
-  motion: { trail: number; idleDrift: number; curl: number; shear: number; ridgeSpeed: number };
-  halftone: { pitch: number; dotSize: number; minDot: number };
-  album: { intensity: number; reach: number; lobes: number; spectrum: boolean };
-  patches: { visible: boolean; opacity: number; reactivity: number; pointerLens: boolean };
-  phone: { gain: number; dot: number };
+  field: {
+    pitch: number;
+    strandDrift: number;
+    scrollPhase: number;
+    dustTail: number;
+    shimmerAmplitude: number;
+    pointerLens: boolean;
+    pointerRadius: number;
+    cursorPull: number;
+  };
+  flower: {
+    families: R20Families;
+    spiralPitch: number;
+    idleFlower: number;
+    floretContrast: number;
+  };
+  music: {
+    reactive: boolean;
+    audioGain: number;
+    kickBloom: number;
+    pulseSpeed: number;
+    pulseDecay: number;
+    bandPetals: number;
+    seedGlints: number;
+    wakeReach: number;
+    phraseBreath: number;
+    playCeiling: number;
+    coverColorMix: number;
+  };
+  safety: {
+    textGuard: number;
+    textFeather: number;
+    showSafeZones: boolean;
+  };
+  eggs: {
+    patchesVisible: boolean;
+    easterEggContrast: number;
+    patchOpacity: number;
+    eggLightFollow: number;
+    cameraPowerOn: boolean;
+  };
 };
 
 export function tuningFromDial(v: R11DialValues): R11Tuning {
   return {
-    gain: v.audio.master,
-    bassGain: v.audio.bass,
-    midGain: v.audio.mid,
-    trebleGain: v.audio.treble,
-    attackMs: v.audio.attack,
-    releaseMs: v.audio.release,
-    reactive: v.audio.reactive,
-    contrast: v.audio.contrast,
-    fluxGain: v.audio.flux,
-    snapThreshold: v.transient.threshold,
-    albumGlint: v.transient.glint,
-    kickThreshold: v.kick.threshold,
-    kickDecayMs: v.kick.decay,
-    kickBurst: v.kick.burst,
-    albumKickRing: v.kick.ring,
-    trailMs: v.motion.trail,
-    idleSpeed: v.motion.idleDrift,
-    curl: v.motion.curl,
-    shear: v.motion.shear,
-    ridgeSpeed: v.motion.ridgeSpeed,
-    pitch: v.halftone.pitch,
-    dotSize: v.halftone.dotSize,
-    minDot: v.halftone.minDot,
-    albumIntensity: v.album.intensity,
-    albumReach: v.album.reach,
-    albumLobes: v.album.lobes,
-    albumSpectrum: v.album.spectrum,
-    patchesVisible: v.patches.visible,
-    patchOpacity: v.patches.opacity,
-    patchReactivity: v.patches.reactivity,
-    pointerLens: v.patches.pointerLens,
-    mobileGain: v.phone.gain,
-    mobileDot: v.phone.dot,
+    ...R11_TUNING_DEFAULTS,
+    preset: v.look.preset,
+    ambientBlend: v.look.ambientBlend,
+    pitch: v.field.pitch,
+    strandDrift: v.field.strandDrift,
+    scrollPhase: v.field.scrollPhase,
+    dustTail: v.field.dustTail,
+    shimmerAmplitude: v.field.shimmerAmplitude,
+    pointerLens: v.field.pointerLens,
+    pointerRadius: v.field.pointerRadius,
+    cursorPull: v.field.cursorPull,
+    families: v.flower.families,
+    spiralPitch: v.flower.spiralPitch,
+    idleFlower: v.flower.idleFlower,
+    floretContrast: v.flower.floretContrast,
+    reactive: v.music.reactive,
+    gain: v.music.audioGain,
+    kickBloom: v.music.kickBloom,
+    pulseSpeed: v.music.pulseSpeed,
+    pulseDecay: v.music.pulseDecay,
+    bandPetals: v.music.bandPetals,
+    seedGlints: v.music.seedGlints,
+    wakeReach: v.music.wakeReach,
+    phraseBreath: v.music.phraseBreath,
+    playCeiling: v.music.playCeiling,
+    coverColorMix: v.music.coverColorMix,
+    textGuard: v.safety.textGuard,
+    textFeather: v.safety.textFeather,
+    showSafeZones: v.safety.showSafeZones,
+    patchesVisible: v.eggs.patchesVisible,
+    easterEggContrast: v.eggs.easterEggContrast,
+    patchOpacity: v.eggs.patchOpacity,
+    eggLightFollow: v.eggs.eggLightFollow,
+    cameraPowerOn: v.eggs.cameraPowerOn,
   };
 }

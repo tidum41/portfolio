@@ -17,15 +17,12 @@ import AboutHalftonePatch from "@/components/AboutHalftonePatches";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import NortheastArrow from "@/components/icons/NortheastArrow";
 import AboutPlayerR10 from "@/components/AboutPlayerR10";
-import {
-  FRAME_RECTS,
-  FRAME_VIEWBOX,
-  type RabbitFrame,
-} from "@/components/rabbitSpriteData";
+import AboutSunflowerSilk from "@/components/AboutSunflowerSilk";
 import { ABOUT_BIO, EXPERIENCE, ORGS, SOCIALS } from "@/lib/about";
 import { ABOUT_D_TRACKS, ARCHIVE_IG_URL } from "@/lib/aboutDirectionD";
 import { useR11AudioBands } from "@/lib/aboutR11Audio";
-import { adaptAlbumRgb } from "@/lib/aboutR11Color";
+import { parseHex } from "@/lib/aboutR11Color";
+import { trackInk } from "@/lib/aboutR11Palette";
 import { R11_TUNING_DEFAULTS, type R11Tuning } from "@/lib/aboutR11Tuning";
 
 type R11DialProps = ComponentProps<typeof import("@/components/AboutR11Dial").default>;
@@ -130,69 +127,6 @@ function r11Framing(p: R11Photo): CSSProperties {
 }
 
 
-const RABBIT_TARGET = "rabbit holes";
-const RABBIT_HOP_SEQUENCE: readonly RabbitFrame[] = [2, 3, 0, 1];
-const RABBIT_CANVAS_W = Math.max(...FRAME_VIEWBOX.map(([w]) => w));
-const RABBIT_CANVAS_H = Math.max(...FRAME_VIEWBOX.map(([, h]) => h));
-
-/** Easter Egg #1: Pixel-art rabbit from rabbitSpriteData.ts hopping across the invisible intro baseline. */
-function RabbitBaselineHop({
-  runId,
-  onDone,
-}: {
-  runId: number;
-  onDone: () => void;
-}) {
-  const [frameIdx, setFrameIdx] = useState(0);
-
-  useEffect(() => {
-    if (runId === 0) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setFrameIdx(0);
-      const t = window.setTimeout(onDone, 1200);
-      return () => window.clearTimeout(t);
-    }
-
-    setFrameIdx(0);
-    const interval = window.setInterval(() => {
-      setFrameIdx((prev) => (prev + 1) % RABBIT_HOP_SEQUENCE.length);
-    }, 115);
-    const doneTimer = window.setTimeout(onDone, 1950);
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearTimeout(doneTimer);
-    };
-  }, [runId, onDone]);
-
-  if (runId === 0) return null;
-
-  const pose = RABBIT_HOP_SEQUENCE[frameIdx] ?? 2;
-  const rects = FRAME_RECTS[pose] ?? FRAME_RECTS[0];
-  const [vw, vh] = FRAME_VIEWBOX[pose] ?? [RABBIT_CANVAS_W, RABBIT_CANVAS_H];
-  const ox = Math.round((RABBIT_CANVAS_W - vw) / 2);
-  const oy = RABBIT_CANVAS_H - vh;
-
-  return (
-    <div key={runId} className="about-h-rabbit-lane" aria-hidden="true">
-      <div className="about-h-rabbit-runner">
-        <svg
-          className="about-h-rabbit-svg"
-          viewBox={`0 0 ${RABBIT_CANVAS_W} ${RABBIT_CANVAS_H}`}
-          fill="currentColor"
-        >
-          <g transform={`translate(${ox} ${oy})`}>
-            {rects.map(([x, y, w, h], idx) => (
-              <rect key={idx} x={x} y={y} width={w} height={h} />
-            ))}
-          </g>
-        </svg>
-      </div>
-    </div>
-  );
-}
-
 /**
  * /about: one page-wide editorial grid (intro, interests, 3×3 photo grid with
  * lightbox, Experience / Organizations table) and the TE-style player whose audio
@@ -200,16 +134,12 @@ function RabbitBaselineHop({
  * shell hides the page: audio pauses and every canvas / analysis loop stops.
  */
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
-  const [activeColor, setActiveColor] = useState<{
-    extractedHex: string;
-    fallbackHex: string;
-    boost: boolean;
-  }>({ extractedHex: "#6D56B8", fallbackHex: "#6D56B8", boost: false });
-
-  // Easter Egg #1: Rabbit sprite hop on "rabbit holes"
-  const [rabbitRunId, setRabbitRunId] = useState(0);
-  const triggerRabbit = useCallback(() => setRabbitRunId((n) => n + 1), []);
-  const clearRabbit = useCallback(() => setRabbitRunId(0), []);
+  // Starts on the first track's authored ink (Jane Remover: warm bronze), so the
+  // first frame is already the right colour.
+  const [activeColor, setActiveColor] = useState<{ light: string; dark: string; boost: boolean }>(() => {
+    const ink = trackInk(ABOUT_D_TRACKS[0]?.id);
+    return { light: ink.light, dark: ink.dark, boost: false };
+  });
 
   // Audio state (silent on load)
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -224,17 +154,6 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const analyserRef = useRef<AnalyserNode | null>(null);
   const sourceBoundRef = useRef(false);
   const scrubbingRef = useRef(false);
-
-  // Split ABOUT_BIO around exact existing phrase "rabbit holes"
-  const bioParts = useMemo(() => {
-    const idx = ABOUT_BIO.indexOf(RABBIT_TARGET);
-    if (idx === -1) return { before: ABOUT_BIO, match: "", after: "" };
-    return {
-      before: ABOUT_BIO.slice(0, idx),
-      match: RABBIT_TARGET,
-      after: ABOUT_BIO.slice(idx + RABBIT_TARGET.length),
-    };
-  }, []);
 
   // Pause audio on hide/unmount
   useEffect(() => {
@@ -452,11 +371,9 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const visibleProgress = scrubRatio ?? progress;
 
   const handleActiveColorChange = useCallback(
-    (next: { extractedHex: string; fallbackHex: string; boost: boolean }) => {
+    (next: { light: string; dark: string; boost: boolean }) => {
       setActiveColor((prev) =>
-        prev.extractedHex === next.extractedHex &&
-        prev.fallbackHex === next.fallbackHex &&
-        prev.boost === next.boost
+        prev.light === next.light && prev.dark === next.dark && prev.boost === next.boost
           ? prev
           : next,
       );
@@ -482,8 +399,8 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
     return () => mo.disconnect();
   }, []);
   const r11AlbumRgb = useMemo(
-    () => adaptAlbumRgb(activeColor.extractedHex, activeColor.fallbackHex, r11Dark),
-    [activeColor.extractedHex, activeColor.fallbackHex, r11Dark],
+    () => parseHex(r11Dark ? activeColor.dark : activeColor.light),
+    [activeColor.dark, activeColor.light, r11Dark],
   );
 
   const [r11LightboxIdx, setR11LightboxIdx] = useState<number | null>(null);
@@ -526,29 +443,17 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
 
   return (
     <div className="about-h-root" data-about-variant="h">
+      <AboutSunflowerSilk visible={visible} dark={r11Dark} rgb={r11AlbumRgb} bandsRef={r11BandsRef} tuningRef={r11TuningRef} />
       <div className="r11-sheet">
         {/* ── Intro: name block, then bio at a reading measure, then socials ── */}
-        <section
-          aria-label="Introduction"
-          className="r11-row r11-intro"
-          data-rabbit-active={rabbitRunId > 0 ? "true" : "false"}
-        >
+        <section aria-label="Introduction" className="r11-row r11-intro">
           <div className="r11-main r11-intro-main">
             <header className="r11-intro-header">
               <h1 className="about-h-title r11-title">Hello, I&apos;m Mudit</h1>
               <p className="r11-subline">Cognitive Science &amp; Computing · UCLA</p>
             </header>
-            <p className="r11-bio">
-              {bioParts.before}
-              {bioParts.match ? (
-                <button type="button" className="about-h-rabbit-trigger" onClick={triggerRabbit}>
-                  {bioParts.match}
-                </button>
-              ) : null}
-              {bioParts.after}
-            </p>
+            <p className="r11-bio">{ABOUT_BIO}</p>
             {r11Socials}
-            <RabbitBaselineHop runId={rabbitRunId} onDone={clearRabbit} />
           </div>
           {r11PatchesVisible ? (
             <AboutHalftonePatch
@@ -562,70 +467,73 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           ) : null}
         </section>
 
-        <section aria-labelledby="r11-interests-title" className="r11-row r11-interests">
-          <h2 id="r11-interests-title" className="r11-rail r11-heading r11-heading--sub">
-            Outside of design
-          </h2>
-          <ul className="r11-main r11-interest-list">
-            {EDITORIAL_INTERESTS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-
-        {/* ── Photos: 1:1, square corners, caption space reserved under each tile ── */}
-        <section aria-label="Photos" className="r11-row r11-photos">
-          <div className="r11-main">
-            <ul className="r11-photo-grid">
-              {R11_PHOTOS.map((photo, idx) => (
-                <li key={photo.id}>
-                  <button
-                    ref={(el) => {
-                      r11PhotoRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    className="r11-photo"
-                    data-photo-id={photo.id}
-                    aria-label={`View larger: ${photo.alt}`}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      r11LightboxReturnRef.current = r11PhotoRefs.current[idx];
-                      setR11LightboxIdx(idx);
-                    }}
-                  >
-                    <span className="r11-photo-frame">
-                      <img
-                        src={photo.src}
-                        alt=""
-                        loading={idx < 6 ? "eager" : "lazy"}
-                        decoding="async"
-                        className="r11-photo-img"
-                        style={r11Framing(photo)}
-                        draggable={false}
-                      />
-                    </span>
-                    <span className="r11-photo-caption" aria-hidden="true">
-                      {photo.label ?? photo.caption}
-                    </span>
-                  </button>
-                </li>
+        {/* ── Outside of design + photos: one group, 48px apart ── */}
+        <div className="r11-group">
+          <section aria-labelledby="r11-interests-title" className="r11-row r11-interests">
+            <h2 id="r11-interests-title" className="r11-rail r11-heading">
+              Outside of design
+            </h2>
+            <ul className="r11-main r11-interest-list">
+              {EDITORIAL_INTERESTS.map((item) => (
+                <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
-          {r11PatchesVisible ? (
-            <AboutHalftonePatch
-              kind="career"
-              rgb={r11AlbumRgb}
-              dark={r11Dark}
-              bandsRef={r11BandsRef}
-              tuningRef={r11TuningRef}
-              enabled={visible}
-            />
-          ) : null}
-        </section>
+          </section>
+
+          {/* ── Photos: 1:1, square corners, hover caption in the row gap ── */}
+          <section aria-label="Photos" className="r11-row r11-photos">
+            <div className="r11-main">
+              <ul className="r11-photo-grid">
+                {R11_PHOTOS.map((photo, idx) => (
+                  <li key={photo.id}>
+                    <button
+                      ref={(el) => {
+                        r11PhotoRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      className="r11-photo"
+                      data-photo-id={photo.id}
+                      aria-label={`View larger: ${photo.alt}`}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        r11LightboxReturnRef.current = r11PhotoRefs.current[idx];
+                        setR11LightboxIdx(idx);
+                      }}
+                    >
+                      <span className="r11-photo-frame">
+                        <img
+                          src={photo.src}
+                          alt=""
+                          loading={idx < 6 ? "eager" : "lazy"}
+                          decoding="async"
+                          className="r11-photo-img"
+                          style={r11Framing(photo)}
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="r11-photo-caption" aria-hidden="true">
+                        {photo.label ?? photo.caption}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {r11PatchesVisible ? (
+              <AboutHalftonePatch
+                kind="career"
+                rgb={r11AlbumRgb}
+                dark={r11Dark}
+                bandsRef={r11BandsRef}
+                tuningRef={r11TuningRef}
+                enabled={visible}
+              />
+            ) : null}
+          </section>
+        </div>
 
         {/* ── Experience / Organizations: one table on the page grid ── */}
-        <div className="r11-career">
+        <div className="r11-group r11-career">
           <section aria-labelledby="r11-exp-title" className="r11-row">
             <h2 id="r11-exp-title" className="r11-rail r11-heading">
               Experience
@@ -666,7 +574,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           </section>
 
           <section aria-labelledby="r11-orgs-title" className="r11-row">
-            <h2 id="r11-orgs-title" className="r11-rail r11-heading r11-heading--sub">
+            <h2 id="r11-orgs-title" className="r11-rail r11-heading">
               Organizations
             </h2>
             <ul className="r11-main r11-table">

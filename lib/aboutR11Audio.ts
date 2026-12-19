@@ -3,8 +3,13 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 
 /**
- * /about audio analysis, shared by every TouchDesigner-style visual on the page
- * (album halftone, page patches, the playing indicator).
+ * /about audio analysis, shared by every visual on the page (the r20 Sunflower
+ * Silk renderer in components/AboutSunflowerSilk.tsx, the playing indicator).
+ *
+ * This is the only gain stage and the only lag in the chain: visuals read these
+ * envelopes and events directly. Never multiply by `gain` again or add another
+ * slow follower downstream (r19 did both: the dial became quadratic and a ~1s
+ * peak-hold flattened every kick into a constant).
  *
  * Mirrors a TD audioAnalysis network, in this order:
  *   Audio Spectrum CHOP  -> getByteFrequencyData on the live AnalyserNode
@@ -12,7 +17,10 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
  *   Math CHOP (auto-gain)-> each band normalised against its own running mean / peak
  *   Math CHOP (gain)     -> master gain x per-band gain (DialKit)
  *   Lag CHOP             -> fast attack, organic release (big peaks fall quickly,
- *                           the tail lingers), DialKit attack / release
+ *                           the tail lingers), DialKit attack / release. This is
+ *                           the only lag in the chain (40ms / 220ms by default):
+ *                           the field reads these envelopes directly, so kicks,
+ *                           basslines and hi-hat phrasing stay visible.
  *   Lookup CHOP          -> nonlinear contrast: dynamic floor + power curve, scaled by
  *                           the loudness regime, so quiet passages breathe and loud
  *                           ones open up (no uniform drone)
@@ -44,7 +52,7 @@ export type R11AudioBands = {
   kickSeq: number;
   /** Strength (0..1) of the most recent kick. */
   kickStrength: number;
-  /** Low-mid (150–500 Hz) envelope: body of vocals / keys; steers the halo lobes. */
+  /** Low-mid (150–500 Hz) envelope: body of vocals / keys; breathes the silk widths. */
   lowMid: number;
   /** Spectral flux envelope over the whole spectrum (onset sharpness), 0..1. */
   flux: number;

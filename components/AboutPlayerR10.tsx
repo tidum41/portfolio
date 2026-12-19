@@ -13,14 +13,26 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import AboutAlbumHalftone from "@/components/AboutAlbumHalftone";
-import { albums as CD_ALBUMS, type Album } from "@/components/embeds/cd-player/data/albums";
-import { useAlbumColors } from "@/components/embeds/cd-player/hooks/useAlbumColors";
 import { extractDominantColor } from "@/components/embeds/cd-player/utils/colorExtractor";
 import type { AboutDTrack } from "@/lib/aboutDirectionD";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
-import { adaptAlbumRgb, parseHex, rgbCss, rgbToHsl } from "@/lib/aboutR11Color";
+import { inkFromColor, parseHex, rgbCss, rgbToHsl } from "@/lib/aboutR11Color";
+import { trackInk } from "@/lib/aboutR11Palette";
 import type { R11Tuning } from "@/lib/aboutR11Tuning";
-import { ABOUT_R8_LIVE_PHOTOS } from "@/lib/aboutR8LivePhotos";
+import { ABOUT_R8_LIVE_PHOTOS, type AboutR8LivePhoto } from "@/lib/aboutR8LivePhotos";
+
+const LIVE_PHOTO_ENTRIES = Object.entries(ABOUT_R8_LIVE_PHOTOS) as [string, AboutR8LivePhoto][];
+/** Cell the cover and live-photo slot are snapped to (matches AboutPlayerR10.css). */
+const STAGE_CELL_DESKTOP = 12;
+const STAGE_CELL_PHONE = 11;
+const PHONE_QUERY = "(max-width: 780px)";
+
+/** Live photo slot: the long side is the cover plus one plate cell on each end. */
+function liveSlot(photo: AboutR8LivePhoto | undefined, cover: number, cell: number) {
+  const long = cover + cell * 2;
+  if (photo && photo.width > photo.height) return { w: long, h: Math.round(long * 0.8) };
+  return { w: Math.round(long * 0.8), h: long };
+}
 
 /**
  * About player (/about).
@@ -59,24 +71,9 @@ export interface AboutPlayerR10Props {
   onScrubStart: (ratio: number) => void;
   onScrubMove: (ratio: number) => void;
   onScrubEnd: (ratio: number) => void;
-  onActiveColorChange?: (color: {
-    extractedHex: string;
-    fallbackHex: string;
-    boost: boolean;
-  }) => void;
+  /** Theme inks of whatever is on the stage (authored cover ink or live photo). */
+  onActiveColorChange?: (color: { light: string; dark: string; boost: boolean }) => void;
 }
-
-const FALLBACK_TINTS: Record<string, string> = {
-  "1": "#6D56B8", // Jane Remover - Flash in the Pan
-  "2": "#5A9B89", // Bladee - Noblest Strive
-  "3": "#6F7F94", // Ecco2K - Calcium
-  "4": "#CC4E2E", // The Marías - Jupiter
-  "5": "#5E84CC", // yeule - dazies
-  "6": "#5379C4", // Yung Lean & Bladee - Hennessy & Sailor Moon
-  "7": "#BC6062", // Joji - Can't Get Over You
-  "8": "#8E4567", // Playboi Carti - Lean 4 Real
-  "9": "#C48A3E", // keshi - B.Y.S.
-};
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0:00";
@@ -228,9 +225,17 @@ export default function AboutPlayerR10({
   // true when the preview was dropped by a selection: the photo cuts to the cover
   // instead of cross-fading, so a click never shows the concert photo.
   const [liveCut, setLiveCut] = useState(false);
+  // Mouse resting on the album cover: peek at the equipped artist's concert photo.
+  const [coverPeek, setCoverPeek] = useState(false);
+  // A click on the cover / photo drops the peek until the mouse leaves the cover.
+  const peekSuppressedRef = useRef(false);
+  // Live photos whose <img> is fully loaded AND decoded. A photo never fades in (and
+  // never hides the cover) before it is in this set: no blank first-hover frame.
+  const [decodedIds, setDecodedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const liveImgRefs = useRef<Record<string, HTMLImageElement | null>>({});
   const [isDark, setIsDark] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
-  const [frames, setFrames] = useState({ cover: 176, liveW: 160, liveH: 200 });
+  const [frames, setFrames] = useState({ cover: 168, cell: STAGE_CELL_DESKTOP });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<HTMLButtonElement | null>(null);
@@ -250,26 +255,10 @@ export default function AboutPlayerR10({
     setPrevSelected(selectedIdx);
     // Any track change (row click, prev/next, keyboard) lands on the album cover.
     setLivePreviewIdx(null);
+    setCoverPeek(false);
     setLiveCut(true);
     setEntry((e) => ({ dir: selectedIdx > prevSelected ? "down" : "up", seq: e.seq + 1 }));
   }
-
-  const albumsForColors = useMemo<Album[]>(() => {
-    const byId = new Map(CD_ALBUMS.map((a) => [a.id, a]));
-    return tracks.map((t) => {
-      const existing = byId.get(t.id);
-      return {
-        id: t.id,
-        title: t.title,
-        artist: t.artist,
-        color: FALLBACK_TINTS[t.id] ?? existing?.color ?? "#6D56B8",
-        artUrl: t.cover,
-        audioUrl: t.audioUrl,
-      };
-    });
-  }, [tracks]);
-
-  const coverColorMap = useAlbumColors(albumsForColors);
 
   const [livePhotoColors, setLivePhotoColors] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -302,12 +291,45 @@ export default function AboutPlayerR10({
     };
   }, []);
 
-  // Preload live photos so the hover reveal is instant.
+  // Every live photo <img> is mounted (hidden) from the first render; decode each
+  // one eagerly so the first hover cross-fades a ready bitmap (~294 KB for all six).
   useEffect(() => {
-    Object.values(ABOUT_R8_LIVE_PHOTOS).forEach((photo) => {
-      const img = new Image();
-      img.src = photo.src;
-    });
+    let cancelled = false;
+    const markReady = (id: string) => {
+      if (cancelled) return;
+      setDecodedIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        return next;
+      });
+    };
+    for (const [id] of LIVE_PHOTO_ENTRIES) {
+      const img = liveImgRefs.current[id];
+      if (!img) continue;
+      const settle = () => {
+        if (!img.complete || img.naturalWidth === 0) return;
+        if (typeof img.decode !== "function") {
+          markReady(id);
+          return;
+        }
+        img
+          .decode()
+          .then(() => {
+            if (img.complete && img.naturalWidth > 0) markReady(id);
+          })
+          .catch(() => {
+            // decode() can reject for a detached or replaced image; a loaded one is
+            // still safe to show.
+            if (img.complete && img.naturalWidth > 0) markReady(id);
+          });
+      };
+      if (img.complete) settle();
+      else img.addEventListener("load", settle, { once: true });
+    }
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -318,28 +340,24 @@ export default function AboutPlayerR10({
     return () => mo.disconnect();
   }, []);
 
-  // Halftone hugs whatever sits on the stage, so it needs the real (responsive) sizes.
+  // The plate is built from the real (responsive, cell-snapped) cover size.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
+    const phone = window.matchMedia(PHONE_QUERY);
     const measure = () => {
-      const cover = coverRef.current?.offsetWidth ?? 176;
-      const live = liveRef.current;
-      setFrames((prev) => {
-        const next = {
-          cover,
-          liveW: live?.offsetWidth || Math.round(((cover + 24) * 4) / 5),
-          liveH: live?.offsetHeight || cover + 24,
-        };
-        return prev.cover === next.cover && prev.liveW === next.liveW && prev.liveH === next.liveH
-          ? prev
-          : next;
-      });
+      const cover = coverRef.current?.offsetWidth ?? 168;
+      const cell = phone.matches ? STAGE_CELL_PHONE : STAGE_CELL_DESKTOP;
+      setFrames((prev) => (prev.cover === cover && prev.cell === cell ? prev : { cover, cell }));
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(stage);
-    return () => ro.disconnect();
+    phone.addEventListener("change", measure);
+    return () => {
+      ro.disconnect();
+      phone.removeEventListener("change", measure);
+    };
   }, []);
 
   const equippedTrack = tracks[selectedIdx] ?? tracks[0];
@@ -347,44 +365,48 @@ export default function AboutPlayerR10({
   const focusTrack = inspectedTrack ?? equippedTrack;
   const isInspecting = inspectedTrack !== null;
 
-  // The live photo belongs to the mouse-hovered row only; the cover is the default.
-  const previewTrack =
+  // The live photo belongs to a mouse-hovered row, or to the equipped track while
+  // the mouse rests on the album cover. The cover is always the default.
+  const rowPreviewTrack =
     livePreviewIdx !== null && livePreviewIdx === inspectedIdx ? (tracks[livePreviewIdx] ?? null) : null;
-  const focusLivePhoto = previewTrack ? ABOUT_R8_LIVE_PHOTOS[previewTrack.id] : undefined;
+  const previewTrack = rowPreviewTrack ?? (coverPeek && !isInspecting ? equippedTrack : null);
+  const previewId = previewTrack?.id ?? null;
+  // Gate: only a fully decoded photo may open (and hide the cover).
+  const focusLivePhoto =
+    previewId && decodedIds.has(previewId) ? ABOUT_R8_LIVE_PHOTOS[previewId] : undefined;
   const showLivePhoto = Boolean(focusLivePhoto);
-  // Keep the last live photo mounted so a hover-out fades it rather than blanking it.
-  const [shownLivePhoto, setShownLivePhoto] = useState(focusLivePhoto);
-  if (focusLivePhoto && focusLivePhoto !== shownLivePhoto) setShownLivePhoto(focusLivePhoto);
+  // Keep the last live photo active so a hover-out fades it rather than blanking it.
+  const [shownLiveId, setShownLiveId] = useState<string | null>(null);
+  if (focusLivePhoto && previewId && previewId !== shownLiveId) setShownLiveId(previewId);
+  const shownLivePhoto = shownLiveId ? ABOUT_R8_LIVE_PHOTOS[shownLiveId] : undefined;
   const showHaloBoost = isInspecting && Boolean(inspectedTrack?.photographed) && !focusLivePhoto;
 
-  const activeFallbackHex =
-    showLivePhoto && focusLivePhoto
-      ? focusLivePhoto.stageTint
-      : (FALLBACK_TINTS[focusTrack.id] ?? "#6D56B8");
-
-  const activeExtractedHex =
-    showLivePhoto && focusLivePhoto
-      ? (livePhotoColors[focusTrack.id] ?? focusLivePhoto.stageTint)
-      : (coverColorMap[focusTrack.id] ?? activeFallbackHex);
+  // Covers use their authored inks (lib/aboutR11Palette.ts, sampled from the real
+  // art). A hovered live photo uses its own stage light, faithfully adapted.
+  const livePhotoHex =
+    showLivePhoto && focusLivePhoto && previewId
+      ? (livePhotoColors[previewId] ?? focusLivePhoto.stageTint)
+      : null;
+  const activeInk = useMemo(() => {
+    if (livePhotoHex) return inkFromColor(livePhotoHex);
+    const ink = trackInk(focusTrack.id);
+    return { light: ink.light, dark: ink.dark };
+  }, [livePhotoHex, focusTrack.id]);
+  const activeBoost = showHaloBoost || showLivePhoto;
 
   useEffect(() => {
-    onActiveColorChange?.({
-      extractedHex: activeExtractedHex,
-      fallbackHex: activeFallbackHex,
-      boost: showHaloBoost || showLivePhoto,
-    });
-  }, [activeExtractedHex, activeFallbackHex, showHaloBoost, showLivePhoto, onActiveColorChange]);
+    onActiveColorChange?.({ light: activeInk.light, dark: activeInk.dark, boost: activeBoost });
+  }, [activeInk, activeBoost, onActiveColorChange]);
 
   const accentRgb = useMemo(
-    () => adaptAlbumRgb(activeExtractedHex, activeFallbackHex, isDark),
-    [activeExtractedHex, activeFallbackHex, isDark],
+    () => parseHex(isDark ? activeInk.dark : activeInk.light),
+    [activeInk, isDark],
   );
 
-  const equippedFallbackHex = FALLBACK_TINTS[equippedTrack.id] ?? "#6D56B8";
-  const equippedExtractedHex = coverColorMap[equippedTrack.id] ?? equippedFallbackHex;
+  const equippedInk = trackInk(equippedTrack.id);
   const equippedRgb = useMemo(
-    () => adaptAlbumRgb(equippedExtractedHex, equippedFallbackHex, isDark),
-    [equippedExtractedHex, equippedFallbackHex, isDark],
+    () => parseHex(isDark ? equippedInk.dark : equippedInk.light),
+    [equippedInk, isDark],
   );
 
   const rootStyle = useMemo(
@@ -398,12 +420,28 @@ export default function AboutPlayerR10({
     [accentRgb, equippedRgb, isDark],
   );
 
+  const liveFrame = useMemo(
+    () => liveSlot(shownLivePhoto, frames.cover, frames.cell),
+    [shownLivePhoto, frames],
+  );
+  // Slot size only animates when one open photo swaps for another (never on the
+  // first open, where the photo should simply fade in at its own shape).
+  useEffect(() => {
+    const live = liveRef.current;
+    if (!live) return;
+    if (!showLivePhoto) {
+      delete live.dataset.settled;
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      live.dataset.settled = "true";
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [showLivePhoto]);
+
   const halftoneFrame = useMemo(
-    () =>
-      showLivePhoto
-        ? { w: frames.liveW, h: frames.liveH }
-        : { w: frames.cover, h: frames.cover },
-    [showLivePhoto, frames],
+    () => (showLivePhoto ? liveFrame : { w: frames.cover, h: frames.cover }),
+    [showLivePhoto, liveFrame, frames.cover],
   );
 
   // Hover pill: follows the inspected row only (never rests on the playing row).
@@ -539,9 +577,40 @@ export default function AboutPlayerR10({
 
   const handleTogglePlay = useCallback(() => {
     setLivePreviewIdx(null);
+    setCoverPeek(false);
+    peekSuppressedRef.current = true;
     setLiveCut(true);
     onTogglePlay();
   }, [onTogglePlay]);
+
+  // Album-cover hover (fine mouse only). The zone is the cover, plus the open photo
+  // while it is showing, so the photo popping over the cover never flickers it shut.
+  const handleStageMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (e.pointerType !== "mouse") return;
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const inside = (el: Element | null) => {
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      };
+      const inZone = inside(coverRef.current) || (showLivePhoto && inside(liveRef.current));
+      if (!inZone) {
+        peekSuppressedRef.current = false;
+        if (coverPeek) setCoverPeek(false);
+        return;
+      }
+      if (peekSuppressedRef.current || coverPeek) return;
+      setCoverPeek(true);
+      setLiveCut(false);
+    },
+    [showLivePhoto, coverPeek],
+  );
+
+  const handleStageLeave = useCallback(() => {
+    peekSuppressedRef.current = false;
+    setCoverPeek(false);
+  }, []);
 
   const pct = Math.min(100, Math.max(0, visibleProgress * 100));
   const remaining = Math.max(0, totalSec - elapsedSec);
@@ -555,9 +624,17 @@ export default function AboutPlayerR10({
       onPointerLeave={clearPreview}
     >
       <div className="r11-deck">
-        <div ref={stageRef} className="r11-stage">
+        <div
+          ref={stageRef}
+          className="r11-stage"
+          onPointerMove={handleStageMove}
+          onPointerLeave={handleStageLeave}
+        >
           <AboutAlbumHalftone
             rgb={accentRgb}
+            dark={isDark}
+            cover={frames.cover}
+            coverSrc={focusTrack.cover}
             frame={halftoneFrame}
             boost={showHaloBoost}
             bandsRef={bandsRef}
@@ -582,24 +659,36 @@ export default function AboutPlayerR10({
             />
           </button>
 
+          {/* All live photos are mounted from the first render (hidden) and decoded
+              eagerly; only the active one is opaque. Clicking an open photo plays /
+              pauses like the cover it covers, then cuts back to the cover. */}
           <div
             ref={liveRef}
             className="r11-live"
             data-open={showLivePhoto ? "true" : "false"}
             data-cut={liveCut ? "true" : "false"}
             aria-hidden={!showLivePhoto}
+            style={{ width: liveFrame.w, height: liveFrame.h }}
+            onClick={showLivePhoto ? handleTogglePlay : undefined}
           >
-            {shownLivePhoto ? (
+            {LIVE_PHOTO_ENTRIES.map(([id, photo]) => (
               <img
-                src={shownLivePhoto.src}
-                alt={shownLivePhoto.alt}
-                width={shownLivePhoto.width}
-                height={shownLivePhoto.height}
+                key={id}
+                ref={(el) => {
+                  liveImgRefs.current[id] = el;
+                }}
+                src={photo.src}
+                alt={photo.alt}
+                width={photo.width}
+                height={photo.height}
                 loading="eager"
                 decoding="async"
+                draggable={false}
                 className="r11-live-img"
+                data-active={id === shownLiveId ? "true" : "false"}
+                style={photo.focus ? { objectPosition: photo.focus } : undefined}
               />
-            ) : null}
+            ))}
           </div>
         </div>
 

@@ -20,6 +20,9 @@ export const TD_COMPACT_QUERY = "(max-width: 780px)";
  * something is moving (audio, pointer) and 30fps otherwise. Under
  * prefers-reduced-motion time is frozen (dt = 0) and frames redraw at a low rate so
  * color / track changes still land.
+ *
+ * This hook is the only frame cadence: it clears right before every draw call, so
+ * a draw function must never skip a frame of its own (that blanks the canvas).
  */
 export function useTdCanvas(
   canvasRef: RefObject<HTMLCanvasElement | null>,
