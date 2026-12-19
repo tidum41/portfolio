@@ -1,0 +1,12 @@
+/* About r20 Sunflower Silk: one fixed canvas behind the sheet. The sheet is
+ * positioned and follows it in DOM order, so all copy, photos and the player
+ * paint above the dots. */
+.r20-sunflower {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  display: block;
+  pointer-events: none;
+}

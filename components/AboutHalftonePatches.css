@@ -1,4 +1,5 @@
-/* About silk halftone patches (r19). Each patch is anchored inside its own
+/* About easter egg cells (r20: camera beside the bio, keyboard by the photos;
+ * drawn by the fixed Sunflower Silk canvas, or by the r19 Canvas2D fallback). Each patch is anchored inside its own
  * section, in a deliberately empty grid cell (beside the bio; in the rail beside
  * the lower photos), dissolving seamlessly into --color-bg with no box edges. */
 
@@ -57,20 +58,23 @@
 
 /* Phones: both patches return, sized for a 390px screen. */
 @media (max-width: 780px) {
+  /* Camera in the empty space right of the social links. */
   .r11-patch--intro {
-    top: -60px;
-    right: -72px;
-    width: 200px;
-    height: 150px;
+    top: auto;
+    bottom: -64px;
+    right: -6px;
+    width: 150px;
+    height: 120px;
   }
 
+  /* Keyboard corner in the free band under the photo grid, right side. */
   .r11-patch--career {
     display: block;
     top: auto;
     left: auto;
-    bottom: -84px;
-    right: -64px;
-    width: 220px;
-    height: 176px;
+    bottom: -108px;
+    right: -20px;
+    width: 250px;
+    height: 132px;
   }
 }

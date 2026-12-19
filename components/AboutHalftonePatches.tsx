@@ -2,6 +2,7 @@
 
 import "./AboutHalftonePatches.css";
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { r20Store, useR20Mode } from "@/lib/aboutR20Store";
 import { useTdCanvas, type TdDraw } from "@/components/aboutR11Canvas";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import { mixRgb, smoothstep, type RGB } from "@/lib/aboutR11Color";
@@ -12,7 +13,6 @@ import {
   dotShimmer,
   keyboardDensityField,
   lensOffset,
-  mariasCrescentField,
   patchEnvelope,
   silkDensity,
   stepDustPointer,
@@ -36,15 +36,17 @@ const NEUTRAL_LIGHT: RGB = [104, 98, 92];
 const NEUTRAL_DARK: RGB = [218, 214, 206];
 
 /**
- * One localized silk halftone patch (/about, r19).
+ * One localized easter egg cell (/about, r20).
  *
- * An ordered circular dot lattice; flowing silk strands set each dot's radius and
- * opacity, dense core falling off to pinpoints and dissolving into --color-bg.
- * Per-dot phase shimmer, scroll-driven strand phase + parallax, eased cursor
- * lens, and density-only easter eggs:
- *   - intro:  Marías moon crescent of negative space framed by denser dots
- *   - career: 5-row keyboard with a wide sparse spacebar gap, raised gently on
- *             pointer dwell or slow scroll, then relaxing
+ * With WebGL2 (the normal case) this element only marks the cell for the fixed
+ * Sunflower Silk canvas (components/AboutSunflowerSilk.tsx), which draws the silk
+ * strands plus the 3D egg here on the shared lattice:
+ *   - intro:  a sphere-traced Ricoh GR III whose lens extends on dwell
+ *   - career: a ray-marched corner of the GSKT-00 60% keyboard
+ * Position and size come from AboutHalftonePatches.css.
+ *
+ * Without WebGL2 it draws the r19 Canvas2D silk patch (ordered circular lattice,
+ * per-dot shimmer, eased cursor lens; career keeps the density-only keyboard).
  */
 export default function AboutHalftonePatch({
   kind,
@@ -63,7 +65,14 @@ export default function AboutHalftonePatch({
   enabled: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cellRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef({ rgb, dark });
+
+  useEffect(() => {
+    r20Store.setPatch(kind, cellRef.current);
+    return () => r20Store.setPatch(kind, null);
+  }, [kind]);
+  const fallback = useR20Mode() === "fallback";
   useEffect(() => {
     targetRef.current = { rgb, dark };
   }, [rgb, dark]);
@@ -74,7 +83,7 @@ export default function AboutHalftonePatch({
   const scrollRef = useRef({ y: 0, smoothY: 0, vel: 0 });
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !fallback) return;
     scrollRef.current.y = window.scrollY;
     scrollRef.current.smoothY = window.scrollY;
 
@@ -122,7 +131,7 @@ export default function AboutHalftonePatch({
         window.removeEventListener("pointerleave", onLeave);
       }
     };
-  }, [enabled]);
+  }, [enabled, fallback]);
 
   const stateRef = useRef<{ t: number; rgb: RGB | null; eggReveal: number; batch: DotBatch } | null>(null);
 
@@ -203,10 +212,6 @@ export default function AboutHalftonePatch({
           const kb = keyboardDensityField(u, v, w < 300);
           const zone = Math.exp(-Math.pow(Math.pow((u - 0.5) / 0.36, 2) + Math.pow((v - 0.52) / 0.28, 2), 2));
           density = density * (1 - egg * zone) + kb * egg;
-        } else {
-          const moon = mariasCrescentField(x, y, w, h);
-          density = Math.max(density, moon.halo * egg * 0.72);
-          density *= 1 - moon.absence * Math.min(0.96, 0.45 + egg * 0.75);
         }
 
         // The outline shrinks dots as well as fading them.
@@ -228,11 +233,11 @@ export default function AboutHalftonePatch({
   };
 
   const hotRef = useRef(() => pointerRef.current.active > 0.01 || scrollRef.current.vel > 5);
-  useTdCanvas(canvasRef, drawRef, hotRef, enabled);
+  useTdCanvas(canvasRef, drawRef, hotRef, enabled && fallback);
 
   return (
-    <div className={`r11-patch r11-patch--${kind}`} aria-hidden="true">
-      <canvas ref={canvasRef} className="r11-patch-canvas" />
+    <div ref={cellRef} className={`r11-patch r11-patch--${kind}`} aria-hidden="true">
+      {fallback ? <canvas ref={canvasRef} className="r11-patch-canvas" /> : null}
     </div>
   );
 }

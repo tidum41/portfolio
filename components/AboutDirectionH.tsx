@@ -17,6 +17,7 @@ import AboutHalftonePatch from "@/components/AboutHalftonePatches";
 import CaseStudyLightbox from "@/components/CaseStudyLightbox";
 import NortheastArrow from "@/components/icons/NortheastArrow";
 import AboutPlayerR10 from "@/components/AboutPlayerR10";
+import AboutSunflowerSilk from "@/components/AboutSunflowerSilk";
 import { ABOUT_BIO, EXPERIENCE, ORGS, SOCIALS } from "@/lib/about";
 import { ABOUT_D_TRACKS, ARCHIVE_IG_URL } from "@/lib/aboutDirectionD";
 import { useR11AudioBands } from "@/lib/aboutR11Audio";
@@ -442,6 +443,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
 
   return (
     <div className="about-h-root" data-about-variant="h">
+      <AboutSunflowerSilk visible={visible} dark={r11Dark} rgb={r11AlbumRgb} bandsRef={r11BandsRef} tuningRef={r11TuningRef} />
       <div className="r11-sheet">
         {/* ── Intro: name block, then bio at a reading measure, then socials ── */}
         <section aria-label="Introduction" className="r11-row r11-intro">

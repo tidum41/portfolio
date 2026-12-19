@@ -1,5 +1,9 @@
 /**
- * Silk halftone lattice for /about (r19).
+ * Silk halftone lattice helpers for /about.
+ *
+ * r20: the cover-edge colour sampler (getCoverEdgeColors / refineDustColor) feeds
+ * the WebGL Sunflower Silk renderer; the Canvas2D helpers below draw the no-WebGL2
+ * fallback (AboutAlbumHalftone / AboutHalftonePatch), the r19 lineage.
  *
  * A relative of components/PS3Silk.tsx: an ordered square lattice of crisp
  * circular dots whose radius and opacity are driven by flowing silk strands.
@@ -10,7 +14,6 @@
  * callers must paint on every call (no frame skipping of their own).
  */
 
-import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import { mixRgb, rgbCss, smoothstep, type RGB } from "@/lib/aboutR11Color";
 
 const TAU = Math.PI * 2;
@@ -189,26 +192,6 @@ export function keyboardDensityField(u: number, v: number, narrow: boolean): num
 }
 
 /**
- * Intro easter egg: The Marías moon as a crescent of negative space, inside a
- * broad soft gathering of dots. Computed in px so it stays round at any size.
- * Returns { absence: 0..1 (1 = crescent void), halo: 0..1 (denser surround) }.
- */
-export function mariasCrescentField(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-): { absence: number; halo: number } {
-  const R = Math.min(w, h) * 0.24;
-  const dx = x - w * 0.57;
-  const dy = y - h * 0.48;
-  const d = Math.hypot(dx, dy);
-  const disc = 1 - smoothstep(R * 0.84, R * 1.12, d);
-  const cut = 1 - smoothstep(R * 0.7, R * 1.02, Math.hypot(dx - R * 0.5, dy + R * 0.2));
-  return { absence: disc * (1 - cut), halo: Math.exp(-Math.pow(d / (R * 1.55), 4)) };
-}
-
-/**
  * Organic patch dissolution mask. The outline is an ellipse whose radius wanders
  * with angle (always inside the canvas, so no edge is ever cut), and `quietSide`
  * fades early so page copy stays crisp. Callers scale dot size by it as well as
@@ -260,41 +243,6 @@ export function stepDustPointer(p: DustPointer, dt: number): void {
   } else {
     p.dwell = Math.max(0, p.dwell - dt * 1.4);
   }
-}
-
-/** Smoothed calm audio state for the player halftone field (settles over ~3s on pause). */
-export type DustAudioState = {
-  bass: number;
-  level: number;
-  treble: number;
-  active: number;
-};
-
-export function createDustAudio(): DustAudioState {
-  return { bass: 0, level: 0, treble: 0, active: 0 };
-}
-
-export function stepDustAudio(
-  s: DustAudioState,
-  bands: R11AudioBands,
-  dt: number,
-  gain: number,
-  reactive: boolean,
-  reduced: boolean,
-): void {
-  const enabled = reactive && !reduced ? bands.playing : 0;
-  const targetBass = enabled * Math.min(1.3, bands.bass) * gain;
-  const targetLevel = enabled * Math.min(1.3, bands.level) * gain;
-  const targetTreble = enabled * Math.min(1.3, bands.treble) * gain;
-
-  // Calm rise, slow ~2.8s settle when paused so the dots never snap dead.
-  const riseK = 1 - Math.exp(-dt * 3.8);
-  const settleK = 1 - Math.exp(-dt * 0.95);
-
-  s.bass += (targetBass - s.bass) * (targetBass > s.bass ? riseK : settleK);
-  s.level += (targetLevel - s.level) * (targetLevel > s.level ? riseK : settleK);
-  s.treble += (targetTreble - s.treble) * (targetTreble > s.treble ? riseK : settleK);
-  s.active += (enabled - s.active) * (enabled > s.active ? riseK : settleK);
 }
 
 /**

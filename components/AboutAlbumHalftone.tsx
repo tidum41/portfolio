@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { r20Store, useR20Mode } from "@/lib/aboutR20Store";
 import { useTdCanvas, type TdDraw } from "@/components/aboutR11Canvas";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import { mixRgb, smoothstep, type RGB } from "@/lib/aboutR11Color";
@@ -8,7 +9,6 @@ import {
   DotBatch,
   EDGE_SECTORS,
   cellHash,
-  createDustAudio,
   createDustPointer,
   dotRadius,
   dotShimmer,
@@ -17,7 +17,6 @@ import {
   haloRibbons,
   lensOffset,
   refineDustColor,
-  stepDustAudio,
   stepDustPointer,
 } from "@/lib/aboutR19SilkLattice";
 import type { R11Tuning } from "@/lib/aboutR11Tuning";
@@ -27,17 +26,17 @@ const TAU = Math.PI * 2;
 const INK_STEPS = 32;
 
 /**
- * Album reactive silk halftone (/about, r19).
+ * The sunflower's heart (/about, r20).
  *
- * The same ordered circular lattice as the page patches, around the album cover.
- * Diagonal silk sheets set each dot's size and opacity inside a soft, irregular
- * falloff. Dot colour is sampled spatially from the cover edges, blended with the authored
- * track ink, and dissolves into --color-bg with distance.
+ * With WebGL2 (the normal case) this only anchors the album cover for the fixed
+ * Sunflower Silk canvas (components/AboutSunflowerSilk.tsx): it publishes the
+ * cover element, stage frame, cover art and track ink to lib/aboutR20Store and
+ * its own canvas stays blank.
  *
- * - Fades to zero before the desktop tracklist title column.
- * - Bass slowly swells the core radius and reach, loudness lifts opacity, treble
- *   adds fine outer dots; pausing settles back to idle over ~3s.
- * - A hovered concert photo quiets the field.
+ * Without WebGL2 it draws the r19 Canvas2D silk halo around the cover, with the
+ * r20 audio fix: band envelopes are read directly (master gain applied once
+ * upstream, no second ~1s lag), kicks pulse the reach and dot size, and the
+ * playing ceiling sits above the idle peak so music visibly swells.
  */
 export default function AboutAlbumHalftone({
   rgb,
@@ -70,10 +69,20 @@ export default function AboutAlbumHalftone({
     targetRef.current = { rgb, dark, cover, coverSrc, frame, boost };
   }, [rgb, dark, cover, coverSrc, frame, boost]);
 
+  // Publish the heart to the Sunflower Silk renderer.
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    r20Store.setCover({ el, rgb, cover, coverSrc, frame, boost });
+  }, [rgb, cover, coverSrc, frame, boost]);
+  useEffect(() => () => r20Store.setCover(null), []);
+
+  const mode = useR20Mode();
+  const fallback = mode === "fallback";
   const pointerRef = useRef(createDustPointer());
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !fallback) return;
     const finePointer =
       typeof window !== "undefined" &&
       window.matchMedia &&
@@ -106,7 +115,7 @@ export default function AboutAlbumHalftone({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerleave", onLeave);
     };
-  }, [enabled]);
+  }, [enabled, fallback]);
 
   const simRef = useRef<{
     t: number;
@@ -117,7 +126,6 @@ export default function AboutAlbumHalftone({
     hh: number;
     photoHover: number;
     scrollY: number | null;
-    audio: ReturnType<typeof createDustAudio>;
     batch: DotBatch;
   } | null>(null);
 
@@ -135,7 +143,6 @@ export default function AboutAlbumHalftone({
       hh: f.h / 2,
       photoHover: 0,
       scrollY: null,
-      audio: createDustAudio(),
       batch: new DotBatch(),
     });
     const tune = tuningRef.current;
@@ -149,8 +156,16 @@ export default function AboutAlbumHalftone({
     sim.photoHover += ((isHoverPhoto ? 1 : 0) - sim.photoHover) * ease(6);
     sim.scrollY = sim.scrollY === null ? window.scrollY : sim.scrollY + (window.scrollY - sim.scrollY) * ease(7);
 
-    const audio = sim.audio;
-    stepDustAudio(audio, bandsRef.current, dt, tune.gain, Boolean(tune.reactive), reduced);
+    // Envelopes straight from the analyser: gain was applied once upstream and
+    // they already carry a 40ms / 220ms attack / release. No second lag.
+    const bands = bandsRef.current;
+    const on = tune.reactive !== false && !reduced ? bands.playing : 0;
+    const audio = {
+      bass: Math.min(1.3, bands.bass) * on,
+      level: Math.min(1.3, bands.level) * on,
+      treble: Math.min(1.3, bands.treble) * on,
+      kick: bands.kick * on,
+    };
 
     const ptr = pointerRef.current;
     if (compact || reduced) ptr.active = 0;
@@ -179,17 +194,18 @@ export default function AboutAlbumHalftone({
     const originX = cx - coverPx / 2 + pitch / 2;
     const originY = cy - coverPx / 2 + pitch / 2;
 
+    // Idle peak sits under the idle ceiling; playing lifts both (headroom for music).
     const peak =
       (1 - tune.ambientBlend) *
-      2.25 *
+      2.0 *
       (dark ? 1.12 : 1) *
       (compact ? 0.82 : 1) *
-      (1 + audio.level * 0.5) *
+      (1 + audio.level * 0.5 + audio.kick * 0.35) *
       (1 - sim.photoHover * 0.3);
-    const ceiling = dark ? 0.58 : 0.46;
+    const ceiling = (dark ? 0.58 : 0.46) + (tune.playCeiling - 0.46) * Math.min(1, on);
 
-    const bassSwell = audio.bass * tune.audioCoreSwell;
-    const reach = (compact ? 34 : 32) + bassSwell * (compact ? 22 : 24);
+    const bassSwell = audio.bass * 0.5 + audio.kick * tune.kickBloom;
+    const reach = (compact ? 34 : 32) + bassSwell * (compact ? 22 : 28);
 
     // Desktop clearance: zero before the tracklist's playing marker and titles.
     const rightLimit = Math.min(w - 4, cx + sim.hw + 40);
@@ -226,7 +242,7 @@ export default function AboutAlbumHalftone({
         // Treble: extra fine dots in the outer field, each cell with its own weight.
         density +=
           audio.treble *
-          tune.highFreqDust *
+          tune.seedGlints *
           smoothstep(reach * 0.5, reach * 1.2, distOut) *
           (1 - smoothstep(reach * 1.2, reach * 2, distOut)) *
           smoothstep(0.5, 1, cellHash(col, row, 3)) *
@@ -238,11 +254,13 @@ export default function AboutAlbumHalftone({
 
         const tone = Math.pow(density, 1.2);
         const wave = shimmerAmp ? dotShimmer(col, row, sim.t) : 0;
-        const r = dotRadius(pitch, tone, tune.dustTail) * (0.45 + 0.55 * smoothstep(0, 0.4, env)) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
+        const r =
+          dotRadius(pitch, tone * 0.82, tune.dustTail) * (0.45 + 0.55 * smoothstep(0, 0.4, env)) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1) +
+          1.4 * tune.kickBloom * audio.kick * env;
         const alpha = Math.min(ceiling, peak * mask * vis * (0.55 + 0.45 * tone) * (1 + shimmerAmp * wave));
         const turn = (Math.atan2(y - cy, x - cx) / TAU + 1) % 1;
         const [ox, oy] = useLens ? lensOffset(ptr, x, y, lensR, tune.cursorPull) : [0, 0];
-        sim.batch.add(x + ox, y + oy, r, alpha, Math.floor(turn * INK_STEPS) % INK_STEPS);
+        sim.batch.add(x + ox, y + oy, Math.min(pitch * 0.49, r), alpha, Math.floor(turn * INK_STEPS) % INK_STEPS);
       }
     }
 
@@ -250,7 +268,7 @@ export default function AboutAlbumHalftone({
   };
 
   const hotRef = useRef(() => bandsRef.current.playing > 0.01 || pointerRef.current.active > 0.01);
-  useTdCanvas(canvasRef, drawRef, hotRef, enabled);
+  useTdCanvas(canvasRef, drawRef, hotRef, enabled && fallback);
 
   return <canvas ref={canvasRef} className="r11-album-halftone" aria-hidden="true" />;
 }

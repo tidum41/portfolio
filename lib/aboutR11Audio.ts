@@ -3,8 +3,13 @@
 import { useEffect, useRef, type MutableRefObject, type RefObject } from "react";
 
 /**
- * /about audio analysis, shared by every TouchDesigner-style visual on the page
- * (the silk halftone fields via lib/aboutR19SilkLattice.ts, the playing indicator).
+ * /about audio analysis, shared by every visual on the page (the r20 Sunflower
+ * Silk renderer in components/AboutSunflowerSilk.tsx, the playing indicator).
+ *
+ * This is the only gain stage and the only lag in the chain: visuals read these
+ * envelopes and events directly. Never multiply by `gain` again or add another
+ * slow follower downstream (r19 did both: the dial became quadratic and a ~1s
+ * peak-hold flattened every kick into a constant).
  *
  * Mirrors a TD audioAnalysis network, in this order:
  *   Audio Spectrum CHOP  -> getByteFrequencyData on the live AnalyserNode
@@ -14,7 +19,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
  *   Lag CHOP             -> fast attack, organic release (big peaks fall quickly,
  *                           the tail lingers), DialKit attack / release. This is
  *                           the only lag in the chain (40ms / 220ms by default):
- *                           the silk reads these envelopes directly, so kicks,
+ *                           the field reads these envelopes directly, so kicks,
  *                           basslines and hi-hat phrasing stay visible.
  *   Lookup CHOP          -> nonlinear contrast: dynamic floor + power curve, scaled by
  *                           the loudness regime, so quiet passages breathe and loud
