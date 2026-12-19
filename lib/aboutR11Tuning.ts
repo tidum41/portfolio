@@ -76,9 +76,9 @@ export const R19_PRESETS: Record<R19PresetId, R19PresetValues> = {
     dustTail: 0.72,
     easterEggContrast: 0.52,
     patchOpacity: 0.78,
-    audioCoreSwell: 0.58,
-    highFreqDust: 0.55,
-    coverColorMix: 0.65,
+    audioCoreSwell: 0.38,
+    highFreqDust: 0,
+    coverColorMix: 0.5,
   },
   "xmb-whisper": {
     pitch: 7,
@@ -123,7 +123,7 @@ export const R19_PRESETS: Record<R19PresetId, R19PresetValues> = {
 
 export const R11_TUNING_DEFAULTS: R11Tuning = {
   // Audio analyser defaults (lib/aboutR11Audio.ts)
-  gain: 0.85,
+  gain: 0.7,
   bassGain: 1.05,
   midGain: 1,
   trebleGain: 0.95,

@@ -114,7 +114,7 @@ export default function AboutR11Dial({
   };
 
   const controller = useDialKitController("About · Silk Halftone", config, {
-    id: "about-r19-silk-lattice-v1",
+    id: "about-r19-silk-lattice-v2",
     persist: true,
     onAction(path) {
       if (path === "look.applyPreset") {
