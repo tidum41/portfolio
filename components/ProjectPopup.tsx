@@ -505,9 +505,9 @@ export default function ProjectPopup({
             {!isLarge && (
               <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "16px 16px 0", flexShrink: 0 }}>
                 <div>
-                  <p style={{ fontSize: 18, fontWeight: 500, color: "var(--color-text-primary)", margin: 0 }}>{title}</p>
+                  <p style={{ fontSize: "var(--type-lg, 18px)", lineHeight: "var(--type-lg-lh, 26px)", fontWeight: 500, color: "var(--color-text-primary)", margin: 0, textWrap: "balance" }}>{title}</p>
                   {sub && (
-                    <p style={{ fontSize: 13, color: "var(--color-text-tertiary)", margin: "4px 0 0" }}>{sub}</p>
+                    <p style={{ fontSize: "var(--type-sm, 14px)", lineHeight: "var(--type-sm-lh, 20px)", color: "var(--color-text-tertiary)", margin: "var(--space-05, 4px) 0 0" }}>{sub}</p>
                   )}
                 </div>
                 {closeButton}
@@ -661,7 +661,7 @@ export default function ProjectPopup({
             {!isLarge && (description || (tools && tools.length > 0)) && (
               <div style={{ padding: "0 16px 16px", flexShrink: 0 }}>
                 {description && (
-                  <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--color-text-secondary)", margin: "0 0 12px" }}>
+                  <p style={{ fontSize: "var(--type-sm, 14px)", lineHeight: "var(--type-sm-lh, 20px)", color: "var(--color-text-secondary)", margin: "0 0 var(--space-15, 12px)" }}>
                     {description}
                   </p>
                 )}

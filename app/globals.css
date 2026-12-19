@@ -171,6 +171,10 @@
   --cs-h2-mt:        var(--space-5); /* 48 */
   --cs-h2-mb:        var(--space-3); /* 24 */
   --cs-para-gap:     var(--space-2); /* 16 */
+  /* One underline gap for every text link, in em so it scales with the text:
+     16px -> 2.9px, 14px -> 2.5px. Clears the baseline without floating free
+     of the word (Butterick: just under the baseline, skip-ink on). */
+  --underline-offset: 0.18em;
   --section-gap:     var(--cs-section-gap);
   --section-pb:      0px;
   --nav-h:           72px; /* 24+24 pad + ~24 line */
@@ -418,7 +422,7 @@ p, li       { text-wrap: pretty; }
   -webkit-user-drag: none;
   user-drag: none;
 }
-a           { text-underline-offset: 3px; text-decoration-skip-ink: auto; transition: color 0.25s ease, opacity 0.25s ease, background-color 1s ease, border-color 1s ease; }
+a           { text-underline-offset: var(--underline-offset); text-decoration-skip-ink: auto; transition: color 0.25s ease, opacity 0.25s ease, background-color 1s ease, border-color 1s ease; }
 
 /* Native OS cursor (arrow / I-beam / resize). The custom dot tip is off;
    JS only draws the XMB trail. Clickable targets get the pointing hand so
@@ -2902,7 +2906,7 @@ a.about-link,
 .cs-person-link {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.18em;
+  text-underline-offset: var(--underline-offset);
   text-decoration-skip-ink: auto;
   text-decoration-color: transparent;
   transition: color 0.25s ease, text-decoration-color 150ms ease, background-color 1s ease, border-color 1s ease;
@@ -3292,7 +3296,12 @@ html[data-ds="1"] .footer-link {
   html[data-ds="1"] .footer-link { transition: none; }
 }
 
-/* ── Typography wrapping (body wraps normally, headings balance) ── */
+/* ── Typography wrapping (Good Rag, Dec 18): body copy pretty, headings balance ──
+   Fluid columns get no hand breaks (Good Rag §17): `pretty` lets the browser
+   pick the last few breaks together, so paragraphs end on two or more words
+   instead of a one-word widow, with no other change to the rag. Browsers
+   without support fall back to normal wrapping. Was `wrap` from #224 round 3
+   (Dec 2); to revert, swap `pretty` back to `wrap` on this one rule. */
 html[data-ds="1"] p:not(.hero-sub):not(.archive-intro),
 html[data-ds="1"] li,
 html[data-ds="1"] figcaption,
@@ -3308,7 +3317,8 @@ html[data-ds="1"] .card-label-tag,
 html[data-ds="1"] .about-hero-bio p,
 html[data-ds="1"] .about-list li,
 html[data-ds="1"] .about-exp-item p {
-  text-wrap: wrap;
+  text-wrap: wrap; /* fallback where pretty is unsupported */
+  text-wrap: pretty;
 }
 html[data-ds="1"] h1,
 html[data-ds="1"] h2,
@@ -3318,6 +3328,9 @@ html[data-ds="1"] .archive-intro,
 html[data-ds="1"] .hero-heading {
   text-wrap: balance;
 }
+/* Stat labels sit in narrow cards and run two or three lines: even lines read
+   calmer than a full line over a stub (Good Rag §12, two or three line text). */
+html[data-ds="1"] .cs-stat p { text-wrap: balance; }
 html[data-ds="1"] .card-title {
   display: block !important;
   text-wrap: balance !important;
@@ -3914,7 +3927,7 @@ html[data-theme="dark"] .cs-flow p.cs-flow-after { background: #223449; }
   line-height: var(--type-sm-lh);
   color: var(--color-text-3);
 }
-/* Beat the DS "p { text-wrap: wrap }" rule so two-line chips break evenly. */
+/* Beat the DS body "p { text-wrap: pretty }" rule so two-line chips break evenly. */
 html[data-ds="1"] .cs-flow p.cs-flow-text,
 html[data-ds="1"] .cs-flow p.cs-flow-tag { text-wrap: balance; }
 /* Tablet and narrow desktop lanes: a slimmer rail and a wider Before column
@@ -4108,7 +4121,7 @@ html[data-theme="dark"] .cs-rap .cs-rap-node { background: color-mix(in srgb, va
   border-radius: var(--radius-card);
 }
 html[data-theme="dark"] .cs-rap-end p.cs-rap-title { background: #223449; }
-/* Beat the DS "p { text-wrap: wrap }" rule so short lines break evenly. */
+/* Same as the DS body rule since Dec 18; kept so the diagram does not depend on it. */
 html[data-ds="1"] .cs-rap p { text-wrap: pretty; }
 @media (max-width: 767px) {
   .cs-rap { padding: var(--space-15); }
@@ -4176,8 +4189,9 @@ html[data-ds="1"] .bl-cs .cs-before-after { gap: 0 !important; }
 }
 
 /* ─── BruinLease JOOLA layout (Dec 11): section rhythm, scoped to .bl-cs ───
-   Desktop section gap 96px, the value JOOLA's .jo-cs uses at >=1200px. Phones keep the shared value. */
-@media (min-width: 1200px) {
+   Section gap 96px, the value JOOLA's .jo-cs uses at >=1200px. Starts at 768 (was 1200),
+   so tablets no longer get the shared 144px, more than desktop: 80 phone / 96 tablet / 96 desktop. */
+@media (min-width: 768px) {
   .bl-cs { --section-gap: var(--space-8); }
 }
 

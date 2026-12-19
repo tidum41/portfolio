@@ -261,9 +261,9 @@ const D1_SHORT: Record<string, string> = {
 
 // Research stats: cut-only labels, matched by value after the Sanity merge.
 const STAT_LABEL_CUTS: Record<string, string> = {
-  "75%": "rated subleasing highly stressful",
-  "83%": "said trust and clear information were top priorities",
-  "70%": "reached out on at least 3 platforms",
+  "75%": "rated subleasing highly\u00A0stressful",
+  "83%": "said trust and clear information were top\u00A0priorities",
+  "70%": "reached out on at least 3\u00A0platforms",
 };
 
 // ── Static fallbacks ──────────────────────────────────────────────────────────
@@ -477,17 +477,17 @@ async function BruinLeaseContent() {
   // ── Preview-only text cuts (Mudit approved CUT-AUDIT-1210, Dec 10 2026) ──
   // Overrides the Sanity copy on this branch only; live Sanity is untouched.
   // Remove this block once the same edits are made in Sanity (see SANITY-EDITS.md).
-  cs.problemBody = "Entering my third year, I needed summer housing for my first time outside a dorm. 2 weeks of Reddit threads, Facebook groups, and texting friends-of-friends, I found something.";
-  cs.researchHeading = "We surveyed 60 UCLA students, then conducted 12 interviews with seekers and renters.";
+  cs.problemBody = "Entering my third year, I needed summer housing for my first time outside a dorm. 2\u00A0weeks of Reddit threads, Facebook groups, and texting friends-of-friends, I found\u00A0something.";
+  cs.researchHeading = "We surveyed 60\u00A0UCLA students, then conducted 12\u00A0interviews with seekers and renters.";
   cs.researchBodyPre = ""; // cut: the paragraph above the stats
-  cs.researchCallout = "Seekers lacked confidence in listings. Listers had no idea why people weren't responding.";
-  cs.d1Body = "I explored card layouts to communicate apartment details without being overwhelming.";
+  cs.researchCallout = "Seekers lacked confidence in listings. Listers had no idea why people weren't\u00A0responding.";
+  cs.d1Body = "I explored card layouts to communicate apartment details without being\u00A0overwhelming.";
   cs.d1Insights = []; // cut: "research insights drove key changes" + 3 bullets
-  cs.d3Body = "Subleasing demand follows UCLA's academic calendar, not arbitrary calendar windows.";
+  cs.d3Body = "Subleasing demand follows UCLA's academic calendar, not arbitrary calendar\u00A0windows.";
   const reflectionCuts: Record<string, string> = {
-    "Verification works if scaled": "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu emails.",
-    "Minimalist doesn't mean boring": "I prioritized information clarity. But the UI ended up flatter than I wanted, resulting in loose hierarchy.",
-    "Prototyping real time closed the feedback loop": "Using Claude Code, I found interaction problems quickly that would have taken longer to workaround in Figma.",
+    "Verification works if scaled": "Verified badges are meaningful callouts, filtering legitimate UCLA students. But right now, our backend only accepts ucla.edu\u00A0emails.",
+    "Minimalist doesn't mean boring": "I prioritized information clarity. But the UI ended up flatter than I wanted, resulting in loose\u00A0hierarchy.",
+    "Prototyping real time closed the feedback loop": "Using Claude Code, I found interaction problems quickly that would have taken longer to workaround in\u00A0Figma.",
   };
   cs.reflectionItems = (cs.reflectionItems ?? FB.reflectionItems).map((item) =>
     reflectionCuts[item.heading] ? { ...item, body: reflectionCuts[item.heading] } : item,
@@ -652,7 +652,7 @@ async function BruinLeaseContent() {
               {/* JOOLA frame caption: .jf-head + .jf-verdict (16/26, secondary), centred under the centred picker. */}
               <div className="jf-head" style={{ alignItems: "center" }}>
                 <p className="jf-verdict" style={{ textAlign: "center", textWrap: "balance" }}>
-                  Selecting a quarter autofills exact move-in and move-out dates.
+                  Selecting a quarter autofills exact move-in and move-out&nbsp;dates.
                 </p>
               </div>
             </Section>
