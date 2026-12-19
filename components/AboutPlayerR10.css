@@ -77,12 +77,15 @@
 }
 
 /* Crisp square cover: no radius, no shadow, no rim. A 1px inner hairline keeps
- * pale covers from dissolving into the page. */
+ * pale covers from dissolving into the page. The stage is one photo tile wide
+ * (its edges are grid lines, shared with the fader and keys); the cover sits at
+ * 72% of it so the silk field has real room to heave inside those lines before
+ * it feathers out into the gutter. */
 .r11-cover {
   appearance: none;
   position: relative;
   z-index: 1;
-  width: 77%;
+  width: 72%;
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
@@ -127,7 +130,7 @@
   z-index: 2;
   left: 50%;
   top: 50%;
-  height: calc(77% + 24px);
+  height: calc(72% + 24px);
   aspect-ratio: 4 / 5;
   transform: translate(-50%, -50%);
   overflow: hidden;

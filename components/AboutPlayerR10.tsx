@@ -13,12 +13,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import AboutAlbumHalftone from "@/components/AboutAlbumHalftone";
-import { albums as CD_ALBUMS, type Album } from "@/components/embeds/cd-player/data/albums";
-import { useAlbumColors } from "@/components/embeds/cd-player/hooks/useAlbumColors";
 import { extractDominantColor } from "@/components/embeds/cd-player/utils/colorExtractor";
 import type { AboutDTrack } from "@/lib/aboutDirectionD";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
-import { adaptAlbumRgb, parseHex, rgbCss, rgbToHsl } from "@/lib/aboutR11Color";
+import { inkFromColor, parseHex, rgbCss, rgbToHsl } from "@/lib/aboutR11Color";
+import { trackInk } from "@/lib/aboutR11Palette";
 import type { R11Tuning } from "@/lib/aboutR11Tuning";
 import { ABOUT_R8_LIVE_PHOTOS } from "@/lib/aboutR8LivePhotos";
 
@@ -59,24 +58,9 @@ export interface AboutPlayerR10Props {
   onScrubStart: (ratio: number) => void;
   onScrubMove: (ratio: number) => void;
   onScrubEnd: (ratio: number) => void;
-  onActiveColorChange?: (color: {
-    extractedHex: string;
-    fallbackHex: string;
-    boost: boolean;
-  }) => void;
+  /** Theme inks of whatever is on the stage (authored cover ink or live photo). */
+  onActiveColorChange?: (color: { light: string; dark: string; boost: boolean }) => void;
 }
-
-const FALLBACK_TINTS: Record<string, string> = {
-  "1": "#6D56B8", // Jane Remover - Flash in the Pan
-  "2": "#5A9B89", // Bladee - Noblest Strive
-  "3": "#6F7F94", // Ecco2K - Calcium
-  "4": "#CC4E2E", // The Marías - Jupiter
-  "5": "#5E84CC", // yeule - dazies
-  "6": "#5379C4", // Yung Lean & Bladee - Hennessy & Sailor Moon
-  "7": "#BC6062", // Joji - Can't Get Over You
-  "8": "#8E4567", // Playboi Carti - Lean 4 Real
-  "9": "#C48A3E", // keshi - B.Y.S.
-};
 
 function formatTime(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) return "0:00";
@@ -230,7 +214,7 @@ export default function AboutPlayerR10({
   const [liveCut, setLiveCut] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
-  const [frames, setFrames] = useState({ cover: 176, liveW: 160, liveH: 200 });
+  const [frames, setFrames] = useState({ cover: 164, liveW: 150, liveH: 188 });
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<HTMLButtonElement | null>(null);
@@ -253,23 +237,6 @@ export default function AboutPlayerR10({
     setLiveCut(true);
     setEntry((e) => ({ dir: selectedIdx > prevSelected ? "down" : "up", seq: e.seq + 1 }));
   }
-
-  const albumsForColors = useMemo<Album[]>(() => {
-    const byId = new Map(CD_ALBUMS.map((a) => [a.id, a]));
-    return tracks.map((t) => {
-      const existing = byId.get(t.id);
-      return {
-        id: t.id,
-        title: t.title,
-        artist: t.artist,
-        color: FALLBACK_TINTS[t.id] ?? existing?.color ?? "#6D56B8",
-        artUrl: t.cover,
-        audioUrl: t.audioUrl,
-      };
-    });
-  }, [tracks]);
-
-  const coverColorMap = useAlbumColors(albumsForColors);
 
   const [livePhotoColors, setLivePhotoColors] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -323,7 +290,7 @@ export default function AboutPlayerR10({
     const stage = stageRef.current;
     if (!stage) return;
     const measure = () => {
-      const cover = coverRef.current?.offsetWidth ?? 176;
+      const cover = coverRef.current?.offsetWidth ?? 164;
       const live = liveRef.current;
       setFrames((prev) => {
         const next = {
@@ -357,34 +324,30 @@ export default function AboutPlayerR10({
   if (focusLivePhoto && focusLivePhoto !== shownLivePhoto) setShownLivePhoto(focusLivePhoto);
   const showHaloBoost = isInspecting && Boolean(inspectedTrack?.photographed) && !focusLivePhoto;
 
-  const activeFallbackHex =
-    showLivePhoto && focusLivePhoto
-      ? focusLivePhoto.stageTint
-      : (FALLBACK_TINTS[focusTrack.id] ?? "#6D56B8");
-
-  const activeExtractedHex =
-    showLivePhoto && focusLivePhoto
-      ? (livePhotoColors[focusTrack.id] ?? focusLivePhoto.stageTint)
-      : (coverColorMap[focusTrack.id] ?? activeFallbackHex);
+  // Covers use their authored inks (lib/aboutR11Palette.ts, sampled from the real
+  // art). A hovered live photo uses its own stage light, faithfully adapted.
+  const livePhotoHex =
+    showLivePhoto && focusLivePhoto ? (livePhotoColors[focusTrack.id] ?? focusLivePhoto.stageTint) : null;
+  const activeInk = useMemo(() => {
+    if (livePhotoHex) return inkFromColor(livePhotoHex);
+    const ink = trackInk(focusTrack.id);
+    return { light: ink.light, dark: ink.dark };
+  }, [livePhotoHex, focusTrack.id]);
+  const activeBoost = showHaloBoost || showLivePhoto;
 
   useEffect(() => {
-    onActiveColorChange?.({
-      extractedHex: activeExtractedHex,
-      fallbackHex: activeFallbackHex,
-      boost: showHaloBoost || showLivePhoto,
-    });
-  }, [activeExtractedHex, activeFallbackHex, showHaloBoost, showLivePhoto, onActiveColorChange]);
+    onActiveColorChange?.({ light: activeInk.light, dark: activeInk.dark, boost: activeBoost });
+  }, [activeInk, activeBoost, onActiveColorChange]);
 
   const accentRgb = useMemo(
-    () => adaptAlbumRgb(activeExtractedHex, activeFallbackHex, isDark),
-    [activeExtractedHex, activeFallbackHex, isDark],
+    () => parseHex(isDark ? activeInk.dark : activeInk.light),
+    [activeInk, isDark],
   );
 
-  const equippedFallbackHex = FALLBACK_TINTS[equippedTrack.id] ?? "#6D56B8";
-  const equippedExtractedHex = coverColorMap[equippedTrack.id] ?? equippedFallbackHex;
+  const equippedInk = trackInk(equippedTrack.id);
   const equippedRgb = useMemo(
-    () => adaptAlbumRgb(equippedExtractedHex, equippedFallbackHex, isDark),
-    [equippedExtractedHex, equippedFallbackHex, isDark],
+    () => parseHex(isDark ? equippedInk.dark : equippedInk.light),
+    [equippedInk, isDark],
   );
 
   const rootStyle = useMemo(

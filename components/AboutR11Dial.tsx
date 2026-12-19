@@ -13,10 +13,10 @@
  * site are production builds, and Mudit tunes the visuals there.
  *
  * Folders follow the TouchDesigner network in signal order: Audio (Math + Lag
- * CHOP) -> Transients (kick / hat triggers, used by the patches) -> Halftone grid
- * -> Silk (the album's PS3 strand heightfield) -> Sculpt (how audio bends the
- * silk) -> Pointer (fine-pointer coupling) -> Page patches -> Phone, plus live
- * monitors of the analysed signal.
+ * CHOP) -> Transients (kicks drive the heave spring) -> Halftone lattice -> Silk
+ * (the shared PS3 strand heightfield) -> Sculpt (how audio bends the silk) ->
+ * Pointer (fine-pointer coupling) -> Page patches (same engine, calmer) -> Phone,
+ * plus live monitors of the analysed signal.
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type MutableRefObject } from "react";
@@ -62,7 +62,7 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
     },
     silk: {
       intensity: [D.albumIntensity, 0, 1.6, 0.05] as Slider,
-      reach: [D.albumReach, 12, 60, 1] as Slider,
+      reach: [D.albumReach, 0.2, 1, 0.01] as Slider,
       band: [D.silkBand, 0.3, 1.2, 0.01] as Slider,
       corner: [D.silkCorner, 0, 1, 0.01] as Slider,
       layers: [D.silkLayers, 3, 6, 1] as Slider,
@@ -73,14 +73,22 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       fold: [D.silkFold, 1, 5, 0.05] as Slider,
       gamma: [D.silkGamma, 0.5, 2.5, 0.05] as Slider,
       terrace: [D.silkTerrace, 0, 1, 0.01] as Slider,
+      exposure: [D.silkExposure, 0.5, 4, 0.05] as Slider,
     },
     sculpt: {
-      lag: [D.sculptLagMs, 60, 1500, 10] as Slider,
-      foldTension: [D.foldTension, 0, 2, 0.05] as Slider,
+      heave: [D.heave, 0, 2.5, 0.05] as Slider,
+      heaveHz: [D.heaveHz, 0.5, 5, 0.05] as Slider,
+      heaveDamping: [D.heaveDamping, 0.2, 1.2, 0.01] as Slider,
+      open: [D.open, 0, 0.8, 0.01] as Slider,
+      bow: [D.bow, 0, 2, 0.05] as Slider,
+      weave: [D.weave, 0, 2.5, 0.05] as Slider,
       phaseVelocity: [D.phaseVelocity, 0, 4, 0.05] as Slider,
-      crestLift: [D.crestLift, 0, 2, 0.05] as Slider,
-      ridgeContrast: [D.ridgeContrast, 0, 2, 0.05] as Slider,
-      separation: [D.harmonicSeparation, 0, 1.5, 0.05] as Slider,
+      breath: [D.breath, 0, 1.5, 0.05] as Slider,
+      sheen: [D.sheen, 0, 2.5, 0.05] as Slider,
+      contour: [D.contour, 0, 1.5, 0.05] as Slider,
+      spectral: [D.spectral, 0, 2, 0.05] as Slider,
+      character: [D.character, 0, 1.5, 0.05] as Slider,
+      dynamicsOpen: [D.dynamicsOpen, 0, 1, 0.01] as Slider,
     },
     pointer: {
       tilt: [D.pointerTilt, 0, 1.5, 0.05] as Slider,
@@ -94,19 +102,15 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       opacity: [D.patchOpacity, 0, 1, 0.01] as Slider,
       reactivity: [D.patchReactivity, 0, 1.5, 0.05] as Slider,
       pointerLens: D.pointerLens,
-      trail: [D.trailMs, 0, 2000, 10] as Slider,
-      flow: [D.idleSpeed, 0, 3, 0.05] as Slider,
-      curl: [D.curl, 0, 4, 0.05] as Slider,
-      shear: [D.shear, 0, 2.5, 0.05] as Slider,
-      ridgeSpeed: [D.ridgeSpeed, 0, 3, 0.05] as Slider,
-      kickBurst: [D.kickBurst, 0, 2.5, 0.05] as Slider,
-      sweeps: D.patchSweeps,
-      sparks: [D.patchSparks, 0, 2, 0.05] as Slider,
+      speed: [D.patchSpeed, 0, 2, 0.05] as Slider,
+      band: [D.patchBand, 0.3, 1, 0.01] as Slider,
+      tint: [D.patchTint, 0, 1, 0.01] as Slider,
     },
     phone: {
       _collapsed: true,
-      gain: [D.mobileGain, 0.5, 2.5, 0.05] as Slider,
+      gain: [D.mobileGain, 0.3, 2.5, 0.05] as Slider,
       dot: [D.mobileDot, 0.6, 1.6, 0.01] as Slider,
+      patch: [D.mobilePatch, 0, 1, 0.01] as Slider,
     },
     monitors: {
       _collapsed: true,
@@ -140,10 +144,10 @@ export default function AboutR11Dial({
   bandsRef: MutableRefObject<R11AudioBands>;
 }) {
   const config = useMemo(() => buildConfig(bandsRef), [bandsRef]);
-  // New id whenever the parameter set changes shape (r14 replaced the radial halo,
-  // lobes, kick rings and glints with the PS3 silk), so stale saved values never leak in.
+  // New id whenever the parameter set changes shape (r15: shared silk engine, spring
+  // sculpt, patches on the silk grammar), so stale saved values never leak in.
   const values = useDialKit("About · TouchDesigner", config, {
-    id: "about-r14-silk-v1",
+    id: "about-r15-silk-v1",
     persist: true,
   }) as unknown as R11DialValues;
 

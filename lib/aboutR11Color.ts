@@ -1,4 +1,4 @@
-/** Color helpers for the About r11 TouchDesigner visuals (album-color harmony). */
+/** Color helpers for the /about TouchDesigner visuals (faithful album inks). */
 
 export type RGB = [number, number, number];
 
@@ -18,7 +18,7 @@ export function parseHex(hex: string): RGB {
       parseInt(clean.slice(4, 6), 16),
     ];
   }
-  return [109, 86, 184];
+  return [128, 128, 128];
 }
 
 export function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
@@ -61,31 +61,34 @@ export function hslToRgb(h: number, s: number, l: number): RGB {
   ];
 }
 
+function toHex([r, g, b]: RGB): string {
+  const h = (v: number) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0");
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
 /**
- * Album color -> a legible, saturated accent for the current theme. Washed-out or
- * near-black/white covers borrow hue and saturation from the curated fallback tint.
+ * Any sampled colour (a live concert photo, a cover without an authored ink) -> a
+ * faithful ink for the current theme. Faithful means: the hue is the image's own,
+ * saturation is only ever reduced (never pushed toward neon), near-neutral colours
+ * stay neutral graphite / silver, and only lightness is moved into the readable
+ * band for the theme. No fallback hue is ever injected.
  */
-export function adaptAlbumRgb(extractedHex: string, fallbackHex: string, dark: boolean): RGB {
-  const [r, g, b] = parseHex(extractedHex);
-  let [h, s, l] = rgbToHsl(r, g, b);
-
-  if (s < 0.18 || l < 0.1 || l > 0.92) {
-    const [fr, fg, fb] = parseHex(fallbackHex);
-    const [fh, fs, fl] = rgbToHsl(fr, fg, fb);
-    const mix = s < 0.18 ? Math.min(1, (0.18 - s) / 0.18) : 0.72;
-    h = fh;
-    s = s * (1 - mix * 0.84) + fs * (mix * 0.84);
-    l = l * (1 - mix * 0.65) + fl * (mix * 0.65);
-  }
-
+export function adaptAlbumRgb(hex: string, dark: boolean): RGB {
+  const [r, g, b] = parseHex(hex);
+  const [h, s0, l] = rgbToHsl(r, g, b);
+  // Near-neutral covers read as monochrome ink, not a tinted grey.
+  const s = s0 < 0.1 ? 0 : s0 < 0.2 ? (s0 - 0.1) * 2 * s0 : s0;
   if (dark) {
-    const nextL = Math.max(0.58, Math.min(0.76, l < 0.54 ? l + 0.24 : l));
-    const nextS = s > 0.08 ? Math.max(0.42, Math.min(0.84, s * 1.18)) : 0.18;
-    return hslToRgb(h, nextS, nextL);
+    const nextL = Math.max(0.62, Math.min(0.8, l < 0.5 ? l + 0.3 : l));
+    return hslToRgb(h, Math.min(s, 0.55), nextL);
   }
-  const nextL = Math.max(0.35, Math.min(0.5, l > 0.54 ? 0.45 : l < 0.34 ? 0.4 : l));
-  const nextS = s > 0.08 ? Math.max(0.42, Math.min(0.8, s * 1.18)) : 0.18;
-  return hslToRgb(h, nextS, nextL);
+  const nextL = Math.max(0.24, Math.min(0.42, l > 0.5 ? l - 0.22 : l));
+  return hslToRgb(h, Math.min(s, 0.62), nextL);
+}
+
+/** Both theme inks for a sampled colour (see adaptAlbumRgb). */
+export function inkFromColor(hex: string): { light: string; dark: string } {
+  return { light: toHex(adaptAlbumRgb(hex, false)), dark: toHex(adaptAlbumRgb(hex, true)) };
 }
 
 export function mixRgb(a: RGB, b: RGB, t: number): RGB {

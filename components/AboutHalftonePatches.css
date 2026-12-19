@@ -1,7 +1,9 @@
-/* About localized TouchDesigner halftone patches.
+/* About localized TouchDesigner silk patches (same engine as the album silk).
  * Each patch is anchored inside its own section and sits in a deliberately empty
  * grid cell (beside the bio; in the rail beside the lower photos), bleeding a
- * little into the page margin. Never a full-background wave, never a hard box. */
+ * little into the page margin. Landscape boxes, because the silk is a horizontal
+ * ribbon; the envelope feathers every edge, so there is never a hard box or a
+ * round blob, and never a full-background wave. */
 
 .r11-patch {
   position: absolute;
@@ -25,10 +27,10 @@
 
 /* Left rail beside the lower photo rows, bleeding into the left margin. */
 .r11-patch--career {
-  bottom: -40px;
+  bottom: -24px;
   left: -176px;
   width: 380px;
-  height: 400px;
+  height: 320px;
 }
 
 @media (max-width: 1240px) {
@@ -60,8 +62,8 @@
 /* Phones: both patches return, sized for a 390px screen. The intro patch sits
  * above the title's right edge; the career patch bleeds out under the photo grid's
  * bottom-right corner into the gap before Experience. They stay very quiet here:
- * the dimming is done once, on the canvas (COMPACT_PATCH_ATTENUATION), so CSS
- * opacity is 1 to avoid attenuating twice. */
+ * the dimming is done once, on the canvas (tuning.mobilePatch), so CSS opacity is
+ * 1 to avoid attenuating twice. */
 @media (max-width: 780px) {
   .r11-patch--intro {
     top: -88px;

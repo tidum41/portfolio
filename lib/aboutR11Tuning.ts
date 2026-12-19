@@ -2,9 +2,10 @@
  * /about TouchDesigner visual tuning.
  *
  * The defaults below ARE the design. The DialKit 3 panel on /about
- * (components/AboutR11Dial.tsx) edits a live copy so Mudit can tune by eye,
- * then copy the chosen values back here. Every field maps to one real parameter
- * of the audio-reactive network (lib/aboutR11Audio.ts, the album silk in
+ * (components/AboutR11Dial.tsx, internal only) edits a live copy so Mudit can tune
+ * by eye, then copy the chosen values back here. Every field maps to one real
+ * parameter of the network: the analysis in lib/aboutR11Audio.ts, the shared silk
+ * engine in lib/aboutR11Silk.ts, and its two hosts (the album silk in
  * components/AboutAlbumHalftone.tsx and the page patches in
  * components/AboutHalftonePatches.tsx).
  */
@@ -16,38 +17,37 @@ export type R11Tuning = {
   bassGain: number;
   midGain: number;
   trebleGain: number;
-  /** Envelope attack / release, ms. */
+  /** Envelope attack / release, ms. The only lag in the chain: the silk adds none. */
   attackMs: number;
   releaseMs: number;
   /** Audio reactivity on/off (off = visuals stay in their resting state). */
   reactive: boolean;
   /** Contrast curve exponent: quiet passages sink, peaks open up (1 = linear). */
   contrast: number;
-  /** Spectral flux (onset sharpness) gain. */
+  /** Spectral flux (onset sharpness) gain: feeds the lit-edge sheen. */
   fluxGain: number;
 
-  // ── Transient detection (feeds the page patches)
-  /** Sub-bass onset (rise over its moving average) needed to fire a kick, as a
-   * fraction of the strongest recent onset. Lower = more kicks. */
+  // ── Transient detection
+  /** Sub-bass onset needed to fire a kick, as a fraction of the strongest recent
+   * onset. Lower = more kicks. Kicks drive the heave spring. */
   kickThreshold: number;
   /** Kick impulse decay, ms. */
   kickDecayMs: number;
-  /** High-band transient (hat / snare) trigger, as a fraction of the strongest
-   * recent high-band flux. Lower = more sparks. */
+  /** High-band transient (hat / snare) trigger, fraction of recent peak flux. */
   snapThreshold: number;
 
-  // ── Halftone grid (album silk + patches)
-  /** Grid pitch, CSS px. */
+  // ── Halftone lattice (shared: album + patches)
+  /** Grid pitch, CSS px. The lattice is strictly orthogonal and never rotates. */
   pitch: number;
   /** Largest / smallest dot diameter as a fraction of the pitch. */
   dotSize: number;
   minDot: number;
 
-  // ── Album silk: PS3 XMB strands as a TouchDesigner heightfield
+  // ── Silk geometry (PS3 XMB strands as a TouchDesigner heightfield)
   albumIntensity: number;
-  /** How far the silk band reaches past the cover's left / right edges, px. */
+  /** How much of the room around the cover the silk field fills (0..1). */
   albumReach: number;
-  /** Vertical reach as a fraction of `albumReach`: < 1 reads as a horizontal band. */
+  /** Vertical reach as a fraction of the horizontal reach. */
   silkBand: number;
   /** Envelope corner rounding: 0 = architectural square corners, 1 = ellipse. */
   silkCorner: number;
@@ -63,26 +63,42 @@ export type R11Tuning = {
   silkThickness: number;
   /** Fold asymmetry: how much crisper the lit edge is than the shaded side. */
   silkFold: number;
-  /** Tone curve from silk light to dot radius (topographic modulation). */
+  /** Tone curve from silk light to dot radius. */
   silkGamma: number;
-  /** Quantises the heightfield into soft contour terraces (0 = continuous). */
+  /** Resting contour terraces (TD Limit / Quantize), 0 = continuous. */
   silkTerrace: number;
+  /** Screen-composite exposure: light -> 1 - exp(-light * exposure). */
+  silkExposure: number;
 
-  // ── Silk sculpting by audio (gallery-paced)
-  /** Extra lag on the audio envelopes before they touch the silk, ms. */
-  sculptLagMs: number;
-  /** Bass tightens the folds (crisper lit edge, stronger 2nd harmonic). */
-  foldTension: number;
-  /** Mids speed up the laminar flow. */
+  // ── Sculpt: how the music bends the silk (no extra lag, no per-dot noise)
+  /** Bass + kicks drive a damped spring that heaves the strands (amplitude). */
+  heave: number;
+  /** Heave spring frequency, Hz. Higher = tighter, more percussive. */
+  heaveHz: number;
+  /** Heave spring damping ratio (0.3 bouncy .. 1 no overshoot). */
+  heaveDamping: number;
+  /** Heave also opens the sheets apart vertically. */
+  open: number;
+  /** Bass bows the band: strand ends flare away from the centre line. */
+  bow: number;
+  /** Mids raise a counter-flowing harmonic: standing interference crests. */
+  weave: number;
+  /** Mids add laminar velocity. */
   phaseVelocity: number;
-  /** Overall level lifts the crests. */
-  crestLift: number;
-  /** Treble raises ridge luminance and tonal contrast. */
-  ridgeContrast: number;
-  /** Low-mids spread the silk sheets apart vertically. */
-  harmonicSeparation: number;
+  /** Low-mids breathe the strand widths along their length. */
+  breath: number;
+  /** Treble + flux light the crisp edge of each strand (lit-edge sheen). */
+  sheen: number;
+  /** Treble carves contour terraces into the heightfield. */
+  contour: number;
+  /** Each strand follows its own slice of the spectrum (per-song choreography). */
+  spectral: number;
+  /** Spectral centroid shifts wave frequency: bright mixes ripple, dark ones swell. */
+  character: number;
+  /** Loud sections open the field (reach, contrast); quiet ones stay restrained. */
+  dynamicsOpen: number;
 
-  // ── Silk pointer coupling (fine pointers only; no ripples)
+  // ── Pointer coupling (fine pointers only; no ripples)
   /** Depth parallax: nearer sheets lean further toward the cursor. */
   pointerTilt: number;
   /** Strands near the cursor fold toward it (0..0.6 of the way). */
@@ -92,75 +108,75 @@ export type R11Tuning = {
   /** Radius of the fold and pull lens, px. */
   pointerRadius: number;
 
-  // ── Page patches (AboutHalftonePatches)
+  // ── Page patches (same silk engine, calmer)
   patchesVisible: boolean;
   patchOpacity: number;
-  /** Patch sympathy to the audio. */
+  /** Patch sculpt as a fraction of the album's. */
   patchReactivity: number;
-  /** Soft pointer light inside the patches (no ripples). */
+  /** Pointer tilt / fold / pull inside the patches. */
   pointerLens: boolean;
-  /** Feedback trail: time for audio-driven dot energy to fall to ~37%, ms. */
-  trailMs: number;
-  /** Patch idle flow speed multiplier; 0 freezes it. */
-  idleSpeed: number;
-  /** Curl-noise advection of the patch field, in grid cells. */
-  curl: number;
-  /** Patch ridge travel speed while playing. */
-  ridgeSpeed: number;
-  /** How far one kick throws the patch ridge phase forward. */
-  kickBurst: number;
-  /** Mid-driven curl shear of the patch dots. */
-  shear: number;
-  /** One crest sweep across each patch per kick. */
-  patchSweeps: boolean;
-  /** Sparse oversized dots on hi-hat / snare transients. */
-  patchSparks: number;
+  /** Patch laminar speed as a fraction of the album's. */
+  patchSpeed: number;
+  /** Ribbon height as a fraction of the patch height. */
+  patchBand: number;
+  /** How much of the album ink the patches take (rest is neutral graphite). */
+  patchTint: number;
 
   // ── Phone (<= 780px)
-  /** Reactivity gain on phones, where the silk and patches are physically smaller. */
+  /** Sculpt gain on phones. */
   mobileGain: number;
-  /** Dot size / luminance lift on phones so the field reads at arm's length. */
+  /** Dot size on phones. */
   mobileDot: number;
+  /** Extra patch attenuation on phones, where they sit close to text. */
+  mobilePatch: number;
 };
 
 export const R11_TUNING_DEFAULTS: R11Tuning = {
-  gain: 0.72,
-  bassGain: 1,
+  gain: 0.85,
+  bassGain: 1.05,
   midGain: 1,
-  trebleGain: 0.9,
-  attackMs: 120,
-  releaseMs: 520,
+  trebleGain: 0.95,
+  attackMs: 40,
+  releaseMs: 220,
   reactive: true,
-  contrast: 1.25,
-  fluxGain: 0.45,
+  contrast: 1.2,
+  fluxGain: 0.7,
 
-  kickThreshold: 0.72,
-  kickDecayMs: 420,
+  kickThreshold: 0.62,
+  kickDecayMs: 260,
   snapThreshold: 0.78,
 
   pitch: 6,
-  dotSize: 0.84,
-  minDot: 0.12,
+  dotSize: 0.86,
+  minDot: 0.1,
 
-  albumIntensity: 0.78,
-  albumReach: 40,
-  silkBand: 0.62,
-  silkCorner: 0.16,
+  albumIntensity: 0.9,
+  albumReach: 1,
+  silkBand: 0.9,
+  silkCorner: 0.12,
   silkLayers: 6,
-  silkSpeed: 0.2,
+  silkSpeed: 0.22,
   silkAmplitude: 1,
   silkFrequency: 1,
   silkThickness: 1,
   silkFold: 2.4,
-  silkGamma: 1.1,
-  silkTerrace: 0.18,
+  silkGamma: 1.05,
+  silkTerrace: 0.12,
+  silkExposure: 1.7,
 
-  sculptLagMs: 420,
-  foldTension: 0.6,
-  phaseVelocity: 1.4,
-  crestLift: 0.55,
-  ridgeContrast: 0.5,
-  harmonicSeparation: 0.35,
+  heave: 1,
+  heaveHz: 1.9,
+  heaveDamping: 0.5,
+  open: 0.22,
+  bow: 0.6,
+  weave: 1.25,
+  phaseVelocity: 1.2,
+  breath: 0.5,
+  sheen: 0.8,
+  contour: 0.55,
+  spectral: 0.8,
+  character: 0.6,
+  dynamicsOpen: 0.35,
 
   pointerTilt: 0.45,
   pointerFold: 0.32,
@@ -168,20 +184,16 @@ export const R11_TUNING_DEFAULTS: R11Tuning = {
   pointerRadius: 72,
 
   patchesVisible: true,
-  patchOpacity: 0.42,
-  patchReactivity: 0.4,
+  patchOpacity: 0.5,
+  patchReactivity: 0.55,
   pointerLens: true,
-  trailMs: 680,
-  idleSpeed: 0.65,
-  curl: 0.75,
-  ridgeSpeed: 0.65,
-  kickBurst: 0.42,
-  shear: 0.45,
-  patchSweeps: true,
-  patchSparks: 0.2,
+  patchSpeed: 0.8,
+  patchBand: 0.66,
+  patchTint: 0.6,
 
-  mobileGain: 0.85,
-  mobileDot: 0.95,
+  mobileGain: 0.8,
+  mobileDot: 1,
+  mobilePatch: 0.6,
 };
 
 /** Shape of the DialKit 3 panel values (see components/AboutR11Dial.tsx). */
@@ -212,14 +224,22 @@ export type R11DialValues = {
     fold: number;
     gamma: number;
     terrace: number;
+    exposure: number;
   };
   sculpt: {
-    lag: number;
-    foldTension: number;
+    heave: number;
+    heaveHz: number;
+    heaveDamping: number;
+    open: number;
+    bow: number;
+    weave: number;
     phaseVelocity: number;
-    crestLift: number;
-    ridgeContrast: number;
-    separation: number;
+    breath: number;
+    sheen: number;
+    contour: number;
+    spectral: number;
+    character: number;
+    dynamicsOpen: number;
   };
   pointer: { tilt: number; fold: number; pull: number; radius: number };
   patches: {
@@ -227,16 +247,11 @@ export type R11DialValues = {
     opacity: number;
     reactivity: number;
     pointerLens: boolean;
-    trail: number;
-    flow: number;
-    curl: number;
-    shear: number;
-    ridgeSpeed: number;
-    kickBurst: number;
-    sweeps: boolean;
-    sparks: number;
+    speed: number;
+    band: number;
+    tint: number;
   };
-  phone: { gain: number; dot: number };
+  phone: { gain: number; dot: number; patch: number };
 };
 
 export function tuningFromDial(v: R11DialValues): R11Tuning {
@@ -268,12 +283,20 @@ export function tuningFromDial(v: R11DialValues): R11Tuning {
     silkFold: v.silk.fold,
     silkGamma: v.silk.gamma,
     silkTerrace: v.silk.terrace,
-    sculptLagMs: v.sculpt.lag,
-    foldTension: v.sculpt.foldTension,
+    silkExposure: v.silk.exposure,
+    heave: v.sculpt.heave,
+    heaveHz: v.sculpt.heaveHz,
+    heaveDamping: v.sculpt.heaveDamping,
+    open: v.sculpt.open,
+    bow: v.sculpt.bow,
+    weave: v.sculpt.weave,
     phaseVelocity: v.sculpt.phaseVelocity,
-    crestLift: v.sculpt.crestLift,
-    ridgeContrast: v.sculpt.ridgeContrast,
-    harmonicSeparation: v.sculpt.separation,
+    breath: v.sculpt.breath,
+    sheen: v.sculpt.sheen,
+    contour: v.sculpt.contour,
+    spectral: v.sculpt.spectral,
+    character: v.sculpt.character,
+    dynamicsOpen: v.sculpt.dynamicsOpen,
     pointerTilt: v.pointer.tilt,
     pointerFold: v.pointer.fold,
     pointerPull: v.pointer.pull,
@@ -282,15 +305,11 @@ export function tuningFromDial(v: R11DialValues): R11Tuning {
     patchOpacity: v.patches.opacity,
     patchReactivity: v.patches.reactivity,
     pointerLens: v.patches.pointerLens,
-    trailMs: v.patches.trail,
-    idleSpeed: v.patches.flow,
-    curl: v.patches.curl,
-    shear: v.patches.shear,
-    ridgeSpeed: v.patches.ridgeSpeed,
-    kickBurst: v.patches.kickBurst,
-    patchSweeps: v.patches.sweeps,
-    patchSparks: v.patches.sparks,
+    patchSpeed: v.patches.speed,
+    patchBand: v.patches.band,
+    patchTint: v.patches.tint,
     mobileGain: v.phone.gain,
     mobileDot: v.phone.dot,
+    mobilePatch: v.phone.patch,
   };
 }

@@ -145,7 +145,13 @@
  *   Experience      company 1–3 | role + note 4–7 | date 8–9 (right)
  *   Listening       deck 1–3 | track title 4–6 | artist 7–9
  *   Intro           title / subline / bio 1–6 / socials
- * So photo edges, table columns and tracklist columns share the same lines.
+ * So photo edges, table columns and tracklist columns share the same lines: the
+ * deck's stage is exactly one photo tile wide.
+ *
+ * Vertical rhythm has two steps only: 80px between sections, 48px between the
+ * two halves of a group (Outside of design + photos; Experience + Organizations).
+ * Every rail label is one style, and its first baseline sits on the first
+ * baseline of the content beside it.
  * ════════════════════════════════════════════════════════════════════════════ */
 
 
@@ -159,6 +165,13 @@
   display: flex;
   flex-direction: column;
   gap: 80px;
+}
+
+/* Two rows that read as one unit (replaces the old negative-margin pull-up). */
+.r11-group {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
 }
 
 .r11-row {
@@ -193,11 +206,6 @@
   margin: 0;
 }
 
-.r11-heading--sub {
-  font-size: 17px;
-  color: var(--color-text-2, var(--color-text-secondary));
-}
-
 /* ── Intro: three distinct blocks with their own rhythm ── */
 .r11-intro-main {
   display: grid;
@@ -214,7 +222,7 @@
 }
 
 .r11-subline {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: var(--type-sm, 14px);
   line-height: var(--type-sm-lh, 20px);
   letter-spacing: 0.005em;
@@ -237,14 +245,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  column-gap: 24px;
+  row-gap: 4px;
 }
 
-/* ── Outside of design ── */
-.r11-interests .r11-heading {
-  padding-top: 1px;
-}
-
+/* ── Outside of design ──
+ * The 19/26 rail label and the 15/28 list share a first baseline (~19.6px) with
+ * no offset. */
 .r11-interest-list {
   list-style: none;
   margin: 0;
@@ -277,11 +284,10 @@
   opacity: 0.8;
 }
 
-/* ── Photos: 1:1, 0 radius, no hover zoom, no sibling dimming ── */
-.r11-photos {
-  margin-top: -16px;
-}
-
+/* ── Photos: 1:1, 0 radius, no hover zoom, no sibling dimming ──
+ * Rows sit one gutter + one 8px step apart (32px), and the hover caption lives in
+ * that gap (6px under its own tile, 10px above the next), so the resting grid is
+ * pure squares with no empty caption strips. */
 .r11-photo-grid {
   list-style: none;
   margin: 0;
@@ -289,14 +295,13 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: var(--r11-gutter);
-  row-gap: 12px;
+  row-gap: calc(var(--r11-gutter) + 8px);
 }
 
 .r11-photo {
   appearance: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  position: relative;
+  display: block;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -334,6 +339,10 @@
  * keyboard focus (zero layout shift). Phones / touch: no grid captions at all; the
  * lightbox shows the full caption. */
 .r11-photo-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
   display: block;
   height: 16px;
   font-size: 12px;
@@ -369,13 +378,9 @@
   }
 }
 
-/* ── Experience / Organizations table ── */
-.r11-career {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-
+/* ── Experience / Organizations table ──
+ * Rows start with 10px padding, so the 15/22 first line's baseline is ~26.5px
+ * down; the 7px offset puts the rail label's baseline on it. */
 .r11-career .r11-heading {
   padding-top: 7px;
 }
@@ -469,10 +474,6 @@ a.r11-trow:focus-visible {
 }
 
 /* ── Listening ── */
-.r11-listening {
-  padding-top: 8px;
-}
-
 .r11-music-rail {
   display: flex;
   flex-direction: column;
@@ -484,7 +485,7 @@ a.r11-trow:focus-visible {
   margin: 0;
   max-width: 30ch;
   font-size: var(--type-sm, 14px);
-  line-height: 21px;
+  line-height: var(--type-sm-lh, 20px);
   color: var(--color-text-2, var(--color-text-secondary));
 }
 
@@ -504,8 +505,7 @@ a.r11-trow:focus-visible {
     grid-column: 1 / -1;
   }
 
-  .r11-career .r11-heading,
-  .r11-interests .r11-heading {
+  .r11-career .r11-heading {
     padding-top: 0;
   }
 
@@ -547,18 +547,13 @@ a.r11-trow:focus-visible {
     --r11-li-lh: 26px;
   }
 
-  .r11-photos {
-    margin-top: -8px;
+  .r11-group {
+    gap: 40px;
   }
 
   .r11-photo-grid {
     column-gap: 8px;
     row-gap: 8px;
-  }
-
-
-  .r11-career {
-    gap: 40px;
   }
 
   .r11-trow {

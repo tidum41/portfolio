@@ -20,7 +20,8 @@ import AboutPlayerR10 from "@/components/AboutPlayerR10";
 import { ABOUT_BIO, EXPERIENCE, ORGS, SOCIALS } from "@/lib/about";
 import { ABOUT_D_TRACKS, ARCHIVE_IG_URL } from "@/lib/aboutDirectionD";
 import { useR11AudioBands } from "@/lib/aboutR11Audio";
-import { adaptAlbumRgb } from "@/lib/aboutR11Color";
+import { parseHex } from "@/lib/aboutR11Color";
+import { trackInk } from "@/lib/aboutR11Palette";
 import { R11_TUNING_DEFAULTS, type R11Tuning } from "@/lib/aboutR11Tuning";
 
 type R11DialProps = ComponentProps<typeof import("@/components/AboutR11Dial").default>;
@@ -132,11 +133,12 @@ function r11Framing(p: R11Photo): CSSProperties {
  * shell hides the page: audio pauses and every canvas / analysis loop stops.
  */
 export default function AboutDirectionH({ visible = true }: { visible?: boolean }) {
-  const [activeColor, setActiveColor] = useState<{
-    extractedHex: string;
-    fallbackHex: string;
-    boost: boolean;
-  }>({ extractedHex: "#6D56B8", fallbackHex: "#6D56B8", boost: false });
+  // Starts on the first track's authored ink (Jane Remover: warm bronze), so the
+  // first frame is already the right colour.
+  const [activeColor, setActiveColor] = useState<{ light: string; dark: string; boost: boolean }>(() => {
+    const ink = trackInk(ABOUT_D_TRACKS[0]?.id);
+    return { light: ink.light, dark: ink.dark, boost: false };
+  });
 
   // Audio state (silent on load)
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -368,11 +370,9 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
   const visibleProgress = scrubRatio ?? progress;
 
   const handleActiveColorChange = useCallback(
-    (next: { extractedHex: string; fallbackHex: string; boost: boolean }) => {
+    (next: { light: string; dark: string; boost: boolean }) => {
       setActiveColor((prev) =>
-        prev.extractedHex === next.extractedHex &&
-        prev.fallbackHex === next.fallbackHex &&
-        prev.boost === next.boost
+        prev.light === next.light && prev.dark === next.dark && prev.boost === next.boost
           ? prev
           : next,
       );
@@ -398,8 +398,8 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
     return () => mo.disconnect();
   }, []);
   const r11AlbumRgb = useMemo(
-    () => adaptAlbumRgb(activeColor.extractedHex, activeColor.fallbackHex, r11Dark),
-    [activeColor.extractedHex, activeColor.fallbackHex, r11Dark],
+    () => parseHex(r11Dark ? activeColor.dark : activeColor.light),
+    [activeColor.dark, activeColor.light, r11Dark],
   );
 
   const [r11LightboxIdx, setR11LightboxIdx] = useState<number | null>(null);
@@ -465,70 +465,73 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           ) : null}
         </section>
 
-        <section aria-labelledby="r11-interests-title" className="r11-row r11-interests">
-          <h2 id="r11-interests-title" className="r11-rail r11-heading r11-heading--sub">
-            Outside of design
-          </h2>
-          <ul className="r11-main r11-interest-list">
-            {EDITORIAL_INTERESTS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-
-        {/* ── Photos: 1:1, square corners, caption space reserved under each tile ── */}
-        <section aria-label="Photos" className="r11-row r11-photos">
-          <div className="r11-main">
-            <ul className="r11-photo-grid">
-              {R11_PHOTOS.map((photo, idx) => (
-                <li key={photo.id}>
-                  <button
-                    ref={(el) => {
-                      r11PhotoRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    className="r11-photo"
-                    data-photo-id={photo.id}
-                    aria-label={`View larger: ${photo.alt}`}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      r11LightboxReturnRef.current = r11PhotoRefs.current[idx];
-                      setR11LightboxIdx(idx);
-                    }}
-                  >
-                    <span className="r11-photo-frame">
-                      <img
-                        src={photo.src}
-                        alt=""
-                        loading={idx < 6 ? "eager" : "lazy"}
-                        decoding="async"
-                        className="r11-photo-img"
-                        style={r11Framing(photo)}
-                        draggable={false}
-                      />
-                    </span>
-                    <span className="r11-photo-caption" aria-hidden="true">
-                      {photo.label ?? photo.caption}
-                    </span>
-                  </button>
-                </li>
+        {/* ── Outside of design + photos: one group, 48px apart ── */}
+        <div className="r11-group">
+          <section aria-labelledby="r11-interests-title" className="r11-row r11-interests">
+            <h2 id="r11-interests-title" className="r11-rail r11-heading">
+              Outside of design
+            </h2>
+            <ul className="r11-main r11-interest-list">
+              {EDITORIAL_INTERESTS.map((item) => (
+                <li key={item}>{item}</li>
               ))}
             </ul>
-          </div>
-          {r11PatchesVisible ? (
-            <AboutHalftonePatch
-              kind="career"
-              rgb={r11AlbumRgb}
-              dark={r11Dark}
-              bandsRef={r11BandsRef}
-              tuningRef={r11TuningRef}
-              enabled={visible}
-            />
-          ) : null}
-        </section>
+          </section>
+
+          {/* ── Photos: 1:1, square corners, hover caption in the row gap ── */}
+          <section aria-label="Photos" className="r11-row r11-photos">
+            <div className="r11-main">
+              <ul className="r11-photo-grid">
+                {R11_PHOTOS.map((photo, idx) => (
+                  <li key={photo.id}>
+                    <button
+                      ref={(el) => {
+                        r11PhotoRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      className="r11-photo"
+                      data-photo-id={photo.id}
+                      aria-label={`View larger: ${photo.alt}`}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        r11LightboxReturnRef.current = r11PhotoRefs.current[idx];
+                        setR11LightboxIdx(idx);
+                      }}
+                    >
+                      <span className="r11-photo-frame">
+                        <img
+                          src={photo.src}
+                          alt=""
+                          loading={idx < 6 ? "eager" : "lazy"}
+                          decoding="async"
+                          className="r11-photo-img"
+                          style={r11Framing(photo)}
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="r11-photo-caption" aria-hidden="true">
+                        {photo.label ?? photo.caption}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            {r11PatchesVisible ? (
+              <AboutHalftonePatch
+                kind="career"
+                rgb={r11AlbumRgb}
+                dark={r11Dark}
+                bandsRef={r11BandsRef}
+                tuningRef={r11TuningRef}
+                enabled={visible}
+              />
+            ) : null}
+          </section>
+        </div>
 
         {/* ── Experience / Organizations: one table on the page grid ── */}
-        <div className="r11-career">
+        <div className="r11-group r11-career">
           <section aria-labelledby="r11-exp-title" className="r11-row">
             <h2 id="r11-exp-title" className="r11-rail r11-heading">
               Experience
@@ -569,7 +572,7 @@ export default function AboutDirectionH({ visible = true }: { visible?: boolean 
           </section>
 
           <section aria-labelledby="r11-orgs-title" className="r11-row">
-            <h2 id="r11-orgs-title" className="r11-rail r11-heading r11-heading--sub">
+            <h2 id="r11-orgs-title" className="r11-rail r11-heading">
               Organizations
             </h2>
             <ul className="r11-main r11-table">
