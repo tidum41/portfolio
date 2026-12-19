@@ -6,16 +6,17 @@ import { useTdCanvas, type TdDraw } from "@/components/aboutR11Canvas";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import { mixRgb, smoothstep, type RGB } from "@/lib/aboutR11Color";
 import {
-  SoftDiscSprite,
-  createDustField,
+  DotBatch,
   createDustPointer,
+  dotRadius,
+  dotShimmer,
   keyboardDensityField,
+  lensOffset,
   mariasCrescentField,
   patchEnvelope,
-  silkStrandDensity,
+  silkDensity,
   stepDustPointer,
-  type DustPoint,
-} from "@/lib/aboutR18StarDust";
+} from "@/lib/aboutR19SilkLattice";
 import type { R11Tuning } from "@/lib/aboutR11Tuning";
 
 export type TdPatchKind = "intro" | "career";
@@ -24,29 +25,26 @@ export type TdPatchKind = "intro" | "career";
  * Per-patch geometry & character. `quietSide` faces page copy so the dust
  * dissolves well before body text.
  */
-const PATCH_META: Record<TdPatchKind, { seed: number; dustSeed: number; quietSide: "left" | "right" }> = {
-  intro: { seed: 1.15, dustSeed: 4109, quietSide: "left" },
-  career: { seed: 4.85, dustSeed: 7321, quietSide: "right" },
+const PATCH_META: Record<TdPatchKind, { seed: number; quietSide: "left" | "right" }> = {
+  intro: { seed: 1.15, quietSide: "left" },
+  career: { seed: 4.85, quietSide: "right" },
 };
 
 /** Warm gray ink on #FBFBFB light mode (never dirty or harsh). */
 const NEUTRAL_LIGHT: RGB = [104, 98, 92];
-/** Pale warm star-dust ink on #101214 dark mode (closer to PS3 XMB). */
+/** Pale warm ink on #101214 dark mode (closer to PS3 XMB). */
 const NEUTRAL_DARK: RGB = [218, 214, 206];
 
-const PHONE_W = 780;
-const FRAME_INTERVAL_S = 1 / 30; // Strict 30fps cap for calm, low-power star dust
-
 /**
- * One localized Star dust silk patch (/about, r18).
+ * One localized silk halftone patch (/about, r19).
  *
- * Strictly soft-edged circles at mixed scales denser along 3 invisible silk
- * strands, dissolving seamlessly into --color-bg. Carries subtle per-point phase
- * shimmer, scroll-driven strand phase + parallax, pointer gathering (no ripples),
- * and density-only easter eggs:
- *   - intro:  Marías moon crescent of negative space framed by slightly denser dust
- *   - career: 5-row keyboard density with wide sparse spacebar gap (no outlines),
- *             gently revealed on pointer dwell or slow scroll, then relaxing.
+ * An ordered circular dot lattice; flowing silk strands set each dot's radius and
+ * opacity, dense core falling off to pinpoints and dissolving into --color-bg.
+ * Per-dot phase shimmer, scroll-driven strand phase + parallax, eased cursor
+ * lens, and density-only easter eggs:
+ *   - intro:  Marías moon crescent of negative space framed by denser dots
+ *   - career: 5-row keyboard with a wide sparse spacebar gap, raised gently on
+ *             pointer dwell or slow scroll, then relaxing
  */
 export default function AboutHalftonePatch({
   kind,
@@ -126,217 +124,105 @@ export default function AboutHalftonePatch({
     };
   }, [enabled]);
 
-  const stateRef = useRef<{
-    t: number;
-    accum: number;
-    renderedOnce: boolean;
-    rgb: RGB;
-    eggReveal: number;
-    desktopDust: DustPoint[];
-    mobileDust: DustPoint[];
-    spriteSoft: SoftDiscSprite;
-    spriteCore: SoftDiscSprite;
-  } | null>(null);
+  const stateRef = useRef<{ t: number; rgb: RGB | null; eggReveal: number; batch: DotBatch } | null>(null);
 
   const drawRef = useRef<TdDraw>(() => {});
 
-  drawRef.current = (ctx, w, h, dt, reduced) => {
+  // Called by useTdCanvas right after it clears, so every path below paints
+  // (the only blank frame is the deliberate patchesVisible=false).
+  drawRef.current = (ctx, w, h, dt, reduced, compact) => {
     const meta = PATCH_META[kind];
-    if (!stateRef.current) {
-      stateRef.current = {
-        t: 0,
-        accum: FRAME_INTERVAL_S,
-        renderedOnce: false,
-        rgb: [...targetRef.current.rgb] as RGB,
-        eggReveal: 0,
-        desktopDust: createDustField(540, meta.dustSeed),
-        mobileDust: createDustField(210, meta.dustSeed + 97),
-        spriteSoft: new SoftDiscSprite(),
-        spriteCore: new SoftDiscSprite(),
-      };
-    }
-
-    const st = stateRef.current;
+    const st = (stateRef.current ??= { t: 0, rgb: null, eggReveal: 0, batch: new DotBatch() });
     const tune = tuningRef.current;
+    if (!tune.patchesVisible) return;
 
-    if (!tune.patchesVisible) {
-      ctx.clearRect(0, 0, w, h);
-      return;
-    }
-
-    // Frozen still frame when prefers-reduced-motion is active.
-    if (reduced && st.renderedOnce) return;
-
-    // 30fps cap so motion stays serene and low-power.
-    st.accum += dt;
-    if (st.renderedOnce && st.accum < FRAME_INTERVAL_S) return;
-    const stepDt = Math.min(0.08, st.accum);
-    st.accum = 0;
-    st.renderedOnce = true;
+    // Reduced motion redraws a still field: dt is 0, so changes snap.
+    const ease = (rate: number) => (reduced ? 1 : 1 - Math.exp(-dt * rate));
 
     const { rgb: tgtRgb, dark } = targetRef.current;
-    const colorK = 1 - Math.exp(-stepDt * 3.5);
-    st.rgb[0] += (tgtRgb[0] - st.rgb[0]) * colorK;
-    st.rgb[1] += (tgtRgb[1] - st.rgb[1]) * colorK;
-    st.rgb[2] += (tgtRgb[2] - st.rgb[2]) * colorK;
+    const rgb = (st.rgb = mixRgb(st.rgb ?? tgtRgb, tgtRgb, ease(3.5)));
 
-    // Smooth scroll parallax & phase advance (Q-Games XMB feel).
+    // Smoothed scroll: advances strand phase and drifts the field slightly.
     const sc = scrollRef.current;
     const prevSmooth = sc.smoothY;
-    const scrollK = 1 - Math.exp(-stepDt * 7);
-    sc.smoothY += (sc.y - sc.smoothY) * scrollK;
-    const instantVel = Math.abs(sc.smoothY - prevSmooth) / Math.max(0.016, stepDt);
-    sc.vel += (instantVel - sc.vel) * (1 - Math.exp(-stepDt * 5));
+    sc.smoothY += (sc.y - sc.smoothY) * ease(7);
+    const instantVel = reduced ? 0 : Math.abs(sc.smoothY - prevSmooth) / Math.max(0.008, dt);
+    sc.vel += (instantVel - sc.vel) * ease(5);
 
-    const isMobile = typeof window !== "undefined" && window.innerWidth <= PHONE_W;
-
-    if (!reduced) {
-      st.t += stepDt;
-      if (!isMobile) {
-        stepDustPointer(pointerRef.current, stepDt);
-      } else {
-        pointerRef.current.active = 0;
-        pointerRef.current.dwell = 0;
-      }
-    }
-
-    // Subtle career keyboard density reveal: lingering pointer or slow deliberate scroll
-    // gently raises contrast just enough to recognize the 5-row keyboard, then relaxes.
-    const slowScrollBoost =
-      sc.vel > 18 && sc.vel < 420 ? smoothstep(18, 120, sc.vel) * (1 - smoothstep(260, 420, sc.vel)) : 0;
-    const dwellBoost = smoothstep(0.25, 1.35, pointerRef.current.dwell);
-    const targetEgg = Math.min(1, Math.max(dwellBoost, slowScrollBoost * 0.65));
-    const eggK = 1 - Math.exp(-stepDt * (targetEgg > st.eggReveal ? 1.8 : 0.9));
-    st.eggReveal += (targetEgg - st.eggReveal) * eggK;
-
-    // Neutral ink derived from theme text color, with a tiny whisper of track accent.
-    const baseNeutral = dark ? NEUTRAL_DARK : NEUTRAL_LIGHT;
-    const ink = mixRgb(baseNeutral, st.rgb, dark ? 0.14 : 0.1);
-    const softDisc = st.spriteSoft.get(ink, "soft");
-    const coreDisc = st.spriteCore.get(ink, "core");
-    if (!softDisc || !coreDisc) return;
-
-    ctx.clearRect(0, 0, w, h);
-
-    // Overall ambient blend (~80% dissolved into --color-bg at default 0.80).
-    const presence = Math.max(0.08, (1 - tune.ambientBlend) * 2.9);
-    const themeGain = dark ? 1.15 : 1.05;
-    const mobileGain = isMobile ? 0.72 : 1;
-    const baseAlpha = presence * tune.patchOpacity * themeGain * mobileGain;
-
-    // Gentle sympathetic audio breath (almost imperceptible, never jumping).
-    const bands = bandsRef.current;
-    const audioLift =
-      tune.reactive && !reduced ? Math.min(0.18, bands.level * bands.playing * 0.14) : 0;
-
-    // Strand phase advances slowly at idle + smoothly with scroll distance.
-    const scrollPhaseShift = (sc.smoothY / 680) * tune.scrollPhase;
-    const parallaxY = ((sc.smoothY % 1200) / 1200 - 0.5) * 14 * tune.scrollPhase;
-    const strandPhase = (reduced ? 0.6 : st.t * tune.strandDrift) + scrollPhaseShift;
-
-    // Shimmer amplitude: tightest on mobile, opacity-only on light mode.
-    const shimmerAmp = reduced
-      ? 0
-      : tune.shimmerAmplitude * (isMobile ? 0.35 : dark ? 1.0 : 0.68);
-
-    const dust = isMobile ? st.mobileDust : st.desktopDust;
     const ptr = pointerRef.current;
-    const usePtr = !isMobile && !reduced && tune.pointerLens && ptr.active > 0.01;
+    if (compact || reduced) {
+      ptr.active = 0;
+      ptr.dwell = 0;
+    } else {
+      stepDustPointer(ptr, dt);
+    }
+    st.t += dt;
+
+    // Lingering pointer or slow deliberate scroll raises the egg, then it relaxes.
+    const slowScroll =
+      sc.vel > 18 && sc.vel < 420 ? smoothstep(18, 120, sc.vel) * (1 - smoothstep(260, 420, sc.vel)) : 0;
+    const targetEgg = reduced
+      ? 0
+      : Math.min(1, Math.max(smoothstep(0.25, 1.35, ptr.dwell), slowScroll * 0.65));
+    st.eggReveal += (targetEgg - st.eggReveal) * ease(targetEgg > st.eggReveal ? 1.8 : 0.9);
+    const egg = Math.min(0.92, tune.easterEggContrast * (kind === "career" ? 0.8 + st.eggReveal : 1.3 + st.eggReveal * 0.45));
+
+    // Neutral ink with a whisper of the track accent.
+    const ink = mixRgb(dark ? NEUTRAL_DARK : NEUTRAL_LIGHT, rgb, dark ? 0.14 : 0.1);
+
+    const bands = bandsRef.current;
+    const audioLift = tune.reactive && !reduced ? Math.min(0.14, bands.level * bands.playing * 0.12) : 0;
+    const peak =
+      (1 - tune.ambientBlend) * 2.5 * tune.patchOpacity * (dark ? 1.12 : 1) * (compact ? 0.78 : 1) * (1 + audioLift);
+    const ceiling = dark ? 0.5 : 0.42; // strict contrast ceiling behind copy
+
+    const pitch = tune.pitch + (compact ? 0.75 : 0);
+    const scrollY = reduced ? 0 : sc.smoothY;
+    const phase = (reduced ? 0.6 : st.t * tune.strandDrift) + (scrollY / 420) * tune.scrollPhase;
+    // Bounded and continuous, so long pages never wrap the parallax.
+    const parallaxV = (Math.sin(scrollY / 520) * 9 * tune.scrollPhase) / h;
+    const shimmerAmp = reduced ? 0 : tune.shimmerAmplitude * (compact ? 0.35 : 1);
+    const useLens = !compact && !reduced && tune.pointerLens && ptr.active > 0.001;
     const lensR = Math.max(48, tune.pointerRadius);
 
-    // Easter egg strength: subtle ambient texture at rest, gently clearer on dwell/scroll.
-    const eggWeight =
-      tune.easterEggContrast * (kind === "career" ? 0.42 + st.eggReveal * 0.58 : 0.62 + st.eggReveal * 0.28);
+    const halfCols = Math.ceil(w / pitch / 2);
+    const halfRows = Math.ceil(h / pitch / 2);
 
-    for (let i = 0; i < dust.length; i++) {
-      const p = dust[i];
+    for (let row = -halfRows; row <= halfRows; row++) {
+      for (let col = -halfCols; col <= halfCols; col++) {
+        const x = w / 2 + col * pitch;
+        const y = h / 2 + row * pitch;
+        const u = x / w;
+        const v = y / h;
+        const env = patchEnvelope(u, v, meta.quietSide);
+        if (env < 0.01) continue;
 
-      // Subtle organic position breath (positions stay almost still; phase does the work).
-      const u = p.u;
-      const v = p.v;
-
-      const env = patchEnvelope(u, v, meta.quietSide);
-      if (env < 0.02) continue;
-
-      const strand = silkStrandDensity(u, v, strandPhase, meta.seed);
-      // Density floor keeps a sparse ambient star-dust cloud between strands.
-      let density = 0.14 + strand * 0.86;
-
-      if (kind === "career" && eggWeight > 0.01) {
-        // 5-row keyboard density easter egg (zero outlines, blurred Gaussian clusters + spacebar gap).
-        const kb = keyboardDensityField(u, v);
-        // Gently bias dust density toward the keyboard rows while preserving soft silk feel.
-        density = density * (1 - eggWeight * 0.42) + kb * eggWeight * 1.18;
-      } else if (kind === "intro" && eggWeight > 0.01) {
-        // Marías moon: soft crescent of negative space framed by slightly denser dust.
-        const moon = mariasCrescentField(u, v);
-        density = density * (1 - moon.absence * Math.min(0.92, 0.55 + eggWeight * 0.42));
-        density += moon.rim * eggWeight * 0.48;
-      }
-
-      if (density < 0.04) continue;
-
-      let x = u * w;
-      let y = v * h + parallaxY * (p.tier === 0 ? 0.55 : p.tier === 1 ? 0.9 : 1.15);
-
-      // Pointer lens: intersecting points shift gently toward cursor & grow marginally larger.
-      // Locally synchronizes shimmer phase slightly so a calm luminous pocket forms.
-      let lensLift = 0;
-      let syncMix = 0;
-      if (usePtr) {
-        const dx = ptr.x - x;
-        const dy = ptr.y - y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < lensR && dist > 0.001) {
-          const f = (1 - smoothstep(0, lensR, dist)) * ptr.active;
-          const pull = f * f * 10.5;
-          x += (dx / dist) * pull;
-          y += (dy / dist) * pull;
-          lensLift = f * 0.18;
-          syncMix = f * 0.55;
+        // A faint floor keeps pinpoint dust between the strands.
+        let density = 0.09 * tune.dustTail + 0.91 * silkDensity(u, v + parallaxV, phase, meta.seed);
+        if (kind === "career") {
+          const kb = keyboardDensityField(u, v, w < 300);
+          const zone = Math.exp(-Math.pow((u - 0.5) / 0.36, 6) - Math.pow((v - 0.52) / 0.28, 6));
+          density = density * (1 - egg * zone) + kb * egg;
+        } else {
+          const moon = mariasCrescentField(x, y, w, h);
+          density = Math.max(density, moon.halo * egg * 0.72);
+          density *= 1 - moon.absence * Math.min(0.96, 0.45 + egg * 0.75);
         }
+
+        const vis = smoothstep(0.015, 0.11, density);
+        if (vis <= 0) continue;
+
+        const tone = Math.pow(density, 1.2);
+        const wave = shimmerAmp ? dotShimmer(col, row, st.t) : 0;
+        // Light mode shimmers in opacity only; dark mode adds a slight radius breath.
+        const r = dotRadius(pitch, tone, tune.dustTail) * (dark ? 1 + shimmerAmp * 0.3 * wave : 1);
+        const alpha = Math.min(ceiling, peak * env * vis * (0.55 + 0.45 * tone) * (1 + shimmerAmp * wave));
+        const [ox, oy] = useLens ? lensOffset(ptr, x, y, lensR, tune.cursorPull) : [0, 0];
+        st.batch.add(x + ox, y + oy, r, alpha);
       }
-
-      // Per-point phase shimmer (borrowed from Direction 4).
-      const phaseAngle =
-        (reduced ? 0 : st.t * p.freq + scrollPhaseShift * 0.65) + p.phase * (1 - syncMix);
-      const shimmerWave = Math.sin(phaseAngle);
-      const shimmerAlpha = 1 + shimmerAmp * shimmerWave;
-
-      // Scale hierarchy: Tier 0 large soft presences, Tier 1 medium silk, Tier 2 pinpoint tail.
-      let radius: number;
-      let tierAlpha: number;
-      if (p.tier === 0) {
-        radius = (isMobile ? 5.6 : dark ? 7.8 : 8.6) * p.sizeJitter * (0.72 + density * 0.48);
-        tierAlpha = 0.42;
-      } else if (p.tier === 1) {
-        radius = (isMobile ? 2.8 : dark ? 3.2 : 3.6) * p.sizeJitter * (0.68 + density * 0.58);
-        tierAlpha = 0.78;
-      } else {
-        // Pinpoint tail: raised minimum radius on light mode & mobile so it never reads as dirt.
-        const minPin = isMobile ? 1.55 : dark ? 1.15 : 1.55;
-        radius = minPin * p.sizeJitter * (0.72 + density * 0.45);
-        tierAlpha = 0.68 * tune.dustTail;
-      }
-
-      // Dark mode gets a tiny radius breath with shimmer; light mode is opacity-only.
-      if (dark && !isMobile && !reduced) {
-        radius *= 1 + shimmerAmp * 0.16 * shimmerWave;
-      }
-      radius *= 1 + lensLift;
-
-      const alpha = Math.min(
-        dark ? 0.56 : 0.42, // Strict contrast ceiling behind body copy
-        baseAlpha * (1 + audioLift) * env * density * p.weight * tierAlpha * shimmerAlpha * (1 + lensLift * 0.7),
-      );
-      if (alpha < 0.008) continue;
-
-      const img = p.tier === 0 ? softDisc : coreDisc;
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(img, x - radius, y - radius, radius * 2, radius * 2);
     }
 
-    ctx.globalAlpha = 1;
+    st.batch.flush(ctx, [ink]);
   };
 
   const hotRef = useRef(() => pointerRef.current.active > 0.01 || scrollRef.current.vel > 5);

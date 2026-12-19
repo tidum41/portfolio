@@ -4,7 +4,7 @@ import { useEffect, useRef, type MutableRefObject, type RefObject } from "react"
 
 /**
  * /about audio analysis, shared by every TouchDesigner-style visual on the page
- * (the Star dust silk fields via lib/aboutR18StarDust.ts, the playing indicator).
+ * (the silk halftone fields via lib/aboutR19SilkLattice.ts, the playing indicator).
  *
  * Mirrors a TD audioAnalysis network, in this order:
  *   Audio Spectrum CHOP  -> getByteFrequencyData on the live AnalyserNode

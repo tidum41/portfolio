@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * DialKit 3.0.1 playground for /about — Star dust silk (r18).
+ * DialKit 3.0.1 playground for /about — silk halftone (r19).
  *
  * Loaded via R11DialGate (local dev, Vercel preview, or ?dial=1) so public
  * visitors on www.muditm.com/about never download it. Imports `dialkit-real`
@@ -16,11 +16,11 @@ import "./AboutR11Dial.css";
 import type { R11AudioBands } from "@/lib/aboutR11Audio";
 import {
   R11_TUNING_DEFAULTS as D,
-  R18_PRESETS,
+  R19_PRESETS,
   tuningFromDial,
   type R11DialValues,
   type R11Tuning,
-  type R18PresetId,
+  type R19PresetId,
 } from "@/lib/aboutR11Tuning";
 
 type Slider = [number, number, number, number];
@@ -35,7 +35,7 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
         type: "select" as const,
         default: D.preset,
         options: [
-          { value: "star-dust-silk", label: "Star Dust Silk" },
+          { value: "silk-halftone", label: "Silk Halftone" },
           { value: "xmb-whisper", label: "XMB Whisper" },
           { value: "keyboard-focus", label: "Keyboard Focus" },
           { value: "dense-core", label: "Dense Core" },
@@ -45,12 +45,14 @@ function buildConfig(bandsRef: MutableRefObject<R11AudioBands>) {
       applyPreset: { type: "action" as const, label: "Re-apply preset" },
     },
     field: {
+      pitch: [D.pitch, 4.5, 8, 0.25] as Slider,
       shimmerAmplitude: [D.shimmerAmplitude, 0, 0.5, 0.01] as Slider,
-      strandDrift: [D.strandDrift, 0, 0.4, 0.01] as Slider,
+      strandDrift: [D.strandDrift, 0, 0.8, 0.01] as Slider,
       scrollPhase: [D.scrollPhase, 0, 1.5, 0.05] as Slider,
       dustTail: [D.dustTail, 0, 1, 0.02] as Slider,
       pointerLens: D.pointerLens,
-      pointerRadius: [D.pointerRadius, 60, 240, 4] as Slider,
+      pointerRadius: [D.pointerRadius, 48, 180, 4] as Slider,
+      cursorPull: [D.cursorPull, 0, 12, 0.5] as Slider,
     },
     patches: {
       _collapsed: true,
@@ -91,14 +93,15 @@ export default function AboutR11Dial({
   bandsRef: MutableRefObject<R11AudioBands>;
 }) {
   const config = useMemo(() => buildConfig(bandsRef), [bandsRef]);
-  const lastPresetRef = useRef<R18PresetId>(D.preset);
+  const lastPresetRef = useRef<R19PresetId>(D.preset);
   const controllerRef = useRef<ReturnType<typeof useDialKitController> | null>(null);
 
-  const applyPresetValues = (id: R18PresetId) => {
+  const applyPresetValues = (id: R19PresetId) => {
     const ctrl = controllerRef.current;
-    const p = R18_PRESETS[id];
+    const p = R19_PRESETS[id];
     if (!ctrl || !p) return;
     ctrl.setValue("look.ambientBlend", p.ambientBlend);
+    ctrl.setValue("field.pitch", p.pitch);
     ctrl.setValue("field.shimmerAmplitude", p.shimmerAmplitude);
     ctrl.setValue("field.strandDrift", p.strandDrift);
     ctrl.setValue("field.scrollPhase", p.scrollPhase);
@@ -110,8 +113,8 @@ export default function AboutR11Dial({
     ctrl.setValue("player.coverColorMix", p.coverColorMix);
   };
 
-  const controller = useDialKitController("About · Star Dust Silk", config, {
-    id: "about-r18-star-dust-silk-v1",
+  const controller = useDialKitController("About · Silk Halftone", config, {
+    id: "about-r19-silk-lattice-v1",
     persist: true,
     onAction(path) {
       if (path === "look.applyPreset") {
